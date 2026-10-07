@@ -1,39 +1,21 @@
-import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
-import { getMeQueryOptions } from '@/presentation/hooks/auth/useMe'
+import { createFileRoute, Outlet, useLocation } from '@tanstack/react-router'
 import Header from '@/presentation/components/Header'
 
 export const Route = createFileRoute('/_app')({
   component: RouteComponent,
-  beforeLoad: async ({ context, location }) => {
-    if (!context.auth.isAuthenticated) {
-      throw redirect({
-        to: '/auth/login',
-        search: {
-          redirectTo: location.href,
-        },
-        replace: true,
-      })
-    }
-
-    try {
-      await context.queryClient.ensureQueryData(getMeQueryOptions())
-    } catch {
-      context.auth.clearAuth()
-      throw redirect({
-        to: '/auth/login',
-        search: {
-          redirectTo: location.href,
-        },
-        replace: true,
-      })
-    }
+  beforeLoad: async () => {
+    // Tạm thời tắt authenticate để test trực tiếp UI
+    return
   },
 })
 
 function RouteComponent() {
+  const location = useLocation()
+  const isFullLayoutRoute = location.pathname.startsWith('/cv-hub')
+
   return (
     <div className="min-h-screen bg-slate-50">
-      <Header />
+      {!isFullLayoutRoute && <Header />}
       <Outlet />
     </div>
   )

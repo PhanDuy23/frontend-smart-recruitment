@@ -16,6 +16,7 @@ import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
+import { Route as AppCvHubRouteImport } from './routes/_app/cv-hub'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
 import { Route as errors500RouteImport } from './routes/(errors)/500'
 import { Route as errors404RouteImport } from './routes/(errors)/404'
@@ -55,6 +56,11 @@ const AppAdminRoute = AppAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppCvHubRoute = AppCvHubRouteImport.update({
+  id: '/cv-hub',
+  path: '/cv-hub',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const errors503Route = errors503RouteImport.update({
   id: '/(errors)/503',
   path: '/503',
@@ -84,6 +90,7 @@ export interface FileRoutesByFullPath {
   '/500': typeof errors500Route
   '/503': typeof errors503Route
   '/admin': typeof AppAdminRoute
+  '/cv-hub': typeof AppCvHubRoute
   '/dashboard': typeof AppDashboardRoute
   '/profile': typeof AppProfileRoute
   '/auth/login': typeof AuthLoginRoute
@@ -96,6 +103,7 @@ export interface FileRoutesByTo {
   '/500': typeof errors500Route
   '/503': typeof errors503Route
   '/admin': typeof AppAdminRoute
+  '/cv-hub': typeof AppCvHubRoute
   '/dashboard': typeof AppDashboardRoute
   '/profile': typeof AppProfileRoute
   '/auth/login': typeof AuthLoginRoute
@@ -110,6 +118,7 @@ export interface FileRoutesById {
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
   '/_app/admin': typeof AppAdminRoute
+  '/_app/cv-hub': typeof AppCvHubRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/profile': typeof AppProfileRoute
   '/auth/login': typeof AuthLoginRoute
@@ -124,6 +133,7 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/admin'
+    | '/cv-hub'
     | '/dashboard'
     | '/profile'
     | '/auth/login'
@@ -136,6 +146,7 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/admin'
+    | '/cv-hub'
     | '/dashboard'
     | '/profile'
     | '/auth/login'
@@ -149,6 +160,7 @@ export interface FileRouteTypes {
     | '/(errors)/500'
     | '/(errors)/503'
     | '/_app/admin'
+    | '/_app/cv-hub'
     | '/_app/dashboard'
     | '/_app/profile'
     | '/auth/login'
@@ -208,6 +220,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/cv-hub': {
+      id: '/_app/cv-hub'
+      path: '/cv-hub'
+      fullPath: '/cv-hub'
+      preLoaderRoute: typeof AppCvHubRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/admin': {
       id: '/_app/admin'
       path: '/admin'
@@ -248,12 +267,14 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
+  AppCvHubRoute: typeof AppCvHubRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppProfileRoute: typeof AppProfileRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppAdminRoute: AppAdminRoute,
+  AppCvHubRoute: AppCvHubRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppProfileRoute: AppProfileRoute,
 }

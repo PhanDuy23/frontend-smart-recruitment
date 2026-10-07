@@ -17,6 +17,10 @@ RUN yarn install --frozen-lockfile
 # Copy source code
 COPY . .
 
+# Build args for Vite
+ARG VITE_APP_API_URL=http://localhost:8000
+ENV VITE_APP_API_URL=$VITE_APP_API_URL
+
 # Build the application
 RUN yarn build
 
