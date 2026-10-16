@@ -1,6 +1,9 @@
 import React, { useState } from 'react'
-import { useMultipartApi } from '@/infrastructure/hooks/useMultipartApi'
 import { toast } from 'sonner'
+import { env } from '@/env'
+import { Endpoints } from '@/shared/endpoints'
+
+export const DEFAULT_TENANT_ID = '9d8c7b6a-5f4e-3d2c-1b0a-987654321000'
 
 interface UploadCvModalProps {
   isOpen: boolean
@@ -9,31 +12,15 @@ interface UploadCvModalProps {
   onSuccess?: () => void
 }
 
-interface UploadResponse {
-  data: {
-    cv_id: string
-    candidate_id: string
-    cv_file_id: string
-    original_filename: string
-    file_size_bytes: number
-    mime_type: string
-  }
-}
-
 export default function UploadCvModal({
   isOpen,
   onClose,
-  tenantId = '00000000-0000-0000-0000-000000000000',
+  tenantId = DEFAULT_TENANT_ID,
   onSuccess,
 }: UploadCvModalProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [isDragging, setIsDragging] = useState(false)
-
-  // API upload: POST api/v1/cvs/upload?tenant_id=...
-  const uploadMutation = useMultipartApi<{ file: File }, UploadResponse>({
-    method: 'post',
-    endpoint: `api/v1/cvs/upload?tenant_id=${tenantId}`,
-  })
+  const [isUploading, setIsUploading] = useState(false)
 
   if (!isOpen) return null
 
@@ -78,16 +65,49 @@ export default function UploadCvModal({
       return
     }
 
+    const currentTenantId = tenantId || DEFAULT_TENANT_ID
+
+    setIsUploading(true)
     try {
-      await uploadMutation.mutateAsync({ file: selectedFile })
+      // Gọi upload kèm tenant_id query param
+      const formData = new FormData()
+      formData.append('file', selectedFile)
+
+      const apiUrl = (env.VITE_APP_API_URL || 'http://localhost:8000').replace(
+        /\/+$/,
+        '',
+      )
+      const uploadUrl = `${apiUrl}/${Endpoints.CV.UPLOAD}?tenant_id=${currentTenantId}`
+      const response = await fetch(uploadUrl, {
+        method: 'POST',
+        body: formData,
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => null)
+        const errorDetail =
+          errorData?.detail ||
+          errorData?.message ||
+          `HTTP ${response.status}: ${response.statusText}`
+        throw new Error(
+          typeof errorDetail === 'string'
+            ? errorDetail
+            : JSON.stringify(errorDetail),
+        )
+      }
+
+      await response.json()
+
       toast.success(`Tải lên CV ${selectedFile.name} thành công!`)
       setSelectedFile(null)
       onSuccess?.()
       onClose()
     } catch (err: any) {
       const errorMsg =
-        err?.error?.message || err?.message || 'Có lỗi xảy ra khi tải CV lên'
+        err?.message || err?.error?.message || 'Có lỗi xảy ra khi tải CV lên'
       toast.error(errorMsg)
+    } finally {
+      setIsUploading(false)
     }
   }
 
@@ -244,7 +264,7 @@ export default function UploadCvModal({
           <button
             type="button"
             onClick={onClose}
-            disabled={uploadMutation.isPending}
+            disabled={isUploading}
             className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition disabled:opacity-50"
           >
             Hủy
@@ -252,10 +272,10 @@ export default function UploadCvModal({
           <button
             type="button"
             onClick={handleUpload}
-            disabled={!selectedFile || uploadMutation.isPending}
+            disabled={!selectedFile || isUploading}
             className="flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-500/20 hover:bg-blue-700 active:bg-blue-800 transition disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {uploadMutation.isPending ? (
+            {isUploading ? (
               <>
                 <svg
                   className="h-4 w-4 animate-spin text-white"

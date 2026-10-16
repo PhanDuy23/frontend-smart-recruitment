@@ -52,11 +52,7 @@ export const useMultipartApi = <TRequest, TResponse>({
         }
       })
 
-      const response = await axiosInstance[method](endpoint, formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      })
+      const response = await axiosInstance[method](endpoint, formData)
       return response.data
     },
   })

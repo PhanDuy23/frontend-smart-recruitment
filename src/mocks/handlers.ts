@@ -55,4 +55,23 @@ export const handlers = [
       result: true,
     })
   }),
+
+  // Mock CV List
+  http.get('*/api/v1/cvs', async () => {
+    const { mockCVList } = await import('./cvMockData')
+    return HttpResponse.json({
+      data: mockCVList,
+      success: true,
+    })
+  }),
+
+  // Mock CV Detail
+  http.get('*/api/v1/cvs/:id', async ({ params }) => {
+    const { id } = params
+    const { getMockCVDetail } = await import('./cvMockData')
+    return HttpResponse.json({
+      data: getMockCVDetail(id as string),
+      success: true,
+    })
+  }),
 ]

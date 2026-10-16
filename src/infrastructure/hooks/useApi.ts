@@ -57,6 +57,33 @@ export const useGetApi = <TResponse>({
   })
 }
 
+/**
+ * Query (cached, auto-refetch on body change) backed by a POST request.
+ * Useful for "search/filter" endpoints that accept a JSON body.
+ */
+export const usePostQueryApi = <TResponse, TBody = unknown>({
+  endpoint,
+  body,
+  options = {},
+}: {
+  endpoint: string
+  body: TBody
+  options?: Omit<UseQueryOptions<TResponse, ApiError>, 'queryKey' | 'queryFn'>
+}) => {
+  const { axiosInstance } = useAxios()
+
+  return useQuery<TResponse, ApiError>({
+    queryKey: [endpoint, 'POST', body],
+    queryFn: async ({ signal }) => {
+      const response = await axiosInstance.post<TResponse>(endpoint, body, {
+        signal,
+      })
+      return response.data
+    },
+    ...options,
+  })
+}
+
 export const useQueriesApi = <TResponse>({
   requests,
 }: {

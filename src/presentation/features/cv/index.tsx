@@ -1,263 +1,266 @@
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { keepPreviousData } from '@tanstack/react-query'
 import Sidebar from '@/presentation/components/Sidebar'
 import UploadCvModal from '@/presentation/components/UploadCvModal'
 import CVFilterBar from './components/CVFilterBar'
-import CandidateCard, { type Candidate } from './components/CandidateCard'
+import CandidateCard, {
+  type CandidateCardData,
+} from './components/CandidateCard'
+import CVDetailModal from './components/CVDetailModal'
+import { useRepository } from '@/di/RepositoriesProvider'
+import { type CVDetail } from '@/domain/models/CV'
+import {
+  DEFAULT_FILTER_STATE,
+  buildFilterRequest,
+  toNumber,
+  type CVFilterFormState,
+} from './cvHelpers'
 import { toast } from 'sonner'
 
-// Mock Data chuẩn theo hình ảnh đính kèm của người dùng
-const MOCK_CANDIDATES: Candidate[] = [
-  {
-    id: 'cv-1',
-    code: '388',
-    fullName: 'DANG QUYNH ANH',
-    isNew: true,
-    level: 'Senior',
-    roleTitle: 'Data Scientist',
-    moreRolesCount: 4,
-    university: 'Hanoi University of Science, Vietnam National University',
-    yearsOfExperience: 8,
-    skills: [
-      'Large Language Models',
-      'SQL',
-      'Machine Learning',
-      'Scikit-learn',
-      'PyTorch',
-      'TensorFlow',
-    ],
-    moreSkillsCount: 25,
-    recentCompanies: [
-      'Atrae, Inc - Japan',
-      'VPBank - Enterprise Data & Analytics Division',
-    ],
-    summary:
-      'Chuyên gia Dữ liệu với hơn 5 năm kinh nghiệm trong lĩnh vực AI và Data Science, đã thiết kế và triển khai nhiều hệ thống thông minh tại các công ty lớn như VPBank và MOMO. Sở hữu chứng chỉ MLOps và trình độ tiếng Anh cao với TOEIC 870.',
-    aiScore: 84,
-    updatedAt: '11/09/2026 14:01',
-  },
-  {
-    id: 'cv-2',
-    code: '289',
-    fullName: 'TIEN TRUNG NGUYEN',
-    isNew: true,
-    level: 'Leader',
-    roleTitle: 'Project Manager',
-    moreRolesCount: 1,
-    university: 'HANOI UNIVERSITY OF SCIENCE AND TECHNOLOGY',
-    yearsOfExperience: 11,
-    skills: [
-      'AWS',
-      'Docker',
-      'Git',
-      'Ruby on Rails',
-      'JavaScript',
-      'System Design',
-    ],
-    moreSkillsCount: 13,
-    recentCompanies: ['Mylong', 'Sun~ Inc'],
-    summary:
-      'Lập trình viên Ruby on Rails với hơn 7 năm kinh nghiệm, chuyên thiết kế kiến trúc hệ thống và tích hợp dịch vụ trên AWS. Đã lãnh đạo nhiều dự án lớn trong lĩnh vực y tế và giao hàng, sở hữu chứng chỉ AWS và Scrum Master.',
-    aiScore: 79,
-    updatedAt: '26/08/2026 14:37',
-  },
-  {
-    id: 'cv-3',
-    code: '157',
-    fullName: 'LE HUY DU',
-    isNew: true,
-    level: 'Leader',
-    roleTitle: 'Software Engineer',
-    moreRolesCount: 3,
-    university: 'Academy of Cryptography Techniques',
-    yearsOfExperience: 7,
-    skills: [
-      'Blockchain Development',
-      'GitHub',
-      'React',
-      'Next.js',
-      'Node.js',
-      'NestJS',
-    ],
-    moreSkillsCount: 31,
-    recentCompanies: ['Sun* Inc.', 'Ekotek'],
-    summary:
-      'Kỹ sư Blockchain với hơn 5 năm kinh nghiệm phát triển ứng dụng phi tập trung và tối ưu dịch vụ backend. Đã tham gia nhiều dự án lớn như DEX, NFT Marketplace và giải pháp bảo mật dữ liệu doanh nghiệp.',
-    aiScore: 79,
-    updatedAt: '20/08/2026 09:15',
-  },
-]
+const PAGE_SIZE_OPTIONS = [12, 20, 40, 60, 100] as const
+
+const toCardData = (cv: CVDetail): CandidateCardData => {
+  const current =
+    cv.work_experiences.find((w) => w.is_current) ?? cv.work_experiences[0]
+  return {
+    id: cv.id,
+    fullName: cv.candidate?.full_name || 'Chưa có tên',
+    roleTitle: cv.title || 'Chưa cập nhật vị trí',
+    skills: cv.skills.filter((s) => s.skill_type !== 'SOFT').map((s) => s.name),
+    yearsOfExperience: toNumber(cv.total_years_of_experience),
+    level: cv.cv_level?.name ?? null,
+    status: cv.status,
+    processingStatus: cv.processing_status,
+    email: cv.candidate?.email,
+    currentWork: current
+      ? [current.position, current.company_name].filter(Boolean).join(' @ ')
+      : null,
+    updatedAt: cv.updated_at,
+  }
+}
 
 export default function CVHubPage() {
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [candidates, setCandidates] = useState<Candidate[]>(MOCK_CANDIDATES)
+  const [selectedCvId, setSelectedCvId] = useState<string | null>(null)
+  const [filters, setFilters] =
+    useState<CVFilterFormState>(DEFAULT_FILTER_STATE)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState<number>(20)
 
-  const filteredCandidates = candidates.filter((c) => {
-    const q = searchQuery.toLowerCase()
-    return (
-      c.fullName.toLowerCase().includes(q) ||
-      c.code.includes(q) ||
-      c.roleTitle.toLowerCase().includes(q) ||
-      c.skills.some((s) => s.toLowerCase().includes(q)) ||
-      c.summary.toLowerCase().includes(q)
-    )
-  })
+  const { cvRepository } = useRepository()
 
-  const handleToggleStar = (_id: string) => {
-    toast.success('Đã lưu ứng viên vào danh sách yêu thích!')
-  }
+  const requestBody = useMemo(
+    () => buildFilterRequest(filters, page, pageSize),
+    [filters, page, pageSize],
+  )
 
-  const handleDownload = (_id: string) => {
-    toast.info('Đang tải hồ sơ CV...')
-  }
+  const { data, isLoading, isFetching, isError, error, refetch } =
+    cvRepository.filter(requestBody, {
+      retry: 1,
+      placeholderData: keepPreviousData,
+    })
 
-  const handleShare = (_id: string) => {
-    navigator.clipboard.writeText(window.location.href)
-    toast.success('Đã sao chép liên kết hồ sơ!')
-  }
+  const cvs = useMemo(() => data?.data ?? [], [data])
+  const pagination = data?.pagination
+  const total = pagination?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const candidates = useMemo(() => cvs.map(toCardData), [cvs])
+  const selectedCv = useMemo(
+    () => cvs.find((c) => c.id === selectedCvId) ?? null,
+    [cvs, selectedCvId],
+  )
 
-  const handleDelete = (id: string) => {
-    setCandidates((prev) => prev.filter((c) => c.id !== id))
-    toast.success('Đã xóa hồ sơ CV khỏi hệ thống!')
-  }
+  const handleFiltersChange = useCallback((next: CVFilterFormState) => {
+    setFilters(next)
+    setPage(1)
+  }, [])
 
-  const handleViewDetails = (id: string) => {
-    toast.info(`Xem chi tiết ứng viên ID: ${id}`)
-  }
+  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1
+  const rangeEnd = Math.min(page * pageSize, total)
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50 font-sans text-slate-900">
-      {/* Sidebar navigation */}
+    <div className="flex h-screen overflow-hidden bg-[#FBF9F7] font-sans text-stone-900">
       <Sidebar onOpenUploadModal={() => setIsUploadModalOpen(true)} />
 
-      {/* Main Content Area */}
       <div className="flex flex-1 flex-col overflow-y-auto">
-        <main className="flex-1 space-y-5 p-6 md:p-8">
-          {/* Candidates Found Header & Search/Filter */}
+        <main className="mx-auto w-full max-w-[1600px] flex-1 space-y-6 p-6 md:p-8">
+          {/* Header & Filter Bar */}
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-slate-500">
-                <span className="font-bold text-slate-800">
-                  {filteredCandidates.length * 10}
-                </span>{' '}
-                candidates found
-              </h2>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h1 className="text-2xl font-bold tracking-tight text-stone-900">
+                  CV Hub
+                </h1>
+                <p className="mt-1 text-xs text-stone-500">
+                  Quản lý và lọc hồ sơ ứng viên trực tiếp từ cơ sở dữ liệu
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <span className="inline-flex items-center rounded-full bg-stone-200/60 px-3 py-1 text-xs font-semibold text-stone-700">
+                  {total} ứng viên
+                </span>
+                <button
+                  id="cv-upload-button"
+                  type="button"
+                  onClick={() => setIsUploadModalOpen(true)}
+                  className="rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-stone-800"
+                >
+                  + Tải lên CV
+                </button>
+              </div>
             </div>
 
             <CVFilterBar
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              onUploadJD={() =>
-                toast.info('Chức năng Upload JD đang phát triển')
-              }
-              totalCount={filteredCandidates.length}
+              value={filters}
+              onChange={handleFiltersChange}
+              onRefresh={() => refetch()}
+              isFetching={isFetching}
             />
           </div>
 
-          {/* Candidates List */}
-          <div className="space-y-4 pt-2">
-            {filteredCandidates.length > 0 ? (
-              filteredCandidates.map((candidate) => (
-                <CandidateCard
-                  key={candidate.id}
-                  candidate={candidate}
-                  onToggleStar={handleToggleStar}
-                  onDownload={handleDownload}
-                  onShare={handleShare}
-                  onDelete={handleDelete}
-                  onViewDetails={handleViewDetails}
+          {isLoading && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="h-36 animate-pulse rounded-2xl border border-stone-200/60 bg-white"
                 />
-              ))
-            ) : (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white py-16 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
-                  <svg
-                    className="h-6 w-6"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                    />
-                  </svg>
+              ))}
+            </div>
+          )}
+
+          {isError && !isLoading && (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-rose-200 bg-rose-50/60 py-12 text-center">
+              <h4 className="text-sm font-bold text-rose-800">
+                Không thể tải danh sách CV
+              </h4>
+              <p className="mt-1 max-w-lg text-xs text-rose-600">
+                {error?.error?.message || 'Đã xảy ra lỗi khi gọi API.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => refetch()}
+                className="mt-4 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+              >
+                Thử lại
+              </button>
+            </div>
+          )}
+
+          {!isLoading && !isError && (
+            <div
+              className={`grid grid-cols-1 gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 ${isFetching ? 'opacity-60' : ''}`}
+            >
+              {candidates.length > 0 ? (
+                candidates.map((candidate) => (
+                  <CandidateCard
+                    key={candidate.id}
+                    candidate={candidate}
+                    onClick={setSelectedCvId}
+                  />
+                ))
+              ) : (
+                <div className="col-span-full flex flex-col items-center justify-center rounded-2xl border border-dashed border-stone-300 bg-white/70 py-16 text-center">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100 text-stone-500">
+                    <svg
+                      className="h-6 w-6"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                      />
+                    </svg>
+                  </div>
+                  <h4 className="mt-3 text-sm font-bold text-stone-800">
+                    Không tìm thấy CV phù hợp
+                  </h4>
+                  <p className="mt-1 text-xs text-stone-500">
+                    Thử thay đổi bộ lọc hoặc bấm "+ Tải lên CV" để thêm CV mới
+                  </p>
                 </div>
-                <h4 className="mt-3 text-sm font-bold text-slate-800">
-                  Không tìm thấy ứng viên phù hợp
-                </h4>
-                <p className="mt-1 text-xs text-slate-500">
-                  Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc
-                </p>
+              )}
+            </div>
+          )}
+
+          {/* Pagination */}
+          {!isError && total > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200/70 pt-4">
+              <div className="flex items-center gap-2 text-xs text-stone-500">
+                <span>
+                  Hiển thị{' '}
+                  <b className="text-stone-800">
+                    {rangeStart}–{rangeEnd}
+                  </b>{' '}
+                  / {total}
+                </span>
+                <span className="text-stone-300">|</span>
+                <label htmlFor="cv-page-size" className="text-stone-500">
+                  Mỗi trang
+                </label>
+                <select
+                  id="cv-page-size"
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value))
+                    setPage(1)
+                  }}
+                  className="rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs font-semibold text-stone-700 focus:outline-none"
+                >
+                  {PAGE_SIZE_OPTIONS.map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
               </div>
-            )}
-          </div>
 
-          {/* Pagination Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200/80 pt-6 text-xs text-slate-500">
-            <div>
-              Showing <span className="font-bold text-slate-800">10</span> /{' '}
-              <span className="font-bold text-slate-800">323</span> candidates
+              <div className="flex items-center gap-1">
+                <button
+                  id="cv-page-prev"
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  ← Trước
+                </button>
+                <span className="px-3 text-xs font-semibold text-stone-600">
+                  {page} / {totalPages}
+                </span>
+                <button
+                  id="cv-page-next"
+                  type="button"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Sau →
+                </button>
+              </div>
             </div>
-
-            {/* Page numbers */}
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-                disabled
-              >
-                &lt;
-              </button>
-              <button
-                type="button"
-                className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 font-bold text-white shadow-sm shadow-blue-500/30"
-              >
-                1
-              </button>
-              <button
-                type="button"
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                2
-              </button>
-              <span className="px-1 text-slate-400">...</span>
-              <button
-                type="button"
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                33
-              </button>
-              <button
-                type="button"
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-              >
-                &gt;
-              </button>
-            </div>
-
-            {/* Rows per page */}
-            <div className="flex items-center gap-2">
-              <span>Rows per page:</span>
-              <select className="rounded-lg border border-slate-200 bg-white px-2 py-1 font-semibold text-slate-800 shadow-sm focus:outline-none">
-                <option>10</option>
-                <option>20</option>
-                <option>50</option>
-              </select>
-            </div>
-          </div>
+          )}
         </main>
       </div>
 
-      {/* Upload CV Modal */}
       <UploadCvModal
         isOpen={isUploadModalOpen}
         onClose={() => setIsUploadModalOpen(false)}
         onSuccess={() => {
-          // Callback after successful upload
+          refetch()
+          toast.success('Đã tải CV thành công và cập nhật danh sách!')
         }}
+      />
+
+      <CVDetailModal
+        cv={selectedCv}
+        isOpen={!!selectedCv}
+        onClose={() => setSelectedCvId(null)}
       />
     </div>
   )

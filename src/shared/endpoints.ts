@@ -21,4 +21,10 @@ export const Endpoints = {
     GET_ALL: `${Prefix}/users/getAll`,
     GET: `${Prefix}/users/get`,
   },
+  CV: {
+    GET_ALL: `${Prefix}/cvs`,
+    GET_BY_ID: `${Prefix}/cvs`,
+    UPLOAD: `${Prefix}/cvs/upload`,
+    FILTER: `${Prefix}/cvs/filter`,
+  },
 }

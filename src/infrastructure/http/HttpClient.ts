@@ -36,8 +36,7 @@ class HttpClient {
       baseURL: env.VITE_APP_API_URL,
       timeout: this.TIMEOUT,
       headers: {
-        'Content-Type': 'application/json',
-        'x-custom-lang': getLocale(),
+        'Accept-Language': getLocale(),
       },
     })
 
@@ -61,7 +60,10 @@ class HttpClient {
   ): InternalAxiosRequestConfig {
     const token = getStoredAccessToken()
     const refreshToken = getStoredRefreshToken()
-    config.headers['x-custom-lang'] = getLocale()
+    config.headers['Accept-Language'] = getLocale()
+    if (!(config.data instanceof FormData) && !config.headers['Content-Type']) {
+      config.headers['Content-Type'] = 'application/json'
+    }
     if (token && config.url !== Endpoints.Auth.REFRESH_TOKEN) {
       config.headers.Authorization = `Bearer ${token}`
     }
@@ -90,9 +92,13 @@ class HttpClient {
     _: number = 0,
   ): Promise<any> {
     if (!error.response) {
-      this.loggerService.error('Network Error:', error.message)
+      this.loggerService.error(
+        'Network Error:',
+        error.message,
+        error.config?.url,
+      )
       throw this.formatError({
-        message: m.network_error(),
+        message: `Network Error: ${error.message} (${error.code || 'UNKNOWN'}). Kiểm tra kết nối tới ${error.config?.baseURL || ''}`,
         status: undefined,
         path: error.config?.url,
       })
@@ -182,6 +188,7 @@ class HttpClient {
     const normalizedPayload = payload as
       | {
           message?: string
+          detail?: string | Array<{ msg?: string; loc?: string[] }>
           error?: {
             message?: string
           }
@@ -191,10 +198,20 @@ class HttpClient {
         }
       | undefined
 
+    const detailMsg =
+      typeof normalizedPayload?.detail === 'string'
+        ? normalizedPayload.detail
+        : Array.isArray(normalizedPayload?.detail)
+          ? normalizedPayload.detail
+              .map((d) => d.msg || JSON.stringify(d))
+              .join(', ')
+          : undefined
+
     return {
       error: {
         message:
           message ||
+          detailMsg ||
           Object.values(normalizedPayload?.errors || {}).join(', ') ||
           normalizedPayload?.message ||
           normalizedPayload?.error?.message ||
