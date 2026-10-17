@@ -1,9 +1,9 @@
-import React, { useState } from 'react'
+import { useState, type ChangeEvent, type DragEvent } from 'react'
 import { toast } from 'sonner'
-import { env } from '@/env'
-import { Endpoints } from '@/shared/endpoints'
-
-export const DEFAULT_TENANT_ID = '9d8c7b6a-5f4e-3d2c-1b0a-987654321000'
+import {
+  DEFAULT_TENANT_ID,
+  useCvUploadQueue,
+} from '@/presentation/provider/cv-upload/CvUploadQueueContext'
 
 interface UploadCvModalProps {
   isOpen: boolean
@@ -18,102 +18,102 @@ export default function UploadCvModal({
   tenantId = DEFAULT_TENANT_ID,
   onSuccess,
 }: UploadCvModalProps) {
-  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const { enqueueFiles } = useCvUploadQueue()
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([])
   const [isDragging, setIsDragging] = useState(false)
-  const [isUploading, setIsUploading] = useState(false)
 
   if (!isOpen) return null
 
-  const handleFileDrop = (e: React.DragEvent<HTMLDivElement>) => {
+  const validateFiles = (files: FileList | File[]): File[] => {
+    const valid: File[] = []
+
+    Array.from(files).forEach((file) => {
+      const lowerName = file.name.toLowerCase()
+      const isPdf =
+        file.type === 'application/pdf' || lowerName.endsWith('.pdf')
+      const isDocx =
+        file.type ===
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+        file.type === 'application/msword' ||
+        lowerName.endsWith('.docx')
+
+      if (!isPdf && !isDocx) {
+        toast.error(
+          `"${file.name}" không hợp lệ. Chỉ hỗ trợ định dạng PDF và DOCX!`,
+        )
+        return
+      }
+
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error(`"${file.name}" vượt quá 10MB!`)
+        return
+      }
+
+      // Tránh trùng file trong danh sách đang chọn
+      if (!selectedFiles.some((f) => f.name === file.name && f.size === file.size)) {
+        valid.push(file)
+      }
+    })
+
+    return valid
+  }
+
+  const handleFileDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault()
     setIsDragging(false)
 
-    const files = e.dataTransfer.files
-    if (files && files.length > 0) {
-      validateAndSetFile(files[0])
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      const valid = validateFiles(e.dataTransfer.files)
+      if (valid.length > 0) {
+        setSelectedFiles((prev) => [...prev, ...valid])
+      }
     }
   }
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files
-    if (files && files.length > 0) {
-      validateAndSetFile(files[0])
+  const handleFileSelect = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const valid = validateFiles(e.target.files)
+      if (valid.length > 0) {
+        setSelectedFiles((prev) => [...prev, ...valid])
+      }
+      // Reset input value để cho phép chọn lại cùng file nếu muốn
+      e.target.value = ''
     }
   }
 
-  const validateAndSetFile = (file: File) => {
-    // PDF validation only
-    if (
-      file.type !== 'application/pdf' &&
-      !file.name.toLowerCase().endsWith('.pdf')
-    ) {
-      toast.error('Chỉ hỗ trợ định dạng file PDF!')
-      return
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error('Kích thước file không được vượt quá 10MB!')
-      return
-    }
-
-    setSelectedFile(file)
+  const handleRemoveFile = (index: number) => {
+    setSelectedFiles((prev) => prev.filter((_, idx) => idx !== index))
   }
 
-  const handleUpload = async () => {
-    if (!selectedFile) {
-      toast.error('Vui lòng chọn file PDF để tải lên')
+  const handleStartUpload = () => {
+    if (selectedFiles.length === 0) {
+      toast.error('Vui lòng chọn ít nhất 1 file PDF hoặc DOCX để tải lên')
       return
     }
 
     const currentTenantId = tenantId || DEFAULT_TENANT_ID
 
-    setIsUploading(true)
-    try {
-      // Gọi upload kèm tenant_id query param
-      const formData = new FormData()
-      formData.append('file', selectedFile)
+    // Đẩy danh sách file vào hàng đợi nền
+    enqueueFiles(selectedFiles, currentTenantId)
 
-      const apiUrl = (env.VITE_APP_API_URL || 'http://localhost:8000').replace(
-        /\/+$/,
-        '',
-      )
-      const uploadUrl = `${apiUrl}/${Endpoints.CV.UPLOAD}?tenant_id=${currentTenantId}`
-      const response = await fetch(uploadUrl, {
-        method: 'POST',
-        body: formData,
-      })
+    toast.info(
+      `Đã thêm ${selectedFiles.length} tệp vào tiến trình xử lý nền. Bạn có thể tiếp tục sử dụng ứng dụng!`,
+    )
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => null)
-        const errorDetail =
-          errorData?.detail ||
-          errorData?.message ||
-          `HTTP ${response.status}: ${response.statusText}`
-        throw new Error(
-          typeof errorDetail === 'string'
-            ? errorDetail
-            : JSON.stringify(errorDetail),
-        )
-      }
-
-      await response.json()
-
-      toast.success(`Tải lên CV ${selectedFile.name} thành công!`)
-      setSelectedFile(null)
-      onSuccess?.()
-      onClose()
-    } catch (err: any) {
-      const errorMsg =
-        err?.message || err?.error?.message || 'Có lỗi xảy ra khi tải CV lên'
-      toast.error(errorMsg)
-    } finally {
-      setIsUploading(false)
-    }
+    setSelectedFiles([])
+    onSuccess?.()
+    onClose()
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm transition-opacity">
-      <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl transition-all">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm transition-opacity p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl transition-all"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Modal Header */}
         <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/50 px-6 py-4">
           <div className="flex items-center gap-2.5">
@@ -134,10 +134,10 @@ export default function UploadCvModal({
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900">
-                Upload Hồ Sơ CV
+                Tải lên Hồ Sơ CV
               </h3>
               <p className="text-xs text-slate-500">
-                Tải hồ sơ định dạng PDF lên hệ thống AI Smart CV
+                Hỗ trợ chọn và xử lý nhiều tệp PDF, DOCX ở nền
               </p>
             </div>
           </div>
@@ -163,7 +163,7 @@ export default function UploadCvModal({
         </div>
 
         {/* Drag & Drop Area */}
-        <div className="p-6">
+        <div className="p-6 space-y-4">
           <div
             onDragOver={(e) => {
               e.preventDefault()
@@ -171,92 +171,124 @@ export default function UploadCvModal({
             }}
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleFileDrop}
-            className={`relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-8 text-center transition-all ${
+            className={`relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition-all ${
               isDragging
                 ? 'border-blue-500 bg-blue-50/50 scale-[0.99]'
-                : selectedFile
-                  ? 'border-blue-200 bg-blue-50/20'
-                  : 'border-slate-200 bg-slate-50/50 hover:border-blue-400 hover:bg-blue-50/10'
+                : 'border-slate-200 bg-slate-50/50 hover:border-blue-400 hover:bg-blue-50/10'
             }`}
           >
             <input
               type="file"
-              accept=".pdf,application/pdf"
+              multiple
+              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               onChange={handleFileSelect}
               className="absolute inset-0 cursor-pointer opacity-0"
               id="cv-file-input"
             />
 
-            {!selectedFile ? (
-              <>
-                <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 shadow-sm">
-                  <svg
-                    className="h-7 w-7"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={1.5}
-                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                    />
-                  </svg>
-                </div>
-                <p className="text-sm font-semibold text-slate-800">
-                  Kéo thả file CV vào đây, hoặc{' '}
-                  <span className="text-blue-600 underline underline-offset-2">
-                    chọn file từ máy tính
-                  </span>
-                </p>
-                <div className="mt-2 flex items-center gap-2">
-                  <span className="inline-flex items-center rounded-md bg-blue-100/70 px-2 py-0.5 text-xs font-semibold text-blue-700">
-                    Chỉ nhận file PDF
-                  </span>
-                  <span className="text-xs text-slate-400">Tối đa 10MB</span>
-                </div>
-              </>
-            ) : (
-              <div className="flex w-full items-center justify-between rounded-xl border border-blue-100 bg-white p-4 shadow-sm">
-                <div className="flex items-center gap-3.5">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-red-50 text-red-600 font-bold text-xs uppercase">
-                    PDF
-                  </div>
-                  <div className="text-left">
-                    <p className="max-w-[220px] truncate text-sm font-bold text-slate-900">
-                      {selectedFile.name}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
-                    </p>
-                  </div>
-                </div>
+            <div className="mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 shadow-sm">
+              <svg
+                className="h-6 w-6"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.5}
+                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                />
+              </svg>
+            </div>
+            <p className="text-sm font-semibold text-slate-800">
+              Kéo thả các file CV vào đây, hoặc{' '}
+              <span className="text-blue-600 underline underline-offset-2">
+                chọn file từ máy tính
+              </span>
+            </p>
+            <div className="mt-2 flex items-center gap-2">
+              <span className="inline-flex items-center rounded-md bg-blue-100/70 px-2 py-0.5 text-xs font-semibold text-blue-700">
+                Định dạng PDF, DOCX
+              </span>
+              <span className="text-xs text-slate-400">
+                Tối đa 10MB/tệp · Chọn được nhiều file
+              </span>
+            </div>
+          </div>
+
+          {/* Danh sách các file đã chọn */}
+          {selectedFiles.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-700">
+                  Tệp đã chọn ({selectedFiles.length})
+                </span>
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setSelectedFile(null)
-                  }}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-red-500 transition"
+                  onClick={() => setSelectedFiles([])}
+                  className="text-xs text-rose-600 hover:underline"
                 >
-                  <svg
-                    className="h-5 w-5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                    />
-                  </svg>
+                  Xóa tất cả
                 </button>
               </div>
-            )}
-          </div>
+
+              <div className="max-h-[180px] overflow-y-auto space-y-1.5 divide-y divide-slate-100 border border-slate-200 rounded-xl p-2 bg-slate-50/50">
+                {selectedFiles.map((file, idx) => {
+                  const isDocx = file.name.toLowerCase().endsWith('.docx')
+                  return (
+                    <div
+                      key={`${file.name}_${file.size}_${idx}`}
+                      className="flex items-center justify-between pt-1.5 first:pt-0"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded text-[10px] font-bold ${
+                            isDocx
+                              ? 'bg-blue-100 text-blue-700'
+                              : 'bg-rose-100 text-rose-700'
+                          }`}
+                        >
+                          {isDocx ? 'DOCX' : 'PDF'}
+                        </span>
+                        <div className="min-w-0">
+                          <p
+                            className="truncate text-xs font-semibold text-slate-800"
+                            title={file.name}
+                          >
+                            {file.name}
+                          </p>
+                          <p className="text-[10px] text-slate-400">
+                            {(file.size / 1024).toFixed(1)} KB
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveFile(idx)}
+                        className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-rose-600 transition"
+                        title="Gỡ tệp này"
+                      >
+                        <svg
+                          className="h-4 w-4"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M6 18L18 6M6 6l12 12"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Modal Actions */}
@@ -264,58 +296,32 @@ export default function UploadCvModal({
           <button
             type="button"
             onClick={onClose}
-            disabled={isUploading}
-            className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition disabled:opacity-50"
+            className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition"
           >
             Hủy
           </button>
           <button
             type="button"
-            onClick={handleUpload}
-            disabled={!selectedFile || isUploading}
+            onClick={handleStartUpload}
+            disabled={selectedFiles.length === 0}
             className="flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-500/20 hover:bg-blue-700 active:bg-blue-800 transition disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isUploading ? (
-              <>
-                <svg
-                  className="h-4 w-4 animate-spin text-white"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  ></circle>
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  ></path>
-                </svg>
-                <span>Đang tải lên...</span>
-              </>
-            ) : (
-              <>
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                  />
-                </svg>
-                <span>Tải CV lên</span>
-              </>
-            )}
+            <svg
+              className="h-4 w-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+              />
+            </svg>
+            <span>
+              Tải lên {selectedFiles.length > 0 ? `(${selectedFiles.length})` : ''} ở nền
+            </span>
           </button>
         </div>
       </div>

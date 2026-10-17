@@ -25,7 +25,7 @@ export type Gender = (typeof GENDERS)[number]
 export const CV_SORT_FIELDS = [
   'created_at',
   'updated_at',
-  'total_years_of_experience',
+  'total_months_of_experience',
   'candidate_full_name',
 ] as const
 export type CvSortField = (typeof CV_SORT_FIELDS)[number]
@@ -122,7 +122,8 @@ export interface SkillDetail {
   skill_type: 'TECHNICAL' | 'SOFT' | string
   name: string
   description: string | null
-  years_of_experience: DecimalValue | null
+  months_of_experience?: number | null
+  years_of_experience?: DecimalValue | null
 }
 
 export interface LanguageDetail {
@@ -139,7 +140,8 @@ interface CvBase extends Entity {
   tenant_id: string
   title: string
   summary: string | null
-  total_years_of_experience: DecimalValue | null
+  total_months_of_experience?: number | null
+  total_years_of_experience?: DecimalValue | null
   expected_salary: DecimalValue | null
   currency: string | null
   available_from: string | null
@@ -199,6 +201,8 @@ export interface CvFilterSection {
   status?: CvStatus
   processing_status?: CvProcessingStatus
   cv_level_name?: string
+  min_total_months?: number
+  max_total_months?: number
   min_total_years?: number
   max_total_years?: number
   /** Unix timestamp (seconds) */
@@ -215,6 +219,7 @@ export interface CandidateFilterSection {
 
 export interface SkillFilterItem {
   name: string
+  min_months?: number
   min_years?: number
 }
 
@@ -231,5 +236,5 @@ export interface CVFilterRequest {
   education?: { institutions: string[] }
   project?: { names: string[] }
   certificate?: { names: string[] }
-  language?: { language: string[] }
+  language?: { language?: string[]; languages?: string[] }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   CV_PROCESSING_STATUSES,
   CV_SORT_FIELDS,
@@ -86,22 +86,31 @@ function Select<T extends string>({
 function Field({
   label,
   htmlFor,
+  error,
   children,
   className = '',
 }: {
   label: string
   htmlFor?: string
+  error?: string
   children: ReactNode
   className?: string
 }) {
   return (
     <div className={`space-y-1.5 ${className}`}>
-      <label
-        htmlFor={htmlFor}
-        className="block text-[11px] font-semibold uppercase tracking-wide text-stone-500"
-      >
-        {label}
-      </label>
+      <div className="flex items-center justify-between">
+        <label
+          htmlFor={htmlFor}
+          className="block text-[11px] font-semibold uppercase tracking-wide text-stone-500"
+        >
+          {label}
+        </label>
+        {error && (
+          <span className="text-[11px] font-semibold text-rose-500 animate-fadeIn">
+            {error}
+          </span>
+        )}
+      </div>
       {children}
     </div>
   )
@@ -190,23 +199,14 @@ export default function CVFilterBar({
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false)
   const [draft, setDraft] = useState<CVFilterFormState>(value)
 
-  // keep latest value for debounced callback
-  const valueRef = useRef(value)
-  valueRef.current = value
-
-  // Debounced search → `search`
-  useEffect(() => {
-    if (searchText === valueRef.current.search) return
-    const t = setTimeout(() => {
-      onChange({ ...valueRef.current, search: searchText })
-    }, 400)
-    return () => clearTimeout(t)
-  }, [searchText, onChange])
-
   // Sync external resets
   useEffect(() => {
     setSearchText(value.search)
   }, [value.search])
+
+  const handleSearchSubmit = () => {
+    onChange({ ...value, search: searchText.trim() })
+  }
 
   useEffect(() => {
     if (isAdvancedOpen) setDraft(value)
@@ -218,15 +218,71 @@ export default function CVFilterBar({
   const patchDraft = (p: Partial<CVFilterFormState>) =>
     setDraft((d) => ({ ...d, ...p }))
 
+  // Validation errors for advanced filter draft
+  const errors = useMemo(() => {
+    const errs: Record<string, string> = {}
+
+    // Experience validation
+    const minYears =
+      draft.minTotalYears.trim() !== '' ? Number(draft.minTotalYears) : null
+    const maxYears =
+      draft.maxTotalYears.trim() !== '' ? Number(draft.maxTotalYears) : null
+
+    if (minYears !== null && minYears < 0) {
+      errs.minTotalYears = 'Không được âm'
+    }
+    if (maxYears !== null && maxYears < 0) {
+      errs.maxTotalYears = 'Không được âm'
+    }
+    if (minYears !== null && maxYears !== null && minYears > maxYears) {
+      errs.maxTotalYears = 'Phải ≥ KN tối thiểu'
+    }
+
+    // Created date validation
+    if (
+      draft.createdFrom &&
+      draft.createdTo &&
+      draft.createdFrom > draft.createdTo
+    ) {
+      errs.createdTo = 'Phải sau ngày bắt đầu'
+    }
+
+    // Updated date validation
+    if (
+      draft.updatedFrom &&
+      draft.updatedTo &&
+      draft.updatedFrom > draft.updatedTo
+    ) {
+      errs.updatedTo = 'Phải sau ngày bắt đầu'
+    }
+
+    // Skills validation
+    draft.skills.forEach((s, i) => {
+      if (s.minYears.trim() !== '' && Number(s.minYears) < 0) {
+        errs[`skill_${i}_years`] = 'Không được âm'
+      }
+      if (s.minYears.trim() !== '' && !s.name.trim()) {
+        errs[`skill_${i}_name`] = 'Cần nhập tên kỹ năng'
+      }
+    })
+
+    return errs
+  }, [draft])
+
+  const hasErrors = Object.keys(errors).length > 0
+
   const applyDraft = () => {
-    onChange({
+    if (hasErrors) return
+    const cleanedDraft = {
       ...draft,
+      skills: draft.skills.filter((s) => s.name.trim() !== ''),
       search: value.search,
       status: value.status,
       processingStatus: value.processingStatus,
       sortField: value.sortField,
       sortOrder: value.sortOrder,
-    })
+    }
+    onChange(cleanedDraft)
     setIsAdvancedOpen(false)
   }
 
@@ -334,9 +390,15 @@ export default function CVFilterBar({
     <div className="space-y-3">
       {/* ── Row 1: search + quick filters ── */}
       <div className="flex flex-wrap items-center gap-2.5">
-        <div className="relative min-w-[260px] flex-1">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            handleSearchSubmit()
+          }}
+          className="relative min-w-[280px] flex-1 flex items-center"
+        >
           <svg
-            className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400 z-10"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -354,19 +416,43 @@ export default function CVFilterBar({
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
             placeholder="Tìm theo tên, email hoặc số điện thoại ứng viên"
-            className="w-full rounded-xl border border-stone-200 bg-white py-2.5 pl-10 pr-9 text-xs font-medium text-stone-900 placeholder:text-stone-400 shadow-sm focus:border-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-900/10 transition"
+            className="w-full rounded-xl border border-stone-200 bg-white py-2 pl-10 pr-24 text-xs font-medium text-stone-900 placeholder:text-stone-400 shadow-sm focus:border-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-900/10 transition"
           />
-          {searchText && (
+          <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+            {searchText && (
+              <button
+                type="button"
+                aria-label="Xóa tìm kiếm"
+                onClick={() => {
+                  setSearchText('')
+                  onChange({ ...value, search: '' })
+                }}
+                className="rounded-lg p-1 text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition"
+              >
+                <svg
+                  className="h-3.5 w-3.5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            )}
             <button
-              type="button"
-              aria-label="Xóa tìm kiếm"
-              onClick={() => setSearchText('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700"
+              id="cv-search-submit"
+              type="submit"
+              className="inline-flex items-center rounded-lg bg-stone-900 px-2.5 py-1 text-xs font-medium text-white shadow-sm hover:bg-stone-800 active:scale-95 transition"
             >
-              ×
+              Tìm kiếm
             </button>
-          )}
-        </div>
+          </div>
+        </form>
 
         <Select<CvStatus>
           id="cv-status-select"
@@ -518,13 +604,17 @@ export default function CVFilterBar({
                     placeholder="VD: Senior, Junior…"
                   />
                 </Field>
-                <Field label="KN tối thiểu (năm)" htmlFor="f-min-years">
+                <Field
+                  label="KN tối thiểu (năm)"
+                  htmlFor="f-min-years"
+                  error={errors.minTotalYears}
+                >
                   <input
                     id="f-min-years"
                     type="number"
                     min={0}
                     step={0.5}
-                    className={inputCls}
+                    className={`${inputCls} ${errors.minTotalYears ? 'border-rose-400 focus:border-rose-500' : ''}`}
                     value={draft.minTotalYears}
                     onChange={(e) =>
                       patchDraft({ minTotalYears: e.target.value })
@@ -532,13 +622,17 @@ export default function CVFilterBar({
                     placeholder="0"
                   />
                 </Field>
-                <Field label="KN tối đa (năm)" htmlFor="f-max-years">
+                <Field
+                  label="KN tối đa (năm)"
+                  htmlFor="f-max-years"
+                  error={errors.maxTotalYears}
+                >
                   <input
                     id="f-max-years"
                     type="number"
                     min={0}
                     step={0.5}
-                    className={inputCls}
+                    className={`${inputCls} ${errors.maxTotalYears ? 'border-rose-400 focus:border-rose-500' : ''}`}
                     value={draft.maxTotalYears}
                     onChange={(e) =>
                       patchDraft({ maxTotalYears: e.target.value })
@@ -552,42 +646,58 @@ export default function CVFilterBar({
             {/* Dates */}
             <Section title="Thời gian">
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Tạo từ ngày" htmlFor="f-created-from">
+                <Field
+                  label="Tạo từ ngày"
+                  htmlFor="f-created-from"
+                  error={errors.createdFrom}
+                >
                   <input
                     id="f-created-from"
                     type="date"
-                    className={inputCls}
+                    className={`${inputCls} ${errors.createdTo ? 'border-amber-300' : ''}`}
                     value={draft.createdFrom}
                     onChange={(e) =>
                       patchDraft({ createdFrom: e.target.value })
                     }
                   />
                 </Field>
-                <Field label="Tạo đến ngày" htmlFor="f-created-to">
+                <Field
+                  label="Tạo đến ngày"
+                  htmlFor="f-created-to"
+                  error={errors.createdTo}
+                >
                   <input
                     id="f-created-to"
                     type="date"
-                    className={inputCls}
+                    className={`${inputCls} ${errors.createdTo ? 'border-rose-400 focus:border-rose-500' : ''}`}
                     value={draft.createdTo}
                     onChange={(e) => patchDraft({ createdTo: e.target.value })}
                   />
                 </Field>
-                <Field label="Cập nhật từ ngày" htmlFor="f-updated-from">
+                <Field
+                  label="Cập nhật từ ngày"
+                  htmlFor="f-updated-from"
+                  error={errors.updatedFrom}
+                >
                   <input
                     id="f-updated-from"
                     type="date"
-                    className={inputCls}
+                    className={`${inputCls} ${errors.updatedTo ? 'border-amber-300' : ''}`}
                     value={draft.updatedFrom}
                     onChange={(e) =>
                       patchDraft({ updatedFrom: e.target.value })
                     }
                   />
                 </Field>
-                <Field label="Cập nhật đến ngày" htmlFor="f-updated-to">
+                <Field
+                  label="Cập nhật đến ngày"
+                  htmlFor="f-updated-to"
+                  error={errors.updatedTo}
+                >
                   <input
                     id="f-updated-to"
                     type="date"
-                    className={inputCls}
+                    className={`${inputCls} ${errors.updatedTo ? 'border-rose-400 focus:border-rose-500' : ''}`}
                     value={draft.updatedTo}
                     onChange={(e) => patchDraft({ updatedTo: e.target.value })}
                   />
@@ -630,60 +740,68 @@ export default function CVFilterBar({
                   </p>
                 )}
                 {draft.skills.map((s, i) => (
-                  <div key={i} className="flex items-center gap-2">
-                    <input
-                      id={`f-skill-name-${i}`}
-                      className={`${inputCls} flex-1`}
-                      value={s.name}
-                      onChange={(e) =>
-                        patchDraft({
-                          skills: draft.skills.map((x, j) =>
-                            j === i ? { ...x, name: e.target.value } : x,
-                          ),
-                        })
-                      }
-                      placeholder="Tên kỹ năng, VD: Python"
-                    />
-                    <input
-                      id={`f-skill-years-${i}`}
-                      type="number"
-                      min={0}
-                      step={0.5}
-                      className={`${inputCls} w-24`}
-                      value={s.minYears}
-                      onChange={(e) =>
-                        patchDraft({
-                          skills: draft.skills.map((x, j) =>
-                            j === i ? { ...x, minYears: e.target.value } : x,
-                          ),
-                        })
-                      }
-                      placeholder="≥ năm"
-                    />
-                    <button
-                      type="button"
-                      aria-label="Xóa kỹ năng"
-                      onClick={() =>
-                        patchDraft({
-                          skills: draft.skills.filter((_, j) => j !== i),
-                        })
-                      }
-                      className="rounded-lg p-1.5 text-stone-400 hover:bg-rose-50 hover:text-rose-600 transition"
-                    >
-                      <svg
-                        className="h-4 w-4"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
+                  <div key={i} className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <input
+                        id={`f-skill-name-${i}`}
+                        className={`${inputCls} flex-1 ${errors[`skill_${i}_name`] ? 'border-rose-400 focus:border-rose-500' : ''}`}
+                        value={s.name}
+                        onChange={(e) =>
+                          patchDraft({
+                            skills: draft.skills.map((x, j) =>
+                              j === i ? { ...x, name: e.target.value } : x,
+                            ),
+                          })
+                        }
+                        placeholder="Tên kỹ năng, VD: Python"
+                      />
+                      <input
+                        id={`f-skill-years-${i}`}
+                        type="number"
+                        min={0}
+                        step={0.5}
+                        className={`${inputCls} w-24 ${errors[`skill_${i}_years`] ? 'border-rose-400 focus:border-rose-500' : ''}`}
+                        value={s.minYears}
+                        onChange={(e) =>
+                          patchDraft({
+                            skills: draft.skills.map((x, j) =>
+                              j === i ? { ...x, minYears: e.target.value } : x,
+                            ),
+                          })
+                        }
+                        placeholder="≥ năm"
+                      />
+                      <button
+                        type="button"
+                        aria-label="Xóa kỹ năng"
+                        onClick={() =>
+                          patchDraft({
+                            skills: draft.skills.filter((_, j) => j !== i),
+                          })
+                        }
+                        className="rounded-lg p-1.5 text-stone-400 hover:bg-rose-50 hover:text-rose-600 transition"
                       >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M6 18L18 6M6 6l12 12"
-                        />
-                      </svg>
-                    </button>
+                        <svg
+                          className="h-4 w-4"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M6 18L18 6M6 6l12 12"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                    {(errors[`skill_${i}_name`] ||
+                      errors[`skill_${i}_years`]) && (
+                      <p className="text-[11px] font-semibold text-rose-500">
+                        {errors[`skill_${i}_name`] || errors[`skill_${i}_years`]}
+                      </p>
+                    )}
                   </div>
                 ))}
                 <button
@@ -779,8 +897,9 @@ export default function CVFilterBar({
               <button
                 id="f-apply"
                 type="button"
+                disabled={hasErrors}
                 onClick={applyDraft}
-                className="rounded-xl bg-stone-900 px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-stone-800 transition"
+                className="rounded-xl bg-stone-900 px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-40 transition"
               >
                 Áp dụng bộ lọc
               </button>

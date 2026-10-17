@@ -5,7 +5,41 @@ import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react-swc'
 import { ensureFileHasDefautCode } from './plugins/defaultFeatureFileContent'
 import path from 'path'
+import fs from 'fs'
 import { defaultCodeFeature } from './plugins/default-code'
+
+function ServeUploadsPlugin(): Plugin {
+  return {
+    name: 'serve-backend-uploads',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (req.url && req.url.startsWith('/uploads/')) {
+          try {
+            const rawUrl = req.url.replace(/^\/uploads\//, '').split('?')[0]
+            const relativePath = decodeURIComponent(rawUrl)
+            const filePath = path.resolve(__dirname, '../backend-smart-recruitment/uploads', relativePath)
+            if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+              const ext = path.extname(filePath).toLowerCase()
+              const contentType =
+                ext === '.pdf'
+                  ? 'application/pdf'
+                  : ext === '.docx'
+                    ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                    : 'application/octet-stream'
+              res.setHeader('Content-Type', contentType)
+              res.setHeader('Content-Disposition', 'inline')
+              fs.createReadStream(filePath).pipe(res)
+              return
+            }
+          } catch {
+            // fallback
+          }
+        }
+        next()
+      })
+    },
+  }
+}
 
 function DefaultFileContentPlugin(): Plugin {
   return {
@@ -48,6 +82,7 @@ export default defineConfig({
     }),
     react(),
     tailwindcss(),
+    ServeUploadsPlugin(),
     DefaultFileContentPlugin(),
   ],
   resolve: {

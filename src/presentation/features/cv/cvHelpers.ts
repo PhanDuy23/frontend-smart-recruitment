@@ -31,7 +31,7 @@ export const GENDER_LABELS: Record<Gender, string> = {
 export const SORT_FIELD_LABELS: Record<CvSortField, string> = {
   created_at: 'Ngày tạo',
   updated_at: 'Ngày cập nhật',
-  total_years_of_experience: 'Số năm kinh nghiệm',
+  total_months_of_experience: 'Số năm kinh nghiệm',
   candidate_full_name: 'Tên ứng viên',
 }
 
@@ -216,28 +216,41 @@ export const buildFilterRequest = (
   page: number,
   pageSize: number,
 ): CVFilterRequest => {
+  const toMonths = (v: string) => {
+    const n = num(v)
+    return n !== undefined ? Math.round(n * 12) : undefined
+  }
+
   const skills = f.skills
     .filter((s) => s.name.trim())
-    .map((s) => ({ name: s.name.trim(), min_years: num(s.minYears) }))
+    .map((s) => ({
+      name: s.name.trim(),
+      min_months: toMonths(s.minYears),
+    }))
   const companies = list(f.companies)
   const institutions = list(f.institutions)
   const projects = list(f.projects)
   const certificates = list(f.certificates)
   const languages = list(f.languages)
 
+  const normalizedSortField: CvSortField =
+    (f.sortField as string) === 'total_years_of_experience'
+      ? 'total_months_of_experience'
+      : f.sortField
+
   return {
     page,
     page_size: pageSize,
     expand: 'full',
-    sort: { field: f.sortField, order: f.sortOrder },
+    sort: { field: normalizedSortField, order: f.sortOrder },
     search: str(f.search),
     cv: compact({
       title: str(f.title),
       status: f.status || undefined,
       processing_status: f.processingStatus || undefined,
       cv_level_name: str(f.cvLevelName),
-      min_total_years: num(f.minTotalYears),
-      max_total_years: num(f.maxTotalYears),
+      min_total_months: toMonths(f.minTotalYears),
+      max_total_months: toMonths(f.maxTotalYears),
       created_from: dayToUnix(f.createdFrom),
       created_to: dayToUnix(f.createdTo, true),
       updated_from: dayToUnix(f.updatedFrom),
@@ -252,7 +265,7 @@ export const buildFilterRequest = (
     education: institutions ? { institutions } : undefined,
     project: projects ? { names: projects } : undefined,
     certificate: certificates ? { names: certificates } : undefined,
-    language: languages ? { language: languages } : undefined,
+    language: languages ? { language: languages, languages } : undefined,
   }
 }
 
@@ -273,3 +286,14 @@ export const countAdvancedFilters = (f: CVFilterFormState) =>
   f.projects.length +
   f.certificates.length +
   f.languages.length
+
+/** Resolves a CV file's path into a browser-viewable URL (normalizing Windows backslashes). */
+export const resolveCvFileUrl = (filePath: string | null | undefined): string => {
+  if (!filePath) return ''
+  if (filePath.startsWith('http://') || filePath.startsWith('https://') || filePath.startsWith('blob:')) {
+    return filePath
+  }
+  const cleanPath = filePath.replace(/\\/g, '/').replace(/^\/+/, '')
+  return `/${cleanPath}`
+}
+

@@ -1,5 +1,7 @@
 import { createFileRoute, Outlet, useLocation } from '@tanstack/react-router'
 import Header from '@/presentation/components/Header'
+import { CvUploadQueueProvider } from '@/presentation/provider/cv-upload/CvUploadQueueContext'
+import CVUploadFloatingTracker from '@/presentation/components/CVUploadFloatingTracker'
 
 export const Route = createFileRoute('/_app')({
   component: RouteComponent,
@@ -14,9 +16,13 @@ function RouteComponent() {
   const isFullLayoutRoute = location.pathname.startsWith('/cv-hub')
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {!isFullLayoutRoute && <Header />}
-      <Outlet />
-    </div>
+    <CvUploadQueueProvider>
+      <div className="min-h-screen bg-slate-50">
+        {!isFullLayoutRoute && <Header />}
+        <Outlet />
+        <CVUploadFloatingTracker />
+      </div>
+    </CvUploadQueueProvider>
   )
 }
+

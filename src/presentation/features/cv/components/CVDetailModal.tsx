@@ -16,8 +16,10 @@ import {
   formatYears,
   getInitials,
   labelOf,
+  resolveCvFileUrl,
   toNumber,
 } from '../cvHelpers'
+import CVFileViewerModal from './CVFileViewerModal'
 
 interface CVDetailModalProps {
   cv: CVDetail | null
@@ -155,6 +157,11 @@ export default function CVDetailModal({
   onClose,
 }: CVDetailModalProps) {
   const [activeTab, setActiveTab] = useState<TabKey>('overview')
+  const [previewFile, setPreviewFile] = useState<{
+    name: string
+    url: string
+    size?: number
+  } | null>(null)
 
   useEffect(() => {
     if (isOpen) setActiveTab('overview')
@@ -429,7 +436,11 @@ export default function CVDetailModal({
                   <div className="divide-y divide-stone-100">
                     <InfoRow
                       label="Tổng kinh nghiệm"
-                      value={formatYears(cv.total_years_of_experience)}
+                      value={formatYears(
+                        cv.total_months_of_experience != null
+                          ? cv.total_months_of_experience / 12
+                          : cv.total_years_of_experience
+                      )}
                     />
                     <InfoRow label="Cấp bậc" value={cv.cv_level?.name} />
                     <InfoRow
@@ -736,45 +747,120 @@ export default function CVDetailModal({
           {activeTab === 'files' && (
             <div className="mx-auto max-w-4xl space-y-3">
               {cv.files.length ? (
-                cv.files.map((f) => (
-                  <div
-                    key={f.id}
-                    className="flex items-center justify-between gap-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-[11px] font-bold uppercase text-rose-600">
-                        {f.file_type || 'file'}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="flex items-center gap-2 truncate text-sm font-semibold text-stone-900">
-                          {f.file_name}
-                          {f.is_primary && (
-                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                              Chính
-                            </span>
-                          )}
-                        </p>
-                        <p
-                          className="truncate text-[11px] text-stone-400"
-                          title={f.file_path}
+                cv.files.map((f) => {
+                  const fileUrl = resolveCvFileUrl(f.file_path)
+                  return (
+                    <div
+                      key={f.id}
+                      onClick={() =>
+                        setPreviewFile({
+                          name: f.file_name,
+                          url: fileUrl,
+                          size: f.file_size,
+                        })
+                      }
+                      className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm hover:border-blue-400 hover:shadow-md transition cursor-pointer"
+                      title="Bấm để xem trước tệp CV"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-[11px] font-bold uppercase text-rose-600 ring-1 ring-rose-200/50 group-hover:bg-rose-100 transition">
+                          {f.file_type || 'PDF'}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="flex items-center gap-2 truncate text-sm font-semibold text-stone-900 group-hover:text-blue-600 transition">
+                            {f.file_name}
+                            {f.is_primary && (
+                              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                                Chính
+                              </span>
+                            )}
+                          </p>
+                          <p
+                            className="truncate text-[11px] text-stone-400"
+                            title={f.file_path}
+                          >
+                            {[
+                              formatFileSize(f.file_size),
+                              formatDateTime(f.created_at),
+                              f.file_path,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div
+                        className="flex items-center gap-2 shrink-0 self-end sm:self-auto"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <span
+                          className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${PROCESSING_STYLES[f.processing_status] ?? 'border-stone-200 bg-stone-50 text-stone-600'}`}
                         >
-                          {[
-                            formatFileSize(f.file_size),
-                            formatDateTime(f.created_at),
-                            f.file_path,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </p>
+                          {labelOf(PROCESSING_STATUS_LABELS, f.processing_status)}
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPreviewFile({
+                              name: f.file_name,
+                              url: fileUrl,
+                              size: f.file_size,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-semibold text-stone-700 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 transition"
+                          title="Xem trước tệp này"
+                        >
+                          <svg
+                            className="h-3.5 w-3.5"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth={2}
+                            stroke="currentColor"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"
+                            />
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                            />
+                          </svg>
+                          Xem
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (fileUrl) {
+                              window.open(fileUrl, '_blank', 'noopener,noreferrer')
+                            }
+                          }}
+                          className="inline-flex items-center rounded-lg border border-stone-200 bg-white p-1 text-stone-500 hover:bg-stone-50 hover:text-stone-800 transition"
+                          title="Mở trong tab mới của trình duyệt"
+                        >
+                          <svg
+                            className="h-4 w-4"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth={2}
+                            stroke="currentColor"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"
+                            />
+                          </svg>
+                        </button>
                       </div>
                     </div>
-                    <span
-                      className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${PROCESSING_STYLES[f.processing_status] ?? 'border-stone-200 bg-stone-50 text-stone-600'}`}
-                    >
-                      {labelOf(PROCESSING_STATUS_LABELS, f.processing_status)}
-                    </span>
-                  </div>
-                ))
+                  )
+                })
               ) : (
                 <Empty>Không có file đính kèm.</Empty>
               )}
@@ -788,7 +874,24 @@ export default function CVDetailModal({
             ID: <code className="font-mono text-stone-600">{cv.id}</code>
             {primaryFile && (
               <span className="ml-3 hidden sm:inline">
-                · Tệp chính: {primaryFile.file_name}
+                · Tệp chính:{' '}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPreviewFile({
+                      name: primaryFile.file_name,
+                      url: resolveCvFileUrl(primaryFile.file_path),
+                      size: primaryFile.file_size,
+                    })
+                  }
+                  className="font-semibold text-blue-600 hover:text-blue-700 hover:underline inline-flex items-center gap-1"
+                  title="Bấm để xem tệp chính"
+                >
+                  {primaryFile.file_name}
+                  <svg className="h-3 w-3 inline" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                  </svg>
+                </button>
               </span>
             )}
           </span>
@@ -802,6 +905,14 @@ export default function CVDetailModal({
           </button>
         </div>
       </div>
+
+      <CVFileViewerModal
+        isOpen={!!previewFile}
+        onClose={() => setPreviewFile(null)}
+        fileName={previewFile?.name || ''}
+        fileUrl={previewFile?.url || ''}
+        fileSize={previewFile?.size}
+      />
     </div>
   )
 }
