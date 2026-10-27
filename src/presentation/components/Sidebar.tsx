@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
+import ChangePasswordModal from '@/presentation/features/dashboard/components/ChangePasswordModal'
 
 interface SidebarProps {
   onOpenUploadModal: () => void
@@ -8,8 +10,29 @@ interface SidebarProps {
 export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
   const { user } = useAuth()
   const location = useLocation()
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false)
 
   const navItems = [
+    {
+      name: 'Bảng điều khiển',
+      path: '/dashboard',
+      icon: (
+        <svg
+          className="h-5 w-5"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+          />
+        </svg>
+      ),
+    },
     {
       name: 'CV Hub',
       path: '/cv-hub',
@@ -30,8 +53,8 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
       ),
     },
     {
-      name: 'Marked Pool',
-      path: '/marked-pool',
+      name: 'Mô tả công việc (JD)',
+      path: '/job-descriptions',
       icon: (
         <svg
           className="h-5 w-5"
@@ -43,14 +66,14 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeWidth={2}
-            d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"
+            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
           />
         </svg>
       ),
     },
     {
-      name: 'User Management',
-      path: '/user-management',
+      name: 'Quản trị nhân sự',
+      path: '/admin',
       icon: (
         <svg
           className="h-5 w-5"
@@ -73,8 +96,11 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
     <aside className="flex h-screen w-64 flex-col justify-between border-r border-slate-800 bg-[#0b172a] p-4 text-white shadow-xl select-none shrink-0">
       <div className="space-y-6">
         {/* Brand Header */}
-        <div className="flex items-center gap-3 px-2 pt-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 font-bold text-white shadow-lg shadow-blue-500/30">
+        <Link
+          to="/dashboard"
+          className="flex items-center gap-3 px-2 pt-2 group cursor-pointer transition hover:opacity-90"
+        >
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 font-bold text-white shadow-lg shadow-blue-500/30 group-hover:scale-105 transition-transform">
             <svg
               className="h-6 w-6"
               fill="none"
@@ -95,7 +121,7 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
             </h1>
             <p className="text-xs text-slate-400">CV management.</p>
           </div>
-        </div>
+        </Link>
 
         {/* Upload Button */}
         <div className="pt-2">
@@ -124,11 +150,7 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
         {/* Navigation Menu */}
         <nav className="space-y-1.5 pt-2">
           {navItems.map((item) => {
-            const isActive =
-              location.pathname.startsWith(item.path) ||
-              (item.path === '/cv-hub' &&
-                (location.pathname === '/' ||
-                  location.pathname === '/dashboard'))
+            const isActive = location.pathname.startsWith(item.path)
 
             return (
               <Link
@@ -151,43 +173,71 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
       </div>
 
       {/* User Profile Footer */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-3 shadow-sm">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3 overflow-hidden">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-xs font-bold text-white shadow">
-              {user?.firstName?.[0] || user?.email?.[0]?.toUpperCase() || 'SA'}
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => setIsMenuOpen(!isMenuOpen)}
+          className="w-full text-left rounded-2xl border border-slate-800 bg-slate-900/80 p-3 shadow-sm hover:border-slate-700 transition cursor-pointer"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3 overflow-hidden">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-xs font-bold text-white shadow">
+                {user?.firstName?.[0] || user?.email?.[0]?.toUpperCase() || 'SA'}
+              </div>
+              <div className="truncate">
+                <p className="truncate text-xs font-bold text-white">
+                  {user?.fullname ||
+                    (user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : user?.username || 'Admin User')}
+                </p>
+                <p className="truncate text-[11px] text-slate-400">
+                  {user?.email || 'admin@smartrecruitment.io'}
+                </p>
+              </div>
             </div>
-            <div className="truncate">
-              <p className="truncate text-xs font-bold text-white">
-                {user?.firstName
-                  ? `${user.firstName} ${user.lastName || ''}`
-                  : 'System Admin'}
-              </p>
-              <p className="truncate text-[11px] text-slate-400">
-                {user?.email || 'admin@gmail.com'}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="text-slate-400 hover:text-white transition p-1"
-          >
             <svg
-              className="h-4 w-4"
+              className={`h-4 w-4 text-slate-400 transition-transform ${isMenuOpen ? 'rotate-180 text-white' : ''}`}
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M5 15l7-7 7 7"
-              />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
             </svg>
-          </button>
-        </div>
+          </div>
+        </button>
+
+        {isMenuOpen && (
+          <div className="absolute bottom-full left-0 mb-2 w-full rounded-2xl border border-slate-800 bg-[#0f1d32] p-1.5 shadow-2xl z-50">
+            <button
+              type="button"
+              onClick={() => {
+                setIsMenuOpen(false)
+                setIsChangePasswordOpen(true)
+              }}
+              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition"
+            >
+              <svg className="h-4 w-4 text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+              </svg>
+              <span>Đổi mật khẩu</span>
+            </button>
+            <Link
+              to="/dashboard"
+              onClick={() => setIsMenuOpen(false)}
+              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition"
+            >
+              <svg className="h-4 w-4 text-blue-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6z" />
+              </svg>
+              <span>Bảng điều khiển</span>
+            </Link>
+          </div>
+        )}
       </div>
+
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+      />
     </aside>
   )
 }

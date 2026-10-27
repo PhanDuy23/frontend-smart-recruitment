@@ -14,8 +14,6 @@ import { Endpoints } from '@/shared/endpoints'
 import { queryClient } from '@/presentation/provider/integrations/tanstack-query/root-provider'
 import { toast } from 'sonner'
 
-export const DEFAULT_TENANT_ID = '9d8c7b6a-5f4e-3d2c-1b0a-987654321000'
-
 export type UploadTaskStatus =
   | 'queued' // Đang chờ trong hàng đợi
   | 'uploading' // Đang tải tệp lên máy chủ (0 - 100% byte)
@@ -29,7 +27,6 @@ export interface UploadTaskItem {
   file: File
   fileName: string
   fileSize: number
-  tenantId: string
   status: UploadTaskStatus
   uploadProgress: number // 0 - 100
   errorMessage?: string
@@ -40,7 +37,7 @@ export interface UploadTaskItem {
 
 interface CvUploadQueueContextType {
   tasks: UploadTaskItem[]
-  enqueueFiles: (files: File[], tenantId?: string) => string
+  enqueueFiles: (files: File[]) => string
   retryTask: (taskId: string) => void
   removeTask: (taskId: string) => void
   clearCompleted: () => void
@@ -97,7 +94,7 @@ export function CvUploadQueueProvider({ children }: { children: ReactNode }) {
       const formData = new FormData()
       formData.append('file', task.file)
 
-      const endpoint = `${Endpoints.CV.UPLOAD}?tenant_id=${task.tenantId}`
+      const endpoint = Endpoints.CV.UPLOAD
 
       try {
         await axiosInstance.post(endpoint, formData, {
@@ -178,21 +175,19 @@ export function CvUploadQueueProvider({ children }: { children: ReactNode }) {
   }, [tasks, executeTask])
 
   // Thêm nhiều file vào hàng đợi
-  const enqueueFiles = useCallback(
-    (files: File[], tenantId: string = DEFAULT_TENANT_ID) => {
-      const batchId = `batch_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`
-      const newTasks: UploadTaskItem[] = files.map((file, idx) => ({
-        id: `task_${batchId}_${idx}_${Math.random().toString(36).substring(2, 7)}`,
-        batchId,
-        file,
-        fileName: file.name,
-        fileSize: file.size,
-        tenantId,
-        status: 'queued',
-        uploadProgress: 0,
-        createdAt: Date.now(),
-        retryCount: 0,
-      }))
+  const enqueueFiles = useCallback((files: File[]) => {
+    const batchId = `batch_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`
+    const newTasks: UploadTaskItem[] = files.map((file, idx) => ({
+      id: `task_${batchId}_${idx}_${Math.random().toString(36).substring(2, 7)}`,
+      batchId,
+      file,
+      fileName: file.name,
+      fileSize: file.size,
+      status: 'queued',
+      uploadProgress: 0,
+      createdAt: Date.now(),
+      retryCount: 0,
+    }))
 
       setTasks((prev) => [...prev, ...newTasks])
       setIsTrackerOpen(true)

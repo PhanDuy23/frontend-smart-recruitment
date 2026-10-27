@@ -1,10 +1,11 @@
-import type { LoginResponse, RefreshTokenResponse } from '@/domain/models/Auth'
+import type { User } from '@/domain/models/Auth'
 import { Constants } from './constants'
 
-type AuthTokenPayload = Pick<
-  LoginResponse | RefreshTokenResponse,
-  'token' | 'refreshToken'
->
+type AuthTokenPayload = {
+  token?: string
+  access_token?: string
+  refreshToken?: string
+}
 
 const getStorageItem = <T>(key: string): T | null => {
   if (typeof window === 'undefined') return null
@@ -28,9 +29,28 @@ const removeStorageItem = (key: string) => {
   localStorage.removeItem(key)
 }
 
-export const persistAuthTokens = (payload: AuthTokenPayload) => {
-  setStorageItem(Constants.API_TOKEN_STORAGE, payload.token)
-  setStorageItem(Constants.API_REFRESH_TOKEN_STORAGE, payload.refreshToken)
+export const persistAuthTokens = (
+  payload: AuthTokenPayload,
+  user?: User | null,
+) => {
+  const token = payload.access_token || payload.token
+  if (token) {
+    setStorageItem(Constants.API_TOKEN_STORAGE, token)
+  }
+  if (payload.refreshToken) {
+    setStorageItem(Constants.API_REFRESH_TOKEN_STORAGE, payload.refreshToken)
+  }
+  if (user) {
+    setStorageItem(Constants.API_USER_STORAGE, user)
+  }
+}
+
+export const persistAuthUser = (user: User) => {
+  setStorageItem(Constants.API_USER_STORAGE, user)
+}
+
+export const getStoredUser = () => {
+  return getStorageItem<User>(Constants.API_USER_STORAGE)
 }
 
 export const clearAuthStorage = () => {

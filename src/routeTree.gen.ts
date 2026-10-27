@@ -13,7 +13,9 @@ import { Route as AuthRouteRouteImport } from './routes/auth/route'
 import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
+import { Route as AuthForceChangePasswordRouteImport } from './routes/auth/force-change-password'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
+import { Route as AppJobDescriptionsRouteImport } from './routes/_app/job-descriptions'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppCvHubRouteImport } from './routes/_app/cv-hub'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
@@ -41,9 +43,19 @@ const AuthLoginRoute = AuthLoginRouteImport.update({
   path: '/login',
   getParentRoute: () => AuthRouteRoute,
 } as any)
+const AuthForceChangePasswordRoute = AuthForceChangePasswordRouteImport.update({
+  id: '/force-change-password',
+  path: '/force-change-password',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
 const AppProfileRoute = AppProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppJobDescriptionsRoute = AppJobDescriptionsRouteImport.update({
+  id: '/job-descriptions',
+  path: '/job-descriptions',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
@@ -92,7 +104,9 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AppAdminRoute
   '/cv-hub': typeof AppCvHubRoute
   '/dashboard': typeof AppDashboardRoute
+  '/job-descriptions': typeof AppJobDescriptionsRoute
   '/profile': typeof AppProfileRoute
+  '/auth/force-change-password': typeof AuthForceChangePasswordRoute
   '/auth/login': typeof AuthLoginRoute
 }
 export interface FileRoutesByTo {
@@ -105,7 +119,9 @@ export interface FileRoutesByTo {
   '/admin': typeof AppAdminRoute
   '/cv-hub': typeof AppCvHubRoute
   '/dashboard': typeof AppDashboardRoute
+  '/job-descriptions': typeof AppJobDescriptionsRoute
   '/profile': typeof AppProfileRoute
+  '/auth/force-change-password': typeof AuthForceChangePasswordRoute
   '/auth/login': typeof AuthLoginRoute
 }
 export interface FileRoutesById {
@@ -120,7 +136,9 @@ export interface FileRoutesById {
   '/_app/admin': typeof AppAdminRoute
   '/_app/cv-hub': typeof AppCvHubRoute
   '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/job-descriptions': typeof AppJobDescriptionsRoute
   '/_app/profile': typeof AppProfileRoute
+  '/auth/force-change-password': typeof AuthForceChangePasswordRoute
   '/auth/login': typeof AuthLoginRoute
 }
 export interface FileRouteTypes {
@@ -135,7 +153,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/cv-hub'
     | '/dashboard'
+    | '/job-descriptions'
     | '/profile'
+    | '/auth/force-change-password'
     | '/auth/login'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -148,7 +168,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/cv-hub'
     | '/dashboard'
+    | '/job-descriptions'
     | '/profile'
+    | '/auth/force-change-password'
     | '/auth/login'
   id:
     | '__root__'
@@ -162,7 +184,9 @@ export interface FileRouteTypes {
     | '/_app/admin'
     | '/_app/cv-hub'
     | '/_app/dashboard'
+    | '/_app/job-descriptions'
     | '/_app/profile'
+    | '/auth/force-change-password'
     | '/auth/login'
   fileRoutesById: FileRoutesById
 }
@@ -206,11 +230,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthLoginRouteImport
       parentRoute: typeof AuthRouteRoute
     }
+    '/auth/force-change-password': {
+      id: '/auth/force-change-password'
+      path: '/force-change-password'
+      fullPath: '/auth/force-change-password'
+      preLoaderRoute: typeof AuthForceChangePasswordRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
     '/_app/profile': {
       id: '/_app/profile'
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof AppProfileRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/job-descriptions': {
+      id: '/_app/job-descriptions'
+      path: '/job-descriptions'
+      fullPath: '/job-descriptions'
+      preLoaderRoute: typeof AppJobDescriptionsRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/dashboard': {
@@ -269,6 +307,7 @@ interface AppRouteRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
   AppCvHubRoute: typeof AppCvHubRoute
   AppDashboardRoute: typeof AppDashboardRoute
+  AppJobDescriptionsRoute: typeof AppJobDescriptionsRoute
   AppProfileRoute: typeof AppProfileRoute
 }
 
@@ -276,6 +315,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppAdminRoute: AppAdminRoute,
   AppCvHubRoute: AppCvHubRoute,
   AppDashboardRoute: AppDashboardRoute,
+  AppJobDescriptionsRoute: AppJobDescriptionsRoute,
   AppProfileRoute: AppProfileRoute,
 }
 
@@ -284,10 +324,12 @@ const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
 )
 
 interface AuthRouteRouteChildren {
+  AuthForceChangePasswordRoute: typeof AuthForceChangePasswordRoute
   AuthLoginRoute: typeof AuthLoginRoute
 }
 
 const AuthRouteRouteChildren: AuthRouteRouteChildren = {
+  AuthForceChangePasswordRoute: AuthForceChangePasswordRoute,
   AuthLoginRoute: AuthLoginRoute,
 }
 

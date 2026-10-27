@@ -1,21 +1,16 @@
 import { useState, type ChangeEvent, type DragEvent } from 'react'
 import { toast } from 'sonner'
-import {
-  DEFAULT_TENANT_ID,
-  useCvUploadQueue,
-} from '@/presentation/provider/cv-upload/CvUploadQueueContext'
+import { useCvUploadQueue } from '@/presentation/provider/cv-upload/CvUploadQueueContext'
 
 interface UploadCvModalProps {
   isOpen: boolean
   onClose: () => void
-  tenantId?: string
   onSuccess?: () => void
 }
 
 export default function UploadCvModal({
   isOpen,
   onClose,
-  tenantId = DEFAULT_TENANT_ID,
   onSuccess,
 }: UploadCvModalProps) {
   const { enqueueFiles } = useCvUploadQueue()
@@ -91,10 +86,8 @@ export default function UploadCvModal({
       return
     }
 
-    const currentTenantId = tenantId || DEFAULT_TENANT_ID
-
     // Đẩy danh sách file vào hàng đợi nền
-    enqueueFiles(selectedFiles, currentTenantId)
+    enqueueFiles(selectedFiles)
 
     toast.info(
       `Đã thêm ${selectedFiles.length} tệp vào tiến trình xử lý nền. Bạn có thể tiếp tục sử dụng ứng dụng!`,

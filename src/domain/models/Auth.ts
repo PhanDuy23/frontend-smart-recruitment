@@ -4,12 +4,20 @@ export interface Role {
 }
 
 export interface User {
-  id: number
+  id: number | string
   email: string
-  socialId: string
-  firstName: string
-  lastName: string
-  provider: string
+  username?: string
+  fullname?: string
+  socialId?: string
+  firstName?: string
+  lastName?: string
+  gender?: string
+  is_active?: boolean
+  is_verified?: boolean
+  must_change_password?: boolean
+  avatar_url?: string | null
+  phone_number?: string | null
+  provider?: string
   role?: Role | null
 }
 
@@ -27,11 +35,14 @@ export interface LoginWithFacebookRequest {
 }
 
 export interface LoginResponse {
-  userId: number
-  token: string
-  refreshToken: string
-  isPasswordChangeRequired: boolean
-  tokenExpires: number
+  userId?: number | string
+  token?: string
+  access_token?: string
+  token_type?: string
+  expires_in?: number
+  refreshToken?: string
+  isPasswordChangeRequired?: boolean
+  tokenExpires?: number
   user: User
 }
 
@@ -39,9 +50,12 @@ export interface LoginResponse {
 export interface RefreshTokenResponse extends LoginResponse {}
 
 export interface ChangePasswordRequest {
-  currentPassword: string
-  newPassword: string
-  confirmPassword: string
+  current_password?: string
+  new_password?: string
+  confirm_password?: string
+  currentPassword?: string
+  newPassword?: string
+  confirmPassword?: string
 }
 
 export interface ResetPasswordRequest {

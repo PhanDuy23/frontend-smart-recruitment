@@ -9,7 +9,11 @@ import {
 } from 'react'
 import type { User } from '@/domain/models/Auth'
 import { useQueryClient } from '@tanstack/react-query'
-import { hasStoredAccessToken } from '@/shared/auth-storage'
+import {
+  hasStoredAccessToken,
+  getStoredUser,
+  persistAuthUser,
+} from '@/shared/auth-storage'
 import { handleLogout as clearStoredAuth } from '@/shared/helpers'
 import { useMe } from '@/presentation/hooks/auth/useMe'
 
@@ -26,7 +30,7 @@ const AuthContext = createContext<AuthContext | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [isAuthenticated, setIsAuthenticated] = useState(hasStoredAccessToken())
-  const [user, setUser] = useState<User | null>(null)
+  const [user, setUser] = useState<User | null>(getStoredUser)
   const meQuery = useMe({
     enabled: isAuthenticated,
     retry: false,
@@ -35,6 +39,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const setAuthenticated = useCallback((nextUser: User | null = null) => {
     setIsAuthenticated(true)
     setUser(nextUser)
+    if (nextUser) {
+      persistAuthUser(nextUser)
+    }
   }, [])
 
   const clearAuth = useCallback(() => {
@@ -45,13 +52,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (meQuery.isError && isAuthenticated) {
-      clearAuth()
+      const status = (meQuery.error as any)?.response?.status
+      // Chỉ logout nếu backend trả về 401 Unauthorized
+      if (status === 401) {
+        clearAuth()
+      }
     }
-  }, [clearAuth, isAuthenticated, meQuery.isError])
+  }, [clearAuth, isAuthenticated, meQuery.error, meQuery.isError])
 
   useEffect(() => {
     if (meQuery.result) {
-      setUser(meQuery.result)
+      setUser((prevUser) => {
+        if (
+          prevUser?.id === meQuery.result?.id &&
+          prevUser?.email === meQuery.result?.email &&
+          prevUser?.must_change_password === meQuery.result?.must_change_password &&
+          prevUser?.role?.name === meQuery.result?.role?.name
+        ) {
+          return prevUser
+        }
+        return meQuery.result
+      })
     }
   }, [meQuery.result])
 

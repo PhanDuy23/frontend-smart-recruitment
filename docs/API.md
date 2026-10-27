@@ -41,7 +41,6 @@ Presentation Components
   | `page_size` | `integer` | Không | Số lượng bản ghi mỗi trang (mặc định: `10`, tối đa: `100`) |
   | `search` | `string` | Không | Tìm kiếm theo tên ứng viên, vị trí, kỹ năng |
   | `level` | `string` | Không | Lọc theo cấp bậc (Junior, Middle, Senior, Leader,...) |
-  | `tenant_id`| `uuid` | Không | Lọc theo tenant (nếu có context đa khách hàng) |
 
 - **Response Body (`PaginatedResponse<CVListItemDTO>`):**
 
@@ -91,7 +90,6 @@ Presentation Components
   "success": true,
   "data": {
     "id": "e0b0e51e-b816-4d2b-9e2e-2f342f1cf59b",
-    "tenant_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
     "title": "UX Researcher",
     "summary": "Experienced UX researcher with 5+ years of qualitative and quantitative user research...",
     "total_years_of_experience": 5.0,

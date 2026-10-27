@@ -1,12 +1,17 @@
 import type { AuthContext } from '@/presentation/provider/auth/auth-provider'
-import type { Roles } from '@/shared/enums/Roles'
+import { Roles } from '@/shared/enums/Roles'
 import { redirect } from '@tanstack/react-router'
 
 export const hasRequiredRole = (
-  roleId: number | null | undefined,
+  role: any,
   allowedRoles: Roles[],
 ) => {
-  if (!roleId) return false
+  if (!role) return false
+  if (typeof role === 'string') {
+    const roleId = role.toLowerCase() === 'admin' ? Roles.ADMIN : Roles.USER
+    return allowedRoles.includes(roleId)
+  }
+  const roleId = role.id ?? role
   return allowedRoles.includes(roleId)
 }
 
@@ -17,9 +22,9 @@ export const requireRoles = ({
   auth: AuthContext
   allowedRoles: Roles[]
 }) => {
-  const roleId = auth.user?.role?.id
+  const role = auth.user?.role
 
-  if (!hasRequiredRole(roleId, allowedRoles)) {
+  if (!hasRequiredRole(role, allowedRoles)) {
     throw redirect({
       to: '/403',
       replace: true,

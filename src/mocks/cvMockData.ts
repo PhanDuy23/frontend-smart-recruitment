@@ -1,6 +1,5 @@
 export interface MockCVDetail {
   id: string
-  tenant_id: string
   candidate_id: string
   title: string
   summary: string
@@ -80,7 +79,6 @@ export interface MockCVDetail {
 export const mockCVDetails: Record<string, MockCVDetail> = {
   'fe-nguyen-van-a': {
     id: 'fe-nguyen-van-a',
-    tenant_id: '00000000-0000-0000-0000-000000000000',
     candidate_id: 'cand-001',
     title: 'Senior Frontend Engineer',
     summary:
@@ -317,7 +315,6 @@ export function getMockCVDetail(id: string): MockCVDetail {
 
   return {
     id,
-    tenant_id: '00000000-0000-0000-0000-000000000000',
     candidate_id: `cand-${id}`,
     title: roleTitle,
     summary: `${roleTitle} với ${exp} năm kinh nghiệm thực chiến trong các dự án công nghệ. Khả năng tư duy giải quyết vấn đề tốt, thích nghi nhanh với công nghệ mới.`,

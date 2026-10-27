@@ -1,12 +1,13 @@
+import { useMemo } from 'react'
 import HttpClient from '@/infrastructure/http/HttpClient'
 import { Endpoints } from '@/shared/endpoints'
 import { queryOptions, useQuery } from '@tanstack/react-query'
-import type { User, Role } from '@/domain/models/Auth'
+import { normalizeUser } from './useLogin'
 
 export interface MeResponse {
-  result: User & {
-    role?: Role | null
-  }
+  result?: any
+  data?: any
+  success?: boolean
 }
 
 export const getMeQueryOptions = () =>
@@ -30,6 +31,12 @@ export const useMe = (
     ...options,
   })
 
+  const rawUser = query.data?.data ?? query.data?.result ?? null
+  const normalized = useMemo(
+    () => (rawUser ? normalizeUser(rawUser) : null),
+    [rawUser],
+  )
+
   return {
     data: query.data,
     error: query.error,
@@ -38,6 +45,6 @@ export const useMe = (
     isLoading: query.isLoading,
     isSuccess: query.isSuccess,
     refetch: query.refetch,
-    result: query.data?.result ?? null,
+    result: normalized,
   }
 }

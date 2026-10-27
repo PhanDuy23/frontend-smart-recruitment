@@ -1,511 +1,293 @@
-# React Base Project
+# Nền tảng Tuyển dụng Thông minh (ATS) — Giao diện Frontend
 
-A modern React application built with Clean Architecture principles, leveraging cutting-edge technologies like TanStack Router, TanStack Query, and TypeScript.
+Một ứng dụng web ATS (Hệ thống Theo dõi Tuyển dụng - Applicant Tracking System) hiện đại được xây dựng theo các nguyên lý **Kiến trúc Tinh gọn (Clean Architecture)** và **Cách ly Tính năng theo Vai trò (Feature Isolation)**, tận dụng các công nghệ tiên tiến như TanStack Router, TanStack Query, Vite, Tailwind CSS và TypeScript.
 
-## 🏗️ Architecture
+---
 
-This project follows **Clean Architecture** patterns with clearly separated layers:
+## 🏗️ Kiến trúc Tổng thể (Clean Architecture)
+
+Dự án tuân thủ nghiêm ngặt mô hình **Clean Architecture** với sự phân tách rõ rệt giữa các tầng:
 
 ```
 src/
-├── application/         # Application Layer
-│   ├── dto/            # Data Transfer Objects
-│   ├── exceptions/     # Application exceptions
-│   ├── repositories/   # Repository interfaces
-│   └── services/       # Service interfaces
-├── domain/             # Domain Layer
-│   └── models/         # Domain models and entities
-├── infrastructure/     # Infrastructure Layer
-│   ├── hooks/          # Custom API hooks
-│   ├── http/           # HTTP client configuration
-│   ├── repositories/   # Repository implementations
-│   └── services/       # Service implementations
-├── presentation/       # Presentation Layer
-│   ├── components/     # UI components
-│   ├── features/       # Feature-based components
-│   ├── hooks/          # Presentation hooks
-│   ├── layouts/        # Layout components
-│   └── provider/       # Context providers
-├── routes/             # TanStack Router routes
-└── shared/             # Shared utilities
+├── application/         # Tầng Ứng dụng (DTO, Giao diện Repository, Giao diện Service)
+├── domain/             # Tầng Nghiệp vụ cốt lõi (Các Entity & Model: Users, JobDescription, CV, Auth)
+├── infrastructure/     # Tầng Hạ tầng (HTTP Client, Hook gọi API, Triển khai Repository)
+├── presentation/       # Tầng Giao diện người dùng
+│   ├── components/     # Các khối UI Blocks & Bố cục Layout (Header, Sidebar, Modals...)
+│   ├── features/       # Các phân hệ nghiệp vụ theo Actor (Admin, Hiring Manager, Interviewer, HR, CV Hub, Dashboard...)
+│   ├── hooks/          # Custom Hooks tầng presentation (useJdManagement, useUsersManagement...)
+│   ├── layouts/        # Khung bố cục (AuthLayout, AppLayout)
+│   └── provider/       # Context Providers (AuthProvider, QueryProvider)
+├── routes/             # Định tuyến theo file (File-based Routing) với TanStack Router
+└── shared/             # Hằng số dùng chung, enum, bảo vệ phân quyền route, tiện ích helpers
 ```
 
-## 🚀 Tech Stack
+---
 
-### Core
+## 🚀 Ngăn xếp Công nghệ (Tech Stack)
 
-- **React 19.0.0** - Modern UI framework
-- **TypeScript** - Type safety and enhanced developer experience
-- **Vite 6.3.5** - Lightning-fast build tool
+### Nền tảng Cốt lõi
+- **React 19.0.0** - Thư viện giao diện người dùng hiện đại
+- **TypeScript** - Đảm bảo an toàn kiểu dữ liệu và nâng cao trải nghiệm lập trình
+- **Vite 6.3.5** - Công cụ đóng gói và khởi chạy siêu tốc
 
-### Routing & State Management
+### Định tuyến & Quản lý Trạng thái
+- **TanStack Router 1.132.0** - Định tuyến an toàn kiểu dữ liệu dựa trên cây thư mục (File-based routing)
+- **TanStack Query 5.66.5** - Quản lý trạng thái máy chủ (Server state), tự động đồng bộ hóa và bộ nhớ đệm thông minh
 
-- **TanStack Router 1.132.0** - Type-safe routing with file-based routing
-- **TanStack Query 5.66.5** - Server state management and intelligent caching
+### Giao diện & Định kiểu
+- **TailwindCSS 4.0.6** - Framework CSS Utility-first cao cấp với bảng màu Warm Stone
 
-### Styling
+### Kết nối API & Xác thực Dữ liệu
+- **Axios 1.12.2** - HTTP Client kèm cơ chế Interceptor xử lý Bearer Token tự động
+- **Zod 3.24.2** - Xác thực schema và dữ liệu đầu vào chuẩn TypeScript
+- **@t3-oss/env-core 0.12.0** - Xác thực biến môi trường an toàn tại thời điểm khởi chạy
 
-- **TailwindCSS 4.0.6** - Utility-first CSS framework
+### Đa ngôn ngữ (i18n)
+- **Paraglide.js 2.7.0** - Xử lý đa ngôn ngữ an toàn kiểu dữ liệu tại thời điểm biên dịch
+- **Inlang 3.0.0** - Quản lý và đồng bộ quy trình dịch thuật
 
-### HTTP & Validation
+### Công cụ Phát triển & Chất lượng Mã nguồn
+- **ESLint 9.36.0** & **Prettier 3.5.3** - Kiểm tra lỗi cú pháp và định dạng mã nguồn nhất quán
+- **Husky 9.1.7** & **Commitlint 20.0.0** - Tự động kiểm tra chất lượng code và chuẩn hóa Git commit
+- **Vitest 3.0.5** - Framework chạy kiểm thử đơn vị (Unit Test) tốc độ cao
+- **MSW 2.12.4** - Giả lập Mock Service Worker cho API trong môi trường phát triển
 
-- **Axios 1.12.2** - HTTP client with interceptors
-- **Zod 3.24.2** - TypeScript-first schema validation
-- **@t3-oss/env-core 0.12.0** - Type-safe environment variable validation
+---
 
-### Utilities
+## 📦 Cài đặt & Khởi chạy
 
-- **dayjs 1.11.18** - Lightweight date manipulation library
+### Yêu cầu Tiên quyết
+- **Node.js** >= 18.0.0
+- **Yarn** 1.22.22 (hoặc npm / pnpm)
 
-### Internationalization
+### Các bước Thiết lập
 
-- **Paraglide.js 2.7.0** - Type-safe internationalization with compile-time message extraction
-- **Inlang 3.0.0** - Translation management and workflow
-
-### Development Tools
-
-- **ESLint 9.36.0** - Code linting and quality enforcement
-- **Prettier 3.5.3** - Opinionated code formatting
-- **Husky 9.1.7** - Git hooks for automation
-- **Commitlint 20.0.0** - Conventional commit message validation
-- **Vitest 3.0.5** - Fast unit testing framework
-- **MSW 2.12.4** - Mock Service Worker for API mocking
-
-## 📦 Installation
-
-### Prerequisites
-
-- **Node.js** >= 16.0.0
-- **Yarn 1.22.22**
-
-### Setup Steps
-
-1. **Clone the repository**
-
+1. **Clone mã nguồn dự án**
    ```bash
    git clone <repository-url>
-   cd react-base
+   cd frontend-smart-recruitment
    ```
 
-2. **Install dependencies**
-
+2. **Cài đặt các thư viện phụ thuộc**
    ```bash
    corepack enable
    yarn install
    ```
 
-3. **Environment configuration**
-
-   Create a `.env` file in the root directory with the following variables:
-
-   ```env
-   # Required
-   VITE_APP_API_URL=http://localhost:3001
-
-   # Optional
-   VITE_APP_TIMEOUT=30000
-   VITE_APP_TITLE=React Base
-   VITE_APP_ENABLE_LOGGER=false
-   VITE_APP_ENABLE_MSW=false
-   VITE_APP_ENVIRONMENT=development
-   VITE_APP_VERSION=1.0.0
-   SERVER_URL=http://localhost:3001
+3. **Cấu hình biến môi trường**
+   Tạo tệp `.env` tại thư mục gốc từ mẫu `.env.example`:
+   ```bash
+   cp .env.example .env
    ```
 
-   **Note**: Environment variables are validated at runtime using `@t3-oss/env-core` and Zod. Invalid or missing required variables will cause the app to fail at startup.
+   Cấu hình địa chỉ Backend API:
+   ```env
+   VITE_APP_API_URL=http://localhost:8000/api/v1
+   ```
 
-4. **Start development server**
-
+4. **Khởi chạy môi trường phát triển (Dev Server)**
    ```bash
    yarn dev
    ```
+   Ứng dụng sẽ hoạt động tại địa chỉ: `http://localhost:3000`
 
-   The application will run at `http://localhost:3000`
+---
 
-## 🎯 Available Scripts
+## 🎯 Các Tập lệnh Khả dụng (Scripts)
 
 ```bash
-# Development
-yarn dev          # Start development server
-yarn start        # Alias for dev
+# Phát triển
+yarn dev          # Khởi động máy chủ dev cục bộ
+yarn start        # Lệnh alias cho yarn dev
 
-# Build & Deploy
-yarn build        # Build for production
-yarn build:msw    # Build with MSW enabled
-yarn serve        # Preview production build
+# Đóng gói & Triển khai
+yarn build        # Đóng gói tối ưu hóa cho môi trường Production (Vite build & tsc)
+yarn build:msw    # Đóng gói kèm bật Mock API MSW
+yarn serve        # Xem trước bản build Production tại máy cục bộ
 
-# Testing
-yarn test         # Run tests
-yarn test:watch   # Run tests in watch mode
+# Kiểm thử (Testing)
+yarn test         # Chạy toàn bộ unit test với Vitest
+yarn test:watch   # Chạy kiểm thử ở chế độ theo dõi thay đổi
 
-# Code Quality
-yarn check:lint   # Check linting issues
-yarn check:type   # Check TypeScript errors
-yarn check:format # Check code formatting
-yarn check        # Run all checks in parallel
+# Kiểm tra Chất lượng Mã nguồn (Lint & Type Check)
+yarn check:lint   # Kiểm tra lỗi quy chuẩn cú pháp ESLint
+yarn check:type   # Kiểm tra toàn bộ kiểu dữ liệu TypeScript (tsc --noEmit)
+yarn check:format # Kiểm tra định dạng code Prettier
+yarn check        # Chạy đồng thời toàn bộ các bước kiểm tra trên
 
-yarn fix:lint     # Auto-fix linting issues
-yarn fix:format   # Auto-format code
-yarn fix          # Run all fixes in parallel
+yarn fix:lint     # Tự động sửa các lỗi ESLint có thể khắc phục
+yarn fix:format   # Tự động định dạng lại toàn bộ code theo Prettier
+yarn fix          # Sửa tự động toàn bộ định dạng và cú pháp
 
-# Code Generation
-yarn gen:api              # Generate CRUD API utilities
-
-# Internationalization
-yarn i18n:gen             # Generate i18n messages (runs automatically on install)
-yarn machine-translate    # Machine translate messages using Inlang
+# Đa ngôn ngữ (i18n)
+yarn i18n:gen             # Tạo lại các module tin nhắn ngôn ngữ (tự chạy khi install)
+yarn machine-translate    # Dịch máy tự động các từ khóa bằng Inlang
 ```
 
-## 🔧 Key Features
+---
 
-### 1. Authentication System
+## 📁 Cấu trúc Thư mục Chi tiết
 
-- JWT-based login/logout
-- Social authentication (Google, Facebook)
-- Password management (forgot, reset, change)
-- User registration with email confirmation
-- Automatic token refresh
-- Protected routes with role-based access control
-
-### 2. HTTP Client
-
-- Axios instance with interceptors
-- Automatic token handling
-- Request/Response logging
-- Advanced error handling and retry logic
-- Request cancellation support
-
-### 3. API Layer
-
-- Type-safe API calls with TanStack Query
-- Generic hooks for CRUD operations
-- Error boundaries and loading states
-- Intelligent caching and background updates
-- Multipart form data upload support
-
-### 4. Routing System
-
-- File-based routing with TanStack Router
-- Type-safe navigation and parameters
-- Route guards and authentication middleware
-- Error boundaries for each route
-- Automatic code splitting
-
-### 5. Internationalization (i18n)
-
-- Type-safe translations with Paraglide.js
-- Compile-time message extraction
-- URL localization support (e.g., `/en/dashboard`, `/de/dashboard`)
-- Multi-language support (English, German, and more)
-- Translation management with Inlang
-- Automatic message generation on install
-
-### 6. Development Experience
-
-- Hot module replacement with Vite
-- TypeScript strict mode
-- Path aliases for clean imports:
-  - `@/` → `src/`
-  - `@paraglide/` → `src/paraglide/`
-  - `@shared/` → `src/shared/`
-  - `@application/` → `src/application/`
-  - `@domain/` → `src/domain/`
-  - `@infrastructure/` → `src/infrastructure/`
-  - `@presentation/` → `src/presentation/`
-- Auto-generated route tree
-- Integrated DevTools (React DevTools, TanStack DevTools)
-- Environment variable validation with type safety
-- Automatic feature file content generation
-
-## 📁 Detailed Folder Structure
-
-### Application Layer
-
+### Tầng Ứng dụng (Application Layer)
 ```
 application/
 ├── dto/
-│   └── response/       # Response DTOs
-├── exceptions/         # Business exceptions
-├── repositories/       # Repository interfaces
-└── services/          # Service interfaces
+│   └── response/       # Các DTO phản hồi từ máy chủ
+├── exceptions/         # Định nghĩa các lỗi ngoại lệ ứng dụng
+├── repositories/       # Giao diện (Interface) trừu tượng của Repository
+└── services/           # Giao diện (Interface) của Service
 ```
 
-### Domain Layer
-
+### Tầng Nghiệp vụ (Domain Layer)
 ```
 domain/
-└── models/            # Domain entities and models
-    ├── Auth.ts        # Authentication models
-    ├── Users.ts       # User management models
-    └── common/        # Common models
+└── models/            # Các Entity & Model nghiệp vụ cốt lõi
+    ├── Auth.ts        # Model xác thực, Token, Phiên đăng nhập
+    ├── Users.ts       # Model người dùng & định nghĩa 5 vai trò (UserRole)
+    ├── JobDescription.ts # Model JD (Mô tả, kỹ năng, kinh nghiệm, ngoại ngữ, ghi chú)
+    ├── CV.ts          # Model hồ sơ ứng viên & dữ liệu trích xuất từ AI
+    └── common/        # Kiểu dữ liệu phân trang, metadata dùng chung
 ```
 
-### Infrastructure Layer
-
+### Tầng Hạ tầng (Infrastructure Layer)
 ```
 infrastructure/
-├── hooks/             # API-related hooks
-├── http/              # HTTP client setup
-├── repositories/      # Repository implementations
-└── services/          # Service implementations
+├── hooks/             # Custom hook kết nối API với TanStack Query
+├── http/              # Cấu hình Axios Client, Interceptors gắn Access Token
+├── repositories/      # Triển khai cụ thể các phương thức gọi API
+└── services/          # Triển khai các dịch vụ lưu trữ cục bộ, cookie, xử lý file
 ```
 
-### Presentation Layer
+### Tầng Giao diện (Presentation Layer — Kiến trúc Feature Isolation)
+
+Tầng Presentation được tổ chức theo nguyên tắc **Ranh giới rõ ràng (Explicit Boundaries)** và **Cách ly tính năng theo Actor (Feature Isolation)** nhằm đảm bảo nhiều lập trình viên có thể cùng làm việc trên các tính năng khác nhau mà không bao giờ gặp xung đột code (Git Merge Conflicts):
 
 ```
 presentation/
-├── components/        # Reusable UI components
-├── features/          # Feature-specific components
-│   ├── auth/         # Authentication features
-│   ├── dashboard/    # Dashboard features
-│   └── errors/       # Error pages
-├── hooks/            # Presentation hooks
-│   ├── auth/        # Auth-related hooks
-│   └── users/       # User management hooks
-├── layouts/          # Layout components
-└── provider/         # Context providers
+├── components/                # 🧱 CHỈ CHỨA UI BLOCKS & LAYOUT (Không gắn với URL riêng)
+│   ├── Header.tsx             # Thanh Topbar hệ thống (thông tin user, nút đổi mật khẩu, đăng xuất)
+│   ├── Sidebar.tsx            # Thanh điều hướng Menu bên trái
+│   ├── CVUploadFloatingTracker.tsx # Widget góc màn hình theo dõi tiến độ phân tích CV
+│   └── UploadCvModal.tsx      # Modal kéo thả upload CV toàn cục
+│
+├── features/                  # 🚀 CÁC MÀN HÌNH & PHÂN HỆ NGHIỆP VỤ (Gắn với URL Route riêng)
+│   │
+│   ├── 👤 1. Phân hệ theo Actor (Feature Isolation — Mỗi Dev phụ trách một thư mục độc lập)
+│   │   ├── admin/             # [URL: /admin] Quản trị nhân sự nội bộ & Phân quyền vai trò
+│   │   │   ├── components/    # UserManagementView, CreateUserModal, EditUserModal, DeleteUserModal
+│   │   │   └── index.tsx      # Trang Admin Workspace
+│   │   │
+│   │   ├── hiring-manager/    # [URL: /job-descriptions] Quản lý tuyển dụng & Tiêu chí JD
+│   │   │   ├── components/    # CreateJdModal (100% nhập tay), JdDetailModal, JdManagementView
+│   │   │   └── index.tsx      # Trang Hiring Manager Workspace
+│   │   │
+│   │   ├── interviewer/       # Không gian Phỏng vấn kỹ thuật & Đánh giá ứng viên
+│   │   │   ├── components/    # ScorecardModal (Thang điểm 10, Nhận xét, PASS/FAIL), InterviewListView
+│   │   │   └── index.tsx      # Trang Technical Interviewer Workspace
+│   │   │
+│   │   └── hr/                # Không gian Quản lý Tuyển dụng & Điều phối hồ sơ
+│   │       ├── components/    # HrPipelineOverview (Quản lý 5 giai đoạn phễu ứng viên)
+│   │       └── index.tsx      # Trang HR Recruiter Workspace
+│   │
+│   ├── 📂 2. Phân hệ Dữ liệu Cốt lõi (Core Data Hub — Dùng chung giữa HR, HM, Interviewer)
+│   │   └── cv/                # [URL: /cv-hub] Kho hồ sơ CV Hub, Phân tích AI, Xếp hạng độ khớp
+│   │       ├── components/    # Bảng CV, chi tiết ứng viên, bộ lọc kỹ năng chuyên sâu
+│   │       ├── cvHelpers.ts   # Tiện ích tính toán điểm độ khớp AI & định dạng thông tin
+│   │       └── index.tsx      # Trang CV Hub
+│   │
+│   └── 🌐 3. Phân hệ Nền tảng (Platform / System Pages)
+│       ├── dashboard/         # [URL: /dashboard] Bảng điều khiển trung tâm đồng nhất cho cả 5 Actor
+│       │   ├── types.ts       # Định nghĩa kiểu dữ liệu KPI Metrics & Action Items
+│       │   ├── dashboardConfig.ts # Cấu hình số liệu và việc cần làm theo 5 vai trò
+│       │   ├── components/    # DashboardHero, DashboardMetrics, ActionItemsWidget, ChangePasswordModal
+│       │   └── index.tsx      # Màn hình Dashboard hợp nhất kèm thanh chuyển đổi kiểm thử
+│       ├── auth/              # [URL: /login] Màn hình đăng nhập & Đổi mật khẩu lần đầu
+│       ├── profile/           # [URL: /profile] Màn hình xem & cập nhật thông tin cá nhân
+│       └── errors/            # [URL: 404, 403, 500, 503] Các màn hình thông báo lỗi hệ thống
+│
+├── hooks/                     # Custom Presentation Hooks
+│   ├── auth/                  # Hook quản lý trạng thái đăng nhập, xác thực
+│   ├── users/                 # Hook lấy danh sách người dùng và cập nhật trạng thái
+│   └── jd/                    # Hook useJdManagement lưu trữ và quản lý tiêu chuẩn JD
+├── layouts/                   # Khung bố cục (AuthLayout, AppLayout)
+└── provider/                  # Các Provider cung cấp Context toàn cục
 ```
 
-## 🔐 Environment Variables
+---
 
-Environment variables are validated using `@t3-oss/env-core` and Zod. All client-side variables must be prefixed with `VITE_`.
+## 👥 Phân quyền & Vai trò trong Hệ thống (5 ATS Roles)
 
-### Required Variables
+Hệ thống ATS hỗ trợ 5 vai trò nội bộ với các đặc quyền và giao diện được tối ưu hóa:
 
+1. **Quản trị viên (Admin)**: Quản lý tài khoản nhân sự nội bộ, phân quyền vai trò (Admin, HR Manager, HR Recruiter, Hiring Manager, Technical Interviewer), kiểm soát trạng thái khóa/kích hoạt tài khoản.
+2. **Quản lý tuyển dụng (Hiring Manager — HM)**: Tạo yêu cầu tuyển dụng và mô tả công việc (JD) với các tiêu chí chuyên môn (Kỹ năng, Kinh nghiệm, Ngoại ngữ, Ghi chú); xem hồ sơ AI đề xuất và quyết định chuyên môn.
+3. **Người phỏng vấn kỹ thuật (Technical Interviewer)**: Xem danh sách các buổi phỏng vấn được phân công; tra cứu CV ứng viên; chấm điểm chuyên môn (thang điểm 10), nhận xét điểm mạnh/yếu và đưa ra kết luận (PASS / FAIL / Phỏng vấn vòng 2) qua **Scorecard**.
+4. **Chuyên viên tuyển dụng (HR / Recruiter)**: Tải lên và sàng lọc hồ sơ trên CV Hub; điều phối lịch phỏng vấn; tạo và gửi thư mời nhận việc (Offer) sau khi được duyệt; theo dõi quy trình tiếp nhận nhân sự mới.
+5. **Trưởng phòng tuyển dụng (HR Manager)**: Kiểm tra và phê duyệt yêu cầu tuyển dụng (JD) từ Hiring Manager trước khi đăng tuyển; kiểm tra ngân sách lương và ký duyệt Offer trong thẩm quyền; giám sát tiến độ toàn bộ phễu tuyển dụng và các chỉ số hiệu suất (Time-to-hire, Conversion rate).
+
+> Ứng viên (**Candidate**) không có tài khoản đăng nhập hệ thống; gửi hồ sơ qua email/portal và nhận thông báo qua email tự động từ hệ thống.
+
+---
+
+## 🔐 Cấu hình Biến Môi trường (.env)
+
+Biến môi trường được kiểm tra an toàn tại runtime bằng `@t3-oss/env-core` và Zod. Mọi biến sử dụng ở phía Client đều phải có tiền tố `VITE_`.
+
+### Các biến Bắt buộc
 ```env
-VITE_APP_API_URL=http://localhost:3001
+VITE_APP_API_URL=http://localhost:8000/api/v1
 ```
 
-### Optional Variables
-
+### Các biến Tùy chọn
 ```env
-# API Configuration
-VITE_APP_TIMEOUT=30000                    # Request timeout in milliseconds (default: 30000)
+# Cấu hình API
+VITE_APP_TIMEOUT=30000                    # Thời gian chờ yêu cầu tối đa tính bằng mili-giây (mặc định: 30000)
 
-# App Configuration
-VITE_APP_TITLE=React Base Project         # Application title
-VITE_APP_ENVIRONMENT=development          # Environment: development | staging | production
-VITE_APP_VERSION=1.0.0                    # Application version
+# Cấu hình Ứng dụng
+VITE_APP_TITLE=Smart Recruitment ATS      # Tiêu đề ứng dụng
+VITE_APP_ENVIRONMENT=development          # Môi trường: development | staging | production
+VITE_APP_VERSION=1.0.0                    # Phiên bản ứng dụng
 
-# Development Configuration
-VITE_APP_ENABLE_LOGGER=false             # Enable request/response logging (default: false)
-VITE_APP_ENABLE_MSW=false                # Enable Mock Service Worker (default: false)
-
-# Server Configuration (server-side only)
-SERVER_URL=http://localhost:3001          # Server URL (optional)
+# Cấu hình Phát triển & Giả lập
+VITE_APP_ENABLE_LOGGER=false             # Bật log request/response trên console (mặc định: false)
+VITE_APP_ENABLE_MSW=false                # Bật Mock Service Worker giả lập API (mặc định: false)
 ```
 
-### Environment Variable Validation
+---
 
-The project uses `@t3-oss/env-core` for type-safe environment variable validation:
+## 🧪 Giả lập API bằng Mock Service Worker (MSW)
 
-- Invalid or missing required variables will cause the app to fail at startup
-- Type checking is enforced at both compile-time and runtime
-- Empty strings are treated as undefined (allowing defaults to apply)
+Khi Backend chưa hoàn thiện hoặc cần kiểm thử độc lập, có thể bật cơ chế mock dữ liệu:
 
-### Mock API (MSW)
-
-This project uses **Mock Service Worker (MSW)** to simulate the backend API in development.
-
-- **Enable MSW in development**
-
-  MSW is only started in development mode and is controlled by the `VITE_APP_ENABLE_MSW` environment variable:
-
+- **Bật Mock API trong môi trường phát triển**:
   ```env
-  # Enable mock API (development only)
   VITE_APP_ENABLE_MSW=true
   ```
-
-  When all of the following are true, the mock API will be used:
-  - `import.meta.env.DEV === true` (running `yarn dev`)
-  - `VITE_APP_ENABLE_MSW === 'true'`
-
-  The worker is started in `main.tsx` via:
-
-  ```ts
-  enableMocking().then(() => {
-    // render app...
-  })
-  ```
-
-- **Base URL for mocked endpoints**
-
-  All mocked endpoints use the same base URL as your real API:
-
+- **Kết nối Backend thực tế**:
   ```env
-  VITE_APP_API_URL=http://localhost:3001
+  VITE_APP_ENABLE_MSW=false
   ```
 
-  Handlers in `src/mocks/handlers.ts` build URLs using this value, for example:
-  - `POST ${VITE_APP_API_URL}/auth/login`
-  - `GET ${VITE_APP_API_URL}/auth/me`
-  - `POST ${VITE_APP_API_URL}/auth/logout`
+---
 
-- **Mocked authentication responses**
+## 📝 Quy chuẩn Mã nguồn & Đóng góp
 
-  The mock handlers currently provide:
-  - **Login (`POST /auth/login`)**: returns a fixed user and tokens:
-    - `token`: `mock-token`
-    - `refreshToken`: `mock-refresh-token`
-    - `isPasswordChangeRequired`: `false`
-    - `user`: basic user profile (id, email, name, role)
-  - **Me (`GET /auth/me`)**: returns the same mock user profile
-  - **Logout (`POST /auth/logout`)**: returns `{ result: true }`
-
-- **Switching between mock API and real backend**
-  - Use **mock API** (no backend required):
-
-    ```env
-    VITE_APP_ENABLE_MSW=true
-    ```
-
-  - Use **real backend**:
-
-    ```env
-    VITE_APP_ENABLE_MSW=false
-    ```
-
-  Unhandled requests are configured with `onUnhandledRequest: 'bypass'`, so any API route not defined in MSW will still hit the real backend (if available).
-
-## 🧪 Testing
-
-This project uses Vitest for unit testing:
-
-```bash
-# Run all tests
-yarn test
-
-# Run tests in watch mode
-yarn test:watch
-```
-
-## 📝 Code Quality
-
-### ESLint Configuration
-
-- Extends TanStack ESLint config
-- React hooks rules enforcement
-- TypeScript strict rules
-
-### Prettier Configuration
-
-- Consistent code formatting
-- Auto-format on save
-- Git hooks integration
-
-### Git Hooks
-
-- **pre-commit**: Auto-fix staged files with ESLint and Prettier
-- **pre-push**: Run full checks and production build
-- **commit-msg**: Conventional commit validation
-
-## 🚀 Deployment
-
-### Production Build
-
-```bash
-yarn build
-```
-
-This creates a `dist/` directory with optimized static files.
-
-### Preview Production Build
-
-```bash
-yarn serve
-```
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'feat: add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-### Commit Convention
-
-This project uses [Conventional Commits](https://conventionalcommits.org/):
+Dự án áp dụng quy chuẩn commit quốc tế [Conventional Commits](https://conventionalcommits.org/):
 
 ```
-feat: add new feature
-fix: fix bug
-docs: update documentation
-style: formatting changes
-refactor: code refactoring
-test: add/fix tests
-chore: maintenance tasks
+feat: thêm tính năng mới
+fix: sửa lỗi
+docs: cập nhật tài liệu
+style: định dạng mã nguồn (khoảng trắng, dấu chấm phẩy)
+refactor: tái cấu trúc code không làm thay đổi tính năng
+test: bổ sung hoặc điều chỉnh kiểm thử
+chore: cập nhật cấu hình build, package phụ thuộc
 ```
 
-## 📄 License
+---
 
-This project is licensed under the MIT License.
+## 📄 Bản quyền
 
-## 🆘 Support
-
-If you encounter any issues or have questions:
-
-1. Check existing [Issues](../../issues)
-2. Create a new issue with detailed description
-3. Contact the development team
-
-## 🌐 Internationalization (i18n)
-
-This project uses **Paraglide.js** and **Inlang** for type-safe internationalization.
-
-### Supported Languages
-
-- English (`en`) - Default
-- German (`de`)
-
-### Adding New Languages
-
-1. Add a new language file in `src/shared/i18n/messages/` directory (e.g., `src/shared/i18n/messages/fr.json`)
-2. Run `yarn i18n:gen` to regenerate i18n messages
-3. The new language will be automatically available
-
-### Using Translations
-
-```tsx
-import * as m from '@paraglide/messages'
-
-// In your component
-;<h1>{m.dashboardPage()}</h1>
-```
-
-### URL Localization
-
-The router automatically localizes URLs:
-
-- `/dashboard` → `/en/dashboard` (English)
-- `/dashboard` → `/de/dashboard` (German)
-
-URLs are automatically rewritten based on the current language.
-
-### Translation Workflow
-
-1. **Add new messages**: Edit message files in `src/shared/i18n/messages/` directory
-2. **Generate**: Run `yarn i18n:gen` (automatically runs on `yarn install`)
-3. **Translate**: Use `yarn machine-translate` for automatic translation or manually edit JSON files
-4. **Use in code**: Import from `@paraglide/messages`
-
-### Message Files Structure
-
-```json
-// src/shared/i18n/messages/en.json
-{
-  "dashboard_page": "Dashboard",
-  "example_message": "Hello World"
-}
-```
-
-## 📚 Documentation
-
-- [TanStack Router Documentation](https://tanstack.com/router)
-- [TanStack Query Documentation](https://tanstack.com/query)
-- [React Documentation](https://react.dev)
-- [TypeScript Documentation](https://typescriptlang.org)
-- [TailwindCSS Documentation](https://tailwindcss.com)
-- [Vite Documentation](https://vitejs.dev)
-- [Paraglide.js Documentation](https://inlang.com/m/gerre34r/library-paraglidejs)
-- [Inlang Documentation](https://inlang.com/documentation)
+Dự án thuộc quyền sở hữu của Đồ án Tốt nghiệp Hệ thống Tuyển dụng Thông minh (Smart Recruitment ATS). Mọi quyền được bảo lưu.

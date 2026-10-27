@@ -149,7 +149,7 @@ class HttpClient {
         Endpoints.Auth.REFRESH_TOKEN,
         {},
       )
-      const accessToken = data.token
+      const accessToken = (data as any).access_token || data.token || ''
       persistAuthTokens(data)
 
       this.refreshQueue.forEach((queueItem) => queueItem.resolve(accessToken))

@@ -61,7 +61,6 @@ export interface CvLevel extends Entity {
 
 export interface CvFile extends Entity {
   cv_id: string
-  tenant_id: string
   file_name: string
   file_path: string
   file_type: string
@@ -137,7 +136,6 @@ export interface LanguageDetail {
 
 // ── Root DTOs ────────────────────────────────────────────────────────────────
 interface CvBase extends Entity {
-  tenant_id: string
   title: string
   summary: string | null
   total_months_of_experience?: number | null
