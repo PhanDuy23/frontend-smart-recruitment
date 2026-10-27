@@ -1,4 +1,4 @@
-import { useLogin } from '@/presentation/hooks/auth/useLogin'
+﻿import { useLogin } from '@/presentation/hooks/auth/useLogin'
 import { AuthLayout } from '@/presentation/layouts/auth/auth-layout'
 import { m } from '@/paraglide/messages'
 import { useRouter, useSearch } from '@tanstack/react-router'
@@ -15,7 +15,10 @@ export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(true)
 
   // Điền nhanh tài khoản mẫu thử nghiệm
-  const handleQuickFill = (demoEmail: string, demoPass: string = 'Password123!') => {
+  const handleQuickFill = (
+    demoEmail: string,
+    demoPass: string = 'Password123!',
+  ) => {
     setEmail(demoEmail)
     setPassword(demoPass)
   }
@@ -39,7 +42,10 @@ export default function LoginPage() {
       return
     }
 
-    if (search.redirectTo) {
+    if (
+      search.redirectTo &&
+      result.user?.role?.name?.toLowerCase() === 'admin'
+    ) {
       router.history.push(search.redirectTo)
       return
     }
@@ -72,7 +78,9 @@ export default function LoginPage() {
             <h1 className="text-lg font-bold tracking-tight text-stone-900">
               Smart Recruitment
             </h1>
-            <p className="text-xs text-stone-500">Đăng nhập hệ thống quản trị tuyển dụng</p>
+            <p className="text-xs text-stone-500">
+              Đăng nhập hệ thống quản trị tuyển dụng
+            </p>
           </div>
         </div>
 
@@ -84,14 +92,18 @@ export default function LoginPage() {
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => handleQuickFill('hr@smartrecruitment.io', 'Password123!')}
+              onClick={() =>
+                handleQuickFill('hr@smartrecruitment.io', 'Password123!')
+              }
               className="flex-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700 shadow-xs transition hover:bg-stone-100 hover:text-stone-900"
             >
               HR Recruiter
             </button>
             <button
               type="button"
-              onClick={() => handleQuickFill('admin@smartrecruitment.io', 'AdminSecret123!')}
+              onClick={() =>
+                handleQuickFill('admin@smartrecruitment.io', 'AdminSecret123!')
+              }
               className="flex-1 rounded-lg border border-stone-300 bg-stone-900/5 px-2.5 py-1.5 text-xs font-semibold text-stone-800 shadow-xs transition hover:bg-stone-900/10"
             >
               Admin Quản trị
@@ -103,12 +115,20 @@ export default function LoginPage() {
         <form className="space-y-4" onSubmit={handleLogin}>
           {/* Email input */}
           <div className="space-y-1.5">
-            <label htmlFor="email" className="block text-xs font-semibold text-stone-700">
+            <label
+              htmlFor="email"
+              className="block text-xs font-semibold text-stone-700"
+            >
               {m.login_email_label()}
             </label>
             <div className="relative">
               <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-stone-400">
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg
+                  className="h-4 w-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -133,12 +153,20 @@ export default function LoginPage() {
 
           {/* Password input */}
           <div className="space-y-1.5">
-            <label htmlFor="password" className="block text-xs font-semibold text-stone-700">
+            <label
+              htmlFor="password"
+              className="block text-xs font-semibold text-stone-700"
+            >
               {m.login_password_label()}
             </label>
             <div className="relative">
               <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-stone-400">
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg
+                  className="h-4 w-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -165,7 +193,12 @@ export default function LoginPage() {
                 aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
               >
                 {showPassword ? (
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg
+                    className="h-4 w-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -174,7 +207,12 @@ export default function LoginPage() {
                     />
                   </svg>
                 ) : (
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg
+                    className="h-4 w-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -202,7 +240,9 @@ export default function LoginPage() {
                 onChange={(e) => setRememberMe(e.target.checked)}
                 className="h-4 w-4 rounded border-stone-300 bg-white text-stone-900 focus:ring-stone-900/20"
               />
-              <span className="text-xs text-stone-600 font-medium">Ghi nhớ phiên đăng nhập</span>
+              <span className="text-xs text-stone-600 font-medium">
+                Ghi nhớ phiên đăng nhập
+              </span>
             </label>
           </div>
 
@@ -214,17 +254,42 @@ export default function LoginPage() {
           >
             {isPending ? (
               <>
-                <svg className="h-4 w-4 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                <svg
+                  className="h-4 w-4 animate-spin text-white"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  />
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8v8H4z"
+                  />
                 </svg>
                 <span>{m.login_submit_loading()}</span>
               </>
             ) : (
               <>
                 <span>{m.login_submit()}</span>
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                <svg
+                  className="h-4 w-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M14 5l7 7m0 0l-7 7m7-7H3"
+                  />
                 </svg>
               </>
             )}

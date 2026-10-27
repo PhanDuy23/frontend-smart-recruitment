@@ -1,6 +1,8 @@
-import { useCallback, useMemo, useState } from 'react'
+﻿import { useCallback, useMemo, useState } from 'react'
 import { keepPreviousData } from '@tanstack/react-query'
 import Sidebar from '@/presentation/components/Sidebar'
+import { useAuth } from '@/presentation/provider/auth/auth-provider'
+import { Roles } from '@/shared/enums/Roles'
 import UploadCvModal from '@/presentation/components/UploadCvModal'
 import CVFilterBar from './components/CVFilterBar'
 import CandidateCard, {
@@ -45,6 +47,10 @@ const toCardData = (cv: CVDetail): CandidateCardData => {
 }
 
 export default function CVHubPage() {
+  const { user } = useAuth()
+  const isAdmin =
+    user?.role?.id === Roles.ADMIN ||
+    user?.role?.name?.toLowerCase() === 'admin'
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false)
   const [selectedCvId, setSelectedCvId] = useState<string | null>(null)
   const [filters, setFilters] =
@@ -88,7 +94,9 @@ export default function CVHubPage() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#FBF9F7] font-sans text-stone-900">
-      <Sidebar onOpenUploadModal={() => setIsUploadModalOpen(true)} />
+      {isAdmin && (
+        <Sidebar onOpenUploadModal={() => setIsUploadModalOpen(true)} />
+      )}
 
       <div className="flex flex-1 flex-col overflow-hidden">
         <main className="flex-1 overflow-y-auto p-6 md:p-8">
