@@ -1,6 +1,5 @@
-﻿import { useLogin } from '@/presentation/hooks/auth/useLogin'
+import { useLogin } from '@/presentation/hooks/auth/useLogin'
 import { AuthLayout } from '@/presentation/layouts/auth/auth-layout'
-import { m } from '@/paraglide/messages'
 import { useRouter, useSearch } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 
@@ -13,15 +12,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(true)
-
-  // Điền nhanh tài khoản mẫu thử nghiệm
-  const handleQuickFill = (
-    demoEmail: string,
-    demoPass: string = 'Password123!',
-  ) => {
-    setEmail(demoEmail)
-    setPassword(demoPass)
-  }
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -78,36 +68,6 @@ export default function LoginPage() {
             <h1 className="text-lg font-bold tracking-tight text-stone-900">
               Smart Recruitment
             </h1>
-            <p className="text-xs text-stone-500">
-              Đăng nhập hệ thống quản trị tuyển dụng
-            </p>
-          </div>
-        </div>
-
-        {/* Quick demo accounts */}
-        <div className="mb-6 rounded-xl border border-stone-200/80 bg-stone-50/70 p-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 mb-2">
-            Chọn tài khoản mẫu thử nghiệm:
-          </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                handleQuickFill('hr@smartrecruitment.io', 'Password123!')
-              }
-              className="flex-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700 shadow-xs transition hover:bg-stone-100 hover:text-stone-900"
-            >
-              HR Recruiter
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                handleQuickFill('admin@smartrecruitment.io', 'AdminSecret123!')
-              }
-              className="flex-1 rounded-lg border border-stone-300 bg-stone-900/5 px-2.5 py-1.5 text-xs font-semibold text-stone-800 shadow-xs transition hover:bg-stone-900/10"
-            >
-              Admin Quản trị
-            </button>
           </div>
         </div>
 
@@ -119,7 +79,7 @@ export default function LoginPage() {
               htmlFor="email"
               className="block text-xs font-semibold text-stone-700"
             >
-              {m.login_email_label()}
+              Email
             </label>
             <div className="relative">
               <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-stone-400">
@@ -145,8 +105,7 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder={m.login_email_placeholder()}
-                className="w-full rounded-xl border border-stone-200 bg-white pl-10 pr-4 py-2.5 text-sm text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
+                className="w-full rounded-xl border border-stone-200 bg-white pl-10 pr-4 py-2.5 text-sm text-stone-900 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
               />
             </div>
           </div>
@@ -157,7 +116,7 @@ export default function LoginPage() {
               htmlFor="password"
               className="block text-xs font-semibold text-stone-700"
             >
-              {m.login_password_label()}
+              Mật khẩu
             </label>
             <div className="relative">
               <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-stone-400">
@@ -183,8 +142,7 @@ export default function LoginPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={m.login_password_placeholder()}
-                className="w-full rounded-xl border border-stone-200 bg-white pl-10 pr-11 py-2.5 text-sm text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
+                className="w-full rounded-xl border border-stone-200 bg-white pl-10 pr-11 py-2.5 text-sm text-stone-900 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
               />
               <button
                 type="button"
@@ -273,11 +231,11 @@ export default function LoginPage() {
                     d="M4 12a8 8 0 018-8v8H4z"
                   />
                 </svg>
-                <span>{m.login_submit_loading()}</span>
+                <span>Đang đăng nhập...</span>
               </>
             ) : (
               <>
-                <span>{m.login_submit()}</span>
+                <span>Đăng nhập</span>
                 <svg
                   className="h-4 w-4"
                   fill="none"
