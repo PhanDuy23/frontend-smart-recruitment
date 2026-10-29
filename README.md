@@ -1,4 +1,4 @@
-# Nền tảng Tuyển dụng Thông minh (ATS) — Giao diện Frontend
+﻿# Nền tảng Tuyển dụng Thông minh (ATS) — Giao diện Frontend
 
 Một ứng dụng web ATS (Hệ thống Theo dõi Tuyển dụng - Applicant Tracking System) hiện đại được xây dựng theo các nguyên lý **Kiến trúc Tinh gọn (Clean Architecture)** và **Cách ly Tính năng theo Vai trò (Feature Isolation)**, tận dụng các công nghệ tiên tiến như TanStack Router, TanStack Query, Vite, Tailwind CSS và TypeScript.
 
@@ -291,3 +291,9 @@ chore: cập nhật cấu hình build, package phụ thuộc
 ## 📄 Bản quyền
 
 Dự án thuộc quyền sở hữu của Đồ án Tốt nghiệp Hệ thống Tuyển dụng Thông minh (Smart Recruitment ATS). Mọi quyền được bảo lưu.
+
+## Nghiệp vụ đã thống nhất
+
+- [JD-FLOW-001 — Tạo và hoàn thiện JD](docs/jd/business.md): trách nhiệm HM/HR/HR Manager, luồng màn hình và giới hạn phạm vi.
+
+

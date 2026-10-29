@@ -21,7 +21,28 @@
   { id: 'approvals', label: 'Phê duyệt', icon: '✓', group: '' },
   { id: 'offers', label: 'Offer & Tiếp nhận', icon: '▱', group: '' },
   { id: 'assignments', label: 'Phân công', icon: '◎', group: 'QUẢN LÝ' },
-  { id: 'email', label: 'Email tuyển dụng', icon: '✉', group: '' },
+  { id: 'email', label: 'CV tiếp nhận', icon: '✉', group: '' },
   { id: 'reports', label: 'Báo cáo', icon: '▥', group: '' },
 ] as const
 export type WorkspaceSection = (typeof workspaceSections)[number]['id']
+
+const implementedSections: readonly WorkspaceSection[] = [
+  'overview',
+  'requests',
+  'cv',
+  'email',
+]
+export function sectionDisabledReason(
+  id: WorkspaceSection,
+  role?: string,
+): string | null {
+  if (!implementedSections.includes(id)) return 'Chưa triển khai'
+  if (
+    id === 'requests' &&
+    !['hiring_manager', 'hr_manager'].includes(role?.toLowerCase() || '')
+  )
+    return 'Dành cho HM hoặc HR Manager'
+  if (id === 'email' && role?.toLowerCase() !== 'hr_manager')
+    return 'Dành cho HR Manager'
+  return null
+}

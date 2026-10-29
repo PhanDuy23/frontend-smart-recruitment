@@ -1,5 +1,5 @@
-import { paraglideVitePlugin } from '@inlang/paraglide-js'
-import { defineConfig, type Plugin } from 'vite'
+﻿import { paraglideVitePlugin } from '@inlang/paraglide-js'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react-swc'
@@ -17,7 +17,11 @@ function ServeUploadsPlugin(): Plugin {
           try {
             const rawUrl = req.url.replace(/^\/uploads\//, '').split('?')[0]
             const relativePath = decodeURIComponent(rawUrl)
-            const filePath = path.resolve(__dirname, '../backend-smart-recruitment/uploads', relativePath)
+            const filePath = path.resolve(
+              __dirname,
+              '../backend-smart-recruitment/uploads',
+              relativePath,
+            )
             if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
               const ext = path.extname(filePath).toLowerCase()
               const contentType =
@@ -70,7 +74,19 @@ function DefaultFileContentPlugin(): Plugin {
 }
 
 // https://vitejs.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  server: {
+    proxy: {
+      '/api/v1/email-cv': {
+        target:
+          loadEnv(mode, process.cwd(), '').VITE_APP_API_URL ||
+          'http://localhost:8000',
+        changeOrigin: true,
+        timeout: 310000,
+        proxyTimeout: 310000,
+      },
+    },
+  },
   plugins: [
     paraglideVitePlugin({
       project: './project.inlang',
@@ -96,4 +112,4 @@ export default defineConfig({
       '@presentation': path.resolve(__dirname, './src/presentation'),
     },
   },
-})
+}))

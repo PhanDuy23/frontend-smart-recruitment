@@ -1,0 +1,779 @@
+﻿import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useAuth } from '@/presentation/provider/auth/auth-provider'
+import {
+  hrManagerJdApi,
+  type RecruitmentInfo,
+} from '@/infrastructure/services/hrManagerJdApi'
+import { hmJdError } from '@/infrastructure/services/hmJdApi'
+import type { HmJd } from '@/domain/models/HmJd'
+import JdDocument from '@/presentation/features/hiring-manager/jd/JdDocument'
+import ExportJdPdfButton from '@/presentation/features/hiring-manager/jd/ExportJdPdfButton'
+import '@/presentation/features/hiring-manager/jd/jd.css'
+import './jd-manager.css'
+
+const date = (s: string) =>
+  new Date(s).toLocaleString('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    dateStyle: 'short',
+    timeStyle: 'short',
+  })
+const labels: Record<string, string> = {
+  benefits: 'Quyền lợi & đãi ngộ',
+  employment_type: 'Loại hình công việc',
+  work_mode: 'Hình thức làm việc',
+  work_location: 'Địa điểm',
+  contact_email: 'Email liên hệ',
+  contact_phone: 'Số điện thoại',
+  application_instructions: 'Hướng dẫn ứng tuyển',
+}
+const valueLabels: Record<string, string> = {
+  FULL_TIME: 'Toàn thời gian',
+  PART_TIME: 'Bán thời gian',
+  INTERNSHIP: 'Thực tập',
+  CONTRACT: 'Hợp đồng',
+  FREELANCE: 'Cộng tác tự do',
+  ONSITE: 'Tại văn phòng',
+  HYBRID: 'Kết hợp',
+  REMOTE: 'Từ xa',
+}
+export default function HrManagerJdPage() {
+  const { user } = useAuth()
+  if (user?.role?.name?.toLowerCase() !== 'hr_manager')
+    return (
+      <main className="ws-page">
+        <div className="ws-panel ws-empty">
+          <h2>Chức năng dành cho HR Manager</h2>
+        </div>
+      </main>
+    )
+  return <ManagerWorkspace />
+}
+function ManagerWorkspace() {
+  const [status, setStatus] = useState<'' | 'PENDING_COMPLETION' | 'COMPLETED'>(
+    'PENDING_COMPLETION',
+  )
+  const [search, setSearch] = useState('')
+  const [draftSearch, setDraftSearch] = useState('')
+  const [page, setPage] = useState(1)
+  const [selected, setSelected] = useState<string | null>(null)
+  const list = useQuery({
+    queryKey: ['hrm-jds', { status, search, page }],
+    queryFn: ({ signal }) =>
+      hrManagerJdApi.list(
+        { page, page_size: 20, search, ...(status ? { status } : {}) },
+        signal,
+      ),
+    retry: false,
+  })
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setSearch(draftSearch.trim())
+      setPage(1)
+    }, 350)
+    return () => clearTimeout(t)
+  }, [draftSearch])
+  useEffect(() => {
+    if (list.data && !list.data.items.length && page > 1) setPage((p) => p - 1)
+  }, [list.data, page])
+  return (
+    <main className="ws-page hm-jd-page">
+      <div className="ws-page-heading">
+        <div>
+          <p className="ws-eyebrow">HR MANAGER / JOB DESCRIPTIONS</p>
+          <h1>Hoàn thiện JD tuyển dụng</h1>
+          <p>
+            Tiếp nhận nội dung từ Hiring Manager và bổ sung thông tin trước khi
+            tuyển dụng.
+          </p>
+        </div>
+        <button
+          className="ws-button secondary"
+          disabled={list.isFetching}
+          onClick={() => void list.refetch()}
+        >
+          ↻ Làm mới
+        </button>
+      </div>
+      <section className="jd-guide">
+        <div>
+          <span className="jd-step-icon">01</span>
+          <div>
+            <strong>Nhận JD từ HM</strong>
+            <p>Giữ nguyên các yêu cầu chuyên môn.</p>
+          </div>
+        </div>
+        <span className="jd-guide-arrow">→</span>
+        <div>
+          <span className="jd-step-icon">02</span>
+          <div>
+            <strong>Bổ sung thông tin</strong>
+            <p>Điều kiện làm việc, quyền lợi và liên hệ.</p>
+          </div>
+        </div>
+        <span className="jd-guide-arrow">→</span>
+        <div>
+          <span className="jd-step-icon">03</span>
+          <div>
+            <strong>Xác nhận hoàn thiện</strong>
+            <p>Kiểm tra bản JD đầy đủ và lưu kết quả.</p>
+          </div>
+        </div>
+      </section>
+      <section className="ws-panel jd-list">
+        <div className="ws-table-toolbar">
+          <label className="ws-search">
+            ⌕
+            <input
+              aria-label="Tìm JD đã gửi"
+              value={draftSearch}
+              onChange={(e) => setDraftSearch(e.target.value)}
+              placeholder="Tìm vị trí hoặc nội dung JD..."
+            />
+          </label>
+          <select
+            aria-label="Trạng thái hoàn thiện"
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value as typeof status)
+              setPage(1)
+            }}
+          >
+            <option value="">Tất cả JD đã gửi</option>
+            <option value="PENDING_COMPLETION">Chờ bổ sung</option>
+            <option value="COMPLETED">Đã hoàn thiện</option>
+          </select>
+          <span>{list.data?.total ?? '—'} JD</span>
+        </div>
+        {list.isLoading ? (
+          <div className="ws-empty" role="status">
+            Đang tải JD...
+          </div>
+        ) : list.error ? (
+          <div className="ws-empty" role="alert">
+            <h2>Không tải được danh sách</h2>
+            <p>{hmJdError(list.error)}</p>
+            <button
+              className="ws-button secondary"
+              onClick={() => void list.refetch()}
+            >
+              Thử lại
+            </button>
+          </div>
+        ) : !list.data?.items.length ? (
+          <div className="ws-empty">
+            <span>▤</span>
+            <h2>Chưa có JD phù hợp</h2>
+            <p>
+              JD sẽ xuất hiện khi HM gửi. Thử đổi từ khóa hoặc trạng thái để xem
+              thêm.
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="ws-table-scroll">
+              <table className="ws-table jd-table">
+                <thead>
+                  <tr>
+                    <th>Vị trí tuyển dụng</th>
+                    <th>Cấp bậc</th>
+                    <th>Trạng thái</th>
+                    <th>Cập nhật</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.data.items.map((jd) => (
+                    <tr key={jd.id}>
+                      <td>
+                        <button
+                          className="jd-title-link"
+                          onClick={() => setSelected(jd.id)}
+                        >
+                          {jd.role}
+                        </button>
+                        <small>{jd.skills.slice(0, 3).join(' · ')}</small>
+                      </td>
+                      <td>{jd.level}</td>
+                      <td>
+                        <span
+                          className={`jd-status ${jd.status === 'COMPLETED' ? 'completed' : 'sent'}`}
+                        >
+                          {jd.status === 'COMPLETED'
+                            ? 'Đã hoàn thiện'
+                            : 'Chờ bổ sung'}
+                        </span>
+                      </td>
+                      <td>{date(jd.updated_at)}</td>
+                      <td>
+                        <button
+                          className="ws-text-link"
+                          onClick={() => setSelected(jd.id)}
+                        >
+                          {jd.status === 'COMPLETED'
+                            ? 'Xem JD ↗'
+                            : 'Bổ sung thông tin ↗'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <footer className="jd-pagination">
+              <span>
+                Trang {page} / {Math.max(1, Math.ceil(list.data.total / 20))}
+              </span>
+              <button
+                disabled={page === 1 || list.isFetching}
+                onClick={() => setPage((p) => p - 1)}
+              >
+                ← Trước
+              </button>
+              <button
+                disabled={page * 20 >= list.data.total || list.isFetching}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Sau →
+              </button>
+            </footer>
+          </>
+        )}
+      </section>
+      <p className="ws-demo-note">
+        Hoàn thiện JD không đồng nghĩa đã đăng tuyển. Chức năng đăng tuyển sẽ
+        được triển khai sau.
+      </p>
+      {selected && (
+        <ManagerDialog id={selected} onClose={() => setSelected(null)} />
+      )}
+    </main>
+  )
+}
+function ManagerDialog({ id, onClose }: { id: string; onClose: () => void }) {
+  const query = useQuery({
+    queryKey: ['hrm-jd', id],
+    queryFn: ({ signal }) => hrManagerJdApi.detail(id, signal),
+    retry: false,
+  })
+  if (!query.data)
+    return (
+      <div className="jd-overlay">
+        <section
+          role="dialog"
+          aria-modal="true"
+          aria-label="Chi tiết JD"
+          className="jd-dialog"
+        >
+          <header>
+            <h2>Chi tiết JD</h2>
+            <button autoFocus aria-label="Đóng JD" onClick={onClose}>
+              ✕
+            </button>
+          </header>
+          <div className="jd-dialog-content">
+            {query.isLoading ? (
+              <p role="status">Đang tải...</p>
+            ) : (
+              <div role="alert">
+                <p>{hmJdError(query.error)}</p>
+                <button
+                  className="ws-button secondary"
+                  onClick={() => void query.refetch()}
+                >
+                  Thử lại
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+    )
+  return (
+    <ManagerEditor
+      key={`${id}:${query.data.updated_at}:${query.data.status}`}
+      jd={query.data}
+      onClose={onClose}
+    />
+  )
+}
+function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
+  const cache = useQueryClient()
+  const panel = useRef<HTMLElement>(null)
+  const editable = jd.status === 'PENDING_COMPLETION'
+  const initial = {
+    benefits: jd.benefits || '',
+    employment_type: jd.employment_type || '',
+    work_mode: jd.work_mode || '',
+    work_location: jd.work_location || '',
+    contact_email: jd.contact_email || '',
+    contact_phone: jd.contact_phone || '',
+    application_instructions: jd.application_instructions || '',
+  }
+  const [form, setForm] = useState(initial)
+  const [tab, setTab] = useState<'form' | 'preview' | 'history'>(
+    editable ? 'form' : 'preview',
+  )
+  const [historyPage, setHistoryPage] = useState(1)
+  const [localError, setLocalError] = useState('')
+  const dirty = JSON.stringify(form) !== JSON.stringify(initial)
+  const history = useQuery({
+    queryKey: ['hrm-jd-history', jd.id, historyPage],
+    queryFn: ({ signal }) => hrManagerJdApi.history(jd.id, historyPage, signal),
+    enabled: tab === 'history',
+    retry: false,
+  })
+  const saved = (updated: HmJd) => {
+    cache.setQueryData(['hrm-jd', jd.id], updated)
+    cache.setQueryData(['hm-jd', jd.id], updated)
+    void cache.invalidateQueries({ queryKey: ['hrm-jds'] })
+    void cache.invalidateQueries({ queryKey: ['hm-jds'] })
+    void cache.invalidateQueries({ queryKey: ['hrm-jd-history', jd.id] })
+  }
+  const save = useMutation({
+    mutationFn: (body: RecruitmentInfo) => hrManagerJdApi.update(jd.id, body),
+    retry: false,
+    onSuccess: saved,
+  })
+  const complete = useMutation({
+    mutationFn: () => hrManagerJdApi.complete(jd.id),
+    retry: false,
+    onSuccess: saved,
+  })
+  const busy = save.isPending || complete.isPending
+  const close = () => {
+    if (
+      !busy &&
+      (!dirty || window.confirm('Có thông tin chưa lưu. Đóng và bỏ thay đổi?'))
+    )
+      onClose()
+  }
+  useEffect(() => {
+    const old = document.activeElement as HTMLElement | null
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    panel.current?.querySelector<HTMLElement>('button')?.focus()
+    return () => {
+      document.body.style.overflow = overflow
+      old?.focus()
+    }
+  }, [])
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        close()
+      }
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
+  const set = (key: keyof typeof form, value: string) => {
+    setLocalError('')
+    setForm((f) => ({ ...f, [key]: value }))
+  }
+  const handleSave = (event: FormEvent) => {
+    event.preventDefault()
+    setLocalError('')
+    if (
+      form.contact_phone &&
+      (!/^\+?[0-9 ().-]+$/.test(form.contact_phone.trim()) ||
+        !/^\d{7,15}$/.test(form.contact_phone.replace(/\D/g, '')))
+    ) {
+      setLocalError('Số điện thoại phải có 7–15 chữ số.')
+      return
+    }
+    const body = Object.fromEntries(
+      Object.entries(form).map(([k, v]) => [k, v.trim() || null]),
+    ) as RecruitmentInfo
+    save.mutate(body)
+  }
+  const ready = Boolean(
+    form.benefits.trim() &&
+    form.employment_type &&
+    form.work_mode &&
+    form.contact_email.trim() &&
+    form.application_instructions.trim() &&
+    (form.work_mode === 'REMOTE' || form.work_location.trim()),
+  )
+  const preview = { ...jd, ...form }
+  return (
+    <div
+      className="jd-overlay"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) close()
+      }}
+    >
+      <section
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="hrm-jd-title"
+        className="jd-dialog"
+        onKeyDown={(e) => {
+          if (e.key === 'Tab') {
+            const nodes = e.currentTarget.querySelectorAll<HTMLElement>(
+              'button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled)',
+            )
+            const first = nodes[0],
+              last = nodes[nodes.length - 1]
+            if (e.shiftKey && document.activeElement === first) {
+              e.preventDefault()
+              last?.focus()
+            } else if (!e.shiftKey && document.activeElement === last) {
+              e.preventDefault()
+              first?.focus()
+            }
+          }
+        }}
+      >
+        <header>
+          <div>
+            <p className="ws-eyebrow">HR MANAGER / HOÀN THIỆN JD</p>
+            <h2 id="hrm-jd-title">{jd.role}</h2>
+          </div>
+          <button
+            type="button"
+            aria-label="Đóng JD"
+            disabled={busy}
+            onClick={close}
+          >
+            ✕
+          </button>
+        </header>
+        <form className="jd-editor-form" onSubmit={handleSave}>
+          <div className="jd-dialog-content">
+            <div className="jd-editor-heading">
+              <span className={`jd-status ${editable ? 'sent' : 'completed'}`}>
+                {editable ? 'Chờ bổ sung' : 'Đã hoàn thiện'}
+              </span>
+              <small>Cập nhật {date(jd.updated_at)}</small>
+            </div>
+            <div
+              className="jd-view-tabs"
+              role="group"
+              aria-label="Chế độ xem JD"
+            >
+              <button
+                type="button"
+                className={tab === 'form' ? 'active' : ''}
+                onClick={() => setTab('form')}
+              >
+                Thông tin tuyển dụng
+              </button>
+              <button
+                type="button"
+                className={tab === 'preview' ? 'active' : ''}
+                onClick={() => setTab('preview')}
+              >
+                Bản JD đầy đủ
+              </button>
+              <button
+                type="button"
+                className={tab === 'history' ? 'active' : ''}
+                onClick={() => setTab('history')}
+              >
+                Lịch sử xử lý
+              </button>
+            </div>
+            {tab === 'preview' ? (
+              <JdDocument
+                jd={preview}
+                draft={{
+                  role: jd.role,
+                  level: jd.level,
+                  skills: jd.skills,
+                  description: jd.description,
+                  required_experience: jd.required_experience,
+                  months: jd.min_experience_months?.toString() || '',
+                }}
+                status={editable ? 'Chờ HR Manager bổ sung' : 'Đã hoàn thiện'}
+              />
+            ) : tab === 'history' ? (
+              <section className="hrm-history">
+                <h3>Lịch sử xử lý JD</h3>
+                {history.isLoading ? (
+                  <p role="status">Đang tải lịch sử...</p>
+                ) : history.error ? (
+                  <div role="alert">
+                    <p>{hmJdError(history.error)}</p>
+                    <button
+                      type="button"
+                      className="ws-button secondary"
+                      onClick={() => void history.refetch()}
+                    >
+                      Thử lại
+                    </button>
+                  </div>
+                ) : !history.data?.items.length ? (
+                  <p>Chưa có lịch sử xử lý.</p>
+                ) : (
+                  <>
+                    {history.data.items.map((event) => (
+                      <article key={event.id}>
+                        <header>
+                          <strong>
+                            {event.action === 'SUBMITTED'
+                              ? 'HM gửi JD'
+                              : event.action === 'RECRUITMENT_INFO_UPDATED'
+                                ? 'Bổ sung thông tin tuyển dụng'
+                                : event.action === 'COMPLETED'
+                                  ? 'Xác nhận hoàn thiện'
+                                  : event.action}
+                          </strong>
+                          <small>
+                            {event.actor_name} · {date(event.created_at)}
+                          </small>
+                        </header>
+                        {event.changes ? (
+                          <dl>
+                            {Object.entries(event.changes).map(
+                              ([field, change]) => (
+                                <div key={field}>
+                                  <dt>{labels[field] || field}</dt>
+                                  <dd>
+                                    <del>
+                                      {valueLabels[change.before || ''] ||
+                                        change.before ||
+                                        'Chưa có'}
+                                    </del>
+                                    <span> → </span>
+                                    <span>
+                                      {valueLabels[change.after || ''] ||
+                                        change.after ||
+                                        'Đã xóa'}
+                                    </span>
+                                  </dd>
+                                </div>
+                              ),
+                            )}
+                          </dl>
+                        ) : (
+                          event.reason && <p>{event.reason}</p>
+                        )}
+                      </article>
+                    ))}
+                    <div className="jd-pagination">
+                      <span>{history.data.total} sự kiện</span>
+                      <button
+                        type="button"
+                        disabled={historyPage <= 1}
+                        onClick={() => setHistoryPage((p) => p - 1)}
+                      >
+                        ← Trước
+                      </button>
+                      <button
+                        type="button"
+                        disabled={historyPage * 20 >= history.data.total}
+                        onClick={() => setHistoryPage((p) => p + 1)}
+                      >
+                        Sau →
+                      </button>
+                    </div>
+                  </>
+                )}
+              </section>
+            ) : (
+              <div className="jd-editor-grid">
+                <div className="jd-main-fields">
+                  <div className="jd-info">
+                    Nội dung chuyên môn do HM cung cấp được giữ nguyên. Xem tại
+                    tab Bản JD đầy đủ.
+                  </div>
+                  <section>
+                    <h3>
+                      <span>01</span> Điều kiện làm việc
+                    </h3>
+                    <div className="jd-two-fields">
+                      <label>
+                        Loại hình công việc *
+                        <select
+                          value={form.employment_type}
+                          disabled={!editable || busy}
+                          onChange={(e) =>
+                            set('employment_type', e.target.value)
+                          }
+                        >
+                          <option value="">Chọn loại hình...</option>
+                          {[
+                            'FULL_TIME',
+                            'PART_TIME',
+                            'INTERNSHIP',
+                            'CONTRACT',
+                            'FREELANCE',
+                          ].map((v) => (
+                            <option key={v} value={v}>
+                              {valueLabels[v]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        Hình thức làm việc *
+                        <select
+                          value={form.work_mode}
+                          disabled={!editable || busy}
+                          onChange={(e) => set('work_mode', e.target.value)}
+                        >
+                          <option value="">Chọn hình thức...</option>
+                          {['ONSITE', 'HYBRID', 'REMOTE'].map((v) => (
+                            <option key={v} value={v}>
+                              {valueLabels[v]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                    <label>
+                      Địa điểm làm việc
+                      {form.work_mode && form.work_mode !== 'REMOTE'
+                        ? ' *'
+                        : ''}
+                      <textarea
+                        rows={2}
+                        maxLength={2000}
+                        value={form.work_location}
+                        disabled={!editable || busy}
+                        onChange={(e) => set('work_location', e.target.value)}
+                        placeholder="Địa chỉ làm việc hoặc phạm vi làm việc từ xa"
+                      />
+                    </label>
+                  </section>
+                  <section>
+                    <h3>
+                      <span>02</span> Quyền lợi & đãi ngộ
+                    </h3>
+                    <label>
+                      Quyền lợi dành cho ứng viên *
+                      <textarea
+                        rows={6}
+                        maxLength={20000}
+                        value={form.benefits}
+                        disabled={!editable || busy}
+                        onChange={(e) => set('benefits', e.target.value)}
+                        placeholder="Bảo hiểm, nghỉ phép, đào tạo và các chính sách đãi ngộ..."
+                      />
+                    </label>
+                  </section>
+                  <section>
+                    <h3>
+                      <span>03</span> Liên hệ & ứng tuyển
+                    </h3>
+                    <div className="jd-two-fields">
+                      <label>
+                        Email tuyển dụng *
+                        <input
+                          type="email"
+                          maxLength={255}
+                          value={form.contact_email}
+                          disabled={!editable || busy}
+                          onChange={(e) => set('contact_email', e.target.value)}
+                          placeholder="recruitment@company.com"
+                        />
+                      </label>
+                      <label>
+                        Số điện thoại
+                        <input
+                          type="tel"
+                          maxLength={30}
+                          value={form.contact_phone}
+                          disabled={!editable || busy}
+                          onChange={(e) => set('contact_phone', e.target.value)}
+                          placeholder="Không bắt buộc"
+                        />
+                      </label>
+                    </div>
+                    <label>
+                      Hướng dẫn ứng tuyển *
+                      <textarea
+                        rows={5}
+                        maxLength={10000}
+                        value={form.application_instructions}
+                        disabled={!editable || busy}
+                        onChange={(e) =>
+                          set('application_instructions', e.target.value)
+                        }
+                        placeholder="Ứng viên gửi CV tới đâu, tiêu đề email và các lưu ý..."
+                      />
+                    </label>
+                  </section>
+                </div>
+                <aside className="jd-editor-aside">
+                  <div>
+                    <p className="ws-eyebrow">THÔNG TIN TỪ HM</p>
+                    <h3>{jd.role}</h3>
+                    <p>
+                      {jd.level} ·{' '}
+                      {jd.min_experience_months == null
+                        ? 'Kinh nghiệm theo yêu cầu JD'
+                        : `${jd.min_experience_months} tháng kinh nghiệm tối thiểu`}
+                    </p>
+                    <p>{jd.skills.join(' · ')}</p>
+                    <small>
+                      Các trường * cần có khi xác nhận hoàn thiện. Bạn có thể
+                      lưu từng phần để tiếp tục sau. Địa điểm bắt buộc khi làm
+                      tại văn phòng hoặc kết hợp.
+                    </small>
+                  </div>
+                </aside>
+              </div>
+            )}
+            {(localError || save.error || complete.error) && (
+              <div role="alert" className="jd-error">
+                {localError || hmJdError(save.error || complete.error)}
+              </div>
+            )}
+          </div>
+          <footer className="jd-dialog-footer">
+            <ExportJdPdfButton jd={jd} />
+            <span>
+              {dirty
+                ? 'Có thay đổi chưa lưu'
+                : editable
+                  ? 'Có thể lưu từng phần trước khi hoàn thiện'
+                  : 'JD đã hoàn thiện — chỉ đọc'}
+            </span>
+            <div>
+              <button
+                type="button"
+                className="ws-button secondary"
+                disabled={busy}
+                onClick={close}
+              >
+                Đóng
+              </button>
+              {editable && (
+                <>
+                  <button
+                    type="submit"
+                    className="ws-button secondary"
+                    disabled={busy || !dirty || tab !== 'form'}
+                  >
+                    {save.isPending ? 'Đang lưu...' : 'Lưu thông tin'}
+                  </button>
+                  <button
+                    type="button"
+                    className="ws-button"
+                    disabled={busy || dirty || !ready}
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          'Xác nhận hoàn thiện JD? Sau bước này thông tin sẽ không thể chỉnh sửa.',
+                        )
+                      )
+                        complete.mutate()
+                    }}
+                  >
+                    {complete.isPending
+                      ? 'Đang hoàn thiện...'
+                      : 'Xác nhận hoàn thiện'}
+                  </button>
+                </>
+              )}
+            </div>
+          </footer>
+        </form>
+      </section>
+    </div>
+  )
+}

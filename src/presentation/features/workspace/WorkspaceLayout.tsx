@@ -3,7 +3,7 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import UploadCvModal from '@/presentation/components/UploadCvModal'
 import ChangePasswordModal from '@/presentation/features/dashboard/components/ChangePasswordModal'
-import { workspaceSections } from './config'
+import { workspaceSections, sectionDisabledReason } from './config'
 import './workspace.css'
 
 export default function WorkspaceLayout({ children }: { children: ReactNode }) {
@@ -51,7 +51,21 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
           {workspaceSections.map((item) => (
             <div key={item.id}>
               {item.group && <p className="ws-nav-group">{item.group}</p>}
-              {item.id === 'cv' ? (
+              {sectionDisabledReason(item.id, user?.role?.name) ? (
+                <button
+                  type="button"
+                  className="ws-nav-item ws-nav-disabled"
+                  disabled
+                  title={
+                    sectionDisabledReason(item.id, user?.role?.name) ||
+                    undefined
+                  }
+                >
+                  <span>{item.icon}</span>
+                  {item.label}
+                  <small>⌑</small>
+                </button>
+              ) : item.id === 'cv' ? (
                 <Link
                   to="/cv-hub"
                   onClick={() => setMobileOpen(false)}
