@@ -2,10 +2,7 @@ import type { AuthContext } from '@/presentation/provider/auth/auth-provider'
 import { Roles } from '@/shared/enums/Roles'
 import { redirect } from '@tanstack/react-router'
 
-export const hasRequiredRole = (
-  role: any,
-  allowedRoles: Roles[],
-) => {
+export const hasRequiredRole = (role: any, allowedRoles: Roles[]) => {
   if (!role) return false
   if (typeof role === 'string') {
     const roleId = role.toLowerCase() === 'admin' ? Roles.ADMIN : Roles.USER

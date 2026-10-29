@@ -5,7 +5,8 @@ export const ROLE_CONFIGS: Record<UserRole, RoleDashboardConfig> = {
   admin: {
     role: 'admin',
     roleTitle: 'Bảng Điều Khiển Quản Trị Hệ Thống',
-    roleSubtitle: 'Giám sát người dùng, phân quyền bảo mật và trạng thái vận hành toàn hệ thống ATS.',
+    roleSubtitle:
+      'Giám sát người dùng, phân quyền bảo mật và trạng thái vận hành toàn hệ thống ATS.',
     badgeLabel: 'Quản trị viên (Admin)',
     badgeTheme: 'rose',
     primaryAction: {
@@ -46,7 +47,8 @@ export const ROLE_CONFIGS: Record<UserRole, RoleDashboardConfig> = {
       {
         id: 'adm-1',
         title: 'Phân quyền tài khoản mới cho Trưởng phòng Tuyển dụng',
-        description: 'Tài khoản hr_manager@ats.com vừa được tạo và cần gán quyền duyệt JD.',
+        description:
+          'Tài khoản hr_manager@ats.com vừa được tạo và cần gán quyền duyệt JD.',
         priority: 'high',
         badgeText: 'Bảo mật',
         actionLabel: 'Kiểm tra phân quyền',
@@ -65,7 +67,8 @@ export const ROLE_CONFIGS: Record<UserRole, RoleDashboardConfig> = {
   hiring_manager: {
     role: 'hiring_manager',
     roleTitle: 'Không Gian Quản Lý Tuyển Dụng (Hiring Manager)',
-    roleSubtitle: 'Xây dựng tiêu chuẩn kỹ năng cho các vị trí công việc, theo dõi tiến độ và duyệt hồ sơ đề xuất.',
+    roleSubtitle:
+      'Xây dựng tiêu chuẩn kỹ năng cho các vị trí công việc, theo dõi tiến độ và duyệt hồ sơ đề xuất.',
     badgeLabel: 'Quản lý tuyển dụng (HM)',
     badgeTheme: 'amber',
     primaryAction: {
@@ -106,7 +109,8 @@ export const ROLE_CONFIGS: Record<UserRole, RoleDashboardConfig> = {
       {
         id: 'hm-1',
         title: 'Duyệt shortlist 5 ứng viên Senior Backend Engineer',
-        description: 'Hệ thống AI đã xếp hạng độ khớp CV từ 85% - 94% theo yêu cầu JD của bạn.',
+        description:
+          'Hệ thống AI đã xếp hạng độ khớp CV từ 85% - 94% theo yêu cầu JD của bạn.',
         priority: 'high',
         badgeText: 'Cần duyệt ngay',
         actionLabel: 'Xem hồ sơ đề xuất',
@@ -115,7 +119,8 @@ export const ROLE_CONFIGS: Record<UserRole, RoleDashboardConfig> = {
       {
         id: 'hm-2',
         title: 'Cập nhật tiêu chuẩn ngoại ngữ cho JD DevOps Specialist',
-        description: 'HR đề xuất làm rõ yêu cầu đọc hiểu tài liệu kỹ thuật tiếng Anh.',
+        description:
+          'HR đề xuất làm rõ yêu cầu đọc hiểu tài liệu kỹ thuật tiếng Anh.',
         priority: 'medium',
         badgeText: 'Cập nhật JD',
         actionLabel: 'Chỉnh sửa JD',
@@ -126,7 +131,8 @@ export const ROLE_CONFIGS: Record<UserRole, RoleDashboardConfig> = {
   technical_interviewer: {
     role: 'technical_interviewer',
     roleTitle: 'Không Gian Phỏng Vấn Kỹ Thuật (Interviewer)',
-    roleSubtitle: 'Theo dõi lịch phỏng vấn chuyên môn và gửi đánh giá scorecard cho các ứng viên phụ trách.',
+    roleSubtitle:
+      'Theo dõi lịch phỏng vấn chuyên môn và gửi đánh giá scorecard cho các ứng viên phụ trách.',
     badgeLabel: 'Phỏng vấn kỹ thuật',
     badgeTheme: 'emerald',
     primaryAction: {
@@ -167,7 +173,8 @@ export const ROLE_CONFIGS: Record<UserRole, RoleDashboardConfig> = {
       {
         id: 'int-1',
         title: 'Gửi Scorecard đánh giá ứng viên Nguyễn Văn An (Senior Backend)',
-        description: 'Buổi phỏng vấn kỹ thuật kết thúc chiều nay lúc 15:30. Hãy hoàn thiện nhận xét.',
+        description:
+          'Buổi phỏng vấn kỹ thuật kết thúc chiều nay lúc 15:30. Hãy hoàn thiện nhận xét.',
         priority: 'high',
         badgeText: 'Khẩn cấp',
         actionLabel: 'Điền Scorecard ngay',
@@ -175,7 +182,8 @@ export const ROLE_CONFIGS: Record<UserRole, RoleDashboardConfig> = {
       {
         id: 'int-2',
         title: 'Chuẩn bị câu hỏi kỹ thuật cho ứng viên Trần Thị Thu Thảo',
-        description: 'Phỏng vấn vị trí Senior React Developer vào lúc 16:00 chiều mai.',
+        description:
+          'Phỏng vấn vị trí Senior React Developer vào lúc 16:00 chiều mai.',
         priority: 'medium',
         badgeText: 'Lịch sắp tới',
         actionLabel: 'Xem trước CV',
@@ -187,7 +195,8 @@ export const ROLE_CONFIGS: Record<UserRole, RoleDashboardConfig> = {
   hr: {
     role: 'hr',
     roleTitle: 'Bảng Điều Khiển Tuyển Dụng & Ứng Viên (HR Recruiter)',
-    roleSubtitle: 'Tiếp nhận hồ sơ, đối soát tiêu chuẩn JD bằng AI và điều phối quy trình phỏng vấn.',
+    roleSubtitle:
+      'Tiếp nhận hồ sơ, đối soát tiêu chuẩn JD bằng AI và điều phối quy trình phỏng vấn.',
     badgeLabel: 'Chuyên viên HR',
     badgeTheme: 'sky',
     primaryAction: {
@@ -227,8 +236,10 @@ export const ROLE_CONFIGS: Record<UserRole, RoleDashboardConfig> = {
     actionItems: [
       {
         id: 'hr-1',
-        title: 'Gửi thư mời phỏng vấn kỹ thuật cho 3 ứng viên Backend đạt điểm AI > 90%',
-        description: 'Đã có lịch trống của Technical Interviewer Phạm Minh Trí.',
+        title:
+          'Gửi thư mời phỏng vấn kỹ thuật cho 3 ứng viên Backend đạt điểm AI > 90%',
+        description:
+          'Đã có lịch trống của Technical Interviewer Phạm Minh Trí.',
         priority: 'high',
         badgeText: 'Cần gửi lịch',
         actionLabel: 'Lên lịch phỏng vấn',
@@ -236,7 +247,8 @@ export const ROLE_CONFIGS: Record<UserRole, RoleDashboardConfig> = {
       {
         id: 'hr-2',
         title: 'Gửi thư xác nhận Offer cho ứng viên Lê Hoàng Minh (DevOps)',
-        description: 'Hiring Manager và Giám đốc đã phê duyệt mức lương thỏa thuận.',
+        description:
+          'Hiring Manager và Giám đốc đã phê duyệt mức lương thỏa thuận.',
         priority: 'medium',
         badgeText: 'Phát hành Offer',
         actionLabel: 'Gửi thư Offer',
@@ -247,7 +259,8 @@ export const ROLE_CONFIGS: Record<UserRole, RoleDashboardConfig> = {
   hr_manager: {
     role: 'hr_manager',
     roleTitle: 'Bảng Chỉ Huy Tuyển Dụng Tổng Thể (HR Manager)',
-    roleSubtitle: 'Giám sát toàn bộ chiến dịch tuyển dụng, phê duyệt JD và theo dõi chỉ số chuyển đổi hiệu suất.',
+    roleSubtitle:
+      'Giám sát toàn bộ chiến dịch tuyển dụng, phê duyệt JD và theo dõi chỉ số chuyển đổi hiệu suất.',
     badgeLabel: 'Trưởng phòng Tuyển dụng (HR Manager)',
     badgeTheme: 'purple',
     primaryAction: {
@@ -288,7 +301,8 @@ export const ROLE_CONFIGS: Record<UserRole, RoleDashboardConfig> = {
       {
         id: 'hrm-1',
         title: 'Phê duyệt ngân sách và bản mô tả JD vị trí Technical Lead',
-        description: 'Hiring Manager đã gửi bản mô tả chi tiết kèm dải lương đề xuất.',
+        description:
+          'Hiring Manager đã gửi bản mô tả chi tiết kèm dải lương đề xuất.',
         priority: 'high',
         badgeText: 'Phê duyệt JD',
         actionLabel: 'Xem và Duyệt JD',
@@ -296,7 +310,8 @@ export const ROLE_CONFIGS: Record<UserRole, RoleDashboardConfig> = {
       {
         id: 'hrm-2',
         title: 'Báo cáo hiệu suất chuyển đổi tuyển dụng tháng 10',
-        description: 'Tổng hợp tỷ lệ chuyển đổi từ CV Hub -> Phỏng vấn -> Nhận việc.',
+        description:
+          'Tổng hợp tỷ lệ chuyển đổi từ CV Hub -> Phỏng vấn -> Nhận việc.',
         priority: 'medium',
         badgeText: 'Báo cáo',
         actionLabel: 'Xuất báo cáo',

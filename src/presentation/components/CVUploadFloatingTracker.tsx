@@ -294,21 +294,19 @@ function TaskItemRow({
     return `${(bytes / 1024).toFixed(1)} KB`
   }
 
-    const isDocx = task.fileName.toLowerCase().endsWith('.docx')
+  const isDocx = task.fileName.toLowerCase().endsWith('.docx')
 
-    return (
-      <div className="rounded-xl border border-stone-100 bg-white p-3 hover:border-stone-200 transition">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold ${
-                isDocx
-                  ? 'bg-blue-50 text-blue-600'
-                  : 'bg-rose-50 text-rose-600'
-              }`}
-            >
-              {isDocx ? 'DOCX' : 'PDF'}
-            </span>
+  return (
+    <div className="rounded-xl border border-stone-100 bg-white p-3 hover:border-stone-200 transition">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold ${
+              isDocx ? 'bg-blue-50 text-blue-600' : 'bg-rose-50 text-rose-600'
+            }`}
+          >
+            {isDocx ? 'DOCX' : 'PDF'}
+          </span>
           <div className="min-w-0">
             <p
               className="truncate text-xs font-semibold text-stone-800"

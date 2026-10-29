@@ -439,7 +439,7 @@ export default function CVDetailModal({
                       value={formatYears(
                         cv.total_months_of_experience != null
                           ? cv.total_months_of_experience / 12
-                          : cv.total_years_of_experience
+                          : cv.total_years_of_experience,
                       )}
                     />
                     <InfoRow label="Cấp bậc" value={cv.cv_level?.name} />
@@ -797,7 +797,10 @@ export default function CVDetailModal({
                         <span
                           className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${PROCESSING_STYLES[f.processing_status] ?? 'border-stone-200 bg-stone-50 text-stone-600'}`}
                         >
-                          {labelOf(PROCESSING_STATUS_LABELS, f.processing_status)}
+                          {labelOf(
+                            PROCESSING_STATUS_LABELS,
+                            f.processing_status,
+                          )}
                         </span>
 
                         <button
@@ -837,7 +840,11 @@ export default function CVDetailModal({
                           type="button"
                           onClick={() => {
                             if (fileUrl) {
-                              window.open(fileUrl, '_blank', 'noopener,noreferrer')
+                              window.open(
+                                fileUrl,
+                                '_blank',
+                                'noopener,noreferrer',
+                              )
                             }
                           }}
                           className="inline-flex items-center rounded-lg border border-stone-200 bg-white p-1 text-stone-500 hover:bg-stone-50 hover:text-stone-800 transition"
@@ -888,8 +895,18 @@ export default function CVDetailModal({
                   title="Bấm để xem tệp chính"
                 >
                   {primaryFile.file_name}
-                  <svg className="h-3 w-3 inline" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                  <svg
+                    className="h-3 w-3 inline"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth={2}
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"
+                    />
                   </svg>
                 </button>
               </span>

@@ -15,7 +15,9 @@ export default function HrWorkspacePage() {
               Quy Trình Pipeline Tuyển Dụng & Ứng Viên
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-stone-300 max-w-2xl leading-relaxed">
-              Theo dõi toàn bộ phễu tuyển dụng theo thời gian thực: tiếp nhận hồ sơ, đối soát tiêu chuẩn JD bằng AI, điều phối lịch phỏng vấn và phát hành offer.
+              Theo dõi toàn bộ phễu tuyển dụng theo thời gian thực: tiếp nhận hồ
+              sơ, đối soát tiêu chuẩn JD bằng AI, điều phối lịch phỏng vấn và
+              phát hành offer.
             </p>
           </div>
         </div>

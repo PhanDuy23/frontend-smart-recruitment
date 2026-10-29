@@ -13,7 +13,7 @@ Luồng: **HM gửi JD → HR Manager lưu thông tin bổ sung → xác nhận 
 - Chuyên môn HM giữ nguyên, có thể đọc trong bản JD đầy đủ.
 - Bổ sung 7 trường: benefits, employment_type, work_mode, work_location, contact_email, contact_phone, application_instructions. Loại hình/hình thức làm việc dùng dropdown; nội dung dài dùng textarea.
 - Lưu từng phần không tự hoàn thiện. Bỏ trống gửi NULL; có kiểm tra email chuẩn trình duyệt, định dạng điện thoại, giới hạn chiều dài; BE kiểm tra lại.
-- Đánh dấu * cho thông tin bắt buộc lúc hoàn thiện: quyền lợi, loại/hình thức làm việc, email và hướng dẫn; địa điểm bắt buộc với ONSITE/HYBRID. Điện thoại tùy chọn. Không bắt buộc điền hết để lưu từng phần.
+- Đánh dấu \* cho thông tin bắt buộc lúc hoàn thiện: quyền lợi, loại/hình thức làm việc, email và hướng dẫn; địa điểm bắt buộc với ONSITE/HYBRID. Điện thoại tùy chọn. Không bắt buộc điền hết để lưu từng phần.
 - Khi có thay đổi chưa lưu, khóa xác nhận hoàn thiện; phải lưu trước. Đóng dialog có xác nhận bỏ thay đổi.
 - Hoàn thiện có hộp xác nhận vì không thể sửa sau đó. Thành công cập nhật danh sách/cache và chuyển sang bản JD chỉ đọc. Giữ nội dung người dùng nhập khi API lỗi.
 - Bản JD chung được bổ sung liên hệ và hướng dẫn ứng tuyển; HM cũng xem được các trường mới, hỗ trợ nhãn COMPLETED. Chưa có xuất PDF.
@@ -23,13 +23,13 @@ Luồng: **HM gửi JD → HR Manager lưu thông tin bổ sung → xác nhận 
 
 5 API tại `src/infrastructure/services/hrManagerJdApi.ts`, dùng HttpClient/Bearer token chung:
 
-| Method | Path |
-| --- | --- |
-| GET | /api/v1/hr-manager/jds |
-| GET | /api/v1/hr-manager/jds/{id} |
-| PATCH | /api/v1/hr-manager/jds/{id}/recruitment-info |
-| POST | /api/v1/hr-manager/jds/{id}/complete |
-| GET | /api/v1/hr-manager/jds/{id}/history |
+| Method | Path                                         |
+| ------ | -------------------------------------------- |
+| GET    | /api/v1/hr-manager/jds                       |
+| GET    | /api/v1/hr-manager/jds/{id}                  |
+| PATCH  | /api/v1/hr-manager/jds/{id}/recruitment-info |
+| POST   | /api/v1/hr-manager/jds/{id}/complete         |
+| GET    | /api/v1/hr-manager/jds/{id}/history          |
 
 GET có AbortSignal, mutation không tự retry. Cache danh sách/chi tiết HM và HR Manager cùng được cập nhật/invalidate sau lưu/hoàn thiện. Hợp đồng BE: [hr-manager-api.md](../../../backend-smart-recruitment/docs/jd/hr-manager-api.md).
 

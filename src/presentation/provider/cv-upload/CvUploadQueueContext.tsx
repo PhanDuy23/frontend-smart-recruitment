@@ -189,34 +189,29 @@ export function CvUploadQueueProvider({ children }: { children: ReactNode }) {
       retryCount: 0,
     }))
 
-      setTasks((prev) => [...prev, ...newTasks])
-      setIsTrackerOpen(true)
-      setIsTrackerCollapsed(false)
+    setTasks((prev) => [...prev, ...newTasks])
+    setIsTrackerOpen(true)
+    setIsTrackerCollapsed(false)
 
-      return batchId
-    },
-    [],
-  )
+    return batchId
+  }, [])
 
   // Thử lại một tác vụ thất bại
-  const retryTask = useCallback(
-    (taskId: string) => {
-      setTasks((prev) =>
-        prev.map((t) =>
-          t.id === taskId
-            ? {
-                ...t,
-                status: 'queued',
-                uploadProgress: 0,
-                errorMessage: undefined,
-                retryCount: t.retryCount + 1,
-              }
-            : t,
-        ),
-      )
-    },
-    [],
-  )
+  const retryTask = useCallback((taskId: string) => {
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === taskId
+          ? {
+              ...t,
+              status: 'queued',
+              uploadProgress: 0,
+              errorMessage: undefined,
+              retryCount: t.retryCount + 1,
+            }
+          : t,
+      ),
+    )
+  }, [])
 
   // Xóa một tác vụ khỏi danh sách
   const removeTask = useCallback((taskId: string) => {

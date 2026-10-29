@@ -179,7 +179,9 @@ export default function CVFileViewerModal({
                 {fileName || 'Tài liệu Word (DOCX)'}
               </h4>
               <p className="mt-2 max-w-md text-xs text-stone-500 leading-relaxed">
-                Tài liệu định dạng Word (.docx). Trình duyệt không thể hiển thị trực tiếp tệp Word, bạn có thể tải tệp về để mở trên Microsoft Word hoặc Google Docs.
+                Tài liệu định dạng Word (.docx). Trình duyệt không thể hiển thị
+                trực tiếp tệp Word, bạn có thể tải tệp về để mở trên Microsoft
+                Word hoặc Google Docs.
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <button

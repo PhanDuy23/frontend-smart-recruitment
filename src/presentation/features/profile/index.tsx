@@ -51,7 +51,9 @@ export default function ProfilePage() {
               {m.profile_role_label()}
             </p>
             <p className="mt-2 text-base font-semibold text-blue-400 uppercase tracking-wide">
-              {(typeof user?.role === 'string' ? user.role : user?.role?.name) || m.profile_empty_value()}
+              {(typeof user?.role === 'string'
+                ? user.role
+                : user?.role?.name) || m.profile_empty_value()}
             </p>
           </div>
         </div>

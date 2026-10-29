@@ -21,14 +21,14 @@ Nguồn nghiệp vụ và hợp đồng BE: [business.md](../../../backend-smart
 
 ## Kết nối API
 
-| Service | Endpoint |
-| --- | --- |
-| hmJdApi.create | POST /api/v1/jds |
-| hmJdApi.list | GET /api/v1/jds |
-| hmJdApi.detail | GET /api/v1/jds/{id} |
-| hmJdApi.update | PATCH /api/v1/jds/{id} |
-| hmJdApi.submit | POST /api/v1/jds/{id}/submit |
-| hmJdApi.deleteDraft | DELETE /api/v1/jds/{id} |
+| Service             | Endpoint                     |
+| ------------------- | ---------------------------- |
+| hmJdApi.create      | POST /api/v1/jds             |
+| hmJdApi.list        | GET /api/v1/jds              |
+| hmJdApi.detail      | GET /api/v1/jds/{id}         |
+| hmJdApi.update      | PATCH /api/v1/jds/{id}       |
+| hmJdApi.submit      | POST /api/v1/jds/{id}/submit |
+| hmJdApi.deleteDraft | DELETE /api/v1/jds/{id}      |
 
 Dùng HttpClient hiện có, VITE_APP_API_URL, Bearer token và error envelope chung. Query có AbortSignal, không tự retry mutation. Không gửi status/created_by hoặc trường bổ sung HR Manager; BE kiểm tra lại role/ownership/state.
 
@@ -65,15 +65,12 @@ Dialog JD đã lưu ở DRAFT có nút Xóa bản nháp và xác nhận trước
 
 4 test FE tạm đạt (xác nhận/hủy/lỗi/ẩn nút khi đã gửi), file test đã được xóa theo yêu cầu. Không đổi DB schema.
 
-
 ## Mốc hoàn thành luồng HM cơ bản
 
-Đã tích hợp tạo/lưu nháp, danh sách/tìm/lọc/phân trang, chi tiết, sửa nháp, xóa nháp có xác nhận, xem trước bản JD và gửi HR Manager. Luồng trạng thái hiện hành: `DRAFT → PENDING_COMPLETION`; sau gửi chỉ xem. Dấu * tại tên vị trí là bắt buộc để lưu nháp; khi gửi còn bắt buộc cấp bậc, mô tả, kỹ năng và yêu cầu kinh nghiệm. Số tháng kinh nghiệm không bắt buộc.
+Đã tích hợp tạo/lưu nháp, danh sách/tìm/lọc/phân trang, chi tiết, sửa nháp, xóa nháp có xác nhận, xem trước bản JD và gửi HR Manager. Luồng trạng thái hiện hành: `DRAFT → PENDING_COMPLETION`; sau gửi chỉ xem. Dấu \* tại tên vị trí là bắt buộc để lưu nháp; khi gửi còn bắt buộc cấp bậc, mô tả, kỹ năng và yêu cầu kinh nghiệm. Số tháng kinh nghiệm không bắt buộc.
 
 Chưa có: HR Manager bổ sung/xác nhận hoàn thiện, xuất file PDF, đăng tuyển. Tab xem trước không phải chức năng xuất PDF. Các kết quả test ở từng mục ghi nhận lần kiểm tra tương ứng, không cộng thành một lần chạy duy nhất.
-
 
 ## HR Manager đã tích hợp FE
 
 Mục Yêu cầu & JD nay chọn giao diện theo role. HR Manager có danh sách JD đã gửi, form 7 trường bổ sung, bản JD đầy đủ, xác nhận COMPLETED và lịch sử diff. Xem [hr-manager.md](hr-manager.md) cho quy tắc, API và cấu trúc code. Các ghi chú HR Manager chưa tích hợp ở các mốc trước chỉ mô tả hiện trạng lịch sử. Không thay đổi DB/BE trong lần tích hợp FE.
-

@@ -8,7 +8,11 @@ interface EditUserModalProps {
   onClose: () => void
 }
 
-export default function EditUserModal({ user, isOpen, onClose }: EditUserModalProps) {
+export default function EditUserModal({
+  user,
+  isOpen,
+  onClose,
+}: EditUserModalProps) {
   const { mutateAsync: updateUser, isPending } = useUpdateUser()
 
   const [fullname, setFullname] = useState('')
@@ -49,12 +53,24 @@ export default function EditUserModal({ user, isOpen, onClose }: EditUserModalPr
         <div className="flex items-center justify-between pb-4 border-b border-stone-200/80">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-stone-100 text-stone-800 border border-stone-200">
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                />
               </svg>
             </div>
             <div>
-              <h2 className="text-lg font-bold text-stone-900">Chỉnh sửa tài khoản</h2>
+              <h2 className="text-lg font-bold text-stone-900">
+                Chỉnh sửa tài khoản
+              </h2>
               <p className="text-xs text-stone-500">{user.email}</p>
             </div>
           </div>
@@ -63,8 +79,18 @@ export default function EditUserModal({ user, isOpen, onClose }: EditUserModalPr
             onClick={onClose}
             className="text-stone-400 hover:text-stone-700 p-1.5 rounded-lg hover:bg-stone-100 transition"
           >
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+            <svg
+              className="h-5 w-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M6 18L18 6M6 6l12 12"
+              />
             </svg>
           </button>
         </div>
@@ -74,11 +100,15 @@ export default function EditUserModal({ user, isOpen, onClose }: EditUserModalPr
           <div className="grid grid-cols-2 gap-4 rounded-xl border border-stone-200/80 bg-stone-50/80 p-3 text-xs">
             <div>
               <span className="text-stone-500 font-medium">Tên đăng nhập:</span>
-              <p className="font-semibold text-stone-900 mt-0.5">@{user.username}</p>
+              <p className="font-semibold text-stone-900 mt-0.5">
+                @{user.username}
+              </p>
             </div>
             <div>
               <span className="text-stone-500 font-medium">Email:</span>
-              <p className="font-semibold text-stone-900 mt-0.5 truncate">{user.email}</p>
+              <p className="font-semibold text-stone-900 mt-0.5 truncate">
+                {user.email}
+              </p>
             </div>
           </div>
 
@@ -100,7 +130,9 @@ export default function EditUserModal({ user, isOpen, onClose }: EditUserModalPr
           <div className="grid grid-cols-2 gap-3">
             {/* Gender */}
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-stone-700">Giới tính</label>
+              <label className="text-xs font-semibold text-stone-700">
+                Giới tính
+              </label>
               <select
                 value={gender}
                 onChange={(e) => setGender(e.target.value as UserGender)}
@@ -125,14 +157,18 @@ export default function EditUserModal({ user, isOpen, onClose }: EditUserModalPr
                 <option value="hr_manager">Trưởng phòng HR (HR Manager)</option>
                 <option value="hr">Chuyên viên tuyển dụng (HR)</option>
                 <option value="hiring_manager">Quản lý tuyển dụng (HM)</option>
-                <option value="technical_interviewer">Phỏng vấn viên kỹ thuật</option>
+                <option value="technical_interviewer">
+                  Phỏng vấn viên kỹ thuật
+                </option>
               </select>
             </div>
           </div>
 
           {/* Phone Number */}
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-stone-700">Số điện thoại</label>
+            <label className="text-xs font-semibold text-stone-700">
+              Số điện thoại
+            </label>
             <input
               type="tel"
               value={phoneNumber}
@@ -159,9 +195,24 @@ export default function EditUserModal({ user, isOpen, onClose }: EditUserModalPr
             >
               {isPending ? (
                 <>
-                  <svg className="h-4 w-4 animate-spin text-white" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                  <svg
+                    className="h-4 w-4 animate-spin text-white"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                      fill="none"
+                    />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    />
                   </svg>
                   <span>Đang lưu...</span>
                 </>

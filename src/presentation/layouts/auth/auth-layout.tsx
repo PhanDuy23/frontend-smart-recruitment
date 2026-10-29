@@ -11,9 +11,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
       <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-gradient-to-b from-stone-200/50 via-stone-100/30 to-transparent blur-3xl" />
 
       {/* Centered clean card container */}
-      <div className="relative z-10 w-full max-w-md">
-        {children}
-      </div>
+      <div className="relative z-10 w-full max-w-md">{children}</div>
 
       {/* Simple footer note */}
       <div className="mt-8 text-center text-xs text-stone-400 font-medium">

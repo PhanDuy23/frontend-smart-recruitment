@@ -182,12 +182,16 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3 overflow-hidden">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-xs font-bold text-white shadow">
-                {user?.firstName?.[0] || user?.email?.[0]?.toUpperCase() || 'SA'}
+                {user?.firstName?.[0] ||
+                  user?.email?.[0]?.toUpperCase() ||
+                  'SA'}
               </div>
               <div className="truncate">
                 <p className="truncate text-xs font-bold text-white">
                   {user?.fullname ||
-                    (user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : user?.username || 'Admin User')}
+                    (user?.firstName
+                      ? `${user.firstName} ${user.lastName || ''}`.trim()
+                      : user?.username || 'Admin User')}
                 </p>
                 <p className="truncate text-[11px] text-slate-400">
                   {user?.email || 'admin@smartrecruitment.io'}
@@ -200,7 +204,12 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
               viewBox="0 0 24 24"
               stroke="currentColor"
             >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M5 15l7-7 7 7"
+              />
             </svg>
           </div>
         </button>
@@ -215,8 +224,18 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
               }}
               className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition"
             >
-              <svg className="h-4 w-4 text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+              <svg
+                className="h-4 w-4 text-amber-400 shrink-0"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"
+                />
               </svg>
               <span>Đổi mật khẩu</span>
             </button>
@@ -225,8 +244,18 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
               onClick={() => setIsMenuOpen(false)}
               className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition"
             >
-              <svg className="h-4 w-4 text-blue-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6z" />
+              <svg
+                className="h-4 w-4 text-blue-400 shrink-0"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6z"
+                />
               </svg>
               <span>Bảng điều khiển</span>
             </Link>

@@ -28,10 +28,14 @@ export default function DashboardPage() {
 
   const detectedRole: UserRole = useMemo(() => {
     if (rawRoleStr.includes('admin')) return 'admin'
-    if (rawRoleStr.includes('interviewer') || rawRoleStr.includes('tech')) return 'technical_interviewer'
-    if (rawRoleStr.includes('hr_manager') || rawRoleStr.includes('hrm')) return 'hr_manager'
-    if (rawRoleStr.includes('hr') || rawRoleStr.includes('recruiter')) return 'hr'
-    if (rawRoleStr.includes('hiring') || rawRoleStr.includes('hm')) return 'hiring_manager'
+    if (rawRoleStr.includes('interviewer') || rawRoleStr.includes('tech'))
+      return 'technical_interviewer'
+    if (rawRoleStr.includes('hr_manager') || rawRoleStr.includes('hrm'))
+      return 'hr_manager'
+    if (rawRoleStr.includes('hr') || rawRoleStr.includes('recruiter'))
+      return 'hr'
+    if (rawRoleStr.includes('hiring') || rawRoleStr.includes('hm'))
+      return 'hiring_manager'
     // Default to hiring_manager if not specified for easy testing
     return 'hiring_manager'
   }, [rawRoleStr])
@@ -168,9 +172,12 @@ export default function DashboardPage() {
           <div>
             <h3 className="text-base sm:text-lg font-bold text-stone-900">
               {activeRole === 'admin' && 'Quản trị nhân sự & Phân quyền'}
-              {activeRole === 'hiring_manager' && 'Danh sách Yêu cầu Tuyển dụng & JD'}
-              {activeRole === 'technical_interviewer' && 'Danh sách phỏng vấn kỹ thuật được phân công'}
-              {(activeRole === 'hr' || activeRole === 'hr_manager') && 'Quy trình Pipeline Ứng viên'}
+              {activeRole === 'hiring_manager' &&
+                'Danh sách Yêu cầu Tuyển dụng & JD'}
+              {activeRole === 'technical_interviewer' &&
+                'Danh sách phỏng vấn kỹ thuật được phân công'}
+              {(activeRole === 'hr' || activeRole === 'hr_manager') &&
+                'Quy trình Pipeline Ứng viên'}
             </h3>
             <p className="text-xs text-stone-500">
               Không gian nghiệp vụ chính tương ứng với vai trò của bạn
@@ -179,7 +186,9 @@ export default function DashboardPage() {
         </div>
 
         {activeRole === 'admin' && (
-          <UserManagementView onOpenCreateModal={() => setIsCreateUserModalOpen(true)} />
+          <UserManagementView
+            onOpenCreateModal={() => setIsCreateUserModalOpen(true)}
+          />
         )}
 
         {activeRole === 'hiring_manager' && (
@@ -189,9 +198,7 @@ export default function DashboardPage() {
           />
         )}
 
-        {activeRole === 'technical_interviewer' && (
-          <InterviewListView />
-        )}
+        {activeRole === 'technical_interviewer' && <InterviewListView />}
 
         {(activeRole === 'hr' || activeRole === 'hr_manager') && (
           <HrPipelineOverview />

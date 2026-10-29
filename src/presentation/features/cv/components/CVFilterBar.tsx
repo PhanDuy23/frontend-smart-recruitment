@@ -799,7 +799,8 @@ export default function CVFilterBar({
                     {(errors[`skill_${i}_name`] ||
                       errors[`skill_${i}_years`]) && (
                       <p className="text-[11px] font-semibold text-rose-500">
-                        {errors[`skill_${i}_name`] || errors[`skill_${i}_years`]}
+                        {errors[`skill_${i}_name`] ||
+                          errors[`skill_${i}_years`]}
                       </p>
                     )}
                   </div>

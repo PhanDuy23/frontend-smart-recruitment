@@ -1,7 +1,11 @@
 import { useRepository } from '@/di/RepositoriesProvider'
 import type { ResponseCommon } from '@/application/dto/response/ResponseCommon'
 import { getFormattedErrorMessage } from '@/application/dto/response/ErrorResponse'
-import { type LoginRequest, type LoginResponse, type User } from '@/domain/models/Auth'
+import {
+  type LoginRequest,
+  type LoginResponse,
+  type User,
+} from '@/domain/models/Auth'
 import { persistAuthTokens } from '@/shared/auth-storage'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { m } from '@/paraglide/messages'

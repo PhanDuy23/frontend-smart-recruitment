@@ -6,7 +6,10 @@ interface DashboardHeroProps {
   onPrimaryAction: () => void
 }
 
-const BADGE_THEMES: Record<RoleDashboardConfig['badgeTheme'], { bg: string; text: string; dot: string; border: string }> = {
+const BADGE_THEMES: Record<
+  RoleDashboardConfig['badgeTheme'],
+  { bg: string; text: string; dot: string; border: string }
+> = {
   rose: {
     bg: 'bg-rose-950/40',
     text: 'text-rose-300',
@@ -58,7 +61,9 @@ export default function DashboardHero({
           <div
             className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold border mb-2.5 backdrop-blur-sm ${theme.bg} ${theme.text} ${theme.border}`}
           >
-            <span className={`h-2 w-2 rounded-full animate-pulse ${theme.dot}`} />
+            <span
+              className={`h-2 w-2 rounded-full animate-pulse ${theme.dot}`}
+            />
             {config.badgeLabel}
           </div>
 
@@ -79,8 +84,18 @@ export default function DashboardHero({
             onClick={onPrimaryAction}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-white text-stone-950 hover:bg-stone-100 font-bold px-5 py-3 text-xs sm:text-sm shadow-md hover:shadow-lg active:scale-[0.98] transition cursor-pointer"
           >
-            <svg className="w-4 h-4 text-stone-900" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v16m8-8H4" />
+            <svg
+              className="w-4 h-4 text-stone-900"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2.5"
+                d="M12 4v16m8-8H4"
+              />
             </svg>
             <span>{config.primaryAction.label}</span>
           </button>

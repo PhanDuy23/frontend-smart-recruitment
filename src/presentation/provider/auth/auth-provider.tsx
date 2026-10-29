@@ -66,7 +66,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (
           prevUser?.id === meQuery.result?.id &&
           prevUser?.email === meQuery.result?.email &&
-          prevUser?.must_change_password === meQuery.result?.must_change_password &&
+          prevUser?.must_change_password ===
+            meQuery.result?.must_change_password &&
           prevUser?.role?.name === meQuery.result?.role?.name
         ) {
           return prevUser

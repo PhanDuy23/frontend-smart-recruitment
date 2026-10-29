@@ -19,7 +19,9 @@ export default function AdminPage() {
               Quản trị người dùng & Phân quyền
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-stone-300 max-w-2xl leading-relaxed">
-              Quản lý danh sách nhân sự nội bộ, phân quyền vai trò (Admin, HR Manager, HR Recruiter, Hiring Manager, Technical Interviewer) và kiểm soát trạng thái hoạt động tài khoản.
+              Quản lý danh sách nhân sự nội bộ, phân quyền vai trò (Admin, HR
+              Manager, HR Recruiter, Hiring Manager, Technical Interviewer) và
+              kiểm soát trạng thái hoạt động tài khoản.
             </p>
           </div>
 
@@ -28,8 +30,18 @@ export default function AdminPage() {
             onClick={() => setIsCreateModalOpen(true)}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-xs sm:text-sm font-bold text-stone-900 shadow-md hover:bg-stone-100 hover:shadow-lg active:scale-[0.98] transition shrink-0"
           >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v16m8-8H4" />
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2.5"
+                d="M12 4v16m8-8H4"
+              />
             </svg>
             <span>+ Thêm tài khoản mới</span>
           </button>
@@ -37,7 +49,9 @@ export default function AdminPage() {
       </div>
 
       {/* User Management View */}
-      <UserManagementView onOpenCreateModal={() => setIsCreateModalOpen(true)} />
+      <UserManagementView
+        onOpenCreateModal={() => setIsCreateModalOpen(true)}
+      />
 
       {/* Create User Modal */}
       <CreateUserModal

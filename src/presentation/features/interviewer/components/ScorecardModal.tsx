@@ -21,13 +21,16 @@ interface ScorecardModalProps {
   isOpen: boolean
   candidate: InterviewCandidate | null
   onClose: () => void
-  onSubmitScorecard: (candidateId: string, scorecardData: {
-    score: number
-    strengths: string
-    weaknesses: string
-    notes: string
-    recommendation: 'PASS' | 'FAIL' | 'RE_INTERVIEW'
-  }) => void
+  onSubmitScorecard: (
+    candidateId: string,
+    scorecardData: {
+      score: number
+      strengths: string
+      weaknesses: string
+      notes: string
+      recommendation: 'PASS' | 'FAIL' | 'RE_INTERVIEW'
+    },
+  ) => void
 }
 
 export default function ScorecardModal({
@@ -40,7 +43,9 @@ export default function ScorecardModal({
   const [strengths, setStrengths] = useState('')
   const [weaknesses, setWeaknesses] = useState('')
   const [notes, setNotes] = useState('')
-  const [recommendation, setRecommendation] = useState<'PASS' | 'FAIL' | 'RE_INTERVIEW'>('PASS')
+  const [recommendation, setRecommendation] = useState<
+    'PASS' | 'FAIL' | 'RE_INTERVIEW'
+  >('PASS')
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   useEffect(() => {
@@ -90,8 +95,18 @@ export default function ScorecardModal({
         <div className="bg-gradient-to-r from-stone-900 via-stone-850 to-stone-900 px-6 py-4 text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
               </svg>
             </div>
             <div>
@@ -99,7 +114,11 @@ export default function ScorecardModal({
                 Phiếu đánh giá phỏng vấn (Scorecard)
               </h2>
               <p className="text-xs text-stone-300">
-                Ứng viên: <span className="font-semibold text-white">{candidate.candidateName}</span> ({candidate.position})
+                Ứng viên:{' '}
+                <span className="font-semibold text-white">
+                  {candidate.candidateName}
+                </span>{' '}
+                ({candidate.position})
               </p>
             </div>
           </div>
@@ -108,18 +127,41 @@ export default function ScorecardModal({
             onClick={onClose}
             className="rounded-lg p-1.5 text-stone-400 hover:text-white hover:bg-stone-800 transition"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M6 18L18 6M6 6l12 12"
+              />
             </svg>
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-5 max-h-[75vh] overflow-y-auto text-stone-800">
+        <form
+          onSubmit={handleSubmit}
+          className="p-6 space-y-5 max-h-[75vh] overflow-y-auto text-stone-800"
+        >
           {errorMsg && (
             <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700 flex items-center gap-2">
-              <svg className="w-4 h-4 shrink-0 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              <svg
+                className="w-4 h-4 shrink-0 text-rose-500"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                />
               </svg>
               <span>{errorMsg}</span>
             </div>
@@ -129,15 +171,21 @@ export default function ScorecardModal({
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 bg-stone-50 rounded-xl border border-stone-200/80 text-xs text-stone-600">
             <div>
               <span className="block text-stone-400">Thời gian:</span>
-              <span className="font-semibold text-stone-800">{candidate.interviewTime} - {candidate.interviewDate}</span>
+              <span className="font-semibold text-stone-800">
+                {candidate.interviewTime} - {candidate.interviewDate}
+              </span>
             </div>
             <div>
               <span className="block text-stone-400">Hình thức:</span>
-              <span className="font-semibold text-stone-800">{candidate.interviewType}</span>
+              <span className="font-semibold text-stone-800">
+                {candidate.interviewType}
+              </span>
             </div>
             <div>
               <span className="block text-stone-400">Liên hệ:</span>
-              <span className="font-semibold text-stone-800">{candidate.email}</span>
+              <span className="font-semibold text-stone-800">
+                {candidate.email}
+              </span>
             </div>
           </div>
 

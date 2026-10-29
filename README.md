@@ -28,27 +28,33 @@ src/
 ## 🚀 Ngăn xếp Công nghệ (Tech Stack)
 
 ### Nền tảng Cốt lõi
+
 - **React 19.0.0** - Thư viện giao diện người dùng hiện đại
 - **TypeScript** - Đảm bảo an toàn kiểu dữ liệu và nâng cao trải nghiệm lập trình
 - **Vite 6.3.5** - Công cụ đóng gói và khởi chạy siêu tốc
 
 ### Định tuyến & Quản lý Trạng thái
+
 - **TanStack Router 1.132.0** - Định tuyến an toàn kiểu dữ liệu dựa trên cây thư mục (File-based routing)
 - **TanStack Query 5.66.5** - Quản lý trạng thái máy chủ (Server state), tự động đồng bộ hóa và bộ nhớ đệm thông minh
 
 ### Giao diện & Định kiểu
+
 - **TailwindCSS 4.0.6** - Framework CSS Utility-first cao cấp với bảng màu Warm Stone
 
 ### Kết nối API & Xác thực Dữ liệu
+
 - **Axios 1.12.2** - HTTP Client kèm cơ chế Interceptor xử lý Bearer Token tự động
 - **Zod 3.24.2** - Xác thực schema và dữ liệu đầu vào chuẩn TypeScript
 - **@t3-oss/env-core 0.12.0** - Xác thực biến môi trường an toàn tại thời điểm khởi chạy
 
 ### Đa ngôn ngữ (i18n)
+
 - **Paraglide.js 2.7.0** - Xử lý đa ngôn ngữ an toàn kiểu dữ liệu tại thời điểm biên dịch
 - **Inlang 3.0.0** - Quản lý và đồng bộ quy trình dịch thuật
 
 ### Công cụ Phát triển & Chất lượng Mã nguồn
+
 - **ESLint 9.36.0** & **Prettier 3.5.3** - Kiểm tra lỗi cú pháp và định dạng mã nguồn nhất quán
 - **Husky 9.1.7** & **Commitlint 20.0.0** - Tự động kiểm tra chất lượng code và chuẩn hóa Git commit
 - **Vitest 3.0.5** - Framework chạy kiểm thử đơn vị (Unit Test) tốc độ cao
@@ -59,18 +65,21 @@ src/
 ## 📦 Cài đặt & Khởi chạy
 
 ### Yêu cầu Tiên quyết
+
 - **Node.js** >= 18.0.0
 - **Yarn** 1.22.22 (hoặc npm / pnpm)
 
 ### Các bước Thiết lập
 
 1. **Clone mã nguồn dự án**
+
    ```bash
    git clone <repository-url>
    cd frontend-smart-recruitment
    ```
 
 2. **Cài đặt các thư viện phụ thuộc**
+
    ```bash
    corepack enable
    yarn install
@@ -78,11 +87,13 @@ src/
 
 3. **Cấu hình biến môi trường**
    Tạo tệp `.env` tại thư mục gốc từ mẫu `.env.example`:
+
    ```bash
    cp .env.example .env
    ```
 
    Cấu hình địa chỉ Backend API:
+
    ```env
    VITE_APP_API_URL=http://localhost:8000/api/v1
    ```
@@ -131,6 +142,7 @@ yarn machine-translate    # Dịch máy tự động các từ khóa bằng Inla
 ## 📁 Cấu trúc Thư mục Chi tiết
 
 ### Tầng Ứng dụng (Application Layer)
+
 ```
 application/
 ├── dto/
@@ -141,6 +153,7 @@ application/
 ```
 
 ### Tầng Nghiệp vụ (Domain Layer)
+
 ```
 domain/
 └── models/            # Các Entity & Model nghiệp vụ cốt lõi
@@ -152,6 +165,7 @@ domain/
 ```
 
 ### Tầng Hạ tầng (Infrastructure Layer)
+
 ```
 infrastructure/
 ├── hooks/             # Custom hook kết nối API với TanStack Query
@@ -236,11 +250,13 @@ Hệ thống ATS hỗ trợ 5 vai trò nội bộ với các đặc quyền và 
 Biến môi trường được kiểm tra an toàn tại runtime bằng `@t3-oss/env-core` và Zod. Mọi biến sử dụng ở phía Client đều phải có tiền tố `VITE_`.
 
 ### Các biến Bắt buộc
+
 ```env
 VITE_APP_API_URL=http://localhost:8000/api/v1
 ```
 
 ### Các biến Tùy chọn
+
 ```env
 # Cấu hình API
 VITE_APP_TIMEOUT=30000                    # Thời gian chờ yêu cầu tối đa tính bằng mili-giây (mặc định: 30000)
@@ -295,5 +311,3 @@ Dự án thuộc quyền sở hữu của Đồ án Tốt nghiệp Hệ thống 
 ## Nghiệp vụ đã thống nhất
 
 - [JD-FLOW-001 — Tạo và hoàn thiện JD](docs/jd/business.md): trách nhiệm HM/HR/HR Manager, luồng màn hình và giới hạn phạm vi.
-
-

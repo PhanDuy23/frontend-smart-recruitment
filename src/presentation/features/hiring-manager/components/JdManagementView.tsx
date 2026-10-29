@@ -1,6 +1,9 @@
 import { useState, useMemo } from 'react'
 import { useJdManagement } from '@/presentation/hooks/jd/useJdManagement'
-import type { JobDescription, CreateJdInput } from '@/domain/models/JobDescription'
+import type {
+  JobDescription,
+  CreateJdInput,
+} from '@/domain/models/JobDescription'
 import CreateJdModal from './CreateJdModal'
 import JdDetailModal from './JdDetailModal'
 import { Link } from '@tanstack/react-router'
@@ -9,7 +12,9 @@ interface JdManagementViewProps {
   onOpenCreateModal?: () => void
 }
 
-export default function JdManagementView({ onOpenCreateModal }: JdManagementViewProps) {
+export default function JdManagementView({
+  onOpenCreateModal,
+}: JdManagementViewProps) {
   const { jds, createJd, deleteJd, toggleJdStatus } = useJdManagement()
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
@@ -30,13 +35,20 @@ export default function JdManagementView({ onOpenCreateModal }: JdManagementView
       const matchSearch =
         !searchTerm.trim() ||
         jd.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (jd.department || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (jd.department || '')
+          .toLowerCase()
+          .includes(searchTerm.toLowerCase()) ||
         (Array.isArray(jd.requirements.skills)
-          ? jd.requirements.skills.some((s) => s.toLowerCase().includes(searchTerm.toLowerCase()))
-          : jd.requirements.skills.toLowerCase().includes(searchTerm.toLowerCase()))
+          ? jd.requirements.skills.some((s) =>
+              s.toLowerCase().includes(searchTerm.toLowerCase()),
+            )
+          : jd.requirements.skills
+              .toLowerCase()
+              .includes(searchTerm.toLowerCase()))
 
       const matchDept = selectedDept === 'all' || jd.department === selectedDept
-      const matchStatus = selectedStatus === 'all' || jd.status === selectedStatus
+      const matchStatus =
+        selectedStatus === 'all' || jd.status === selectedStatus
 
       return matchSearch && matchDept && matchStatus
     })
@@ -47,8 +59,14 @@ export default function JdManagementView({ onOpenCreateModal }: JdManagementView
     const total = jds.length
     const active = jds.filter((j) => j.status === 'active').length
     const drafts = jds.filter((j) => j.status === 'draft').length
-    const totalApps = jds.reduce((sum, j) => sum + (j.totalApplications || 0), 0)
-    const totalMatched = jds.reduce((sum, j) => sum + (j.matchedCandidatesCount || 0), 0)
+    const totalApps = jds.reduce(
+      (sum, j) => sum + (j.totalApplications || 0),
+      0,
+    )
+    const totalMatched = jds.reduce(
+      (sum, j) => sum + (j.matchedCandidatesCount || 0),
+      0,
+    )
 
     return { total, active, drafts, totalApps, totalMatched }
   }, [jds])
@@ -80,7 +98,9 @@ export default function JdManagementView({ onOpenCreateModal }: JdManagementView
               Quản lý JD & Phiên tuyển dụng
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-stone-300 max-w-2xl leading-relaxed">
-              Thiết lập bản mô tả công việc (JD), định nghĩa tiêu chuẩn kỹ năng, kinh nghiệm và ngoại ngữ để hệ thống AI tự động so khớp và sàng lọc ứng viên phù hợp.
+              Thiết lập bản mô tả công việc (JD), định nghĩa tiêu chuẩn kỹ năng,
+              kinh nghiệm và ngoại ngữ để hệ thống AI tự động so khớp và sàng
+              lọc ứng viên phù hợp.
             </p>
           </div>
 
@@ -89,8 +109,18 @@ export default function JdManagementView({ onOpenCreateModal }: JdManagementView
             onClick={handleOpenCreate}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-xs sm:text-sm font-bold text-stone-900 shadow-md hover:bg-stone-100 hover:shadow-lg active:scale-[0.98] transition shrink-0"
           >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v16m8-8H4" />
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2.5"
+                d="M12 4v16m8-8H4"
+              />
             </svg>
             <span>Tạo JD phiên mới</span>
           </button>
@@ -106,13 +136,27 @@ export default function JdManagementView({ onOpenCreateModal }: JdManagementView
               Tổng số JD
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-stone-100 text-stone-700 border border-stone-200">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                />
               </svg>
             </div>
           </div>
-          <p className="mt-2 text-2xl font-bold tracking-tight text-stone-900">{stats.total}</p>
-          <p className="mt-0.5 text-[11px] text-stone-400">Vị trí đã tạo trong hệ thống</p>
+          <p className="mt-2 text-2xl font-bold tracking-tight text-stone-900">
+            {stats.total}
+          </p>
+          <p className="mt-0.5 text-[11px] text-stone-400">
+            Vị trí đã tạo trong hệ thống
+          </p>
         </div>
 
         {/* Active Sessions */}
@@ -122,13 +166,27 @@ export default function JdManagementView({ onOpenCreateModal }: JdManagementView
               Đang mở tuyển
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
               </svg>
             </div>
           </div>
-          <p className="mt-2 text-2xl font-bold tracking-tight text-emerald-700">{stats.active}</p>
-          <p className="mt-0.5 text-[11px] text-stone-400">Phiên đang tiếp nhận CV</p>
+          <p className="mt-2 text-2xl font-bold tracking-tight text-emerald-700">
+            {stats.active}
+          </p>
+          <p className="mt-0.5 text-[11px] text-stone-400">
+            Phiên đang tiếp nhận CV
+          </p>
         </div>
 
         {/* Total Candidate pool */}
@@ -138,13 +196,27 @@ export default function JdManagementView({ onOpenCreateModal }: JdManagementView
               Hồ sơ ứng tuyển
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-700 border border-sky-200/60">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+                />
               </svg>
             </div>
           </div>
-          <p className="mt-2 text-2xl font-bold tracking-tight text-sky-700">{stats.totalApps}</p>
-          <p className="mt-0.5 text-[11px] text-stone-400">Đã nộp cho các phiên</p>
+          <p className="mt-2 text-2xl font-bold tracking-tight text-sky-700">
+            {stats.totalApps}
+          </p>
+          <p className="mt-0.5 text-[11px] text-stone-400">
+            Đã nộp cho các phiên
+          </p>
         </div>
 
         {/* High Match Candidates */}
@@ -154,13 +226,27 @@ export default function JdManagementView({ onOpenCreateModal }: JdManagementView
               Khớp tiêu chuẩn JD
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-700 border border-amber-200/60">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M13 10V3L4 14h7v7l9-11h-7z"
+                />
               </svg>
             </div>
           </div>
-          <p className="mt-2 text-2xl font-bold tracking-tight text-amber-700">{stats.totalMatched}</p>
-          <p className="mt-0.5 text-[11px] text-stone-400">Ứng viên điểm Match &gt; 80%</p>
+          <p className="mt-2 text-2xl font-bold tracking-tight text-amber-700">
+            {stats.totalMatched}
+          </p>
+          <p className="mt-0.5 text-[11px] text-stone-400">
+            Ứng viên điểm Match &gt; 80%
+          </p>
         </div>
       </div>
 
@@ -170,8 +256,18 @@ export default function JdManagementView({ onOpenCreateModal }: JdManagementView
           {/* Search Input */}
           <div className="relative flex-1">
             <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-stone-400">
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                />
               </svg>
             </div>
             <input
@@ -214,8 +310,18 @@ export default function JdManagementView({ onOpenCreateModal }: JdManagementView
               onClick={handleOpenCreate}
               className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-stone-800 active:scale-[0.98] transition"
             >
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v16m8-8H4" />
+              <svg
+                className="w-3.5 h-3.5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2.5"
+                  d="M12 4v16m8-8H4"
+                />
               </svg>
               <span>+ Tạo JD</span>
             </button>
@@ -227,13 +333,26 @@ export default function JdManagementView({ onOpenCreateModal }: JdManagementView
       {filteredJds.length === 0 ? (
         <div className="rounded-2xl border border-stone-200/80 bg-white p-12 text-center shadow-xs">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-stone-100 text-stone-400 mb-3">
-            <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            <svg
+              className="w-7 h-7"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="1.5"
+                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+              />
             </svg>
           </div>
-          <h3 className="text-sm font-bold text-stone-800">Không tìm thấy JD nào phù hợp</h3>
+          <h3 className="text-sm font-bold text-stone-800">
+            Không tìm thấy JD nào phù hợp
+          </h3>
           <p className="text-xs text-stone-500 mt-1 max-w-sm mx-auto">
-            Thử thay đổi bộ lọc hoặc tạo một bản mô tả công việc (JD) mới cho đợt tuyển dụng.
+            Thử thay đổi bộ lọc hoặc tạo một bản mô tả công việc (JD) mới cho
+            đợt tuyển dụng.
           </p>
           <button
             type="button"
@@ -260,11 +379,15 @@ export default function JdManagementView({ onOpenCreateModal }: JdManagementView
                           jd.status === 'active'
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                             : jd.status === 'draft'
-                            ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                            : 'bg-stone-100 text-stone-600 border border-stone-200'
+                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                              : 'bg-stone-100 text-stone-600 border border-stone-200'
                         }`}
                       >
-                        {jd.status === 'active' ? '● Đang mở tuyển' : jd.status === 'draft' ? '○ Bản nháp' : '✕ Đã đóng'}
+                        {jd.status === 'active'
+                          ? '● Đang mở tuyển'
+                          : jd.status === 'draft'
+                            ? '○ Bản nháp'
+                            : '✕ Đã đóng'}
                       </span>
                       <span className="text-xs text-stone-400 font-mono">
                         {jd.department}
@@ -284,7 +407,11 @@ export default function JdManagementView({ onOpenCreateModal }: JdManagementView
                     <button
                       type="button"
                       onClick={() => toggleJdStatus(jd.id)}
-                      title={jd.status === 'active' ? 'Tạm đóng phiên tuyển dụng' : 'Kích hoạt lại phiên'}
+                      title={
+                        jd.status === 'active'
+                          ? 'Tạm đóng phiên tuyển dụng'
+                          : 'Kích hoạt lại phiên'
+                      }
                       className="text-stone-400 hover:text-stone-700 p-1.5 rounded-lg hover:bg-stone-100 transition text-xs"
                     >
                       {jd.status === 'active' ? 'Đóng phiên' : 'Mở lại'}
@@ -295,8 +422,18 @@ export default function JdManagementView({ onOpenCreateModal }: JdManagementView
                       title="Xóa JD"
                       className="text-stone-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-stone-100 transition"
                     >
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      <svg
+                        className="w-4 h-4"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="2"
+                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                        />
                       </svg>
                     </button>
                   </div>
@@ -305,14 +442,31 @@ export default function JdManagementView({ onOpenCreateModal }: JdManagementView
                 {/* Sub-meta */}
                 <div className="mt-2 flex flex-wrap items-center gap-y-1 gap-x-3 text-xs text-stone-500">
                   <span className="flex items-center gap-1">
-                    <svg className="w-3.5 h-3.5 text-stone-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <svg
+                      className="w-3.5 h-3.5 text-stone-400"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                      />
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                      />
                     </svg>
                     {jd.location || 'Hà Nội (Hybrid)'}
                   </span>
                   <span>&bull;</span>
-                  <span>Cần tuyển: <strong>{jd.headcount}</strong> người</span>
+                  <span>
+                    Cần tuyển: <strong>{jd.headcount}</strong> người
+                  </span>
                   <span>&bull;</span>
                   <span>Hạn: {jd.deadline || 'Không giới hạn'}</span>
                 </div>
@@ -359,7 +513,10 @@ export default function JdManagementView({ onOpenCreateModal }: JdManagementView
                 {/* Ghi chú */}
                 {jd.notes && (
                   <div className="mt-2.5 text-[11px] text-stone-500 line-clamp-1 italic bg-amber-50/50 px-2 py-1 rounded-lg border border-amber-200/50">
-                    <span className="font-semibold text-amber-800">Ghi chú:</span> {jd.notes}
+                    <span className="font-semibold text-amber-800">
+                      Ghi chú:
+                    </span>{' '}
+                    {jd.notes}
                   </div>
                 )}
               </div>
@@ -368,12 +525,20 @@ export default function JdManagementView({ onOpenCreateModal }: JdManagementView
               <div className="mt-4 pt-3 border-t border-stone-200/80 flex items-center justify-between">
                 <div className="flex items-center gap-3 text-xs">
                   <div>
-                    <span className="text-stone-400 text-[11px]">Ứng tuyển:</span>{' '}
-                    <strong className="text-stone-900">{jd.totalApplications || 0}</strong>
+                    <span className="text-stone-400 text-[11px]">
+                      Ứng tuyển:
+                    </span>{' '}
+                    <strong className="text-stone-900">
+                      {jd.totalApplications || 0}
+                    </strong>
                   </div>
                   <div>
-                    <span className="text-stone-400 text-[11px]">Match cao:</span>{' '}
-                    <strong className="text-emerald-700">{jd.matchedCandidatesCount || 0}</strong>
+                    <span className="text-stone-400 text-[11px]">
+                      Match cao:
+                    </span>{' '}
+                    <strong className="text-emerald-700">
+                      {jd.matchedCandidatesCount || 0}
+                    </strong>
                   </div>
                 </div>
 
@@ -391,8 +556,18 @@ export default function JdManagementView({ onOpenCreateModal }: JdManagementView
                     className="inline-flex items-center gap-1 rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-stone-800 shadow-2xs transition"
                   >
                     <span>Lọc CV</span>
-                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+                    <svg
+                      className="w-3.5 h-3.5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M9 5l7 7-7 7"
+                      />
                     </svg>
                   </Link>
                 </div>

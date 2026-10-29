@@ -9,13 +9,16 @@ export default function InterviewerPage() {
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-stone-850 px-3 py-1 text-xs font-semibold text-emerald-300 border border-stone-700/60 mb-2">
               <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-              Không gian Người phỏng vấn kỹ thuật (Technical Interviewer Workspace)
+              Không gian Người phỏng vấn kỹ thuật (Technical Interviewer
+              Workspace)
             </div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
               Lịch Phỏng Vấn & Đánh Giá Ứng Viên (Scorecard)
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-stone-300 max-w-2xl leading-relaxed">
-              Theo dõi danh sách các buổi phỏng vấn kỹ thuật được phân công, chấm điểm chuyên môn và gửi nhận xét đánh giá trực tiếp cho ban tuyển dụng.
+              Theo dõi danh sách các buổi phỏng vấn kỹ thuật được phân công,
+              chấm điểm chuyên môn và gửi nhận xét đánh giá trực tiếp cho ban
+              tuyển dụng.
             </p>
           </div>
         </div>

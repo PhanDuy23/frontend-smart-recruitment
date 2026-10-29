@@ -83,9 +83,9 @@ function Paragraphs({ value }: { value: string }) {
   return (
     <div className="jd-doc-lines">
       {lines.map((line, i) =>
-        /^[•*\-]\s+/.test(line) ? (
+        /^[•*-]\s+/.test(line) ? (
           <p className="jd-doc-bullet" key={i}>
-            {line.replace(/^[•*\-]\s+/, '')}
+            {line.replace(/^[•*-]\s+/, '')}
           </p>
         ) : (
           <p key={i}>{line}</p>

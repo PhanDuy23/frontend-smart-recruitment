@@ -4,7 +4,10 @@ interface DashboardMetricsProps {
   metrics: DashboardMetric[]
 }
 
-const THEME_STYLES: Record<NonNullable<DashboardMetric['theme']>, { card: string; label: string; value: string; sub: string }> = {
+const THEME_STYLES: Record<
+  NonNullable<DashboardMetric['theme']>,
+  { card: string; label: string; value: string; sub: string }
+> = {
   default: {
     card: 'border-stone-200/90 bg-white',
     label: 'text-stone-500',
@@ -53,12 +56,16 @@ export default function DashboardMetrics({ metrics }: DashboardMetricsProps) {
             key={m.id}
             className={`rounded-2xl border p-4 sm:p-5 shadow-sm transition hover:shadow-md ${theme.card}`}
           >
-            <div className={`text-[11px] font-bold uppercase tracking-wider ${theme.label}`}>
+            <div
+              className={`text-[11px] font-bold uppercase tracking-wider ${theme.label}`}
+            >
               {m.label}
             </div>
 
             <div className="mt-2 flex items-baseline justify-between gap-2">
-              <span className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${theme.value}`}>
+              <span
+                className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${theme.value}`}
+              >
                 {m.value}
               </span>
               {m.trend && (

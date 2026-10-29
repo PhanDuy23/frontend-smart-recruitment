@@ -1,3 +1,4 @@
+﻿import LoggerService from '@/infrastructure/services/LoggerServiceImpl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import HttpClient from '@/infrastructure/http/HttpClient'
 import { Endpoints } from '@/shared/endpoints'
@@ -104,7 +105,7 @@ const saveLocalUsers = (users: User[]) => {
   try {
     localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(users))
   } catch (e) {
-    console.error('Failed to save local users', e)
+    new LoggerService().error('Failed to save local users', e)
   }
 }
 
@@ -124,22 +125,26 @@ export const useUsersList = (query: UserListQuery) => {
     queryKey: [USERS_QUERY_KEY, page, pageSize, search, role, isActive],
     queryFn: async () => {
       try {
-        const response = await HttpClient.getAxiosInstance().get<PaginatedUsersResponse>(
-          Endpoints.Users.ROOT + '/',
-          {
-            params: {
-              page,
-              page_size: pageSize,
-              search: search || undefined,
-              role: role || undefined,
-              is_active: isActive !== undefined ? isActive : undefined,
+        const response =
+          await HttpClient.getAxiosInstance().get<PaginatedUsersResponse>(
+            Endpoints.Users.ROOT + '/',
+            {
+              params: {
+                page,
+                page_size: pageSize,
+                search: search || undefined,
+                role: role || undefined,
+                is_active: isActive !== undefined ? isActive : undefined,
+              },
             },
-          },
-        )
+          )
         return response.data
       } catch (error: any) {
         // Fallback: nếu backend chưa có DB/endpoint hoặc lỗi mạng, lọc dữ liệu local để test giao diện
-        console.warn('Backend users API not reachable, using local mock data:', error)
+        new LoggerService().warn(
+          'Backend users API not reachable, using local mock data:',
+          error,
+        )
         let filtered = getLocalUsers()
 
         if (search) {
@@ -220,11 +225,16 @@ export const useCreateUser = () => {
       }
     },
     onSuccess: () => {
-      toast.success('Tạo tài khoản mới thành công! Mật khẩu khởi tạo: {username}123456')
+      toast.success(
+        'Tạo tài khoản mới thành công! Mật khẩu khởi tạo: {username}123456',
+      )
       void queryClient.invalidateQueries({ queryKey: [USERS_QUERY_KEY] })
     },
     onError: (error: any) => {
-      const msg = error?.response?.data?.message || error?.message || 'Không thể tạo tài khoản.'
+      const msg =
+        error?.response?.data?.message ||
+        error?.message ||
+        'Không thể tạo tài khoản.'
       toast.error(msg)
     },
   })
@@ -268,7 +278,10 @@ export const useUpdateUser = () => {
       void queryClient.invalidateQueries({ queryKey: [USERS_QUERY_KEY] })
     },
     onError: (error: any) => {
-      const msg = error?.response?.data?.message || error?.message || 'Lỗi khi cập nhật tài khoản.'
+      const msg =
+        error?.response?.data?.message ||
+        error?.message ||
+        'Lỗi khi cập nhật tài khoản.'
       toast.error(msg)
     },
   })
@@ -313,7 +326,10 @@ export const useToggleUserStatus = () => {
       void queryClient.invalidateQueries({ queryKey: [USERS_QUERY_KEY] })
     },
     onError: (error: any) => {
-      const msg = error?.response?.data?.message || error?.message || 'Lỗi khi thay đổi trạng thái.'
+      const msg =
+        error?.response?.data?.message ||
+        error?.message ||
+        'Lỗi khi thay đổi trạng thái.'
       toast.error(msg)
     },
   })
@@ -348,7 +364,10 @@ export const useDeleteUser = () => {
       void queryClient.invalidateQueries({ queryKey: [USERS_QUERY_KEY] })
     },
     onError: (error: any) => {
-      const msg = error?.response?.data?.message || error?.message || 'Không thể xóa tài khoản.'
+      const msg =
+        error?.response?.data?.message ||
+        error?.message ||
+        'Không thể xóa tài khoản.'
       toast.error(msg)
     },
   })
@@ -375,7 +394,10 @@ export const useChangePassword = () => {
         const status = error?.response?.status
         if (!status || status === 404 || error?.code === 'ERR_NETWORK') {
           // Fallback giả lập đổi pass thành công
-          return { success: true, message: 'Đổi mật khẩu thành công (demo session).' }
+          return {
+            success: true,
+            message: 'Đổi mật khẩu thành công (demo session).',
+          }
         }
         throw error
       }

@@ -17,7 +17,12 @@ export default function ActionItemsWidget({
       <div className="flex items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 border border-amber-500/20">
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -54,14 +59,16 @@ export default function ActionItemsWidget({
                     item.priority === 'high'
                       ? 'bg-rose-50 text-rose-700 border-rose-200'
                       : item.priority === 'medium'
-                      ? 'bg-amber-50 text-amber-700 border-amber-200'
-                      : 'bg-stone-100 text-stone-600 border-stone-200'
+                        ? 'bg-amber-50 text-amber-700 border-amber-200'
+                        : 'bg-stone-100 text-stone-600 border-stone-200'
                   }`}
                 >
                   {item.badgeText}
                 </span>
 
-                <span className="text-[11px] font-mono text-stone-400">Ưu tiên {item.priority}</span>
+                <span className="text-[11px] font-mono text-stone-400">
+                  Ưu tiên {item.priority}
+                </span>
               </div>
 
               <h4 className="text-xs sm:text-sm font-bold text-stone-900 group-hover:text-stone-950 leading-snug">
@@ -79,8 +86,18 @@ export default function ActionItemsWidget({
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-stone-900 hover:text-stone-700 transition"
                 >
                   <span>{item.actionLabel}</span>
-                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M9 5l7 7-7 7" />
+                  <svg
+                    className="w-3.5 h-3.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2.5"
+                      d="M9 5l7 7-7 7"
+                    />
                   </svg>
                 </Link>
               ) : (
@@ -90,8 +107,18 @@ export default function ActionItemsWidget({
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-stone-900 hover:text-stone-700 transition"
                 >
                   <span>{item.actionLabel}</span>
-                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M9 5l7 7-7 7" />
+                  <svg
+                    className="w-3.5 h-3.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2.5"
+                      d="M9 5l7 7-7 7"
+                    />
                   </svg>
                 </button>
               )}

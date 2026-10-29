@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
-import type { JobDescription, CreateJdInput } from '@/domain/models/JobDescription'
+import type {
+  JobDescription,
+  CreateJdInput,
+} from '@/domain/models/JobDescription'
 import { toast } from 'sonner'
 
 const STORAGE_KEY = 'smart_recruitment_mock_jds_v2'
@@ -17,7 +20,8 @@ const INITIAL_MOCK_JDS: JobDescription[] = [
     description:
       'Chịu trách nhiệm thiết kế kiến trúc và phát triển giao diện Web Application cho hệ thống Smart Recruitment. Phối hợp với Backend Engineer để tích hợp API, xây dựng module lọc CV thời gian thực và tối ưu UX.',
     requirements: {
-      skills: 'React, TypeScript, Tailwind CSS, TanStack Query, Next.js, Clean Architecture',
+      skills:
+        'React, TypeScript, Tailwind CSS, TanStack Query, Next.js, Clean Architecture',
       experience:
         'Tối thiểu 3 năm kinh nghiệm lập trình Frontend React & TypeScript. Nắm chắc Component Lifecycle, State Management và Performance Optimization.',
       languages: 'Tiếng Anh đọc hiểu tài liệu kỹ thuật và giao tiếp tốt',
@@ -40,7 +44,8 @@ const INITIAL_MOCK_JDS: JobDescription[] = [
     description:
       'Xây dựng các pipeline trích xuất dữ liệu tự động từ CV đa định dạng (PDF/Docx), phát triển hệ thống RAG và Matching Engine kết nối ứng viên với JD phù hợp.',
     requirements: {
-      skills: 'Python, FastAPI, LangChain, Vector Database (Qdrant/Milvus), Docker, OpenAI / Ollama APIs',
+      skills:
+        'Python, FastAPI, LangChain, Vector Database (Qdrant/Milvus), Docker, OpenAI / Ollama APIs',
       experience:
         'Từ 2+ năm kinh nghiệm phát triển ứng dụng AI/NLP hoặc Python Backend. Nắm vững kỹ thuật Prompt Engineering, Chunking và Semantic Search.',
       languages: 'Tiếng Anh thành thạo (IELTS 6.5+ hoặc tương đương)',
@@ -63,7 +68,8 @@ const INITIAL_MOCK_JDS: JobDescription[] = [
     description:
       'Định hình tầm nhìn và lộ trình phát triển sản phẩm tuyển dụng thông minh. Thu thập yêu cầu từ Hiring Managers, thiết kế user flow và quản lý backlog phát triển tính năng.',
     requirements: {
-      skills: 'Product Discovery, Wireframing, Agile/Scrum, User Interview, Data Analytics',
+      skills:
+        'Product Discovery, Wireframing, Agile/Scrum, User Interview, Data Analytics',
       experience:
         'Ít nhất 3 năm kinh nghiệm ở vị trí Product Owner/Manager trong mảng HRTech hoặc B2B SaaS.',
       languages: 'Tiếng Anh lưu loát làm việc với đối tác quốc tế',

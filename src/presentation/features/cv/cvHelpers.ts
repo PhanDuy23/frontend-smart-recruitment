@@ -288,12 +288,17 @@ export const countAdvancedFilters = (f: CVFilterFormState) =>
   f.languages.length
 
 /** Resolves a CV file's path into a browser-viewable URL (normalizing Windows backslashes). */
-export const resolveCvFileUrl = (filePath: string | null | undefined): string => {
+export const resolveCvFileUrl = (
+  filePath: string | null | undefined,
+): string => {
   if (!filePath) return ''
-  if (filePath.startsWith('http://') || filePath.startsWith('https://') || filePath.startsWith('blob:')) {
+  if (
+    filePath.startsWith('http://') ||
+    filePath.startsWith('https://') ||
+    filePath.startsWith('blob:')
+  ) {
     return filePath
   }
   const cleanPath = filePath.replace(/\\/g, '/').replace(/^\/+/, '')
   return `/${cleanPath}`
 }
-

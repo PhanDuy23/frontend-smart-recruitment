@@ -7,7 +7,10 @@ interface CreateUserModalProps {
   onClose: () => void
 }
 
-export default function CreateUserModal({ isOpen, onClose }: CreateUserModalProps) {
+export default function CreateUserModal({
+  isOpen,
+  onClose,
+}: CreateUserModalProps) {
   const { mutateAsync: createUser, isPending } = useCreateUser()
 
   const [username, setUsername] = useState('')
@@ -40,7 +43,9 @@ export default function CreateUserModal({ isOpen, onClose }: CreateUserModalProp
     }
   }
 
-  const generatedInitialPass = username.trim() ? `${username.trim()}123456` : '{username}123456'
+  const generatedInitialPass = username.trim()
+    ? `${username.trim()}123456`
+    : '{username}123456'
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/40 backdrop-blur-sm animate-in fade-in duration-150">
@@ -51,8 +56,12 @@ export default function CreateUserModal({ isOpen, onClose }: CreateUserModalProp
               +
             </div>
             <div>
-              <h2 className="text-lg font-bold text-stone-900">Thêm tài khoản mới</h2>
-              <p className="text-xs text-stone-500">Tạo tài khoản thành viên hệ thống tuyển dụng</p>
+              <h2 className="text-lg font-bold text-stone-900">
+                Thêm tài khoản mới
+              </h2>
+              <p className="text-xs text-stone-500">
+                Tạo tài khoản thành viên hệ thống tuyển dụng
+              </p>
             </div>
           </div>
           <button
@@ -60,8 +69,18 @@ export default function CreateUserModal({ isOpen, onClose }: CreateUserModalProp
             onClick={onClose}
             className="text-stone-400 hover:text-stone-700 p-1.5 rounded-lg hover:bg-stone-100 transition"
           >
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+            <svg
+              className="h-5 w-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M6 18L18 6M6 6l12 12"
+              />
             </svg>
           </button>
         </div>
@@ -83,7 +102,10 @@ export default function CreateUserModal({ isOpen, onClose }: CreateUserModalProp
               className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
             />
             <p className="text-[11px] text-stone-400">
-              Mật khẩu khởi tạo tự động: <span className="font-mono font-medium text-stone-700">{generatedInitialPass}</span>
+              Mật khẩu khởi tạo tự động:{' '}
+              <span className="font-mono font-medium text-stone-700">
+                {generatedInitialPass}
+              </span>
             </p>
           </div>
 
@@ -120,7 +142,9 @@ export default function CreateUserModal({ isOpen, onClose }: CreateUserModalProp
           <div className="grid grid-cols-2 gap-3">
             {/* Gender */}
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-stone-700">Giới tính</label>
+              <label className="text-xs font-semibold text-stone-700">
+                Giới tính
+              </label>
               <select
                 value={gender}
                 onChange={(e) => setGender(e.target.value as UserGender)}
@@ -145,14 +169,18 @@ export default function CreateUserModal({ isOpen, onClose }: CreateUserModalProp
                 <option value="hr_manager">Trưởng phòng HR (HR Manager)</option>
                 <option value="hr">Chuyên viên tuyển dụng (HR)</option>
                 <option value="hiring_manager">Quản lý tuyển dụng (HM)</option>
-                <option value="technical_interviewer">Phỏng vấn viên kỹ thuật</option>
+                <option value="technical_interviewer">
+                  Phỏng vấn viên kỹ thuật
+                </option>
               </select>
             </div>
           </div>
 
           {/* Phone Number */}
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-stone-700">Số điện thoại</label>
+            <label className="text-xs font-semibold text-stone-700">
+              Số điện thoại
+            </label>
             <input
               type="tel"
               value={phoneNumber}
@@ -179,9 +207,24 @@ export default function CreateUserModal({ isOpen, onClose }: CreateUserModalProp
             >
               {isPending ? (
                 <>
-                  <svg className="h-4 w-4 animate-spin text-white" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                  <svg
+                    className="h-4 w-4 animate-spin text-white"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                      fill="none"
+                    />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    />
                   </svg>
                   <span>Đang xử lý...</span>
                 </>

@@ -17,12 +17,16 @@ export default function Header() {
 
   const canAccessAdmin =
     user?.role?.id === Roles.ADMIN ||
-    (typeof user?.role === 'string' && (user.role as string).toLowerCase() === 'admin')
+    (typeof user?.role === 'string' &&
+      (user.role as string).toLowerCase() === 'admin')
 
   // Close dropdown on outside click
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
         setIsDropdownOpen(false)
       }
     }
@@ -42,7 +46,9 @@ export default function Header() {
 
   const displayName =
     user?.fullname ||
-    (user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : user?.username || 'Người dùng')
+    (user?.firstName
+      ? `${user.firstName} ${user.lastName || ''}`.trim()
+      : user?.username || 'Người dùng')
 
   const userInitial = (displayName || 'U').charAt(0).toUpperCase()
 
@@ -79,7 +85,9 @@ export default function Header() {
                   />
                 </svg>
               </div>
-              <span className="text-sm font-bold tracking-tight text-stone-900">Smart Recruitment</span>
+              <span className="text-sm font-bold tracking-tight text-stone-900">
+                Smart Recruitment
+              </span>
             </Link>
 
             <nav className="hidden sm:flex items-center gap-1">
@@ -136,7 +144,12 @@ export default function Header() {
                 viewBox="0 0 24 24"
                 stroke="currentColor"
               >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M19 9l-7 7-7-7"
+                />
               </svg>
             </button>
 
@@ -145,11 +158,17 @@ export default function Header() {
               <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-stone-200 bg-white p-1.5 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-100">
                 {/* User info head */}
                 <div className="px-3 py-2 border-b border-stone-100">
-                  <p className="text-xs font-bold text-stone-900 truncate">{displayName}</p>
-                  <p className="text-[11px] text-stone-500 truncate">{user?.email}</p>
+                  <p className="text-xs font-bold text-stone-900 truncate">
+                    {displayName}
+                  </p>
+                  <p className="text-[11px] text-stone-500 truncate">
+                    {user?.email}
+                  </p>
                   <div className="mt-1.5">
                     <span className="inline-flex items-center rounded-md bg-stone-100 px-1.5 py-0.5 text-[10px] font-semibold text-stone-700 border border-stone-200 uppercase tracking-wider">
-                      {(typeof user?.role === 'string' ? user.role : user?.role?.name) || 'Member'}
+                      {(typeof user?.role === 'string'
+                        ? user.role
+                        : user?.role?.name) || 'Member'}
                     </span>
                   </div>
                 </div>
@@ -164,7 +183,12 @@ export default function Header() {
                     }}
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 hover:text-stone-900 transition-colors"
                   >
-                    <svg className="h-4 w-4 text-amber-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg
+                      className="h-4 w-4 text-amber-500 shrink-0"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -180,8 +204,18 @@ export default function Header() {
                     onClick={() => setIsDropdownOpen(false)}
                     className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 hover:text-stone-900 transition-colors"
                   >
-                    <svg className="h-4 w-4 text-stone-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    <svg
+                      className="h-4 w-4 text-stone-500 shrink-0"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                      />
                     </svg>
                     <span>Thông tin cá nhân</span>
                   </Link>
@@ -194,7 +228,12 @@ export default function Header() {
                     onClick={handleLogout}
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors"
                   >
-                    <svg className="h-4 w-4 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg
+                      className="h-4 w-4 text-rose-500 shrink-0"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"

@@ -22,7 +22,10 @@ export default function ExportJdPdfButton({ jd }: { jd?: HmJd }) {
       link.href = url
       const name =
         jd!.role
-          .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-')
+          .replace(/[<>:"/\\|?*]/g, '-')
+          .split('')
+          .map((character) => (character.charCodeAt(0) < 32 ? '-' : character))
+          .join('')
           .trim()
           .slice(0, 100) || 'Tuyen-dung'
       link.download = `JD-${name}.pdf`

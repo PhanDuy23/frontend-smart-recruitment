@@ -65,11 +65,26 @@ const INITIAL_PIPELINE: CandidatePipelineItem[] = [
 ]
 
 const STAGE_CONFIG = {
-  new: { label: 'Mới tiếp nhận', badgeClass: 'bg-stone-100 text-stone-700 border-stone-200' },
-  screening: { label: 'Đang thẩm định AI', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200' },
-  interview: { label: 'Vòng phỏng vấn', badgeClass: 'bg-sky-50 text-sky-700 border-sky-200' },
-  offer: { label: 'Đã gửi Offer', badgeClass: 'bg-purple-50 text-purple-700 border-purple-200' },
-  hired: { label: 'Đã tuyển', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  new: {
+    label: 'Mới tiếp nhận',
+    badgeClass: 'bg-stone-100 text-stone-700 border-stone-200',
+  },
+  screening: {
+    label: 'Đang thẩm định AI',
+    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+  },
+  interview: {
+    label: 'Vòng phỏng vấn',
+    badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
+  },
+  offer: {
+    label: 'Đã gửi Offer',
+    badgeClass: 'bg-purple-50 text-purple-700 border-purple-200',
+  },
+  hired: {
+    label: 'Đã tuyển',
+    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  },
 }
 
 export default function HrPipelineOverview() {
@@ -77,7 +92,7 @@ export default function HrPipelineOverview() {
   const [activeStage, setActiveStage] = useState<string>('all')
 
   const filteredCandidates = candidates.filter(
-    (c) => activeStage === 'all' || c.stage === activeStage
+    (c) => activeStage === 'all' || c.stage === activeStage,
   )
 
   const counts = {
@@ -197,8 +212,18 @@ export default function HrPipelineOverview() {
             className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 text-white px-3.5 py-1.5 text-xs font-bold shadow-sm hover:bg-stone-800 transition"
           >
             <span>Mở kho CV Hub</span>
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            <svg
+              className="w-3.5 h-3.5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M14 5l7 7m0 0l-7 7m7-7H3"
+              />
             </svg>
           </Link>
         </div>
@@ -221,16 +246,25 @@ export default function HrPipelineOverview() {
                 return (
                   <tr key={item.id} className="hover:bg-stone-50/60 transition">
                     <td className="px-5 py-4">
-                      <div className="font-bold text-stone-900">{item.name}</div>
-                      <div className="text-xs font-medium text-stone-500 mt-0.5">{item.position}</div>
+                      <div className="font-bold text-stone-900">
+                        {item.name}
+                      </div>
+                      <div className="text-xs font-medium text-stone-500 mt-0.5">
+                        {item.position}
+                      </div>
                       {item.interviewer && (
                         <div className="text-[11px] text-stone-400 mt-0.5">
-                          Interviewer: <span className="font-semibold text-stone-600">{item.interviewer}</span>
+                          Interviewer:{' '}
+                          <span className="font-semibold text-stone-600">
+                            {item.interviewer}
+                          </span>
                         </div>
                       )}
                     </td>
                     <td className="px-5 py-4">
-                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${stageInfo.badgeClass}`}>
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${stageInfo.badgeClass}`}
+                      >
                         {stageInfo.label}
                       </span>
                     </td>
@@ -242,8 +276,8 @@ export default function HrPipelineOverview() {
                               item.matchScore >= 90
                                 ? 'bg-emerald-500'
                                 : item.matchScore >= 80
-                                ? 'bg-sky-500'
-                                : 'bg-amber-500'
+                                  ? 'bg-sky-500'
+                                  : 'bg-amber-500'
                             }`}
                             style={{ width: `${item.matchScore}%` }}
                           />
@@ -262,8 +296,18 @@ export default function HrPipelineOverview() {
                         className="inline-flex items-center gap-1 rounded-xl bg-stone-100 hover:bg-stone-200 px-3 py-1.5 text-xs font-semibold text-stone-800 transition"
                       >
                         <span>Xem chi tiết hồ sơ</span>
-                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+                        <svg
+                          className="w-3.5 h-3.5"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="2"
+                            d="M9 5l7 7-7 7"
+                          />
                         </svg>
                       </Link>
                     </td>

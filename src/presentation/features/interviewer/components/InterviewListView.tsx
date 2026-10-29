@@ -1,3 +1,4 @@
+﻿import LoggerService from '@/infrastructure/services/LoggerServiceImpl'
 import { useState, useMemo } from 'react'
 import ScorecardModal, { type InterviewCandidate } from './ScorecardModal'
 
@@ -35,7 +36,8 @@ const MOCK_INTERVIEWS: InterviewCandidate[] = [
     interviewType: 'Online Google Meet',
     status: 'evaluated',
     score: 9,
-    strengths: 'Kiến thức sâu về Kubernetes cluster, CI/CD pipeline GitOps với ArgoCD rất vững.',
+    strengths:
+      'Kiến thức sâu về Kubernetes cluster, CI/CD pipeline GitOps với ArgoCD rất vững.',
     weaknesses: 'Chưa có nhiều kinh nghiệm trực tiếp với cloud GCP.',
     recommendation: 'PASS',
   },
@@ -59,24 +61,33 @@ export default function InterviewListView() {
       try {
         return JSON.parse(saved)
       } catch (e) {
-        console.error('Failed to parse interviews from localStorage', e)
+        new LoggerService().error(
+          'Failed to parse interviews from localStorage',
+          e,
+        )
       }
     }
     return MOCK_INTERVIEWS
   })
 
   const [searchTerm, setSearchTerm] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'all' | 'pending_evaluation' | 'evaluated' | 'upcoming'>('all')
-  const [selectedCandidate, setSelectedCandidate] = useState<InterviewCandidate | null>(null)
+  const [statusFilter, setStatusFilter] = useState<
+    'all' | 'pending_evaluation' | 'evaluated' | 'upcoming'
+  >('all')
+  const [selectedCandidate, setSelectedCandidate] =
+    useState<InterviewCandidate | null>(null)
   const [isScorecardOpen, setIsScorecardOpen] = useState(false)
 
-  const handleSaveScorecard = (candidateId: string, scorecardData: {
-    score: number
-    strengths: string
-    weaknesses: string
-    notes: string
-    recommendation: 'PASS' | 'FAIL' | 'RE_INTERVIEW'
-  }) => {
+  const handleSaveScorecard = (
+    candidateId: string,
+    scorecardData: {
+      score: number
+      strengths: string
+      weaknesses: string
+      notes: string
+      recommendation: 'PASS' | 'FAIL' | 'RE_INTERVIEW'
+    },
+  ) => {
     const updated = interviews.map((item) => {
       if (item.id === candidateId) {
         return {
@@ -104,7 +115,9 @@ export default function InterviewListView() {
 
   const stats = useMemo(() => {
     const total = interviews.length
-    const pending = interviews.filter((i) => i.status === 'pending_evaluation').length
+    const pending = interviews.filter(
+      (i) => i.status === 'pending_evaluation',
+    ).length
     const evaluated = interviews.filter((i) => i.status === 'evaluated').length
     const upcoming = interviews.filter((i) => i.status === 'upcoming').length
     return { total, pending, evaluated, upcoming }
@@ -184,7 +197,9 @@ export default function InterviewListView() {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-stone-500 hidden sm:inline">Lọc trạng thái:</span>
+            <span className="text-xs font-semibold text-stone-500 hidden sm:inline">
+              Lọc trạng thái:
+            </span>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
@@ -214,21 +229,38 @@ export default function InterviewListView() {
               {filteredList.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-12 text-center text-stone-400">
-                    <p className="font-semibold text-sm">Không tìm thấy ứng viên phỏng vấn phù hợp</p>
-                    <p className="text-xs mt-1">Vui lòng thử tìm kiếm với từ khóa khác</p>
+                    <p className="font-semibold text-sm">
+                      Không tìm thấy ứng viên phỏng vấn phù hợp
+                    </p>
+                    <p className="text-xs mt-1">
+                      Vui lòng thử tìm kiếm với từ khóa khác
+                    </p>
                   </td>
                 </tr>
               ) : (
                 filteredList.map((item) => (
-                  <tr key={item.id} className="hover:bg-stone-50/60 transition group">
+                  <tr
+                    key={item.id}
+                    className="hover:bg-stone-50/60 transition group"
+                  >
                     <td className="px-5 py-4">
-                      <div className="font-bold text-stone-900">{item.candidateName}</div>
-                      <div className="text-xs font-medium text-stone-500 mt-0.5">{item.position}</div>
-                      <div className="text-[11px] text-stone-400 mt-0.5 font-mono">{item.email}</div>
+                      <div className="font-bold text-stone-900">
+                        {item.candidateName}
+                      </div>
+                      <div className="text-xs font-medium text-stone-500 mt-0.5">
+                        {item.position}
+                      </div>
+                      <div className="text-[11px] text-stone-400 mt-0.5 font-mono">
+                        {item.email}
+                      </div>
                     </td>
                     <td className="px-5 py-4">
-                      <div className="font-semibold text-stone-800">{item.interviewTime}</div>
-                      <div className="text-xs text-stone-500">{item.interviewDate}</div>
+                      <div className="font-semibold text-stone-800">
+                        {item.interviewTime}
+                      </div>
+                      <div className="text-xs text-stone-500">
+                        {item.interviewDate}
+                      </div>
                       <div className="inline-block mt-1 text-[11px] text-stone-500 bg-stone-100 px-2 py-0.5 rounded-md">
                         {item.interviewType}
                       </div>
@@ -265,8 +297,8 @@ export default function InterviewListView() {
                                 item.recommendation === 'PASS'
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : item.recommendation === 'RE_INTERVIEW'
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-rose-100 text-rose-800'
+                                    ? 'bg-amber-100 text-amber-800'
+                                    : 'bg-rose-100 text-rose-800'
                               }`}
                             >
                               {item.recommendation}
@@ -279,7 +311,9 @@ export default function InterviewListView() {
                           )}
                         </div>
                       ) : (
-                        <span className="text-stone-400 italic text-xs">Chưa có kết quả</span>
+                        <span className="text-stone-400 italic text-xs">
+                          Chưa có kết quả
+                        </span>
                       )}
                     </td>
                     <td className="px-5 py-4 text-right">
@@ -295,7 +329,12 @@ export default function InterviewListView() {
                             : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
                         }`}
                       >
-                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg
+                          className="w-3.5 h-3.5"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
                           <path
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -303,7 +342,11 @@ export default function InterviewListView() {
                             d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
                           />
                         </svg>
-                        <span>{item.status === 'evaluated' ? 'Xem lại' : 'Điền Scorecard'}</span>
+                        <span>
+                          {item.status === 'evaluated'
+                            ? 'Xem lại'
+                            : 'Điền Scorecard'}
+                        </span>
                       </button>
                     </td>
                   </tr>

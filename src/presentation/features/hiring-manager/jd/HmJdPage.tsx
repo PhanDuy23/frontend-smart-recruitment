@@ -357,7 +357,7 @@ function parseSkillText(text: string): string[] {
         .map((line) =>
           line
             .trim()
-            .replace(/^[\u2022*\-]\s+/, '')
+            .replace(/^[\u2022*-]\s+/, '')
             .trim(),
         )
         .filter(Boolean),

@@ -45,7 +45,9 @@ export default function UploadCvModal({
       }
 
       // Tránh trùng file trong danh sách đang chọn
-      if (!selectedFiles.some((f) => f.name === file.name && f.size === file.size)) {
+      if (
+        !selectedFiles.some((f) => f.name === file.name && f.size === file.size)
+      ) {
         valid.push(file)
       }
     })
@@ -313,7 +315,9 @@ export default function UploadCvModal({
               />
             </svg>
             <span>
-              Tải lên {selectedFiles.length > 0 ? `(${selectedFiles.length})` : ''} ở nền
+              Tải lên{' '}
+              {selectedFiles.length > 0 ? `(${selectedFiles.length})` : ''} ở
+              nền
             </span>
           </button>
         </div>

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+﻿import { useState, useMemo } from 'react'
 import {
   useUsersList,
   useToggleUserStatus,
@@ -35,7 +35,9 @@ interface UserManagementViewProps {
   onOpenCreateModal?: () => void
 }
 
-export default function UserManagementView({ onOpenCreateModal }: UserManagementViewProps) {
+export default function UserManagementView({
+  onOpenCreateModal,
+}: UserManagementViewProps) {
   // Query & filter states
   const [page, setPage] = useState(1)
   const [pageSize] = useState(10)
@@ -59,15 +61,15 @@ export default function UserManagementView({ onOpenCreateModal }: UserManagement
         selectedStatus === 'active'
           ? true
           : selectedStatus === 'inactive'
-          ? false
-          : undefined,
+            ? false
+            : undefined,
     }
   }, [page, pageSize, searchTerm, selectedRole, selectedStatus])
 
   const { data, isLoading, isError, refetch } = useUsersList(queryParams)
   const { mutate: toggleStatus, isPending: isToggling } = useToggleUserStatus()
 
-  const users: User[] = data?.data || []
+  const users: User[] = useMemo(() => data?.data || [], [data?.data])
   const pagination = data?.pagination || {
     total: users.length,
     page: 1,
@@ -75,7 +77,10 @@ export default function UserManagementView({ onOpenCreateModal }: UserManagement
     skip: 0,
   }
 
-  const totalPages = Math.max(1, Math.ceil(pagination.total / pagination.page_size))
+  const totalPages = Math.max(
+    1,
+    Math.ceil(pagination.total / pagination.page_size),
+  )
 
   // Metrics summary
   const metrics = useMemo(() => {
@@ -120,13 +125,27 @@ export default function UserManagementView({ onOpenCreateModal }: UserManagement
               Tổng số tài khoản
             </p>
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-stone-100 text-stone-700 border border-stone-200">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+                />
               </svg>
             </div>
           </div>
-          <p className="mt-2 text-2xl font-bold tracking-tight text-stone-900">{metrics.total}</p>
-          <p className="mt-0.5 text-[11px] text-stone-400">Đăng ký trong hệ thống</p>
+          <p className="mt-2 text-2xl font-bold tracking-tight text-stone-900">
+            {metrics.total}
+          </p>
+          <p className="mt-0.5 text-[11px] text-stone-400">
+            Đăng ký trong hệ thống
+          </p>
         </div>
 
         {/* Active Accounts */}
@@ -136,15 +155,27 @@ export default function UserManagementView({ onOpenCreateModal }: UserManagement
               Đang hoạt động
             </p>
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
               </svg>
             </div>
           </div>
           <p className="mt-2 text-2xl font-bold tracking-tight text-emerald-700">
             {metrics.activeCount}
           </p>
-          <p className="mt-0.5 text-[11px] text-stone-400">Tài khoản hợp lệ và truy cập được</p>
+          <p className="mt-0.5 text-[11px] text-stone-400">
+            Tài khoản hợp lệ và truy cập được
+          </p>
         </div>
 
         {/* Locked Accounts */}
@@ -154,15 +185,27 @@ export default function UserManagementView({ onOpenCreateModal }: UserManagement
               Bị tạm khóa
             </p>
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-50 text-rose-700 border border-rose-200/60">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                />
               </svg>
             </div>
           </div>
           <p className="mt-2 text-2xl font-bold tracking-tight text-rose-700">
             {metrics.lockedCount}
           </p>
-          <p className="mt-0.5 text-[11px] text-stone-400">Vô hiệu hóa quyền đăng nhập</p>
+          <p className="mt-0.5 text-[11px] text-stone-400">
+            Vô hiệu hóa quyền đăng nhập
+          </p>
         </div>
       </div>
 
@@ -172,8 +215,18 @@ export default function UserManagementView({ onOpenCreateModal }: UserManagement
           {/* Search Input */}
           <form onSubmit={handleSearchSubmit} className="relative flex-1">
             <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-stone-400">
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                />
               </svg>
             </div>
             <input
@@ -197,7 +250,9 @@ export default function UserManagementView({ onOpenCreateModal }: UserManagement
               <option value="hr_manager">Trưởng phòng HR</option>
               <option value="hr">Chuyên viên HR</option>
               <option value="hiring_manager">Quản lý tuyển dụng (HM)</option>
-              <option value="technical_interviewer">Phỏng vấn viên kỹ thuật</option>
+              <option value="technical_interviewer">
+                Phỏng vấn viên kỹ thuật
+              </option>
             </select>
 
             <select
@@ -215,8 +270,18 @@ export default function UserManagementView({ onOpenCreateModal }: UserManagement
               onClick={handleCreateOpen}
               className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-stone-800 active:scale-[0.98] transition"
             >
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v16m8-8H4" />
+              <svg
+                className="w-3.5 h-3.5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2.5"
+                  d="M12 4v16m8-8H4"
+                />
               </svg>
               <span>Thêm tài khoản</span>
             </button>
@@ -242,11 +307,29 @@ export default function UserManagementView({ onOpenCreateModal }: UserManagement
             <tbody className="divide-y divide-stone-200/70">
               {isLoading ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-stone-400">
+                  <td
+                    colSpan={7}
+                    className="px-6 py-12 text-center text-stone-400"
+                  >
                     <div className="inline-flex items-center gap-2">
-                      <svg className="h-4 w-4 animate-spin text-stone-600" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                      <svg
+                        className="h-4 w-4 animate-spin text-stone-600"
+                        viewBox="0 0 24 24"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                          fill="none"
+                        />
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                        />
                       </svg>
                       <span>Đang tải danh sách tài khoản...</span>
                     </div>
@@ -254,7 +337,10 @@ export default function UserManagementView({ onOpenCreateModal }: UserManagement
                 </tr>
               ) : isError ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-rose-500">
+                  <td
+                    colSpan={7}
+                    className="px-6 py-12 text-center text-rose-500"
+                  >
                     <p>Không thể tải danh sách tài khoản.</p>
                     <button
                       onClick={() => refetch()}
@@ -266,7 +352,10 @@ export default function UserManagementView({ onOpenCreateModal }: UserManagement
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-stone-400">
+                  <td
+                    colSpan={7}
+                    className="px-6 py-12 text-center text-stone-400"
+                  >
                     Không tìm thấy tài khoản nào phù hợp với bộ lọc.
                   </td>
                 </tr>
@@ -274,9 +363,12 @@ export default function UserManagementView({ onOpenCreateModal }: UserManagement
                 users.map((user) => {
                   const roleMeta = ROLE_LABELS[user.role as UserRole] || {
                     label: user.role || 'Người dùng',
-                    badgeClass: 'bg-stone-100 text-stone-700 border border-stone-200',
+                    badgeClass:
+                      'bg-stone-100 text-stone-700 border border-stone-200',
                   }
-                  const initial = (user.fullname || user.username || 'U').charAt(0).toUpperCase()
+                  const initial = (user.fullname || user.username || 'U')
+                    .charAt(0)
+                    .toUpperCase()
 
                   return (
                     <tr
@@ -308,9 +400,7 @@ export default function UserManagementView({ onOpenCreateModal }: UserManagement
                       </td>
 
                       {/* Email */}
-                      <td className="px-4 py-3 text-stone-600">
-                        {user.email}
-                      </td>
+                      <td className="px-4 py-3 text-stone-600">{user.email}</td>
 
                       {/* Role */}
                       <td className="px-4 py-3">
@@ -341,7 +431,11 @@ export default function UserManagementView({ onOpenCreateModal }: UserManagement
 
                       {/* Created date */}
                       <td className="px-4 py-3 text-stone-500 text-[11px]">
-                        {user.created_at ? new Date(user.created_at).toLocaleDateString('vi-VN') : '—'}
+                        {user.created_at
+                          ? new Date(user.created_at).toLocaleDateString(
+                              'vi-VN',
+                            )
+                          : '—'}
                       </td>
 
                       {/* Actions */}
@@ -351,13 +445,22 @@ export default function UserManagementView({ onOpenCreateModal }: UserManagement
                           <button
                             type="button"
                             disabled={isToggling}
-                            onClick={() => toggleStatus({ id: user.id, is_active: !user.is_active })}
+                            onClick={() =>
+                              toggleStatus({
+                                id: user.id,
+                                is_active: !user.is_active,
+                              })
+                            }
                             className={`p-1.5 rounded-lg border transition text-[11px] font-medium ${
                               user.is_active
                                 ? 'border-amber-200 bg-amber-50/50 text-amber-700 hover:bg-amber-100/70'
                                 : 'border-emerald-200 bg-emerald-50/50 text-emerald-700 hover:bg-emerald-100/70'
                             }`}
-                            title={user.is_active ? 'Tạm khóa tài khoản' : 'Mở khóa tài khoản'}
+                            title={
+                              user.is_active
+                                ? 'Tạm khóa tài khoản'
+                                : 'Mở khóa tài khoản'
+                            }
                           >
                             {user.is_active ? 'Khóa' : 'Mở'}
                           </button>
@@ -369,8 +472,18 @@ export default function UserManagementView({ onOpenCreateModal }: UserManagement
                             className="p-1.5 rounded-lg border border-stone-200 bg-white text-stone-700 hover:bg-stone-100 transition"
                             title="Chỉnh sửa thông tin"
                           >
-                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                            <svg
+                              className="w-3.5 h-3.5"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth="2"
+                                d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                              />
                             </svg>
                           </button>
 
@@ -381,8 +494,18 @@ export default function UserManagementView({ onOpenCreateModal }: UserManagement
                             className="p-1.5 rounded-lg border border-stone-200 bg-white text-stone-400 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition"
                             title="Xóa tài khoản"
                           >
-                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            <svg
+                              className="w-3.5 h-3.5"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth="2"
+                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                              />
                             </svg>
                           </button>
                         </div>
@@ -398,7 +521,8 @@ export default function UserManagementView({ onOpenCreateModal }: UserManagement
         {/* Pagination */}
         <div className="flex items-center justify-between px-5 py-3.5 border-t border-stone-200/80 bg-stone-50/40 text-xs">
           <div className="text-stone-500">
-            Hiển thị <strong>{users.length}</strong> / <strong>{pagination.total}</strong> tài khoản
+            Hiển thị <strong>{users.length}</strong> /{' '}
+            <strong>{pagination.total}</strong> tài khoản
           </div>
 
           <div className="flex items-center gap-2">
