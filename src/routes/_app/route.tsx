@@ -1,16 +1,13 @@
-﻿import {
+import {
   createFileRoute,
+  isRedirect,
   Outlet,
   redirect,
-  useLocation,
 } from '@tanstack/react-router'
 import { getMeQueryOptions } from '@/presentation/hooks/auth/useMe'
-import Header from '@/presentation/components/Header'
 import { CvUploadQueueProvider } from '@/presentation/provider/cv-upload/CvUploadQueueContext'
 import CVUploadFloatingTracker from '@/presentation/components/CVUploadFloatingTracker'
 import WorkspaceLayout from '@/presentation/features/workspace/WorkspaceLayout'
-import { useAuth } from '@/presentation/provider/auth/auth-provider'
-import { Roles } from '@/shared/enums/Roles'
 
 export const Route = createFileRoute('/_app')({
   component: RouteComponent,
@@ -43,10 +40,13 @@ export const Route = createFileRoute('/_app')({
         })
       }
     } catch (error: any) {
-      if (error?.to === '/auth/force-change-password') {
+      if (isRedirect(error)) {
         throw error
       }
-      const status = error?.response?.status
+      const status =
+        error?.response?.status ??
+        error?.error?.status ??
+        error?.status
       // Chỉ redirect ra login khi bị 401 Unauthorized từ backend auth hoặc không có user
       if (status === 401 || !context.auth.user) {
         context.auth.clearAuth()
@@ -63,26 +63,12 @@ export const Route = createFileRoute('/_app')({
 })
 
 function RouteComponent() {
-  const location = useLocation()
-  const { user } = useAuth()
-  const isAdmin =
-    user?.role?.id === Roles.ADMIN ||
-    user?.role?.name?.toLowerCase() === 'admin'
-  const useWorkspace = !isAdmin && !location.pathname.startsWith('/admin')
-
   return (
     <CvUploadQueueProvider>
       <div className="min-h-screen bg-[#FBF9F7] text-stone-900 font-sans">
-        {useWorkspace ? (
-          <WorkspaceLayout>
-            <Outlet />
-          </WorkspaceLayout>
-        ) : (
-          <>
-            {!location.pathname.startsWith('/cv-hub') && <Header />}
-            <Outlet />
-          </>
-        )}
+        <WorkspaceLayout>
+          <Outlet />
+        </WorkspaceLayout>
         <CVUploadFloatingTracker />
       </div>
     </CvUploadQueueProvider>

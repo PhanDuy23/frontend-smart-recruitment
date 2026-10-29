@@ -1,8 +1,8 @@
 import { useRepository } from '@/di/RepositoriesProvider'
-import { type PaginationParams } from '@/domain/models/common/PaginationParams'
+import { type UserListQuery } from '@/domain/models/Users'
 
 export const useGetAllUsers = (
-  params?: PaginationParams,
+  params?: UserListQuery,
   enabled?: boolean,
 ) => {
   const { usersRepository } = useRepository()

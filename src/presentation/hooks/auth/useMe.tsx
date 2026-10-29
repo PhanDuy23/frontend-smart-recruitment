@@ -18,7 +18,7 @@ export const getMeQueryOptions = () =>
         Endpoints.Auth.ME,
       )
 
-      return response.data
+      return response?.data
     },
     retry: false,
   })

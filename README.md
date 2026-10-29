@@ -14,8 +14,8 @@ src/
 ├── domain/             # Tầng Nghiệp vụ cốt lõi (Các Entity & Model: Users, JobDescription, CV, Auth)
 ├── infrastructure/     # Tầng Hạ tầng (HTTP Client, Hook gọi API, Triển khai Repository)
 ├── presentation/       # Tầng Giao diện người dùng
-│   ├── components/     # Các khối UI Blocks & Bố cục Layout (Header, Sidebar, Modals...)
-│   ├── features/       # Các phân hệ nghiệp vụ theo Actor (Admin, Hiring Manager, Interviewer, HR, CV Hub, Dashboard...)
+│   ├── components/     # Các khối UI Blocks & Modals chung (UploadCvModal, CVUploadFloatingTracker...)
+│   ├── features/       # Các phân hệ nghiệp vụ theo Actor (Admin, Hiring Manager, Interviewer, HR, CV Hub, Workspace...)
 │   ├── hooks/          # Custom Hooks tầng presentation (useJdManagement, useUsersManagement...)
 │   ├── layouts/        # Khung bố cục (AuthLayout, AppLayout)
 │   └── provider/       # Context Providers (AuthProvider, QueryProvider)
@@ -166,9 +166,7 @@ Tầng Presentation được tổ chức theo nguyên tắc **Ranh giới rõ r�
 
 ```
 presentation/
-├── components/                # 🧱 CHỈ CHỨA UI BLOCKS & LAYOUT (Không gắn với URL riêng)
-│   ├── Header.tsx             # Thanh Topbar hệ thống (thông tin user, nút đổi mật khẩu, đăng xuất)
-│   ├── Sidebar.tsx            # Thanh điều hướng Menu bên trái
+├── components/                # 🧱 CHỈ CHỨA UI BLOCKS & MODALS TOÀN CỤC (Không gắn với URL riêng)
 │   ├── CVUploadFloatingTracker.tsx # Widget góc màn hình theo dõi tiến độ phân tích CV
 │   └── UploadCvModal.tsx      # Modal kéo thả upload CV toàn cục
 │

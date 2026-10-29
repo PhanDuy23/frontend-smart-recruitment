@@ -1,16 +1,14 @@
-﻿import { createFileRoute } from '@tanstack/react-router'
-import DashboardPage from '@/presentation/features/dashboard'
+import { createFileRoute } from '@tanstack/react-router'
 import WorkspacePage from '@/presentation/features/workspace/WorkspacePage'
 import {
   workspaceSections,
   type WorkspaceSection,
 } from '@/presentation/features/workspace/config'
-import { useAuth } from '@/presentation/provider/auth/auth-provider'
-import { Roles } from '@/shared/enums/Roles'
 
 export const Route = createFileRoute('/_app/dashboard')({
-  validateSearch: (search: Record<string, unknown>): { section?: string } => ({
+  validateSearch: (search?: Record<string, unknown>): { section?: string } => ({
     section:
+      search &&
       typeof search.section === 'string' &&
       workspaceSections.some((s) => s.id === search.section)
         ? search.section
@@ -18,15 +16,10 @@ export const Route = createFileRoute('/_app/dashboard')({
   }),
   component: RouteComponent,
 })
+
 function RouteComponent() {
-  const { user } = useAuth()
   const { section } = Route.useSearch()
-  const isAdmin =
-    user?.role?.id === Roles.ADMIN ||
-    user?.role?.name?.toLowerCase() === 'admin'
-  return isAdmin ? (
-    <DashboardPage />
-  ) : (
+  return (
     <WorkspacePage
       key={section || 'overview'}
       section={(section || 'overview') as WorkspaceSection}

@@ -164,9 +164,10 @@ class HttpClient {
     }
   }
 
-  private handleLogout(): void {
+  private handleLogout(): Promise<never> {
     handleLogout(queryClient)
     window.location.assign('/auth/login')
+    return Promise.reject(new Error('Session expired. Redirecting to login...'))
   }
 
   private rejectRefreshQueue(error: unknown): void {

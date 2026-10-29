@@ -4,12 +4,13 @@ import {
   type Users,
   type CreateUsersRequest,
   type UpdateUsersRequest,
+  type UserListQuery,
+  type PaginatedUsersResponse,
 } from '@/domain/models/Users'
 import {
   type DeleteCommonParams,
   type GetByIdCommonParams,
 } from '@/domain/models/common/CommonParams'
-import { type PaginationParams } from '@/domain/models/common/PaginationParams'
 import {
   useDeleteApi,
   useGetApi,
@@ -21,13 +22,19 @@ import { type QueryOptions } from '@/shared/types/react-query'
 
 export const UsersRepositoryImpl = (): UsersRepository => ({
   getAll: (
-    params?: PaginationParams,
-    options?: QueryOptions<ResponseCommon<Users[]>>,
+    params?: UserListQuery,
+    options?: QueryOptions<PaginatedUsersResponse>,
   ) => {
-    return useGetApi<ResponseCommon<Users[]>>({
+    return useGetApi<PaginatedUsersResponse>({
       endpoint: Endpoints.Users.GET_ALL,
       queryParams: {
-        ...(params || {}),
+        page: params?.page,
+        page_size: params?.page_size,
+        search: params?.search,
+        role: params?.role,
+        is_active: params?.is_active,
+        sort_by: params?.sort_by,
+        sort_order: params?.sort_order,
       },
       options,
     })

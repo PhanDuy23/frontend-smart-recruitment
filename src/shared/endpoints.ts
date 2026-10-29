@@ -16,10 +16,10 @@ export const Endpoints = {
   },
   Users: {
     ROOT: `${Prefix}/users`,
-    CREATE: `${Prefix}/users`,
+    CREATE: `${Prefix}/users/`,
     UPDATE: `${Prefix}/users`,
     DELETE: `${Prefix}/users`,
-    GET_ALL: `${Prefix}/users`,
+    GET_ALL: `${Prefix}/users/`,
     GET: `${Prefix}/users`,
   },
   CV: {

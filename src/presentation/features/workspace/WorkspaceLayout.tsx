@@ -1,6 +1,7 @@
-﻿import { useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
+import { Roles } from '@/shared/enums/Roles'
 import UploadCvModal from '@/presentation/components/UploadCvModal'
 import ChangePasswordModal from '@/presentation/features/dashboard/components/ChangePasswordModal'
 import { workspaceSections } from './config'
@@ -13,16 +14,31 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   const [uploadOpen, setUploadOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
+
+  const isAdmin =
+    user?.role?.id === Roles.ADMIN ||
+    user?.role?.name?.toLowerCase() === 'admin' ||
+    (typeof user?.role === 'string' && (user.role as string).toLowerCase() === 'admin')
+
+  const searchParams =
+    typeof location.search === 'object' && location.search !== null
+      ? (location.search as { section?: string })
+      : undefined
   const section =
     location.pathname === '/cv-hub'
       ? 'cv'
-      : (location.search as { section?: string }).section || 'overview'
+      : searchParams?.section || 'overview'
+
   const title =
-    location.pathname === '/job-descriptions'
-      ? 'Yêu cầu & JD'
-      : workspaceSections.find((s) => s.id === section)?.label || 'Tổng quan'
+    location.pathname === '/admin'
+      ? 'Quản trị hệ thống'
+      : location.pathname === '/job-descriptions'
+        ? 'Yêu cầu & JD'
+        : workspaceSections.find((s) => s.id === section)?.label || 'Tổng quan'
+
   const name =
     user?.fullname || user?.firstName || user?.username || 'Thành viên'
+
   return (
     <div className="recruit-workspace">
       {mobileOpen && (
@@ -55,7 +71,7 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
                 <Link
                   to="/cv-hub"
                   onClick={() => setMobileOpen(false)}
-                  className={`ws-nav-item ${section === 'cv' ? 'active' : ''}`}
+                  className={`ws-nav-item ${section === 'cv' && location.pathname === '/cv-hub' ? 'active' : ''}`}
                 >
                   <span>{item.icon}</span>
                   {item.label}
@@ -74,6 +90,21 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
               )}
             </div>
           ))}
+
+          {isAdmin && (
+            <div>
+              <p className="ws-nav-group">QUẢN TRỊ</p>
+              <Link
+                to="/admin"
+                onClick={() => setMobileOpen(false)}
+                className={`ws-nav-item ${location.pathname.startsWith('/admin') ? 'active' : ''}`}
+              >
+                <span>⚙</span>
+                Quản trị người dùng
+                <small>ADMIN</small>
+              </Link>
+            </div>
+          )}
         </nav>
         <div className="ws-sidebar-bottom">
           <button className="ws-upload" onClick={() => setUploadOpen(true)}>
@@ -99,7 +130,7 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
           <div className="ws-account-wrap">
             <span className="ws-live">
               <i />
-              Không gian chung
+              {isAdmin ? 'Quản trị viên' : 'Không gian chung'}
             </span>
             <button
               className="ws-account"
@@ -114,6 +145,14 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
             </button>
             {accountOpen && (
               <div className="ws-account-menu">
+                {isAdmin && (
+                  <Link
+                    to="/admin"
+                    onClick={() => setAccountOpen(false)}
+                  >
+                    Quản trị hệ thống
+                  </Link>
+                )}
                 <button
                   onClick={() => {
                     setPasswordOpen(true)

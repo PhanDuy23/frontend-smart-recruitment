@@ -51,8 +51,7 @@ export default function CreateUserModal({ isOpen, onClose }: CreateUserModalProp
               +
             </div>
             <div>
-              <h2 className="text-lg font-bold text-stone-900">Thêm tài khoản mới</h2>
-              <p className="text-xs text-stone-500">Tạo tài khoản thành viên hệ thống tuyển dụng</p>
+              <h2 className="text-lg font-bold text-stone-900">Tạo tài khoản</h2>
             </div>
           </div>
           <button

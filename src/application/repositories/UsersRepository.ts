@@ -2,6 +2,8 @@ import {
   type Users,
   type CreateUsersRequest,
   type UpdateUsersRequest,
+  type UserListQuery,
+  type PaginatedUsersResponse,
 } from '@/domain/models/Users'
 import {
   type DeleteCommonParams,
@@ -15,13 +17,12 @@ import {
 } from '@/infrastructure/hooks/useApi'
 import { type QueryOptions } from '@shared/types/react-query'
 import { type ResponseCommon } from '@application/dto/response/ResponseCommon'
-import type { PaginationParams } from '@domain/models/common/PaginationParams'
 
 export interface UsersRepository {
   getAll: (
-    params?: PaginationParams,
-    options?: QueryOptions<ResponseCommon<Users[]>>,
-  ) => ReturnType<typeof useGetApi<ResponseCommon<Users[]>>>
+    params?: UserListQuery,
+    options?: QueryOptions<PaginatedUsersResponse>,
+  ) => ReturnType<typeof useGetApi<PaginatedUsersResponse>>
   getById: (
     params: GetByIdCommonParams,
     options?: QueryOptions<ResponseCommon<Users>>,
