@@ -6,7 +6,7 @@ import { useState, type FormEvent } from 'react'
 export default function LoginPage() {
   const router = useRouter()
   const search = useSearch({ from: '/auth/login' })
-  const { login, isPending } = useLogin()
+  const { login, isPending, loginError, clearLoginError } = useLogin()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -73,6 +73,15 @@ export default function LoginPage() {
 
         {/* Login Form */}
         <form className="space-y-4" onSubmit={handleLogin}>
+          {loginError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"
+            >
+              {loginError}
+            </div>
+          )}
+
           {/* Email input */}
           <div className="space-y-1.5">
             <label
@@ -104,7 +113,10 @@ export default function LoginPage() {
                 autoComplete="email"
                 required
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value)
+                  if (loginError) clearLoginError()
+                }}
                 className="w-full rounded-xl border border-stone-200 bg-white pl-10 pr-4 py-2.5 text-sm text-stone-900 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
               />
             </div>
@@ -141,7 +153,10 @@ export default function LoginPage() {
                 autoComplete="current-password"
                 required
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value)
+                  if (loginError) clearLoginError()
+                }}
                 className="w-full rounded-xl border border-stone-200 bg-white pl-10 pr-11 py-2.5 text-sm text-stone-900 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
               />
               <button

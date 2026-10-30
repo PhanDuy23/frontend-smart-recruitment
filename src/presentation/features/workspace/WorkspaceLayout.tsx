@@ -36,16 +36,20 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
       ? 'cv'
       : location.pathname === '/job-descriptions'
         ? 'requests'
-        : location.pathname.startsWith('/admin')
-          ? 'admin'
-          : searchSection || 'overview'
+        : location.pathname === '/recruitment-sessions'
+          ? 'positions'
+          : location.pathname.startsWith('/admin')
+            ? 'admin'
+            : searchSection || 'overview'
 
   const title =
     location.pathname === '/job-descriptions'
       ? 'Yêu cầu & JD'
-      : location.pathname.startsWith('/admin')
-        ? 'Quản trị hệ thống'
-        : workspaceSections.find((s) => s.id === section)?.label || 'Tổng quan'
+      : location.pathname === '/recruitment-sessions'
+        ? 'Vị trí & Phiên tuyển dụng'
+        : location.pathname.startsWith('/admin')
+          ? 'Quản trị hệ thống'
+          : workspaceSections.find((s) => s.id === section)?.label || 'Tổng quan'
 
   const name =
     user?.fullname || user?.firstName || user?.username || 'Thành viên'
@@ -107,6 +111,15 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
                   to="/job-descriptions"
                   onClick={() => setMobileOpen(false)}
                   className={`ws-nav-item ${location.pathname === '/job-descriptions' ? 'active' : ''}`}
+                >
+                  <span>{item.icon}</span>
+                  {item.label}
+                </Link>
+              ) : item.id === 'positions' ? (
+                <Link
+                  to="/recruitment-sessions"
+                  onClick={() => setMobileOpen(false)}
+                  className={`ws-nav-item ${section === 'positions' ? 'active' : ''}`}
                 >
                   <span>{item.icon}</span>
                   {item.label}

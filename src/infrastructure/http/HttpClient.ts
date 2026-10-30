@@ -91,6 +91,13 @@ class HttpClient {
     error: AxiosError,
     _: number = 0,
   ): Promise<any> {
+    if (
+      axios.isCancel(error) ||
+      error.code === 'ERR_CANCELED' ||
+      error.name === 'CanceledError'
+    ) {
+      return Promise.reject(error)
+    }
     if (!error.response) {
       this.loggerService.error(
         'Network Error:',
@@ -104,11 +111,14 @@ class HttpClient {
       })
     }
     const { status } = error.response
-    if (status === 401) return this.handle401Error(error)
-    // if ([500, 502, 503, 504, 429].includes(status) && retryCount < this.MAX_RETRIES) {
-    //   return this.retryRequest(config!, retryCount);
-    // }
-    // return this.handle401Error(error);
+    const reqUrl = error.config?.url || ''
+    if (
+      status === 401 &&
+      !reqUrl.includes(Endpoints.Auth.LOGIN) &&
+      !reqUrl.includes('auth/login')
+    ) {
+      return this.handle401Error(error)
+    }
     throw this.formatError({
       payload: error.response.data,
       status,

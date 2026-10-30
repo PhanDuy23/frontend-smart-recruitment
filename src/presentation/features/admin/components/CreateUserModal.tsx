@@ -19,15 +19,25 @@ export default function CreateUserModal({
   const [gender, setGender] = useState<UserGender>('male')
   const [role, setRole] = useState<UserRole>('hr')
   const [phoneNumber, setPhoneNumber] = useState('')
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   if (!isOpen) return null
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    setErrorMsg(null)
+    const cleanUsername = username.trim()
+    const cleanFullname = fullname.trim()
+    if (!/^[A-Za-z0-9_.-]+$/.test(cleanUsername)) {
+      setErrorMsg(
+        'Tên đăng nhập chỉ được chứa chữ cái không dấu, số và ký tự _ . -',
+      )
+      return
+    }
     try {
       await createUser({
-        username: username.trim(),
-        fullname: fullname.trim(),
+        username: cleanUsername,
+        fullname: cleanFullname,
         email: email.trim().toLowerCase(),
         gender,
         role,
@@ -38,8 +48,14 @@ export default function CreateUserModal({
       setFullname('')
       setEmail('')
       setPhoneNumber('')
-    } catch {
-      // Error handled by hook toast
+      setErrorMsg(null)
+    } catch (err: any) {
+      setErrorMsg(
+        err?.error?.message ||
+          err?.response?.data?.detail ||
+          err?.message ||
+          'Không thể tạo tài khoản. Vui lòng kiểm tra lại thông tin.',
+      )
     }
   }
 
@@ -83,18 +99,28 @@ export default function CreateUserModal({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          {errorMsg && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+              {errorMsg}
+            </div>
+          )}
+
           {/* Username */}
           <div className="space-y-1">
             <label className="text-xs font-semibold text-stone-700">
-              Tên đăng nhập (Username) <span className="text-rose-500">*</span>
+              Tên đăng nhập (Username, 3–15 ký tự){' '}
+              <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
               required
               minLength={3}
-              maxLength={30}
+              maxLength={15}
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              onChange={(e) => {
+                setUsername(e.target.value)
+                setErrorMsg(null)
+              }}
               placeholder="VD: hrstaff01, hm_tech..."
               className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
             />
@@ -114,8 +140,13 @@ export default function CreateUserModal({
             <input
               type="text"
               required
+              minLength={2}
+              maxLength={50}
               value={fullname}
-              onChange={(e) => setFullname(e.target.value)}
+              onChange={(e) => {
+                setFullname(e.target.value)
+                setErrorMsg(null)
+              }}
               placeholder="VD: Nguyễn Văn A"
               className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
             />
@@ -130,7 +161,10 @@ export default function CreateUserModal({
               type="email"
               required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value)
+                setErrorMsg(null)
+              }}
               placeholder="VD: hr01@smartrecruitment.com"
               className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
             />
@@ -180,8 +214,12 @@ export default function CreateUserModal({
             </label>
             <input
               type="tel"
+              maxLength={15}
               value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
+              onChange={(e) => {
+                setPhoneNumber(e.target.value)
+                setErrorMsg(null)
+              }}
               placeholder="VD: 0912345678"
               className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
             />

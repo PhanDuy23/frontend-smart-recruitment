@@ -1,8 +1,9 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import JdWorkspacePage from '@/presentation/features/hiring-manager'
 import GmailIntakePage from '@/presentation/features/email-cv/GmailIntakePage'
+import RecruitmentSessionsPage from '@/presentation/features/recruitment-sessions/RecruitmentSessionsPage'
 import CreateJdModal from '@/presentation/features/hiring-manager/components/CreateJdModal'
 import {
   workspaceSections,
@@ -42,6 +43,7 @@ export default function WorkspacePage({
       </main>
     )
   if (section === 'requests') return <JdWorkspacePage />
+  if (section === 'positions') return <RecruitmentSessionsPage />
   if (section === 'email') return <GmailIntakePage />
   return (
     <main className="ws-page">
@@ -132,6 +134,10 @@ export default function WorkspacePage({
                 </button>
               ) : item.id === 'cv' ? (
                 <Link key={item.id} to="/cv-hub">
+                  {content}
+                </Link>
+              ) : item.id === 'positions' ? (
+                <Link key={item.id} to="/recruitment-sessions">
                   {content}
                 </Link>
               ) : (

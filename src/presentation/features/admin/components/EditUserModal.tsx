@@ -19,6 +19,7 @@ export default function EditUserModal({
   const [gender, setGender] = useState<UserGender>('male')
   const [role, setRole] = useState<UserRole>('hr')
   const [phoneNumber, setPhoneNumber] = useState('')
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   useEffect(() => {
     if (user) {
@@ -26,6 +27,7 @@ export default function EditUserModal({
       setGender((user.gender as UserGender) || 'male')
       setRole((user.role as UserRole) || 'hr')
       setPhoneNumber(user.phone_number || '')
+      setErrorMsg(null)
     }
   }, [user])
 
@@ -33,6 +35,7 @@ export default function EditUserModal({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    setErrorMsg(null)
     try {
       await updateUser({
         id: user.id,
@@ -42,8 +45,13 @@ export default function EditUserModal({
         phone_number: phoneNumber.trim() || null,
       })
       onClose()
-    } catch {
-      // Error handled by hook toast
+    } catch (err: any) {
+      setErrorMsg(
+        err?.error?.message ||
+          err?.response?.data?.detail ||
+          err?.message ||
+          'Không thể cập nhật tài khoản. Vui lòng kiểm tra lại thông tin.',
+      )
     }
   }
 
@@ -96,6 +104,12 @@ export default function EditUserModal({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          {errorMsg && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+              {errorMsg}
+            </div>
+          )}
+
           {/* Readonly info */}
           <div className="grid grid-cols-2 gap-4 rounded-xl border border-stone-200/80 bg-stone-50/80 p-3 text-xs">
             <div>
@@ -120,8 +134,13 @@ export default function EditUserModal({
             <input
               type="text"
               required
+              minLength={2}
+              maxLength={50}
               value={fullname}
-              onChange={(e) => setFullname(e.target.value)}
+              onChange={(e) => {
+                setFullname(e.target.value)
+                setErrorMsg(null)
+              }}
               placeholder="VD: Nguyễn Văn A"
               className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
             />
@@ -171,8 +190,12 @@ export default function EditUserModal({
             </label>
             <input
               type="tel"
+              maxLength={15}
               value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
+              onChange={(e) => {
+                setPhoneNumber(e.target.value)
+                setErrorMsg(null)
+              }}
               placeholder="VD: 0912345678"
               className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
             />

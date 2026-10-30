@@ -19,6 +19,7 @@ export default function ChangePasswordModal({
   const [showCurrent, setShowCurrent] = useState(false)
   const [showNew, setShowNew] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   if (!isOpen) return null
 
@@ -29,6 +30,7 @@ export default function ChangePasswordModal({
     setShowCurrent(false)
     setShowNew(false)
     setShowConfirm(false)
+    setErrorMsg(null)
   }
 
   const handleClose = () => {
@@ -38,23 +40,28 @@ export default function ChangePasswordModal({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    setErrorMsg(null)
 
     if (!currentPassword) {
+      setErrorMsg('Vui lòng nhập mật khẩu hiện tại.')
       toast.error('Vui lòng nhập mật khẩu hiện tại.')
       return
     }
 
-    if (newPassword.length < 6) {
-      toast.error('Mật khẩu mới phải có tối thiểu 6 ký tự.')
+    if (newPassword.length < 8) {
+      setErrorMsg('Mật khẩu mới phải có tối thiểu 8 ký tự.')
+      toast.error('Mật khẩu mới phải có tối thiểu 8 ký tự.')
       return
     }
 
     if (newPassword !== confirmPassword) {
+      setErrorMsg('Mật khẩu xác nhận không trùng khớp!')
       toast.error('Mật khẩu xác nhận không trùng khớp!')
       return
     }
 
     if (currentPassword === newPassword) {
+      setErrorMsg('Mật khẩu mới không được trùng với mật khẩu hiện tại!')
       toast.error('Mật khẩu mới không được trùng với mật khẩu hiện tại!')
       return
     }
@@ -66,8 +73,13 @@ export default function ChangePasswordModal({
         confirm_password: confirmPassword,
       })
       handleClose()
-    } catch {
-      // Error handled by hook toast
+    } catch (err: any) {
+      setErrorMsg(
+        err?.error?.message ||
+          err?.response?.data?.detail ||
+          err?.message ||
+          'Đổi mật khẩu thất bại. Vui lòng kiểm tra lại mật khẩu hiện tại.',
+      )
     }
   }
 
@@ -120,6 +132,12 @@ export default function ChangePasswordModal({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          {errorMsg && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+              {errorMsg}
+            </div>
+          )}
+
           {/* Mật khẩu hiện tại */}
           <div className="space-y-1">
             <label className="text-xs font-semibold text-stone-700">
@@ -130,7 +148,10 @@ export default function ChangePasswordModal({
                 type={showCurrent ? 'text' : 'password'}
                 required
                 value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
+                onChange={(e) => {
+                  setCurrentPassword(e.target.value)
+                  setErrorMsg(null)
+                }}
                 placeholder="Nhập mật khẩu hiện tại"
                 className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 pr-10 text-sm text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
               />
@@ -181,16 +202,20 @@ export default function ChangePasswordModal({
           {/* Mật khẩu mới */}
           <div className="space-y-1">
             <label className="text-xs font-semibold text-stone-700">
-              Mật khẩu mới <span className="text-rose-500">*</span>
+              Mật khẩu mới (tối thiểu 8 ký tự){' '}
+              <span className="text-rose-500">*</span>
             </label>
             <div className="relative">
               <input
                 type={showNew ? 'text' : 'password'}
                 required
-                minLength={6}
+                minLength={8}
                 value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Tối thiểu 6 ký tự"
+                onChange={(e) => {
+                  setNewPassword(e.target.value)
+                  setErrorMsg(null)
+                }}
+                placeholder="Tối thiểu 8 ký tự"
                 className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 pr-10 text-sm text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
               />
               <button
@@ -246,9 +271,12 @@ export default function ChangePasswordModal({
               <input
                 type={showConfirm ? 'text' : 'password'}
                 required
-                minLength={6}
+                minLength={8}
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value)
+                  setErrorMsg(null)
+                }}
                 placeholder="Nhập lại mật khẩu mới"
                 className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 pr-10 text-sm text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
               />

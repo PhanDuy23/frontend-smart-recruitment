@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useRepository } from '@/di/RepositoriesProvider'
 import type { ResponseCommon } from '@/application/dto/response/ResponseCommon'
 import { getFormattedErrorMessage } from '@/application/dto/response/ErrorResponse'
@@ -66,9 +67,13 @@ export const useLogin = () => {
   const auth = useAuth()
   const { authRepository } = useRepository()
   const { mutateAsync: loginMutation, ...rest } = authRepository.login()
+  const [loginError, setLoginError] = useState<string | null>(null)
 
   return {
+    loginError,
+    clearLoginError: () => setLoginError(null),
     login: async (credentials: LoginRequest): Promise<LoginResponse | null> => {
+      setLoginError(null)
       const normalizedCredentials = {
         email: credentials.email.trim(),
         password: credentials.password,
@@ -95,41 +100,20 @@ export const useLogin = () => {
         toast.success(m.login_success())
         return result
       } catch (error: any) {
-        const status = error?.response?.status
-        const isBackendAuthMissing =
-          !status || status === 404 || error?.code === 'ERR_NETWORK'
-
-        if (isBackendAuthMissing) {
-          const isAdmin =
-            normalizedCredentials.email.toLowerCase().includes('admin') ||
-            normalizedCredentials.email === 'test@test.com'
-
-          const rawMockUser = {
-            id: 1,
-            email: normalizedCredentials.email || 'hr@smartrecruitment.io',
-            socialId: 'local-session',
-            fullname: isAdmin ? 'Admin Manager' : 'HR Recruiter',
-            role: isAdmin ? 'admin' : 'user',
-          }
-
-          const mockUser = normalizeUser(rawMockUser)
-
-          const mockResult: LoginResponse = {
-            userId: 1,
-            token: 'mock-session-token',
-            access_token: 'mock-session-token',
-            refreshToken: 'mock-refresh-token',
-            isPasswordChangeRequired: false,
-            tokenExpires: Date.now() + 1000 * 60 * 60 * 24,
-            user: mockUser,
-          }
-          persistAuthTokens(mockResult, mockUser)
-          auth.setAuthenticated(mockUser)
-          toast.success(m.login_success())
-          return mockResult
+        const status = error?.error?.status ?? error?.response?.status
+        let msg = getFormattedErrorMessage(error, m.login_error_generic())
+        if (
+          status === 401 ||
+          msg.toLowerCase().includes('invalid email or password')
+        ) {
+          msg =
+            'Email hoặc mật khẩu không chính xác, hoặc tài khoản đã bị khóa.'
+        } else if (status === 422) {
+          msg =
+            'Thông tin đăng nhập không hợp lệ. Vui lòng kiểm tra lại định dạng email và mật khẩu.'
         }
-
-        toast.error(getFormattedErrorMessage(error, m.login_error_generic()))
+        setLoginError(msg)
+        toast.error(msg)
         return null
       }
     },

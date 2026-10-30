@@ -14,6 +14,7 @@ import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthForceChangePasswordRouteImport } from './routes/auth/force-change-password'
+import { Route as AppRecruitmentSessionsRouteImport } from './routes/_app/recruitment-sessions'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppJobDescriptionsRouteImport } from './routes/_app/job-descriptions'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
@@ -47,6 +48,11 @@ const AuthForceChangePasswordRoute = AuthForceChangePasswordRouteImport.update({
   id: '/force-change-password',
   path: '/force-change-password',
   getParentRoute: () => AuthRouteRoute,
+} as any)
+const AppRecruitmentSessionsRoute = AppRecruitmentSessionsRouteImport.update({
+  id: '/recruitment-sessions',
+  path: '/recruitment-sessions',
+  getParentRoute: () => AppRouteRoute,
 } as any)
 const AppProfileRoute = AppProfileRouteImport.update({
   id: '/profile',
@@ -106,6 +112,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AppDashboardRoute
   '/job-descriptions': typeof AppJobDescriptionsRoute
   '/profile': typeof AppProfileRoute
+  '/recruitment-sessions': typeof AppRecruitmentSessionsRoute
   '/auth/force-change-password': typeof AuthForceChangePasswordRoute
   '/auth/login': typeof AuthLoginRoute
 }
@@ -121,6 +128,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AppDashboardRoute
   '/job-descriptions': typeof AppJobDescriptionsRoute
   '/profile': typeof AppProfileRoute
+  '/recruitment-sessions': typeof AppRecruitmentSessionsRoute
   '/auth/force-change-password': typeof AuthForceChangePasswordRoute
   '/auth/login': typeof AuthLoginRoute
 }
@@ -138,6 +146,7 @@ export interface FileRoutesById {
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/job-descriptions': typeof AppJobDescriptionsRoute
   '/_app/profile': typeof AppProfileRoute
+  '/_app/recruitment-sessions': typeof AppRecruitmentSessionsRoute
   '/auth/force-change-password': typeof AuthForceChangePasswordRoute
   '/auth/login': typeof AuthLoginRoute
 }
@@ -155,6 +164,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/job-descriptions'
     | '/profile'
+    | '/recruitment-sessions'
     | '/auth/force-change-password'
     | '/auth/login'
   fileRoutesByTo: FileRoutesByTo
@@ -170,6 +180,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/job-descriptions'
     | '/profile'
+    | '/recruitment-sessions'
     | '/auth/force-change-password'
     | '/auth/login'
   id:
@@ -186,6 +197,7 @@ export interface FileRouteTypes {
     | '/_app/dashboard'
     | '/_app/job-descriptions'
     | '/_app/profile'
+    | '/_app/recruitment-sessions'
     | '/auth/force-change-password'
     | '/auth/login'
   fileRoutesById: FileRoutesById
@@ -236,6 +248,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth/force-change-password'
       preLoaderRoute: typeof AuthForceChangePasswordRouteImport
       parentRoute: typeof AuthRouteRoute
+    }
+    '/_app/recruitment-sessions': {
+      id: '/_app/recruitment-sessions'
+      path: '/recruitment-sessions'
+      fullPath: '/recruitment-sessions'
+      preLoaderRoute: typeof AppRecruitmentSessionsRouteImport
+      parentRoute: typeof AppRouteRoute
     }
     '/_app/profile': {
       id: '/_app/profile'
@@ -309,6 +328,7 @@ interface AppRouteRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
   AppJobDescriptionsRoute: typeof AppJobDescriptionsRoute
   AppProfileRoute: typeof AppProfileRoute
+  AppRecruitmentSessionsRoute: typeof AppRecruitmentSessionsRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
@@ -317,6 +337,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppJobDescriptionsRoute: AppJobDescriptionsRoute,
   AppProfileRoute: AppProfileRoute,
+  AppRecruitmentSessionsRoute: AppRecruitmentSessionsRoute,
 }
 
 const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(

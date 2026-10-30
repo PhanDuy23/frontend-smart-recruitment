@@ -30,6 +30,7 @@ export type WorkspaceSection = (typeof workspaceSections)[number]['id']
 const implementedSections: readonly WorkspaceSection[] = [
   'overview',
   'requests',
+  'positions',
   'cv',
   'email',
   'admin',
@@ -59,6 +60,11 @@ export function sectionDisabledReason(
     !['hiring_manager', 'hr_manager', 'admin'].includes(lowerRole)
   )
     return 'Dành cho HM hoặc HR Manager'
+  if (
+    id === 'positions' &&
+    !['hr', 'hiring_manager', 'hr_manager'].includes(lowerRole)
+  )
+    return 'Dành cho HR, HM hoặc HR Manager'
   if (id === 'email' && !['hr_manager', 'admin'].includes(lowerRole))
     return 'Dành cho HR Manager'
   if (id === 'admin' && lowerRole !== 'admin')

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link } from '@tanstack/react-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import {
@@ -6,6 +7,7 @@ import {
   type RecruitmentInfo,
 } from '@/infrastructure/services/hrManagerJdApi'
 import { hmJdError } from '@/infrastructure/services/hmJdApi'
+import { recruitmentSessionsApi } from '@/infrastructure/services/recruitmentSessionsApi'
 import type { HmJd } from '@/domain/models/HmJd'
 import JdDocument from '@/presentation/features/hiring-manager/jd/JdDocument'
 import ExportJdPdfButton from '@/presentation/features/hiring-manager/jd/ExportJdPdfButton'
@@ -115,8 +117,8 @@ function ManagerWorkspace() {
         <div>
           <span className="jd-step-icon">03</span>
           <div>
-            <strong>Xác nhận hoàn thiện</strong>
-            <p>Kiểm tra bản JD đầy đủ và lưu kết quả.</p>
+            <strong>Phân công HR & Đăng phiên</strong>
+            <p>Hoàn thiện JD, gán HR phụ trách và mở phiên tuyển dụng.</p>
           </div>
         </div>
       </section>
@@ -201,11 +203,11 @@ function ManagerWorkspace() {
                       <td>{jd.level}</td>
                       <td>
                         <span
-                          className={`jd-status ${jd.status === 'COMPLETED' ? 'completed' : 'sent'}`}
+                          className={`jd-status ${jd.status === 'PENDING_COMPLETION' ? 'sent' : 'completed'}`}
                         >
-                          {jd.status === 'COMPLETED'
-                            ? 'Đã hoàn thiện'
-                            : 'Chờ bổ sung'}
+                          {jd.status === 'PENDING_COMPLETION'
+                            ? 'Chờ bổ sung'
+                            : 'Đã hoàn thiện'}
                         </span>
                       </td>
                       <td>{date(jd.updated_at)}</td>
@@ -214,9 +216,9 @@ function ManagerWorkspace() {
                           className="ws-text-link"
                           onClick={() => setSelected(jd.id)}
                         >
-                          {jd.status === 'COMPLETED'
-                            ? 'Xem JD ↗'
-                            : 'Bổ sung thông tin ↗'}
+                          {jd.status === 'PENDING_COMPLETION'
+                            ? 'Bổ sung thông tin ↗'
+                            : 'Xem JD ↗'}
                         </button>
                       </td>
                     </tr>
@@ -245,8 +247,8 @@ function ManagerWorkspace() {
         )}
       </section>
       <p className="ws-demo-note">
-        Hoàn thiện JD không đồng nghĩa đã đăng tuyển. Chức năng đăng tuyển sẽ
-        được triển khai sau.
+        Sau khi điền đủ các thông tin bắt buộc (*), bạn có thể phân công HR phụ
+        trách và đăng phiên tuyển dụng trực tiếp.
       </p>
       {selected && (
         <ManagerDialog id={selected} onClose={() => setSelected(null)} />
@@ -320,7 +322,18 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
   )
   const [historyPage, setHistoryPage] = useState(1)
   const [localError, setLocalError] = useState('')
+  const [assignedHrId, setAssignedHrId] = useState('')
+  const [publishedCode, setPublishedCode] = useState<string | null>(null)
+
   const dirty = JSON.stringify(form) !== JSON.stringify(initial)
+
+  // Fetch HR list for "Phân công HR" dropdown
+  const sessionOptions = useQuery({
+    queryKey: ['rs-options'],
+    queryFn: ({ signal }) => recruitmentSessionsApi.options(signal),
+    retry: false,
+  })
+
   const history = useQuery({
     queryKey: ['hrm-jd-history', jd.id, historyPage],
     queryFn: ({ signal }) => hrManagerJdApi.history(jd.id, historyPage, signal),
@@ -334,17 +347,79 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
     void cache.invalidateQueries({ queryKey: ['hm-jds'] })
     void cache.invalidateQueries({ queryKey: ['hrm-jd-history', jd.id] })
   }
+  const buildBody = (): RecruitmentInfo | null => {
+    setLocalError('')
+    if (
+      form.contact_phone &&
+      (!/^\+?[0-9 ().-]+$/.test(form.contact_phone.trim()) ||
+        !/^\d{7,15}$/.test(form.contact_phone.replace(/\D/g, '')))
+    ) {
+      setLocalError('Số điện thoại phải có 7–15 chữ số.')
+      return null
+    }
+    return Object.fromEntries(
+      Object.entries(form).map(([k, v]) => [k, v.trim() || null]),
+    ) as RecruitmentInfo
+  }
   const save = useMutation({
     mutationFn: (body: RecruitmentInfo) => hrManagerJdApi.update(jd.id, body),
     retry: false,
     onSuccess: saved,
   })
   const complete = useMutation({
-    mutationFn: () => hrManagerJdApi.complete(jd.id),
+    mutationFn: async () => {
+      if (dirty) {
+        const body = buildBody()
+        if (!body) throw new Error('Thông tin tuyển dụng chưa hợp lệ.')
+        await hrManagerJdApi.update(jd.id, body)
+      }
+      return hrManagerJdApi.complete(jd.id)
+    },
     retry: false,
     onSuccess: saved,
   })
-  const busy = save.isPending || complete.isPending
+
+  const publishSession = useMutation({
+    mutationFn: async () => {
+      // 1. If JD is still PENDING_COMPLETION, save & complete it first
+      if (editable) {
+        const body = buildBody()
+        if (!body) throw new Error('Thông tin tuyển dụng chưa hợp lệ.')
+        await hrManagerJdApi.update(jd.id, body)
+        const completedJd = await hrManagerJdApi.complete(jd.id)
+        saved(completedJd)
+      }
+      // 2. Create recruitment session with selected HR
+      const slug = jd.role
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 24)
+      const intakeCode = `${slug || 'job'}-${Math.floor(100 + Math.random() * 900)}`
+      const now = Date.now()
+      const deadline = new Date(now + 30 * 24 * 60 * 60 * 1000).toISOString()
+      const sla = new Date(now + 45 * 24 * 60 * 60 * 1000).toISOString()
+
+      return recruitmentSessionsApi.create({
+        jd_id: jd.id,
+        assigned_hr_id: assignedHrId || null,
+        intake_code: intakeCode,
+        headcount: 1,
+        application_deadline: deadline,
+        sla_due_at: sla,
+      })
+    },
+    retry: false,
+    onSuccess: (createdSession) => {
+      setPublishedCode(createdSession.intake_code || createdSession.id)
+      void cache.invalidateQueries({ queryKey: ['rs-options'] })
+    },
+  })
+
+  const busy =
+    save.isPending || complete.isPending || publishSession.isPending
   const close = () => {
     if (
       !busy &&
@@ -378,18 +453,8 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
   }
   const handleSave = (event: FormEvent) => {
     event.preventDefault()
-    setLocalError('')
-    if (
-      form.contact_phone &&
-      (!/^\+?[0-9 ().-]+$/.test(form.contact_phone.trim()) ||
-        !/^\d{7,15}$/.test(form.contact_phone.replace(/\D/g, '')))
-    ) {
-      setLocalError('Số điện thoại phải có 7–15 chữ số.')
-      return
-    }
-    const body = Object.fromEntries(
-      Object.entries(form).map(([k, v]) => [k, v.trim() || null]),
-    ) as RecruitmentInfo
+    const body = buildBody()
+    if (!body) return
     save.mutate(body)
   }
   const ready = Boolean(
@@ -401,6 +466,8 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
     (form.work_mode === 'REMOTE' || form.work_location.trim()),
   )
   const preview = { ...jd, ...form }
+  const hrsList = sessionOptions.data?.hrs || []
+
   return (
     <div
       className="jd-overlay"
@@ -491,11 +558,10 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                   required_experience: jd.required_experience,
                   months: jd.min_experience_months?.toString() || '',
                 }}
-                status={editable ? 'Chờ HR Manager bổ sung' : 'Đã hoàn thiện'}
+                status={editable ? 'Chờ bổ sung' : 'Đã hoàn thiện'}
               />
             ) : tab === 'history' ? (
-              <section className="hrm-history">
-                <h3>Lịch sử xử lý JD</h3>
+              <section className="jd-history" aria-label="Lịch sử xử lý">
                 {history.isLoading ? (
                   <p role="status">Đang tải lịch sử...</p>
                 ) : history.error ? (
@@ -707,35 +773,99 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                     <p className="ws-eyebrow">THÔNG TIN TỪ HM</p>
                     <h3>{jd.role}</h3>
                     <p>
-                      {jd.level} ·{' '}
+                      {jd.level || 'Chưa phân cấp'} ·{' '}
                       {jd.min_experience_months == null
                         ? 'Kinh nghiệm theo yêu cầu JD'
                         : `${jd.min_experience_months} tháng kinh nghiệm tối thiểu`}
                     </p>
                     <p>{jd.skills.join(' · ')}</p>
+                    <ul>
+                      {[
+                        {
+                          label: 'Loại hình công việc',
+                          ok: Boolean(form.employment_type),
+                        },
+                        {
+                          label: 'Hình thức làm việc',
+                          ok: Boolean(form.work_mode),
+                        },
+                        {
+                          label: 'Địa điểm làm việc',
+                          ok: Boolean(
+                            form.work_mode === 'REMOTE' ||
+                              (form.work_mode && form.work_location.trim()),
+                          ),
+                        },
+                        {
+                          label: 'Quyền lợi & đãi ngộ',
+                          ok: Boolean(form.benefits.trim()),
+                        },
+                        {
+                          label: 'Email tuyển dụng',
+                          ok: Boolean(form.contact_email.trim()),
+                        },
+                        {
+                          label: 'Hướng dẫn ứng tuyển',
+                          ok: Boolean(form.application_instructions.trim()),
+                        },
+                      ].map((v) => (
+                        <li key={v.label} className={v.ok ? 'complete' : ''}>
+                          <span>{v.ok ? '✓' : '○'}</span>
+                          {v.label}
+                        </li>
+                      ))}
+                    </ul>
                     <small>
-                      Các trường * cần có khi xác nhận hoàn thiện. Bạn có thể
-                      lưu từng phần để tiếp tục sau. Địa điểm bắt buộc khi làm
-                      tại văn phòng hoặc kết hợp.
+                      Sau khi điền đủ tất cả thông tin bắt buộc (*), tùy chọn{' '}
+                      <strong>Phân công HR</strong> và nút{' '}
+                      <strong>Đăng phiên</strong> sẽ xuất hiện ở thanh dưới
+                      cùng.
                     </small>
                   </div>
                 </aside>
               </div>
             )}
-            {(localError || save.error || complete.error) && (
-              <div role="alert" className="jd-error">
-                {localError || hmJdError(save.error || complete.error)}
-              </div>
-            )}
           </div>
+          {(localError ||
+            save.error ||
+            complete.error ||
+            publishSession.error) && (
+            <div
+              role="alert"
+              className="jd-error"
+              style={{ margin: '8px 30px 0' }}
+            >
+              {localError ||
+                hmJdError(
+                  save.error || complete.error || publishSession.error,
+                )}
+            </div>
+          )}
+          {publishedCode && (
+            <div className="hrm-success-banner" role="status">
+              <span>
+                ✓ Đã hoàn thiện JD và đăng phiên tuyển dụng{' '}
+                <strong>#{publishedCode}</strong> thành công!
+              </span>
+              <Link
+                to="/recruitment-sessions"
+                className="ws-button secondary"
+                onClick={onClose}
+              >
+                Xem danh sách phiên ↗
+              </Link>
+            </div>
+          )}
           <footer className="jd-dialog-footer">
             <ExportJdPdfButton jd={jd} />
             <span>
               {dirty
                 ? 'Có thay đổi chưa lưu'
-                : editable
-                  ? 'Có thể lưu từng phần trước khi hoàn thiện'
-                  : 'JD đã hoàn thiện — chỉ đọc'}
+                : ready
+                  ? 'Đã đủ thông tin bắt buộc — Sẵn sàng phân công HR & đăng phiên'
+                  : editable
+                    ? 'Điền đủ các mục * để hiển thị Phân công HR & Đăng phiên'
+                    : 'JD đã hoàn thiện'}
             </span>
             <div>
               <button
@@ -747,30 +877,37 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                 Đóng
               </button>
               {editable && (
+                <button
+                  type="submit"
+                  className="ws-button secondary"
+                  disabled={busy || !dirty || tab !== 'form'}
+                >
+                  {save.isPending ? 'Đang lưu...' : 'Lưu thông tin'}
+                </button>
+              )}
+              {ready && (
                 <>
-                  <button
-                    type="submit"
-                    className="ws-button secondary"
-                    disabled={busy || !dirty || tab !== 'form'}
+                  <select
+                    aria-label="Phân công HR"
+                    className="hrm-assign-hr-select"
+                    value={assignedHrId}
+                    disabled={busy}
+                    onChange={(e) => setAssignedHrId(e.target.value)}
                   >
-                    {save.isPending ? 'Đang lưu...' : 'Lưu thông tin'}
-                  </button>
+                    <option value="">Phân công HR (Chọn HR...)</option>
+                    {hrsList.map((hr) => (
+                      <option key={hr.id} value={hr.id}>
+                        Phân công: {hr.fullname}
+                      </option>
+                    ))}
+                  </select>
                   <button
                     type="button"
-                    className="ws-button"
-                    disabled={busy || dirty || !ready}
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          'Xác nhận hoàn thiện JD? Sau bước này thông tin sẽ không thể chỉnh sửa.',
-                        )
-                      )
-                        complete.mutate()
-                    }}
+                    className="ws-button hrm-publish-btn"
+                    disabled={busy}
+                    onClick={() => publishSession.mutate()}
                   >
-                    {complete.isPending
-                      ? 'Đang hoàn thiện...'
-                      : 'Xác nhận hoàn thiện'}
+                    {publishSession.isPending ? 'Đang đăng phiên...' : 'Đăng phiên ↗'}
                   </button>
                 </>
               )}

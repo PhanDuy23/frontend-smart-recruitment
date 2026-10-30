@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { hmJdApi, hmJdError } from '@/infrastructure/services/hmJdApi'
@@ -395,15 +395,45 @@ function JdForm({
   const [localError, setLocalError] = useState('')
   const [confirmSend, setConfirmSend] = useState(false)
   const [view, setView] = useState<'form' | 'document'>(
-    initial && initial.status !== 'DRAFT' ? 'document' : 'form',
+    initial && initial.status !== 'DRAFT' && initial.status !== 'REQUESTED_CHANGES'
+      ? 'document'
+      : 'form',
   )
   const panel = useRef<HTMLElement>(null)
-  const editable = !initial || initial.status === 'DRAFT'
+  const editable =
+    !initial ||
+    initial.status === 'DRAFT' ||
+    initial.status === 'REQUESTED_CHANGES'
   const dirty = JSON.stringify(form) !== JSON.stringify(baseline)
   const invalidate = (jd: HmJd) => {
     cache.setQueryData(['hm-jd', jd.id], jd)
     void cache.invalidateQueries({ queryKey: ['hm-jds'] })
     onSaved?.(jd)
+  }
+  const buildInput = (): HmJdInput | null => {
+    setLocalError('')
+    const skills = parseSkillText(form.skills)
+    const months = form.months.trim() === '' ? null : Number(form.months)
+    if (!form.role.trim()) {
+      setLocalError('Nhập tên vị trí tuyển dụng.')
+      return null
+    }
+    if (months !== null && (!Number.isSafeInteger(months) || months < 0)) {
+      setLocalError('Kinh nghiệm tối thiểu phải là số tháng nguyên không âm.')
+      return null
+    }
+    if (skills.length > 100 || skills.some((s) => s.length > 100)) {
+      setLocalError('Kiểm tra số lượng và độ dài kỹ năng.')
+      return null
+    }
+    return {
+      role: form.role.trim(),
+      level: form.level.trim(),
+      skills,
+      description: form.description.trim(),
+      required_experience: form.required_experience.trim(),
+      min_experience_months: months,
+    }
   }
   const save = useMutation({
     mutationFn: (body: HmJdInput) =>
@@ -412,9 +442,23 @@ function JdForm({
     onSuccess: invalidate,
   })
   const send = useMutation({
-    mutationFn: () => hmJdApi.submit(initial!.id),
+    mutationFn: async () => {
+      const payload = buildInput()
+      if (!payload) throw new Error('Dữ liệu JD chưa hợp lệ.')
+      let targetId = initial?.id
+      if (!initial) {
+        const created = await hmJdApi.create(payload)
+        targetId = created.id
+      } else if (dirty) {
+        await hmJdApi.update(initial.id, payload)
+      }
+      return hmJdApi.submit(targetId!)
+    },
     retry: false,
-    onSuccess: invalidate,
+    onSuccess: (jd) => {
+      setConfirmSend(false)
+      invalidate(jd)
+    },
     onError: () => setConfirmSend(false),
   })
   const remove = useMutation({
@@ -462,29 +506,9 @@ function JdForm({
   }
   const handleSave = (event: FormEvent) => {
     event.preventDefault()
-    setLocalError('')
-    const skills = parseSkillText(form.skills)
-    const months = form.months.trim() === '' ? null : Number(form.months)
-    if (!form.role.trim()) {
-      setLocalError('Nhập tên vị trí tuyển dụng.')
-      return
-    }
-    if (months !== null && (!Number.isSafeInteger(months) || months < 0)) {
-      setLocalError('Kinh nghiệm tối thiểu phải là số tháng nguyên không âm.')
-      return
-    }
-    if (skills.length > 100 || skills.some((s) => s.length > 100)) {
-      setLocalError('Kiểm tra số lượng và độ dài kỹ năng.')
-      return
-    }
-    save.mutate({
-      role: form.role.trim(),
-      level: form.level.trim(),
-      skills,
-      description: form.description.trim(),
-      required_experience: form.required_experience.trim(),
-      min_experience_months: months,
-    })
+    const payload = buildInput()
+    if (!payload) return
+    save.mutate(payload)
   }
   const complete = Boolean(
     form.role.trim() &&
@@ -729,37 +753,45 @@ function JdForm({
                 </aside>
               </div>
             )}
-            {(localError || save.error || send.error || remove.error) && (
-              <div role="alert" className="jd-error">
-                {localError ||
-                  hmJdError(save.error || send.error || remove.error)}
-              </div>
-            )}
-            {confirmSend && (
-              <div className="jd-confirm" role="alert">
-                <strong>Gửi JD cho HR Manager?</strong>
-                <p>Nội dung chuyên môn sẽ không thể chỉnh sửa sau khi gửi.</p>
-                <div>
-                  <button
-                    type="button"
-                    className="ws-button secondary"
-                    disabled={busy}
-                    onClick={() => setConfirmSend(false)}
-                  >
-                    Quay lại
-                  </button>
-                  <button
-                    type="button"
-                    className="ws-button"
-                    disabled={busy}
-                    onClick={() => send.mutate()}
-                  >
-                    {send.isPending ? 'Đang gửi...' : 'Xác nhận gửi'}
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
+          {(localError || save.error || send.error || remove.error) && (
+            <div
+              role="alert"
+              className="jd-error"
+              style={{ margin: '8px 30px 0' }}
+            >
+              {localError ||
+                hmJdError(save.error || send.error || remove.error)}
+            </div>
+          )}
+          {confirmSend && (
+            <div
+              className="jd-confirm"
+              role="alert"
+              style={{ margin: '10px 30px 0' }}
+            >
+              <strong>Gửi JD cho HR Manager?</strong>
+              <p>Nội dung chuyên môn sẽ không thể chỉnh sửa sau khi gửi.</p>
+              <div>
+                <button
+                  type="button"
+                  className="ws-button secondary"
+                  disabled={busy}
+                  onClick={() => setConfirmSend(false)}
+                >
+                  Quay lại
+                </button>
+                <button
+                  type="button"
+                  className="ws-button"
+                  disabled={busy}
+                  onClick={() => send.mutate()}
+                >
+                  {send.isPending ? 'Đang gửi...' : 'Xác nhận gửi'}
+                </button>
+              </div>
+            </div>
+          )}
           <footer className="jd-dialog-footer">
             <ExportJdPdfButton jd={initial} />
             {initial && editable && (
@@ -810,16 +842,24 @@ function JdForm({
                         ? 'Lưu thay đổi'
                         : 'Lưu bản nháp'}
                   </button>
-                  {initial && (
-                    <button
-                      type="button"
-                      className="ws-button"
-                      disabled={busy || dirty || !complete || confirmSend}
-                      onClick={() => setConfirmSend(true)}
-                    >
-                      Gửi HR Manager ↗
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className="ws-button"
+                    disabled={busy || !complete}
+                    onClick={() => {
+                      if (confirmSend) {
+                        send.mutate()
+                      } else {
+                        setConfirmSend(true)
+                      }
+                    }}
+                  >
+                    {send.isPending
+                      ? 'Đang gửi...'
+                      : confirmSend
+                        ? 'Xác nhận gửi ↗'
+                        : 'Gửi HR Manager ↗'}
+                  </button>
                 </>
               )}
             </div>
