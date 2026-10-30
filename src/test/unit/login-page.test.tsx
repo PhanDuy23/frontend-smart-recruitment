@@ -50,10 +50,10 @@ describe('LoginPage', () => {
     fireEvent.change(screen.getByLabelText('Email'), {
       target: { value: 'new@test.com' },
     })
-    fireEvent.change(screen.getByLabelText('Password'), {
+    fireEvent.change(screen.getByLabelText('Mật khẩu'), {
       target: { value: 'super-secret' },
     })
-    fireEvent.submit(screen.getByRole('button', { name: 'Sign in' }))
+    fireEvent.submit(screen.getByRole('button', { name: /Đăng nhập/i }))
 
     expect(login).toHaveBeenCalledWith({
       email: 'new@test.com',
@@ -72,7 +72,7 @@ describe('LoginPage', () => {
     expect(
       (
         screen.getByRole('button', {
-          name: 'Signing in...',
+          name: /Đang đăng nhập\.\.\./i,
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true)

@@ -57,11 +57,8 @@ export default function CreateUserModal({
             </div>
             <div>
               <h2 className="text-lg font-bold text-stone-900">
-                Thêm tài khoản mới
+                Tạo tài khoản
               </h2>
-              <p className="text-xs text-stone-500">
-                Tạo tài khoản thành viên hệ thống tuyển dụng
-              </p>
             </div>
           </div>
           <button

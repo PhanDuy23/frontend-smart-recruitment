@@ -1,4 +1,4 @@
-﻿export const workspaceSections = [
+export const workspaceSections = [
   {
     id: 'overview',
     label: 'Tổng quan',
@@ -23,6 +23,7 @@
   { id: 'assignments', label: 'Phân công', icon: '◎', group: 'QUẢN LÝ' },
   { id: 'email', label: 'CV tiếp nhận', icon: '✉', group: '' },
   { id: 'reports', label: 'Báo cáo', icon: '▥', group: '' },
+  { id: 'admin', label: 'Quản trị hệ thống', icon: '⚙', group: 'HỆ THỐNG' },
 ] as const
 export type WorkspaceSection = (typeof workspaceSections)[number]['id']
 
@@ -31,18 +32,36 @@ const implementedSections: readonly WorkspaceSection[] = [
   'requests',
   'cv',
   'email',
+  'admin',
 ]
+
+export function isSectionVisibleForRole(
+  id: WorkspaceSection,
+  role?: string | { name?: string } | null,
+): boolean {
+  const roleName = (typeof role === 'string' ? role : role?.name || '').toLowerCase()
+  if (roleName === 'admin') {
+    // Chỉ ẩn các phân hệ tuyển dụng khi là Admin
+    return id === 'overview' || id === 'admin'
+  }
+  // Các role khác: giữ nguyên danh sách các phân hệ, ẩn menu Quản trị hệ thống
+  return id !== 'admin'
+}
+
 export function sectionDisabledReason(
   id: WorkspaceSection,
   role?: string,
 ): string | null {
   if (!implementedSections.includes(id)) return 'Chưa triển khai'
+  const lowerRole = role?.toLowerCase() || ''
   if (
     id === 'requests' &&
-    !['hiring_manager', 'hr_manager'].includes(role?.toLowerCase() || '')
+    !['hiring_manager', 'hr_manager', 'admin'].includes(lowerRole)
   )
     return 'Dành cho HM hoặc HR Manager'
-  if (id === 'email' && role?.toLowerCase() !== 'hr_manager')
+  if (id === 'email' && !['hr_manager', 'admin'].includes(lowerRole))
     return 'Dành cho HR Manager'
+  if (id === 'admin' && lowerRole !== 'admin')
+    return 'Dành cho Quản trị viên'
   return null
 }

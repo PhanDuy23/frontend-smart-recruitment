@@ -1,9 +1,13 @@
-﻿import { useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import UploadCvModal from '@/presentation/components/UploadCvModal'
 import ChangePasswordModal from '@/presentation/features/dashboard/components/ChangePasswordModal'
-import { workspaceSections, sectionDisabledReason } from './config'
+import {
+  workspaceSections,
+  sectionDisabledReason,
+  isSectionVisibleForRole,
+} from './config'
 import './workspace.css'
 
 export default function WorkspaceLayout({ children }: { children: ReactNode }) {
@@ -13,16 +17,39 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   const [uploadOpen, setUploadOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
+
+  const roleName = (
+    typeof user?.role === 'string' ? user.role : user?.role?.name || ''
+  ).toLowerCase()
+  const isAdmin = roleName === 'admin'
+  const visibleSections = workspaceSections.filter((item) =>
+    isSectionVisibleForRole(item.id, user?.role),
+  )
+
+  const searchSection =
+    location.search && typeof location.search === 'object'
+      ? (location.search as { section?: string }).section
+      : undefined
+
   const section =
     location.pathname === '/cv-hub'
       ? 'cv'
-      : (location.search as { section?: string }).section || 'overview'
+      : location.pathname === '/job-descriptions'
+        ? 'requests'
+        : location.pathname.startsWith('/admin')
+          ? 'admin'
+          : searchSection || 'overview'
+
   const title =
     location.pathname === '/job-descriptions'
       ? 'Yêu cầu & JD'
-      : workspaceSections.find((s) => s.id === section)?.label || 'Tổng quan'
+      : location.pathname.startsWith('/admin')
+        ? 'Quản trị hệ thống'
+        : workspaceSections.find((s) => s.id === section)?.label || 'Tổng quan'
+
   const name =
     user?.fullname || user?.firstName || user?.username || 'Thành viên'
+
   return (
     <div className="recruit-workspace">
       {mobileOpen && (
@@ -48,16 +75,16 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
         <nav aria-label="Điều hướng tuyển dụng">
-          {workspaceSections.map((item) => (
+          {visibleSections.map((item) => (
             <div key={item.id}>
               {item.group && <p className="ws-nav-group">{item.group}</p>}
-              {sectionDisabledReason(item.id, user?.role?.name) ? (
+              {sectionDisabledReason(item.id, roleName) ? (
                 <button
                   type="button"
                   className="ws-nav-item ws-nav-disabled"
                   disabled
                   title={
-                    sectionDisabledReason(item.id, user?.role?.name) ||
+                    sectionDisabledReason(item.id, roleName) ||
                     undefined
                   }
                 >
@@ -75,6 +102,24 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
                   {item.label}
                   <small>AI</small>
                 </Link>
+              ) : item.id === 'requests' ? (
+                <Link
+                  to="/job-descriptions"
+                  onClick={() => setMobileOpen(false)}
+                  className={`ws-nav-item ${location.pathname === '/job-descriptions' ? 'active' : ''}`}
+                >
+                  <span>{item.icon}</span>
+                  {item.label}
+                </Link>
+              ) : item.id === 'admin' ? (
+                <Link
+                  to="/admin"
+                  onClick={() => setMobileOpen(false)}
+                  className={`ws-nav-item ${location.pathname.startsWith('/admin') ? 'active' : ''}`}
+                >
+                  <span>{item.icon}</span>
+                  {item.label}
+                </Link>
               ) : (
                 <Link
                   to="/dashboard"
@@ -89,12 +134,14 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
             </div>
           ))}
         </nav>
-        <div className="ws-sidebar-bottom">
-          <button className="ws-upload" onClick={() => setUploadOpen(true)}>
-            ＋ Tiếp nhận CV mới
-          </button>
-          <p>Đồng hành cùng từng quyết định tuyển dụng.</p>
-        </div>
+        {!isAdmin && (
+          <div className="ws-sidebar-bottom">
+            <button className="ws-upload" onClick={() => setUploadOpen(true)}>
+              ＋ Tiếp nhận CV mới
+            </button>
+            <p>Đồng hành cùng từng quyết định tuyển dụng.</p>
+          </div>
+        )}
       </aside>
       <div className="ws-body">
         <header className="ws-topbar">

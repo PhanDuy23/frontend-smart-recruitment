@@ -82,15 +82,6 @@ export default function UserManagementView({
     Math.ceil(pagination.total / pagination.page_size),
   )
 
-  // Metrics summary
-  const metrics = useMemo(() => {
-    const total = pagination.total
-    const activeCount = users.filter((u: User) => u.is_active).length
-    const lockedCount = users.filter((u: User) => !u.is_active).length
-
-    return { total, activeCount, lockedCount }
-  }, [pagination.total, users])
-
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     setPage(1)
@@ -116,99 +107,6 @@ export default function UserManagementView({
 
   return (
     <div className="space-y-5 font-sans">
-      {/* 3 Metric Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {/* Total Accounts */}
-        <div className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.05)]">
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
-              Tổng số tài khoản
-            </p>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-stone-100 text-stone-700 border border-stone-200">
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-                />
-              </svg>
-            </div>
-          </div>
-          <p className="mt-2 text-2xl font-bold tracking-tight text-stone-900">
-            {metrics.total}
-          </p>
-          <p className="mt-0.5 text-[11px] text-stone-400">
-            Đăng ký trong hệ thống
-          </p>
-        </div>
-
-        {/* Active Accounts */}
-        <div className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.05)]">
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
-              Đang hoạt động
-            </p>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-            </div>
-          </div>
-          <p className="mt-2 text-2xl font-bold tracking-tight text-emerald-700">
-            {metrics.activeCount}
-          </p>
-          <p className="mt-0.5 text-[11px] text-stone-400">
-            Tài khoản hợp lệ và truy cập được
-          </p>
-        </div>
-
-        {/* Locked Accounts */}
-        <div className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.05)]">
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
-              Bị tạm khóa
-            </p>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-50 text-rose-700 border border-rose-200/60">
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                />
-              </svg>
-            </div>
-          </div>
-          <p className="mt-2 text-2xl font-bold tracking-tight text-rose-700">
-            {metrics.lockedCount}
-          </p>
-          <p className="mt-0.5 text-[11px] text-stone-400">
-            Vô hiệu hóa quyền đăng nhập
-          </p>
-        </div>
-      </div>
-
       {/* Filter, Search Bar & Add Button */}
       <div className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.05)]">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -283,7 +181,7 @@ export default function UserManagementView({
                   d="M12 4v16m8-8H4"
                 />
               </svg>
-              <span>Thêm tài khoản</span>
+              <span>Tạo tài khoản</span>
             </button>
           </div>
         </div>

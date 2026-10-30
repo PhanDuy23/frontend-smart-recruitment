@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import {
@@ -192,7 +192,11 @@ function ManagerWorkspace() {
                         >
                           {jd.role}
                         </button>
-                        <small>{jd.skills.slice(0, 3).join(' · ')}</small>
+                        <small>
+                          {jd.skills?.length
+                            ? jd.skills.slice(0, 3).join(' · ')
+                            : '—'}
+                        </small>
                       </td>
                       <td>{jd.level}</td>
                       <td>
