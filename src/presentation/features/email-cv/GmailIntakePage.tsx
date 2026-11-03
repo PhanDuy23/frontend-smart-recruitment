@@ -43,7 +43,7 @@ export default function GmailIntakePage() {
         <h1 className="text-2xl font-bold">CV tiếp nhận</h1>
         <div className="ws-panel ws-empty">
           <h2>Chức năng dành cho HR Manager</h2>
-          <p>Phân quyền hàng chờ cho từng HR sẽ được bổ sung sau.</p>
+          <p>HR xử lý CV tại phiên tuyển dụng được phân công.</p>
         </div>
       </main>
     )
@@ -55,6 +55,9 @@ function ManagerIntake() {
   const [search, setSearch] = useState('')
   const [draftSearch, setDraftSearch] = useState('')
   const [status, setStatus] = useState<IntakeStatus | ''>('')
+  const [view, setView] = useState<'needs_attention' | 'routed' | 'discarded'>(
+    'needs_attention',
+  )
   const [selected, setSelected] = useState<string | null>(null)
   const [batch, setBatch] = useState(10)
   const [notice, setNotice] = useState('')
@@ -65,17 +68,21 @@ function ManagerIntake() {
     queryFn: ({ signal }) => gmailApi.connection(signal),
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
-    refetchInterval: awaitingOAuth ? 3000 : false,
+    refetchInterval: awaitingOAuth ? 3000 : 30000,
     retry: false,
   })
   const queue = useQuery({
-    queryKey: ['gmail-intake', { page, search, status }],
+    queryKey: ['gmail-intake', { page, search, status, view }],
     queryFn: ({ signal }) =>
       intakeApi.list(
-        { page, page_size: 20, search, ...(status ? { status } : {}) },
+        { page, page_size: 20, search, view, ...(status ? { status } : {}) },
         signal,
       ),
     retry: false,
+    refetchInterval:
+      connection.data?.auto_sync?.enabled && connection.data.connected
+        ? 15000
+        : false,
   })
   const sessions = useQuery({
     queryKey: ['gmail-intake-sessions'],
@@ -164,26 +171,21 @@ function ManagerIntake() {
     <main className="ws-page intake-page">
       <div className="ws-page-heading">
         <div>
-          <p className="ws-eyebrow">TIẾP NHẬN / GMAIL TUYỂN DỤNG</p>
           <h1>CV tiếp nhận</h1>
-          <p>
-            Kiểm tra hồ sơ mới, xác nhận phiên tuyển dụng và quyết định tiếp
-            nhận.
-          </p>
+          <p>Điều phối CV chưa xác định được phiên hoặc HR phụ trách.</p>
         </div>
         <button
           className="ws-button secondary"
           onClick={refresh}
           disabled={queue.isFetching || connection.isFetching}
         >
-          ↻ Làm mới
+          Làm mới
         </button>
       </div>
       <section className="ws-panel intake-connection">
-        <div className="intake-mail-icon">✉</div>
         <div className="intake-connection-info">
           <h2>
-            Hộp thư tuyển dụng chung{' '}
+            Hộp thư tuyển dụng{' '}
             <span className={`intake-badge ${connected ? 'good' : 'warn'}`}>
               {connection.isLoading
                 ? 'Đang kiểm tra...'
@@ -197,7 +199,7 @@ function ManagerIntake() {
             </span>
           </h2>
           <p>
-            {connection.data?.mailbox || 'Hộp thư được cấu hình tại backend'}
+            {connection.data?.mailbox || 'Chưa có địa chỉ hộp thư tuyển dụng'}
           </p>
           {connection.data && !connection.data.configured && (
             <p className="intake-error">
@@ -227,48 +229,83 @@ function ManagerIntake() {
           </div>
         )}
       </section>
+      {connected && connection.data?.auto_sync?.enabled && (
+        <section className="intake-info" aria-label="Đồng bộ Gmail tự động">
+          <strong>
+            Tự nhận CV mỗi {connection.data.auto_sync.interval_seconds} giây
+          </strong>
+          <p>
+            {connection.data.auto_sync.phase === 'initial_sync'
+              ? 'Đang đồng bộ bù các thư trong Inbox theo từng đợt.'
+              : 'Chỉ đọc các thay đổi mới của Gmail. Không cần mở trang này để nhận CV.'}
+          </p>
+          {connection.data.auto_sync.last_success_at && (
+            <p>
+              Lần đồng bộ thành công:{' '}
+              {new Date(
+                connection.data.auto_sync.last_success_at,
+              ).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
+            </p>
+          )}
+          {connection.data.auto_sync.last_error && (
+            <p role="status" className="intake-error">
+              Tạm hoãn đồng bộ: {connection.data.auto_sync.last_error}
+              {connection.data.auto_sync.next_poll_at &&
+                ` Thử lại sau ${new Date(connection.data.auto_sync.next_poll_at).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}.`}
+            </p>
+          )}
+        </section>
+      )}
       {notice && (
         <div className="intake-info" role="status">
           {notice}
         </div>
       )}
-      <section className="ws-panel intake-sync">
-        <div>
-          <h2>Nhận CV mới từ Gmail</h2>
-          <p>
-            PDF/DOCX được đưa vào hàng chờ. File đã nhập sẽ tự bỏ qua; chưa chạy
-            trích xuất AI.
-          </p>
-        </div>
-        <label>
-          Số thư / đợt{' '}
-          <select
-            value={batch}
-            disabled={sync.isPending || Boolean(sync.data?.next_page_token)}
-            onChange={(e) => setBatch(Number(e.target.value))}
-          >
-            {[5, 10, 20, 50].map((n) => (
-              <option key={n}>{n}</option>
-            ))}
-          </select>
-        </label>
-        <button
-          className="ws-button"
-          disabled={!connected || sync.isPending || connect.isPending}
-          onClick={() => sync.mutate(undefined)}
-        >
-          {sync.isPending ? 'Đang nhận CV...' : 'Nhận CV mới'}
-        </button>
-        {sync.data?.next_page_token && (
+      <details
+        className="intake-manual-tools"
+        open={connection.data?.auto_sync?.enabled ? undefined : true}
+      >
+        <summary>Nhận CV thủ công khi cần</summary>
+        <section className="ws-panel intake-sync">
+          <div>
+            <h2>Nhận CV từ Gmail</h2>
+            <p>
+              Nhận file PDF, DOCX. Tự bỏ qua file đã nhập; chưa trích xuất nội
+              dung.
+            </p>
+          </div>
+          <label>
+            Số thư / đợt{' '}
+            <select
+              value={batch}
+              disabled={sync.isPending || Boolean(sync.data?.next_page_token)}
+              onChange={(e) => setBatch(Number(e.target.value))}
+            >
+              {[5, 10, 20, 50].map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+            </select>
+          </label>
           <button
-            className="ws-button secondary"
-            disabled={!connected || sync.isPending}
-            onClick={() => sync.mutate(sync.data?.next_page_token || undefined)}
+            className="ws-button"
+            disabled={!connected || sync.isPending || connect.isPending}
+            onClick={() => sync.mutate(undefined)}
           >
-            Đợt tiếp theo →
+            {sync.isPending ? 'Đang nhận CV...' : 'Nhận CV mới'}
           </button>
-        )}
-      </section>
+          {sync.data?.next_page_token && (
+            <button
+              className="ws-button secondary"
+              disabled={!connected || sync.isPending}
+              onClick={() =>
+                sync.mutate(sync.data?.next_page_token || undefined)
+              }
+            >
+              Đợt tiếp theo →
+            </button>
+          )}
+        </section>
+      </details>
       {sync.error && (
         <div className="intake-error intake-alert" role="alert">
           {gmailError(sync.error)}
@@ -299,6 +336,35 @@ function ManagerIntake() {
         </section>
       )}
       <section className="ws-panel intake-list">
+        <div className="intake-tabs" aria-label="Nhóm CV tiếp nhận">
+          {(
+            [
+              ['needs_attention', 'Cần điều phối'],
+              ['routed', 'Đã chuyển vào phiên'],
+              ['discarded', 'Đã loại'],
+            ] as const
+          ).map(([key, title]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={view === key}
+              onClick={() => {
+                setView(key)
+                setStatus('')
+                setPage(1)
+              }}
+            >
+              {title}
+            </button>
+          ))}
+        </div>
+        <p className="intake-scope-note">
+          {view === 'needs_attention'
+            ? 'Chuyển CV vào đúng phiên để HR phụ trách kiểm tra, hoặc loại file không phải hồ sơ ứng tuyển.'
+            : view === 'routed'
+              ? 'Lịch sử chuyển giao. HR xử lý nội dung CV trong phiên tuyển dụng.'
+              : 'File đã loại được giữ lại cùng lý do và lịch sử xử lý.'}
+        </p>
         <div className="ws-table-toolbar">
           <label className="ws-search">
             ⌕
@@ -318,11 +384,20 @@ function ManagerIntake() {
             }}
           >
             <option value="">Tất cả trạng thái</option>
-            {Object.entries(labels).map(([key, text]) => (
-              <option key={key} value={key}>
-                {text}
-              </option>
-            ))}
+            {Object.entries(labels)
+              .filter(([key]) =>
+                (view === 'needs_attention'
+                  ? ['UNCLASSIFIED', 'UNASSIGNED']
+                  : view === 'routed'
+                    ? ['PENDING_REVIEW', 'ACCEPTED']
+                    : ['INVALID']
+                ).includes(key),
+              )
+              .map(([key, text]) => (
+                <option key={key} value={key}>
+                  {text}
+                </option>
+              ))}
           </select>
           <span>{queue.data?.total ?? 0} CV</span>
         </div>
@@ -343,16 +418,15 @@ function ManagerIntake() {
           </div>
         ) : !queue.data?.items.length ? (
           <div className="ws-empty">
-            <span>▧</span>
             <h2>
               {search || status
                 ? 'Không có CV phù hợp bộ lọc'
-                : 'Chưa có CV tiếp nhận'}
+                : 'Không có CV trong nhóm này'}
             </h2>
             <p>
               {search || status
                 ? 'Thử thay đổi từ khóa hoặc trạng thái.'
-                : 'Kết nối Gmail và đồng bộ để nhận những CV đầu tiên.'}
+                : 'CV đúng mã phiên và có HR phụ trách được chuyển thẳng vào phiên.'}
             </p>
           </div>
         ) : (
@@ -402,7 +476,9 @@ function ManagerIntake() {
                           className="ws-text-link"
                           onClick={() => setSelected(item.id)}
                         >
-                          Kiểm tra ↗
+                          {view === 'needs_attention'
+                            ? 'Điều phối'
+                            : 'Xem ghi nhận'}
                         </button>
                       </td>
                     </tr>
@@ -431,8 +507,8 @@ function ManagerIntake() {
         )}
       </section>
       <p className="ws-demo-note">
-        Tiếp nhận là xác nhận CV hợp lệ để xử lý tiếp, không phải quyết định
-        tuyển ứng viên.
+        HR Manager điều phối đầu vào. HR kiểm tra CV trong phiên. CV đã tiếp
+        nhận được quản lý tại CV Hub.
       </p>
       {selected && (
         <IntakeDetail
@@ -454,7 +530,12 @@ function IntakeDetail({
   onClose,
 }: {
   id: string
-  sessions: { id: string; position: string; intake_code: string | null }[]
+  sessions: {
+    id: string
+    position: string
+    intake_code: string | null
+    hr_email?: string
+  }[]
   sessionsError: string
   onClose: () => void
 }) {
@@ -516,8 +597,9 @@ function IntakeDetail({
     }
   }
   const item = detail.data
-  const final =
-    item?.intake_status === 'ACCEPTED' || item?.intake_status === 'INVALID'
+  const final = !['UNCLASSIFIED', 'UNASSIGNED'].includes(
+    item?.intake_status || '',
+  )
   const submit = (action: IntakeDecision['action']) => {
     if (mutation.isPending) return
     setSaved('')
@@ -559,7 +641,7 @@ function IntakeDetail({
       >
         <header>
           <div>
-            <p className="ws-eyebrow">KIỂM TRA HỒ SƠ</p>
+            <p className="intake-detail-caption">Kiểm tra hồ sơ</p>
             <h2 id="intake-detail-title">
               {item?.filename || 'Chi tiết CV tiếp nhận'}
             </h2>
@@ -655,6 +737,7 @@ function IntakeDetail({
                         {sessions.map((s) => (
                           <option key={s.id} value={s.id}>
                             {s.position} · {s.intake_code || 'Chưa có mã'}
+                            {s.hr_email ? ` · ${s.hr_email}` : ''}
                           </option>
                         ))}
                       </select>
@@ -669,7 +752,7 @@ function IntakeDetail({
                       disabled={!chosen || mutation.isPending}
                       onClick={() => submit('assign')}
                     >
-                      Lưu phiên tuyển dụng
+                      Chuyển cho HR trong phiên
                     </button>
                     <label className="intake-field">
                       Ghi chú / lý do không hợp lệ
@@ -684,15 +767,6 @@ function IntakeDetail({
                     </label>
                     <div className="intake-decision-actions">
                       <button
-                        className="ws-button"
-                        disabled={
-                          !item.recruitment_session_id || mutation.isPending
-                        }
-                        onClick={() => submit('accept')}
-                      >
-                        Tiếp nhận CV
-                      </button>
-                      <button
                         className="ws-button intake-reject"
                         disabled={!reason.trim() || mutation.isPending}
                         onClick={() => submit('reject')}
@@ -701,15 +775,22 @@ function IntakeDetail({
                       </button>
                     </div>
                     <p className="ws-demo-note">
-                      Cần lưu phiên trước khi tiếp nhận. Quyết định được lưu
-                      cùng người xử lý và thời điểm.
+                      Phiên phải đang mở và có HR phụ trách. Sau khi chuyển, HR
+                      kiểm tra CV tại phiên.
                     </p>
                   </>
                 )}
-                {item.intake_status === 'ACCEPTED' && (
+                {(item.intake_status === 'ACCEPTED' ||
+                  item.intake_status === 'PENDING_REVIEW') && (
                   <div className="intake-info">
-                    CV đã được tiếp nhận. Bước trích xuất AI và tạo hồ sơ ứng
-                    tuyển chưa được nối trong phiên bản này.
+                    CV đã chuyển vào phiên. HR phụ trách xử lý hồ sơ tại Vị trí
+                    tuyển dụng.
+                    <a
+                      className="ws-text-link"
+                      href={`/recruitment-sessions?sessionId=${encodeURIComponent(item.recruitment_session_id || '')}`}
+                    >
+                      Mở phiên tuyển dụng →
+                    </a>
                   </div>
                 )}
                 {mutation.error && (

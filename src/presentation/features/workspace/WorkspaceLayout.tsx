@@ -7,7 +7,9 @@ import {
   workspaceSections,
   sectionDisabledReason,
   isSectionVisibleForRole,
+  type WorkspaceSection,
 } from './config'
+import WorkspaceIcon from './WorkspaceIcon'
 import './workspace.css'
 
 export default function WorkspaceLayout({ children }: { children: ReactNode }) {
@@ -49,10 +51,60 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
         ? 'Vị trí & Phiên tuyển dụng'
         : location.pathname.startsWith('/admin')
           ? 'Quản trị hệ thống'
-          : workspaceSections.find((s) => s.id === section)?.label || 'Tổng quan'
+          : workspaceSections.find((s) => s.id === section)?.label ||
+            'Tổng quan'
 
   const name =
     user?.fullname || user?.firstName || user?.username || 'Thành viên'
+
+  const renderNavItem = (item: { id: WorkspaceSection; label: string }) => {
+    const active = section === item.id
+    const content = (
+      <>
+        <WorkspaceIcon name={item.id} />
+        <span>{item.label}</span>
+      </>
+    )
+    const props = {
+      onClick: () => setMobileOpen(false),
+      className: `ws-nav-item ${active ? 'active' : ''}`,
+      'aria-current': active ? ('page' as const) : undefined,
+    }
+    if (item.id === 'cv')
+      return (
+        <Link key={item.id} {...props} to="/cv-hub">
+          {content}
+        </Link>
+      )
+    if (item.id === 'requests')
+      return (
+        <Link key={item.id} {...props} to="/job-descriptions">
+          {content}
+        </Link>
+      )
+    if (item.id === 'positions')
+      return (
+        <Link key={item.id} {...props} to="/recruitment-sessions">
+          {content}
+        </Link>
+      )
+    if (item.id === 'admin')
+      return (
+        <Link key={item.id} {...props} to="/admin">
+          {content}
+        </Link>
+      )
+    return (
+      <Link
+        key={item.id}
+        {...props}
+        to="/dashboard"
+        search={{ section: item.id }}
+      >
+        {content}
+      </Link>
+    )
+  }
 
   return (
     <div className="recruit-workspace">
@@ -63,96 +115,55 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
           onClick={() => setMobileOpen(false)}
         />
       )}
-      <aside className={`ws-sidebar ${mobileOpen ? 'is-open' : ''}`}>
+      <aside
+        id="workspace-sidebar"
+        className={`ws-sidebar ${mobileOpen ? 'is-open' : ''}`}
+      >
         <Link to="/dashboard" className="ws-brand">
           <span className="ws-brand-icon">
             s<span>r</span>
           </span>
           <div>
-            SmartRecruit<small>RECRUITMENT WORKSPACE</small>
+            SmartRecruit<small>Quản lý tuyển dụng</small>
           </div>
         </Link>
-        <div className="ws-company">
-          <span>✦</span>
-          <div>
-            Không gian tuyển dụng<small>Doanh nghiệp của bạn</small>
-          </div>
-        </div>
+        <p className="ws-sidebar-label">Không gian làm việc</p>
         <nav aria-label="Điều hướng tuyển dụng">
-          {visibleSections.map((item) => (
-            <div key={item.id}>
-              {item.group && <p className="ws-nav-group">{item.group}</p>}
-              {sectionDisabledReason(item.id, roleName) ? (
-                <button
-                  type="button"
-                  className="ws-nav-item ws-nav-disabled"
-                  disabled
-                  title={
-                    sectionDisabledReason(item.id, roleName) ||
-                    undefined
-                  }
-                >
-                  <span>{item.icon}</span>
-                  {item.label}
-                  <small>⌑</small>
-                </button>
-              ) : item.id === 'cv' ? (
-                <Link
-                  to="/cv-hub"
-                  onClick={() => setMobileOpen(false)}
-                  className={`ws-nav-item ${section === 'cv' ? 'active' : ''}`}
-                >
-                  <span>{item.icon}</span>
-                  {item.label}
-                  <small>AI</small>
-                </Link>
-              ) : item.id === 'requests' ? (
-                <Link
-                  to="/job-descriptions"
-                  onClick={() => setMobileOpen(false)}
-                  className={`ws-nav-item ${location.pathname === '/job-descriptions' ? 'active' : ''}`}
-                >
-                  <span>{item.icon}</span>
-                  {item.label}
-                </Link>
-              ) : item.id === 'positions' ? (
-                <Link
-                  to="/recruitment-sessions"
-                  onClick={() => setMobileOpen(false)}
-                  className={`ws-nav-item ${section === 'positions' ? 'active' : ''}`}
-                >
-                  <span>{item.icon}</span>
-                  {item.label}
-                </Link>
-              ) : item.id === 'admin' ? (
-                <Link
-                  to="/admin"
-                  onClick={() => setMobileOpen(false)}
-                  className={`ws-nav-item ${location.pathname.startsWith('/admin') ? 'active' : ''}`}
-                >
-                  <span>{item.icon}</span>
-                  {item.label}
-                </Link>
-              ) : (
-                <Link
-                  to="/dashboard"
-                  search={{ section: item.id }}
-                  onClick={() => setMobileOpen(false)}
-                  className={`ws-nav-item ${section === item.id && location.pathname === '/dashboard' ? 'active' : ''}`}
-                >
-                  <span>{item.icon}</span>
-                  {item.label}
-                </Link>
-              )}
-            </div>
-          ))}
+          {visibleSections
+            .filter((item) => !sectionDisabledReason(item.id, roleName))
+            .map((item) => renderNavItem(item))}
+          {visibleSections.some((item) =>
+            sectionDisabledReason(item.id, roleName),
+          ) && (
+            <details className="ws-other-nav">
+              <summary>
+                Chức năng khác <span aria-hidden="true">⌄</span>
+              </summary>
+              {visibleSections
+                .filter((item) => sectionDisabledReason(item.id, roleName))
+                .map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="ws-nav-item ws-nav-disabled"
+                    disabled
+                    title={
+                      sectionDisabledReason(item.id, roleName) || undefined
+                    }
+                  >
+                    <WorkspaceIcon name={item.id} />
+                    <span>{item.label}</span>
+                  </button>
+                ))}
+              <p>Các mục chưa khả dụng với tài khoản này.</p>
+            </details>
+          )}
         </nav>
         {!isAdmin && (
           <div className="ws-sidebar-bottom">
             <button className="ws-upload" onClick={() => setUploadOpen(true)}>
-              ＋ Tiếp nhận CV mới
+              ＋ Tải CV lên
             </button>
-            <p>Đồng hành cùng từng quyết định tuyển dụng.</p>
           </div>
         )}
       </aside>
@@ -162,19 +173,17 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
             <button
               className="ws-menu-toggle"
               aria-label="Mở menu"
+              aria-controls="workspace-sidebar"
+              aria-expanded={mobileOpen}
               onClick={() => setMobileOpen(!mobileOpen)}
             >
               ☰
             </button>
-            <span>Workspace</span>
+            <span>Tuyển dụng</span>
             <span>/</span>
             <strong>{title}</strong>
           </div>
           <div className="ws-account-wrap">
-            <span className="ws-live">
-              <i />
-              Không gian chung
-            </span>
             <button
               className="ws-account"
               aria-expanded={accountOpen}

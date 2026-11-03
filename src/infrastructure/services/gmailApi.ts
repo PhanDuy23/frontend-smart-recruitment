@@ -2,6 +2,15 @@
 import { getStoredAccessToken } from '@/shared/auth-storage'
 
 export interface GmailConnection {
+  auto_sync?: {
+    enabled: boolean
+    interval_seconds: number
+    phase: 'disabled' | 'waiting' | 'initial_sync' | 'incremental'
+    last_checked_at: string | null
+    last_success_at: string | null
+    next_poll_at: string | null
+    last_error: string | null
+  }
   configured: boolean
   connected: boolean
   mailbox: string
@@ -118,9 +127,10 @@ export interface IntakeSession {
   id: string
   position: string
   intake_code: string | null
+  hr_email?: string
 }
 export interface IntakeDecision {
-  action: 'assign' | 'accept' | 'reject'
+  action: 'assign' | 'reject'
   session_id?: string
   reason: string
 }
@@ -131,6 +141,7 @@ export const intakeApi = {
       page_size: number
       search: string
       status?: IntakeStatus
+      view?: 'needs_attention' | 'routed' | 'discarded'
     },
     signal?: AbortSignal,
   ) {

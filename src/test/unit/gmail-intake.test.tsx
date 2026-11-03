@@ -127,8 +127,9 @@ describe('Gmail intake workspace', () => {
       name: 'Đánh dấu không hợp lệ',
     })
     expect((reject as HTMLButtonElement).disabled).toBe(true)
-    const accept = within(dialog).getByRole('button', { name: 'Tiếp nhận CV' })
-    expect((accept as HTMLButtonElement).disabled).toBe(true)
+    expect(
+      within(dialog).queryByRole('button', { name: 'Tiếp nhận CV' }),
+    ).toBeNull()
     fireEvent.change(
       within(dialog).getByLabelText('Ghi chú / lý do không hợp lệ'),
       { target: { value: 'File thiếu nội dung' } },
@@ -160,7 +161,7 @@ describe('Gmail intake workspace', () => {
       { target: { value: 'session-1' } },
     )
     fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Lưu phiên tuyển dụng' }),
+      within(dialog).getByRole('button', { name: 'Chuyển cho HR trong phiên' }),
     )
     await waitFor(() =>
       expect(mocks.decide).toHaveBeenCalledWith(item.id, {
@@ -169,14 +170,24 @@ describe('Gmail intake workspace', () => {
         session_id: 'session-1',
       }),
     )
+    await within(dialog).findByRole('link', { name: 'Mở phiên tuyển dụng →' })
+    expect(
+      within(dialog).queryByRole('button', { name: 'Tiếp nhận CV' }),
+    ).toBeNull()
+    expect(
+      within(dialog).queryByRole('button', {
+        name: 'Chuyển cho HR trong phiên',
+      }),
+    ).toBeNull()
+  })
+  it('separates routing exceptions from transferred CVs', async () => {
+    mount()
+    await screen.findByText('Candidate.pdf')
+    expect(mocks.list.mock.calls.at(-1)?.[0].view).toBe('needs_attention')
+    fireEvent.click(screen.getByRole('button', { name: 'Đã chuyển vào phiên' }))
     await waitFor(() =>
-      expect(
-        (
-          within(dialog).getByRole('button', {
-            name: 'Tiếp nhận CV',
-          }) as HTMLButtonElement
-        ).disabled,
-      ).toBe(false),
+      expect(mocks.list.mock.calls.at(-1)?.[0].view).toBe('routed'),
     )
+    expect(screen.queryByRole('option', { name: 'Chưa phân loại' })).toBeNull()
   })
 })

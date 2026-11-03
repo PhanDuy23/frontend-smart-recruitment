@@ -45,7 +45,7 @@ it('downloads completed JD using the manager endpoint', async () => {
       filename = this.download
     })
   mount()
-  fireEvent.click(screen.getByRole('button', { name: '↓ Xuất PDF' }))
+  fireEvent.click(screen.getByRole('button', { name: '↓ Xuất JD gốc' }))
   await waitFor(() =>
     expect(mocks.download).toHaveBeenCalledWith('jd-1', 'hr_manager'),
   )
@@ -56,7 +56,7 @@ it('allows HM export and reports errors for retry', async () => {
   mocks.role = 'hiring_manager'
   mocks.download.mockRejectedValue({ error: { message: 'PDF failed' } })
   mount()
-  fireEvent.click(screen.getByRole('button', { name: '↓ Xuất PDF' }))
+  fireEvent.click(screen.getByRole('button', { name: '↓ Xuất JD gốc' }))
   await screen.findByText('PDF failed')
   expect(mocks.download).toHaveBeenCalledWith('jd-1', 'hiring_manager')
 })

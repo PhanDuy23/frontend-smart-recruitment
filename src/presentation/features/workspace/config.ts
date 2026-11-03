@@ -40,7 +40,9 @@ export function isSectionVisibleForRole(
   id: WorkspaceSection,
   role?: string | { name?: string } | null,
 ): boolean {
-  const roleName = (typeof role === 'string' ? role : role?.name || '').toLowerCase()
+  const roleName = (
+    typeof role === 'string' ? role : role?.name || ''
+  ).toLowerCase()
   if (roleName === 'admin') {
     // Chỉ ẩn các phân hệ tuyển dụng khi là Admin
     return id === 'overview' || id === 'admin'
@@ -67,7 +69,6 @@ export function sectionDisabledReason(
     return 'Dành cho HR, HM hoặc HR Manager'
   if (id === 'email' && !['hr_manager', 'admin'].includes(lowerRole))
     return 'Dành cho HR Manager'
-  if (id === 'admin' && lowerRole !== 'admin')
-    return 'Dành cho Quản trị viên'
+  if (id === 'admin' && lowerRole !== 'admin') return 'Dành cho Quản trị viên'
   return null
 }

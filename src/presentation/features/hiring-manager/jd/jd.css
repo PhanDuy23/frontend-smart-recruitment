@@ -1,73 +1,32 @@
-﻿.hm-jd-page button:disabled,
+.hm-jd-page button:disabled,
 .jd-dialog button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
-.jd-guide {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  padding: 24px 28px;
-  border: 1px solid #e3e6f7;
-  background: #eff1fd;
-  border-radius: 12px;
-  margin-bottom: 25px;
-}
-.jd-guide > div {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-}
-.jd-step-icon {
-  width: 33px;
-  height: 33px;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  background: white;
-  color: #797bc5;
-  font-size: 11px;
-  flex-shrink: 0;
-}
-.jd-guide strong {
-  font-size: 12px;
-  color: #4d587b;
-  font-weight: 650;
-}
-.jd-guide p {
-  font-size: 10px;
-  color: #8992af;
-  margin-top: 5px;
-  line-height: 1.6;
-}
-.jd-guide-arrow {
-  color: #a3abd0;
-}
 .jd-title-link {
   display: block;
   text-align: left;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: #3e4b67;
 }
 .jd-title-link:hover {
-  color: #6366f1;
+  color: #2563eb;
 }
 .jd-status {
   display: inline-block;
   padding: 6px 9px;
   border-radius: 5px;
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .jd-status.draft {
   background: #f1f4f8;
-  color: #7b879a;
+  color: #526176;
 }
 .jd-status.sent {
-  background: #eeedff;
-  color: #7471bd;
+  background: #eff6ff;
+  color: #1d4ed8;
 }
 .jd-table {
   white-space: normal;
@@ -93,7 +52,7 @@
   background: #f6f7fb;
   border: 1px solid #eceef6;
   padding: 4px 7px;
-  font-size: 9px;
+  font-size: 12px;
   color: #8590a7;
   border-radius: 5px;
 }
@@ -104,7 +63,7 @@
   gap: 12px;
   padding: 18px 22px;
   color: #8c97a7;
-  font-size: 11px;
+  font-size: 13px;
 }
 .jd-pagination > span {
   margin-right: auto;
@@ -120,7 +79,7 @@
 .jd-empty p {
   max-width: 420px;
   margin: 12px auto 23px;
-  line-height: 1.9;
+  line-height: 1.65;
 }
 .jd-skeleton {
   padding: 25px;
@@ -142,7 +101,7 @@
   inset: 0;
   z-index: 80;
   background: #16243d88;
-  backdrop-filter: blur(3px);
+
   display: flex;
   align-items: center;
   justify-content: center;
@@ -152,24 +111,24 @@
   width: min(1080px, 100%);
   max-height: calc(100dvh - 48px);
   background: #fff;
-  border-radius: 15px;
+  border-radius: 10px;
   box-shadow: 0 25px 90px #101e3130;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   color: #44526b;
-  font-size: 12px;
+  font-size: 14px;
 }
 .jd-dialog > header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 24px 30px;
+  padding: 20px 24px;
   border-bottom: 1px solid #e8ecf3;
   gap: 20px;
 }
 .jd-dialog h2 {
-  font-size: 23px;
+  font-size: 22px;
   letter-spacing: -0.5px;
   font-weight: 650;
   color: #24344e;
@@ -191,7 +150,7 @@
   overflow: hidden;
 }
 .jd-dialog-content {
-  padding: 24px 30px;
+  padding: 20px 24px;
   overflow-y: auto;
   min-height: 0;
 }
@@ -202,13 +161,13 @@
   margin-bottom: 22px;
 }
 .jd-editor-heading small {
-  font-size: 10px;
-  color: #9aa3b2;
+  font-size: 12px;
+  color: #64748b;
 }
 .jd-editor-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 245px;
-  gap: 30px;
+  gap: 24px;
 }
 .jd-main-fields section {
   margin-bottom: 27px;
@@ -217,13 +176,13 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 650;
-  color: #45526c;
+  color: #334155;
   margin-bottom: 18px;
 }
 .jd-main-fields h3 > span {
-  font-size: 9px;
+  font-size: 12px;
   color: #9099bb;
   background: #f1f3fa;
   padding: 5px 6px;
@@ -233,8 +192,8 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 11px;
-  color: #7b879a;
+  font-size: 14px;
+  color: #526176;
   margin: 14px 0 10px;
 }
 .jd-main-fields label em {
@@ -245,6 +204,7 @@
 .jd-main-fields input,
 .jd-main-fields textarea {
   font: inherit;
+  font-size: 14px;
   color: #42516a;
   border: 1px solid #dfe5ee;
   border-radius: 7px;
@@ -256,9 +216,9 @@
 }
 .jd-main-fields input:focus,
 .jd-main-fields textarea:focus {
-  outline: 2px solid #c7c9fa;
+  outline: 2px solid #bfdbfe;
   outline-offset: 1px;
-  border-color: #9c9fed;
+  border-color: #2563eb;
 }
 .jd-main-fields input:disabled,
 .jd-main-fields textarea:disabled {
@@ -298,7 +258,7 @@
   padding: 5px 9px;
   max-width: 100%;
   overflow-wrap: anywhere;
-  font-size: 11px;
+  font-size: 13px;
 }
 .jd-editor-skills button {
   color: #9696c0;
@@ -320,24 +280,24 @@
   max-width: 260px;
 }
 .jd-editor-aside > div {
-  background: #f7f8ff;
+  background: #f8fafc;
   border: 1px solid #e7eafa;
-  padding: 22px 19px;
+  padding: 18px;
   border-radius: 10px;
   position: sticky;
   top: 0;
 }
 .jd-editor-aside h3 {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.6;
-  color: #5e658c;
-  margin: 14px 0 12px;
+  color: #334155;
+  margin: 0 0 10px;
 }
 .jd-editor-aside p:not(.ws-eyebrow) {
-  font-size: 11px;
-  line-height: 1.9;
-  color: #8d95ad;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #64748b;
 }
 .jd-editor-aside ul {
   margin: 22px 0;
@@ -350,8 +310,8 @@
   gap: 10px;
   align-items: center;
   margin: 12px 0;
-  font-size: 10px;
-  color: #a3aabe;
+  font-size: 12px;
+  color: #64748b;
 }
 .jd-editor-aside li.complete {
   color: #7077ac;
@@ -361,22 +321,22 @@
 }
 .jd-editor-aside small {
   display: block;
-  font-size: 10px;
-  color: #a0a8ba;
-  line-height: 1.9;
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.65;
 }
 .jd-dialog-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 15px;
-  padding: 18px 30px;
+  padding: 16px 24px;
   border-top: 1px solid #e8ecf3;
-  background: #fcfdff;
+  background: #fff;
 }
 .jd-dialog-footer > span {
-  font-size: 10px;
-  color: #9aa5b5;
+  font-size: 12px;
+  color: #64748b;
 }
 .jd-dialog-footer > div {
   display: flex;
@@ -397,7 +357,7 @@
   color: #b85167;
   border-radius: 8px;
   line-height: 1.8;
-  font-size: 12px;
+  font-size: 14px;
   margin: 12px 0;
 }
 .jd-confirm {
@@ -408,7 +368,7 @@
   margin: 15px 0;
 }
 .jd-confirm strong {
-  font-size: 13px;
+  font-size: 14px;
   color: #6869a9;
 }
 .jd-confirm p {
@@ -489,6 +449,7 @@
 
 .jd-main-fields select {
   font: inherit;
+  font-size: 14px;
   color: #42516a;
   border: 1px solid #dfe5ee;
   border-radius: 7px;
@@ -499,7 +460,7 @@
   min-width: 0;
 }
 .jd-main-fields select:focus {
-  outline: 2px solid #c7c9fa;
+  outline: 2px solid #bfdbfe;
   outline-offset: 1px;
 }
 .jd-main-fields select:disabled {
@@ -514,8 +475,8 @@
   margin: 12px 0 18px;
 }
 .jd-editor-skills > li {
-  font-size: 12px;
-  line-height: 1.9;
+  font-size: 14px;
+  line-height: 1.65;
   color: #53617a;
   padding: 3px 0;
   overflow-wrap: anywhere;
@@ -537,18 +498,18 @@
 .jd-view-tabs > button {
   padding: 9px 14px;
   border-radius: 7px;
-  font-size: 11px;
-  color: #8b96aa;
+  font-size: 13px;
+  color: #64748b;
 }
 .jd-view-tabs > button.active {
-  background: #eeefff;
-  color: #686bc0;
+  background: #eff6ff;
+  color: #1d4ed8;
   font-weight: 600;
 }
 .jd-section-note {
-  font-size: 11px;
-  line-height: 1.9;
-  color: #94a0b2;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #64748b;
   margin: 10px 0 17px;
 }
 .jd-recruitment-info {
@@ -559,8 +520,8 @@
   display: grid;
   grid-template-columns: 155px 1fr;
   gap: 15px;
-  font-size: 11px;
-  line-height: 1.9;
+  font-size: 13px;
+  line-height: 1.65;
 }
 .jd-recruitment-info dt {
   color: #8e99ac;
@@ -576,9 +537,9 @@
   padding: 0 0 12px;
 }
 .jd-doc-note {
-  font-size: 10px;
-  color: #99a3b4;
-  line-height: 1.9;
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.65;
   margin-bottom: 15px;
 }
 .jd-document {
@@ -589,8 +550,8 @@
   border: 1px solid #e2e7ee;
   box-shadow: 0 8px 28px #16243d08;
   color: #354154;
-  font-size: 12px;
-  line-height: 1.9;
+  font-size: 14px;
+  line-height: 1.65;
   overflow-wrap: anywhere;
 }
 .jd-document > header {
@@ -599,7 +560,7 @@
   margin-bottom: 24px;
 }
 .jd-document > header > span {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 2px;
   color: #8c96a5;
 }
@@ -612,7 +573,7 @@
   margin: 10px 0;
 }
 .jd-document > header p {
-  font-size: 11px;
+  font-size: 13px;
   color: #8a95a5;
 }
 .jd-document > header p > span {
@@ -626,11 +587,11 @@
   border-bottom: 1px solid #e7ebf0;
 }
 .jd-doc-facts dt {
-  font-size: 10px;
+  font-size: 12px;
   color: #929bab;
 }
 .jd-doc-facts dd {
-  font-size: 12px;
+  font-size: 14px;
   color: #536076;
 }
 .jd-doc-full {
@@ -670,7 +631,7 @@
 }
 .jd-doc-placeholder {
   color: #a0a8b4;
-  font-size: 11px;
+  font-size: 13px;
   font-style: italic;
 }
 .jd-document > footer {
@@ -678,13 +639,13 @@
   padding-top: 20px;
   margin-top: 35px;
   color: #a1a9b5;
-  font-size: 9px;
-  line-height: 1.9;
+  font-size: 12px;
+  line-height: 1.65;
 }
 @media (max-width: 700px) {
   .jd-document {
     padding: 26px 22px;
-    font-size: 11px;
+    font-size: 13px;
   }
   .jd-document h1 {
     font-size: 22px;
@@ -710,7 +671,7 @@
   background: #fff8f9;
   border-radius: 7px;
   padding: 10px 12px;
-  font-size: 11px;
+  font-size: 13px;
   white-space: nowrap;
 }
 .jd-delete-button:hover {
@@ -724,7 +685,7 @@
   gap: 6px;
 }
 .jd-export-error {
-  font-size: 10px;
+  font-size: 12px;
   color: #b65c6d;
   max-width: 240px;
   line-height: 1.6;

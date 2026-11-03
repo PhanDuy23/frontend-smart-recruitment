@@ -74,3 +74,7 @@ Chưa có: HR Manager bổ sung/xác nhận hoàn thiện, xuất file PDF, đă
 ## HR Manager đã tích hợp FE
 
 Mục Yêu cầu & JD nay chọn giao diện theo role. HR Manager có danh sách JD đã gửi, form 7 trường bổ sung, bản JD đầy đủ, xác nhận COMPLETED và lịch sử diff. Xem [hr-manager.md](hr-manager.md) cho quy tắc, API và cấu trúc code. Các ghi chú HR Manager chưa tích hợp ở các mốc trước chỉ mô tả hiện trạng lịch sử. Không thay đổi DB/BE trong lần tích hợp FE.
+
+## Email liên hệ và email nhận CV — 03/11/2026
+
+Email liên hệ thuộc JD gốc. Email nhận CV thuộc phiên, BE tự sinh và không cho sửa. HR xem/sao chép địa chỉ và hướng dẫn tại phiên được phân công; xuất bản PDF đăng tuyển từ phiên để có đúng email và hạn nộp. Nút trên JD gốc đổi tên thành Xuất JD gốc. Xem [UI và hướng dẫn kiểm tra](application-email.md).
