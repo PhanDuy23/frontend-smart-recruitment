@@ -72,6 +72,7 @@ function HmJdWorkspace() {
     <main className="ws-page hm-jd-page">
       <div className="ws-page-heading">
         <div>
+          <p className="ws-eyebrow">HIRING MANAGER / JOB DESCRIPTIONS</p>
           <h1>JD của tôi</h1>
           <p>
             Xác định đúng nhu cầu, xây dựng nền tảng cho một đợt tuyển dụng tốt.
@@ -81,7 +82,31 @@ function HmJdWorkspace() {
           ＋ Tạo JD mới
         </button>
       </div>
-
+      <section className="jd-guide">
+        <div>
+          <span className="jd-step-icon">01</span>
+          <div>
+            <strong>Soạn nội dung chuyên môn</strong>
+            <p>Vị trí, nhiệm vụ, kỹ năng và kinh nghiệm.</p>
+          </div>
+        </div>
+        <span className="jd-guide-arrow">→</span>
+        <div>
+          <span className="jd-step-icon">02</span>
+          <div>
+            <strong>Lưu nháp & kiểm tra</strong>
+            <p>Tiếp tục chỉnh sửa trước khi gửi.</p>
+          </div>
+        </div>
+        <span className="jd-guide-arrow">→</span>
+        <div>
+          <span className="jd-step-icon">03</span>
+          <div>
+            <strong>Gửi HR Manager</strong>
+            <p>Bổ sung thông tin tuyển dụng và hoàn thiện.</p>
+          </div>
+        </div>
+      </section>
       <section className="ws-panel jd-list">
         <div className="ws-table-toolbar">
           <label className="ws-search">
@@ -370,9 +395,7 @@ function JdForm({
   const [localError, setLocalError] = useState('')
   const [confirmSend, setConfirmSend] = useState(false)
   const [view, setView] = useState<'form' | 'document'>(
-    initial &&
-      initial.status !== 'DRAFT' &&
-      initial.status !== 'REQUESTED_CHANGES'
+    initial && initial.status !== 'DRAFT' && initial.status !== 'REQUESTED_CHANGES'
       ? 'document'
       : 'form',
   )
@@ -526,6 +549,7 @@ function JdForm({
       >
         <header>
           <div>
+            <p className="ws-eyebrow">HIRING MANAGER / NỘI DUNG CHUYÊN MÔN</p>
             <h2 id="jd-dialog-title">
               {!initial
                 ? 'Tạo JD mới'
@@ -590,7 +614,9 @@ function JdForm({
               <div className="jd-editor-grid">
                 <div className="jd-main-fields">
                   <section>
-                    <h3>Vị trí & cấp bậc</h3>
+                    <h3>
+                      <span>01</span> Vị trí & cấp bậc
+                    </h3>
                     <div className="jd-two-fields">
                       <label>
                         Vị trí tuyển dụng <em>*</em>
@@ -626,7 +652,9 @@ function JdForm({
                     </div>
                   </section>
                   <section>
-                    <h3>Mô tả công việc</h3>
+                    <h3>
+                      <span>02</span> Mô tả công việc
+                    </h3>
                     <label>
                       Nhiệm vụ & trách nhiệm
                       <textarea
@@ -640,7 +668,9 @@ function JdForm({
                     </label>
                   </section>
                   <section>
-                    <h3>Kỹ năng & kinh nghiệm</h3>
+                    <h3>
+                      <span>03</span> Kỹ năng & kinh nghiệm
+                    </h3>
                     <label>
                       Kỹ năng cần có
                       <textarea
@@ -682,7 +712,12 @@ function JdForm({
                 </div>
                 <aside className="jd-editor-aside">
                   <div>
-                    <h3>Thông tin cần có trước khi gửi</h3>
+                    <p className="ws-eyebrow">TRƯỚC KHI GỬI</p>
+                    <h3>
+                      Một JD rõ ràng,
+                      <br />
+                      một nhu cầu rõ ràng.
+                    </h3>
                     <p>
                       Bạn phụ trách nội dung chuyên môn. HR Manager sẽ bổ sung
                       thông tin tuyển dụng ở bước tiếp theo.

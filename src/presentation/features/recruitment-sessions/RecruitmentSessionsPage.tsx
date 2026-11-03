@@ -1,8 +1,5 @@
-import SessionApplicationInfo from './SessionApplicationInfo'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
-import { useSearch, useNavigate } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
 import {
   recruitmentSessionsApi,
   type RecruitmentSession,
@@ -28,16 +25,6 @@ function getHrInitial(name?: string | null): string {
 }
 
 export default function RecruitmentSessionsPage() {
-  const { sessionId: linkedId } = useSearch({ strict: false }) as {
-    sessionId?: string
-  }
-  const navigate = useNavigate()
-  const linked = useQuery({
-    queryKey: ['recruitment-session', linkedId],
-    queryFn: ({ signal }) => recruitmentSessionsApi.detail(linkedId!, signal),
-    enabled: !!linkedId,
-    retry: false,
-  })
   const { user } = useAuth()
   const roleName = (
     typeof user?.role === 'string' ? user.role : user?.role?.name || ''
@@ -62,17 +49,10 @@ export default function RecruitmentSessionsPage() {
   })
 
   // Active Session for CV List View
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(
-    linkedId || null,
-  )
-  useEffect(() => {
-    setActiveSessionId(linkedId || null)
-  }, [linkedId])
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(null)
   const activeSession = useMemo(
-    () =>
-      sessions.find((s) => s.id === activeSessionId) ||
-      (linked.data?.id === activeSessionId ? linked.data : null),
-    [sessions, activeSessionId, linked.data],
+    () => sessions.find((s) => s.id === activeSessionId) || null,
+    [sessions, activeSessionId],
   )
 
   // CVs in Active Session
@@ -86,34 +66,11 @@ export default function RecruitmentSessionsPage() {
   const [detailModalSession, setDetailModalSession] =
     useState<RecruitmentSession | null>(null)
   const [cvModalItem, setCvModalItem] = useState<SessionCvItem | null>(null)
-  const [sourceUrl, setSourceUrl] = useState('')
-  const [sourceError, setSourceError] = useState('')
-  useEffect(() => {
-    setSourceUrl('')
-    setSourceError('')
-    if (!cvModalItem || !activeSessionId) return
-    const controller = new AbortController()
-    let url = ''
-    void recruitmentSessionsApi
-      .sourceFile(activeSessionId, cvModalItem.id, controller.signal)
-      .then((blob) => {
-        if (controller.signal.aborted) return
-        url = URL.createObjectURL(blob)
-        setSourceUrl(url)
-      })
-      .catch(() => {
-        if (!controller.signal.aborted)
-          setSourceError('Không tải được file gốc. Đóng và mở lại để thử lại.')
-      })
-    return () => {
-      controller.abort()
-      if (url) URL.revokeObjectURL(url)
-    }
-  }, [activeSessionId, cvModalItem])
   const [createModalOpen, setCreateModalOpen] = useState(false)
 
   // Create Session Form State
   const [createJdId, setCreateJdId] = useState('')
+  const [createIntakeCode, setCreateIntakeCode] = useState('')
   const [createHeadcount, setCreateHeadcount] = useState(1)
   const [createAssignedHrId, setCreateAssignedHrId] = useState('')
   const [createDeadline, setCreateDeadline] = useState('')
@@ -288,8 +245,6 @@ export default function RecruitmentSessionsPage() {
 
   const handleBackToSessions = () => {
     setActiveSessionId(null)
-    if (linkedId)
-      void navigate({ to: '/recruitment-sessions', search: {}, replace: true })
   }
 
   const handleRefresh = () => {
@@ -323,13 +278,7 @@ export default function RecruitmentSessionsPage() {
     }
   }
 
-  const canReview =
-    isHr &&
-    String(activeSession?.assigned_hr_id) === String(user?.id) &&
-    activeSession?.status === 'OPEN'
-
   const handleApproveCv = async (cv: SessionCvItem) => {
-    if (!canReview || cv.status !== 'PENDING') return
     if (!activeSessionId) return
     setSubmittingCvId(cv.id)
     try {
@@ -378,7 +327,6 @@ export default function RecruitmentSessionsPage() {
   }
 
   const handleRejectCv = async (cv: SessionCvItem) => {
-    if (!canReview || cv.status !== 'PENDING') return
     if (!activeSessionId) return
     if (
       !window.confirm(
@@ -435,6 +383,7 @@ export default function RecruitmentSessionsPage() {
 
   const handleOpenCreateModal = () => {
     setCreateJdId('')
+    setCreateIntakeCode('')
     setCreateHeadcount(1)
     setCreateAssignedHrId('')
     setCreateDeadline('2026-12-15')
@@ -444,6 +393,17 @@ export default function RecruitmentSessionsPage() {
 
   const handleSelectCreateJd = (jdId: string) => {
     setCreateJdId(jdId)
+    const found = options.jds.find((j) => j.id === jdId)
+    if (found && !createIntakeCode) {
+      const slug = found.role
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 24)
+      setCreateIntakeCode(`${slug}-${Math.floor(100 + Math.random() * 900)}`)
+    }
   }
 
   const handleCreateSession = async (e: React.FormEvent) => {
@@ -453,6 +413,7 @@ export default function RecruitmentSessionsPage() {
     try {
       const created = await recruitmentSessionsApi.create({
         jd_id: createJdId,
+        intake_code: createIntakeCode.trim() || null,
         headcount: Number(createHeadcount) || 1,
         assigned_hr_id: createAssignedHrId || null,
         application_deadline: createDeadline
@@ -468,7 +429,9 @@ export default function RecruitmentSessionsPage() {
         `Đã mở phiên tuyển dụng mới #${created.intake_code || created.jd_role}!`,
       )
     } catch (err: any) {
-      showToast(err?.error?.message || 'Không thể tạo phiên tuyển dụng mới.')
+      showToast(
+        err?.error?.message || 'Không thể tạo phiên tuyển dụng mới.',
+      )
     } finally {
       setCreatingSession(false)
     }
@@ -483,50 +446,11 @@ export default function RecruitmentSessionsPage() {
 
   return (
     <div className="rs-page">
-      {linkedId && !activeSession && (
-        <div
-          className="ws-panel ws-empty"
-          role={linked.error ? 'alert' : 'status'}
-        >
-          {linked.error ? (
-            <>
-              <h2>Không tải được phiên tuyển dụng</h2>
-              <p>Phiên không tồn tại hoặc bạn không có quyền xem.</p>
-              <button
-                type="button"
-                className="ws-button secondary"
-                onClick={() => void linked.refetch()}
-              >
-                Thử lại
-              </button>
-              <button
-                type="button"
-                className="ws-text-link"
-                onClick={handleBackToSessions}
-              >
-                Về danh sách
-              </button>
-            </>
-          ) : (
-            <p>Đang mở phiên tuyển dụng...</p>
-          )}
-        </div>
-      )}
       {/* ======================================================== */}
       {/* VIEW 1: SESSION LIST (CARD GRID)                         */}
       {/* ======================================================== */}
-      {!activeSession && !linkedId && (
+      {!activeSession && (
         <section>
-          <div className="rs-page-heading">
-            <div>
-              <h1>Phiên tuyển dụng</h1>
-              <p className="rs-subtitle">
-                {isHr
-                  ? 'Các phiên được phân công và hồ sơ cần xử lý.'
-                  : 'Theo dõi các đợt tuyển, người phụ trách và hồ sơ ứng viên.'}
-              </p>
-            </div>
-          </div>
           {/* Filter Bar */}
           <div className="rs-filter-bar">
             <div className="rs-filter-left">
@@ -542,7 +466,7 @@ export default function RecruitmentSessionsPage() {
                 <input
                   type="text"
                   className="rs-search-input"
-                  placeholder="Tìm vị trí hoặc mã tiếp nhận..."
+                  placeholder="Tìm kiếm theo vị trí hoặc mã intake..."
                   value={sessionSearch}
                   onChange={(e) => setSessionSearch(e.target.value)}
                 />
@@ -554,8 +478,8 @@ export default function RecruitmentSessionsPage() {
                 onChange={(e) => setSessionStatusFilter(e.target.value)}
               >
                 <option value="ALL">Tất cả trạng thái</option>
-                <option value="OPEN">Đang mở</option>
-                <option value="CLOSED">Đã đóng</option>
+                <option value="OPEN">Đang mở (OPEN)</option>
+                <option value="CLOSED">Đã kết thúc (CLOSED)</option>
               </select>
 
               {!isHr && (
@@ -576,7 +500,7 @@ export default function RecruitmentSessionsPage() {
             </div>
 
             <div className="rs-heading-actions">
-              <span style={{ fontSize: '14px', color: '#64748b' }}>
+              <span style={{ fontSize: '12.5px', color: '#64748b' }}>
                 Hiển thị <strong>{filteredSessions.length}</strong> phiên tuyển
                 dụng
               </span>
@@ -608,7 +532,7 @@ export default function RecruitmentSessionsPage() {
                 padding: '12px 16px',
                 borderRadius: '10px',
                 marginBottom: '20px',
-                fontSize: '14px',
+                fontSize: '13px',
               }}
             >
               {errorMsg}
@@ -619,10 +543,12 @@ export default function RecruitmentSessionsPage() {
           <div className="rs-cards-grid">
             {loadingSessions ? (
               <div className="rs-empty-state">
+                <div className="rs-empty-state-icon">⏳</div>
                 <h3>Đang tải danh sách phiên tuyển dụng...</h3>
               </div>
             ) : filteredSessions.length === 0 ? (
               <div className="rs-empty-state">
+                <div className="rs-empty-state-icon">🔍</div>
                 <h3>Không tìm thấy phiên tuyển dụng nào</h3>
                 <p>Thử tìm kiếm với từ khóa khác hoặc xóa bộ lọc.</p>
               </div>
@@ -631,7 +557,8 @@ export default function RecruitmentSessionsPage() {
                 const hrInitial = getHrInitial(s.assigned_hr_name)
                 const skills = s.jd_skills || []
                 const visibleSkills = skills.slice(0, 4)
-                const remainingCount = skills.length > 4 ? skills.length - 4 : 0
+                const remainingCount =
+                  skills.length > 4 ? skills.length - 4 : 0
                 const hired = s.hired_count || 0
                 const progressPercent = Math.min(
                   100,
@@ -650,15 +577,7 @@ export default function RecruitmentSessionsPage() {
                       <div className="rs-card-top-row">
                         <div className="rs-card-title-group">
                           <h3 className="rs-card-title">
-                            <button
-                              type="button"
-                              onClick={(event) => {
-                                event.stopPropagation()
-                                handleOpenSessionCvs(s.id)
-                              }}
-                            >
-                              {s.jd_role || 'Vị trí tuyển dụng'}
-                            </button>
+                            {s.jd_role || 'Vị trí tuyển dụng'}
                           </h3>
                           {s.jd_level ? (
                             <span className="rs-card-level-tag">
@@ -686,7 +605,7 @@ export default function RecruitmentSessionsPage() {
                         <span className="rs-card-code">
                           #{s.intake_code || 'no-code'}
                         </span>
-                        <span style={{ fontSize: '14px' }}>
+                        <span style={{ fontSize: '11.5px' }}>
                           Hạn: {formatDate(s.application_deadline)}
                         </span>
                       </div>
@@ -745,14 +664,16 @@ export default function RecruitmentSessionsPage() {
                         {s.assigned_hr_name ? (
                           <>
                             <div className="rs-mini-avatar">{hrInitial}</div>
-                            <span style={{ fontSize: '14px', fontWeight: 500 }}>
+                            <span
+                              style={{ fontSize: '11.5px', fontWeight: 500 }}
+                            >
                               {s.assigned_hr_name}
                             </span>
                           </>
                         ) : (
                           <span
                             style={{
-                              fontSize: '14px',
+                              fontSize: '11px',
                               color: '#a8a29e',
                               fontStyle: 'italic',
                             }}
@@ -879,10 +800,6 @@ export default function RecruitmentSessionsPage() {
           </div>
 
           {/* Table Panel of CVs inside this Session */}
-          <SessionApplicationInfo
-            key={activeSession.id}
-            session={activeSession}
-          />
           <div className="rs-panel">
             <div className="rs-table-toolbar">
               <div className="rs-table-toolbar-left">
@@ -916,7 +833,7 @@ export default function RecruitmentSessionsPage() {
                 </select>
               </div>
 
-              <div style={{ fontSize: '14px', color: '#64748b' }}>
+              <div style={{ fontSize: '12.5px', color: '#64748b' }}>
                 Hiển thị <strong>{filteredCvs.length}</strong> hồ sơ ứng tuyển
               </div>
             </div>
@@ -938,6 +855,7 @@ export default function RecruitmentSessionsPage() {
                     <tr>
                       <td colSpan={5}>
                         <div className="rs-empty-state">
+                          <div className="rs-empty-state-icon">⏳</div>
                           <h3>Đang tải danh sách hồ sơ ứng tuyển...</h3>
                         </div>
                       </td>
@@ -946,6 +864,7 @@ export default function RecruitmentSessionsPage() {
                     <tr>
                       <td colSpan={5}>
                         <div className="rs-empty-state">
+                          <div className="rs-empty-state-icon">📄</div>
                           <h3>Chưa có hồ sơ ứng tuyển nào khớp bộ lọc</h3>
                           <p>
                             Ứng viên gửi email ứng tuyển chứa mã intake sẽ xuất
@@ -969,7 +888,9 @@ export default function RecruitmentSessionsPage() {
                             </span>
                           </td>
                           <td>
-                            <span style={{ fontWeight: 600, color: '#334155' }}>
+                            <span
+                              style={{ fontWeight: 600, color: '#334155' }}
+                            >
                               {cv.experience_label}
                             </span>
                           </td>
@@ -987,7 +908,7 @@ export default function RecruitmentSessionsPage() {
                                   key={`${sk}-${idx}`}
                                   className="rs-skill-pill"
                                   style={{
-                                    fontSize: '14px',
+                                    fontSize: '11px',
                                     padding: '2px 8px',
                                   }}
                                 >
@@ -997,7 +918,7 @@ export default function RecruitmentSessionsPage() {
                               {(cv.skills || []).length > 3 && (
                                 <span
                                   className="rs-skill-pill more"
-                                  style={{ fontSize: '14px' }}
+                                  style={{ fontSize: '10px' }}
                                 >
                                   +{cv.skills.length - 3}
                                 </span>
@@ -1010,7 +931,9 @@ export default function RecruitmentSessionsPage() {
                             </span>
                           </td>
                           <td style={{ textAlign: 'right' }}>
-                            <div style={{ display: 'inline-flex', gap: '8px' }}>
+                            <div
+                              style={{ display: 'inline-flex', gap: '8px' }}
+                            >
                               <button
                                 type="button"
                                 className="rs-btn-cv-view"
@@ -1019,36 +942,24 @@ export default function RecruitmentSessionsPage() {
                               >
                                 Xem CV
                               </button>
-                              {canReview && cv.status === 'PENDING' && (
-                                <>
-                                  <button
-                                    type="button"
-                                    className="rs-btn-cv-approve"
-                                    disabled={
-                                      isBusy ||
-                                      !canReview ||
-                                      cv.status !== 'PENDING'
-                                    }
-                                    onClick={() => handleApproveCv(cv)}
-                                    title="Duyệt hồ sơ này"
-                                  >
-                                    Tiếp nhận
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="rs-btn-cv-reject"
-                                    disabled={
-                                      isBusy ||
-                                      !canReview ||
-                                      cv.status !== 'PENDING'
-                                    }
-                                    onClick={() => handleRejectCv(cv)}
-                                    title="Từ chối hồ sơ này"
-                                  >
-                                    Từ chối
-                                  </button>
-                                </>
-                              )}
+                              <button
+                                type="button"
+                                className="rs-btn-cv-approve"
+                                disabled={isBusy}
+                                onClick={() => handleApproveCv(cv)}
+                                title="Duyệt hồ sơ này"
+                              >
+                                Duyệt
+                              </button>
+                              <button
+                                type="button"
+                                className="rs-btn-cv-reject"
+                                disabled={isBusy}
+                                onClick={() => handleRejectCv(cv)}
+                                title="Từ chối hồ sơ này"
+                              >
+                                Từ chối
+                              </button>
                             </div>
                           </td>
                         </tr>
@@ -1067,6 +978,15 @@ export default function RecruitmentSessionsPage() {
                 </span>{' '}
                 trên tổng số <strong>{sessionCvs.length}</strong> hồ sơ
               </div>
+              <div className="rs-pagination-actions">
+                <button type="button" className="rs-page-btn" disabled>
+                  &larr; Trước
+                </button>
+                <span style={{ fontWeight: 600, padding: '0 4px' }}>1</span>
+                <button type="button" className="rs-page-btn" disabled>
+                  Sau &rarr;
+                </button>
+              </div>
             </div>
           </div>
         </section>
@@ -1076,7 +996,10 @@ export default function RecruitmentSessionsPage() {
       {/* MODAL 1: VIEW CV DETAIL                                  */}
       {/* ======================================================== */}
       {cvModalItem && (
-        <div className="rs-modal-backdrop" onClick={() => setCvModalItem(null)}>
+        <div
+          className="rs-modal-backdrop"
+          onClick={() => setCvModalItem(null)}
+        >
           <div
             className="rs-modal-dialog"
             style={{ maxWidth: '620px' }}
@@ -1087,7 +1010,7 @@ export default function RecruitmentSessionsPage() {
                 <h2>{cvModalItem.full_name}</h2>
                 <div
                   style={{
-                    fontSize: '14px',
+                    fontSize: '12px',
                     color: '#64748b',
                     marginTop: '2px',
                   }}
@@ -1108,36 +1031,6 @@ export default function RecruitmentSessionsPage() {
               className="rs-modal-body"
               style={{ maxHeight: '75vh', overflowY: 'auto' }}
             >
-              <section style={{ marginBottom: 24 }} aria-label="File CV gốc">
-                <h3>Hồ sơ ứng tuyển gốc</h3>
-                {sourceError ? (
-                  <p role="alert">{sourceError}</p>
-                ) : !sourceUrl ? (
-                  <p role="status">Đang tải file CV...</p>
-                ) : (
-                  <>
-                    <a
-                      className="ws-text-link"
-                      href={sourceUrl}
-                      download={cvModalItem.file_name}
-                    >
-                      Tải file CV
-                    </a>
-                    {cvModalItem.file_name?.toLowerCase().endsWith('.pdf') && (
-                      <iframe
-                        title="File CV gốc"
-                        src={sourceUrl}
-                        style={{
-                          width: '100%',
-                          height: 600,
-                          border: '1px solid #e2e8f0',
-                          marginTop: 12,
-                        }}
-                      />
-                    )}
-                  </>
-                )}
-              </section>
               <div
                 style={{
                   display: 'grid',
@@ -1156,7 +1049,7 @@ export default function RecruitmentSessionsPage() {
                 >
                   <div
                     style={{
-                      fontSize: '14px',
+                      fontSize: '11px',
                       color: '#64748b',
                       fontWeight: 600,
                       textTransform: 'uppercase',
@@ -1169,14 +1062,14 @@ export default function RecruitmentSessionsPage() {
                     style={{
                       fontWeight: 600,
                       color: '#1e293b',
-                      fontSize: '14px',
+                      fontSize: '13px',
                     }}
                   >
                     {cvModalItem.email || '--'}
                   </div>
                   <div
                     style={{
-                      fontSize: '14px',
+                      fontSize: '12px',
                       color: '#64748b',
                       marginTop: '2px',
                     }}
@@ -1195,7 +1088,7 @@ export default function RecruitmentSessionsPage() {
                 >
                   <div
                     style={{
-                      fontSize: '14px',
+                      fontSize: '11px',
                       color: '#64748b',
                       fontWeight: 600,
                       textTransform: 'uppercase',
@@ -1219,7 +1112,7 @@ export default function RecruitmentSessionsPage() {
                     <span
                       style={{
                         fontWeight: 600,
-                        fontSize: '14px',
+                        fontSize: '13px',
                         color: '#334155',
                       }}
                     >
@@ -1233,7 +1126,7 @@ export default function RecruitmentSessionsPage() {
               <div style={{ marginBottom: '16px' }}>
                 <div
                   style={{
-                    fontSize: '14px',
+                    fontSize: '11.5px',
                     fontWeight: 600,
                     color: '#475569',
                     textTransform: 'uppercase',
@@ -1244,7 +1137,7 @@ export default function RecruitmentSessionsPage() {
                 </div>
                 <div
                   style={{
-                    fontSize: '14px',
+                    fontSize: '13px',
                     color: '#1e293b',
                     fontWeight: 500,
                   }}
@@ -1258,7 +1151,7 @@ export default function RecruitmentSessionsPage() {
               <div style={{ marginBottom: '16px' }}>
                 <div
                   style={{
-                    fontSize: '14px',
+                    fontSize: '11.5px',
                     fontWeight: 600,
                     color: '#475569',
                     textTransform: 'uppercase',
@@ -1267,12 +1160,14 @@ export default function RecruitmentSessionsPage() {
                 >
                   Kỹ năng trích xuất
                 </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                <div
+                  style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}
+                >
                   {(cvModalItem.skills || []).map((sk, idx) => (
                     <span
                       key={`${sk}-${idx}`}
                       className="rs-skill-pill"
-                      style={{ fontSize: '14px', padding: '3px 10px' }}
+                      style={{ fontSize: '11.5px', padding: '3px 10px' }}
                     >
                       {sk}
                     </span>
@@ -1284,7 +1179,7 @@ export default function RecruitmentSessionsPage() {
               <div style={{ marginBottom: '16px' }}>
                 <div
                   style={{
-                    fontSize: '14px',
+                    fontSize: '11.5px',
                     fontWeight: 600,
                     color: '#475569',
                     textTransform: 'uppercase',
@@ -1295,7 +1190,7 @@ export default function RecruitmentSessionsPage() {
                 </div>
                 <div
                   style={{
-                    fontSize: '14px',
+                    fontSize: '13px',
                     color: '#334155',
                     lineHeight: 1.6,
                     background: '#fdfdfd',
@@ -1328,18 +1223,19 @@ export default function RecruitmentSessionsPage() {
                     gap: '10px',
                   }}
                 >
+                  <span style={{ fontSize: '22px' }}>📄</span>
                   <div>
                     <div
                       style={{
                         fontWeight: 600,
-                        fontSize: '14px',
+                        fontSize: '12.5px',
                         color: '#1e293b',
                       }}
                     >
                       {cvModalItem.file_name || 'CV_Candidate.pdf'}
                     </div>
-                    <div style={{ fontSize: '14px', color: '#64748b' }}>
-                      File gốc được lưu từ email ứng tuyển
+                    <div style={{ fontSize: '11px', color: '#64748b' }}>
+                      Đã trích xuất thông tin tự động
                     </div>
                   </div>
                 </div>
@@ -1356,32 +1252,30 @@ export default function RecruitmentSessionsPage() {
               >
                 Đóng
               </button>
-              {canReview && cvModalItem.status === 'PENDING' && (
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <button
-                    type="button"
-                    className="rs-btn-cv-reject"
-                    onClick={() => {
-                      const target = cvModalItem
-                      setCvModalItem(null)
-                      handleRejectCv(target)
-                    }}
-                  >
-                    Từ chối
-                  </button>
-                  <button
-                    type="button"
-                    className="rs-btn-cv-approve"
-                    onClick={() => {
-                      const target = cvModalItem
-                      setCvModalItem(null)
-                      handleApproveCv(target)
-                    }}
-                  >
-                    Tiếp nhận CV
-                  </button>
-                </div>
-              )}
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button
+                  type="button"
+                  className="rs-btn-cv-reject"
+                  onClick={() => {
+                    const target = cvModalItem
+                    setCvModalItem(null)
+                    handleRejectCv(target)
+                  }}
+                >
+                  Từ chối
+                </button>
+                <button
+                  type="button"
+                  className="rs-btn-cv-approve"
+                  onClick={() => {
+                    const target = cvModalItem
+                    setCvModalItem(null)
+                    handleApproveCv(target)
+                  }}
+                >
+                  Duyệt hồ sơ
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1395,13 +1289,16 @@ export default function RecruitmentSessionsPage() {
           className="rs-modal-backdrop"
           onClick={() => setDetailModalSession(null)}
         >
-          <div className="rs-modal-dialog" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="rs-modal-dialog"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="rs-modal-header">
               <div>
                 <h2>Chi tiết phiên tuyển dụng</h2>
                 <div
                   style={{
-                    fontSize: '14px',
+                    fontSize: '12px',
                     color: '#64748b',
                     marginTop: '2px',
                   }}
@@ -1418,10 +1315,6 @@ export default function RecruitmentSessionsPage() {
               </button>
             </div>
             <div className="rs-modal-body">
-              <SessionApplicationInfo
-                key={detailModalSession.id}
-                session={detailModalSession}
-              />
               <div className="rs-detail-grid">
                 <div className="rs-detail-item full-width">
                   <div className="rs-detail-label">Vị trí & Cấp bậc</div>
@@ -1434,7 +1327,9 @@ export default function RecruitmentSessionsPage() {
                 </div>
 
                 <div className="rs-detail-item">
-                  <div className="rs-detail-label">Mã tiếp nhận CV</div>
+                  <div className="rs-detail-label">
+                    Mã tiếp nhận CV (Intake Code)
+                  </div>
                   <div className="rs-detail-val mono">
                     {detailModalSession.intake_code || '--'}
                   </div>
@@ -1484,6 +1379,32 @@ export default function RecruitmentSessionsPage() {
                   </div>
                 </div>
               </div>
+
+              <div
+                style={{
+                  background: '#f8fafc',
+                  border: '1px dashed #cbd5e1',
+                  borderRadius: '8px',
+                  padding: '12px 14px',
+                  fontSize: '12px',
+                  color: '#475569',
+                }}
+              >
+                Ứng viên gửi email ứng tuyển với tiêu đề có mã{' '}
+                <code
+                  style={{
+                    background: 'white',
+                    border: '1px solid #cbd5e1',
+                    padding: '2px 6px',
+                    borderRadius: '4px',
+                    fontWeight: 600,
+                    color: '#4338ca',
+                  }}
+                >
+                  [{detailModalSession.intake_code || 'intake-code'}]
+                </code>{' '}
+                sẽ được tự động phân loại vào phiên này.
+              </div>
             </div>
             <div className="rs-modal-footer">
               <button
@@ -1499,7 +1420,7 @@ export default function RecruitmentSessionsPage() {
                   className="rs-btn rs-btn-primary"
                   onClick={() => copyText(detailModalSession.intake_code!)}
                 >
-                  Sao chép mã
+                  <span>📋</span> Sao chép mã Intake Code
                 </button>
               )}
             </div>
@@ -1515,18 +1436,21 @@ export default function RecruitmentSessionsPage() {
           className="rs-modal-backdrop"
           onClick={() => setCreateModalOpen(false)}
         >
-          <div className="rs-modal-dialog" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="rs-modal-dialog"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="rs-modal-header">
               <div>
                 <h2>Mở phiên tuyển dụng mới</h2>
                 <div
                   style={{
-                    fontSize: '14px',
+                    fontSize: '12px',
                     color: '#64748b',
                     marginTop: '2px',
                   }}
                 >
-                  Chọn JD và thông tin tiếp nhận hồ sơ.
+                  Tạo đợt tuyển dụng từ bản JD đã duyệt (APPROVED / COMPLETED)
                 </div>
               </div>
               <button
@@ -1541,7 +1465,8 @@ export default function RecruitmentSessionsPage() {
               <div className="rs-modal-body">
                 <div className="rs-form-group">
                   <label className="rs-form-label">
-                    JD đã hoàn thiện <span className="req">*</span>
+                    Chọn Job Description đã được duyệt{' '}
+                    <span className="req">*</span>
                   </label>
                   <select
                     className="rs-form-control"
@@ -1562,15 +1487,23 @@ export default function RecruitmentSessionsPage() {
 
                 <div className="rs-form-row-2">
                   <div className="rs-form-group">
-                    <label className="rs-form-label">Email nhận CV</label>
-                    <p>
-                      Hệ thống tự sinh địa chỉ riêng sau khi mở phiên. Không cần
-                      nhập mã hoặc tạo Gmail mới.
-                    </p>
+                    <label className="rs-form-label">
+                      Mã tiếp nhận CV (Intake Code){' '}
+                      <span className="req">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      className="rs-form-control"
+                      placeholder="VD: flutter-mobile-q4"
+                      required
+                      value={createIntakeCode}
+                      onChange={(e) => setCreateIntakeCode(e.target.value)}
+                      style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                    />
                   </div>
                   <div className="rs-form-group">
                     <label className="rs-form-label">
-                      Số lượng cần tuyển <span className="req">*</span>
+                      Chỉ tiêu tuyển (Headcount) <span className="req">*</span>
                     </label>
                     <input
                       type="number"
@@ -1659,3 +1592,4 @@ export default function RecruitmentSessionsPage() {
     </div>
   )
 }
+

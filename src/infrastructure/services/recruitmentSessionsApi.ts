@@ -12,7 +12,6 @@ export interface RecruitmentSession {
   assigned_hr_name: string | null
   department_id: string | null
   intake_code: string | null
-  application_email?: string | null
   headcount: number
   hired_count: number
   pending_cv_count: number
@@ -104,7 +103,6 @@ export const recruitmentSessionsApi = {
       page_size?: number
       status?: string
       assigned_hr_id?: string
-      jd_id?: string
       search?: string
     } = {},
     signal?: AbortSignal,
@@ -166,24 +164,6 @@ export const recruitmentSessionsApi = {
     ).data.data
   },
 
-  async publicationPdf(sessionId: string, signal?: AbortSignal) {
-    return (
-      await client.get<Blob>(
-        `${root}/${encodeURIComponent(sessionId)}/jd/pdf`,
-        { responseType: 'blob', signal, timeout: 60000 },
-      )
-    ).data
-  },
-
-  async sourceFile(sessionId: string, importId: string, signal?: AbortSignal) {
-    return (
-      await client.get<Blob>(
-        `${root}/${encodeURIComponent(sessionId)}/cvs/${encodeURIComponent(importId)}/file`,
-        { responseType: 'blob', signal },
-      )
-    ).data
-  },
-
   async decideCv(
     sessionId: string,
     importId: string,
@@ -208,16 +188,3 @@ export const recruitmentSessionsApi = {
   },
 }
 
-export interface JdSessionSummary {
-  jd_id: string
-  total: number
-  session: {
-    id: string
-    status: 'OPEN' | 'CLOSED'
-    intake_code: string | null
-    assigned_hr_id: string | null
-    assigned_hr_name: string | null
-    assigned_hr_email: string | null
-    application_deadline: string | null
-  } | null
-}

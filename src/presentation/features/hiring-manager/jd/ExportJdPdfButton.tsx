@@ -48,7 +48,7 @@ export default function ExportJdPdfButton({ jd }: { jd?: HmJd }) {
         disabled={exportPdf.isPending}
         onClick={() => exportPdf.mutate()}
       >
-        {exportPdf.isPending ? 'Đang tạo PDF...' : '↓ Xuất JD gốc'}
+        {exportPdf.isPending ? 'Đang tạo PDF...' : '↓ Xuất PDF'}
       </button>
       {exportPdf.error && (
         <span className="jd-export-error" role="alert">

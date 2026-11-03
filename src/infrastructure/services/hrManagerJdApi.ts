@@ -1,6 +1,5 @@
 ﻿import HttpClient from '@/infrastructure/http/HttpClient'
 import type { HmJd } from '@/domain/models/HmJd'
-import type { JdSessionSummary } from './recruitmentSessionsApi'
 export type RecruitmentInfo = Pick<
   HmJd,
   | 'benefits'
@@ -26,16 +25,6 @@ const client = HttpClient.getAxiosInstance()
 const root = 'api/v1/hr-manager/jds'
 type Envelope<T> = { success: boolean; data: T }
 export const hrManagerJdApi = {
-  async sessionSummaries(jdIds: string[], signal?: AbortSignal) {
-    const params = new URLSearchParams()
-    jdIds.forEach((id) => params.append('jd_ids', id))
-    return (
-      await client.get<Envelope<JdSessionSummary[]>>(
-        `${root}/session-summaries`,
-        { params, signal },
-      )
-    ).data.data
-  },
   async list(
     params: {
       page: number
