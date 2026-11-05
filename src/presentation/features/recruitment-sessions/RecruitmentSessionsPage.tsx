@@ -5,6 +5,7 @@ import {
   type RecruitmentSession,
   type SessionCvItem,
   type SessionFormOptions,
+  type SessionJdDetail,
 } from '@/infrastructure/services/recruitmentSessionsApi'
 import './sessions.css'
 
@@ -65,7 +66,18 @@ export default function RecruitmentSessionsPage() {
   // Modals
   const [detailModalSession, setDetailModalSession] =
     useState<RecruitmentSession | null>(null)
+  const [jdModalSession, setJdModalSession] =
+    useState<RecruitmentSession | null>(null)
+  const [jdModalData, setJdModalData] = useState<SessionJdDetail | null>(null)
+  const [loadingJdModal, setLoadingJdModal] = useState(false)
+  const [jdModalView, setJdModalView] = useState<'info' | 'file'>('info')
+  const [jdPdfUrl, setJdPdfUrl] = useState<string | null>(null)
+  const [loadingJdPdf, setLoadingJdPdf] = useState(false)
   const [cvModalItem, setCvModalItem] = useState<SessionCvItem | null>(null)
+  const [cvModalView, setCvModalView] = useState<'info' | 'file'>('info')
+  const [cvFileUrl, setCvFileUrl] = useState<string | null>(null)
+  const [loadingCvFile, setLoadingCvFile] = useState(false)
+  const [cvFileError, setCvFileError] = useState<string | null>(null)
   const [createModalOpen, setCreateModalOpen] = useState(false)
 
   // Create Session Form State
@@ -174,6 +186,13 @@ export default function RecruitmentSessionsPage() {
     return () => controller.abort()
   }, [activeSessionId, fetchSessionCvs])
 
+  useEffect(() => {
+    return () => {
+      if (jdPdfUrl) URL.revokeObjectURL(jdPdfUrl)
+      if (cvFileUrl) URL.revokeObjectURL(cvFileUrl)
+    }
+  }, [jdPdfUrl, cvFileUrl])
+
   // Filtered Sessions
   const filteredSessions = useMemo(() => {
     const q = sessionSearch.trim().toLowerCase()
@@ -245,6 +264,213 @@ export default function RecruitmentSessionsPage() {
 
   const handleBackToSessions = () => {
     setActiveSessionId(null)
+  }
+
+  const handleCloseJdModal = () => {
+    setJdModalSession(null)
+    if (jdPdfUrl) {
+      URL.revokeObjectURL(jdPdfUrl)
+      setJdPdfUrl(null)
+    }
+  }
+
+  const handleOpenJdModal = async (session: RecruitmentSession) => {
+    if (jdPdfUrl) {
+      URL.revokeObjectURL(jdPdfUrl)
+      setJdPdfUrl(null)
+    }
+    setJdModalSession(session)
+    setJdModalView('info')
+    setJdModalData(null)
+    setLoadingJdModal(true)
+    try {
+      const detail = await recruitmentSessionsApi.detail(session.id)
+      if (detail.job_description) {
+        setJdModalData(detail.job_description)
+      }
+    } catch (err: any) {
+      showToast(
+        err?.error?.message || 'Không thể tải chi tiết JD của phiên tuyển dụng.',
+      )
+    } finally {
+      setLoadingJdModal(false)
+    }
+  }
+
+  const handleSelectJdView = async (nextView: 'info' | 'file') => {
+    setJdModalView(nextView)
+    if (nextView === 'file' && !jdPdfUrl && jdModalSession && !loadingJdPdf) {
+      setLoadingJdPdf(true)
+      try {
+        const blob = await recruitmentSessionsApi.downloadJdPdf(
+          jdModalSession.id,
+        )
+        const nextUrl = URL.createObjectURL(blob)
+        setJdPdfUrl(nextUrl)
+      } catch (err: any) {
+        let msg = 'Không thể tải bản PDF của JD này.'
+        if (err?.response?.data instanceof Blob) {
+          try {
+            const text = await err.response.data.text()
+            const json = JSON.parse(text)
+            if (json?.error?.message) msg = json.error.message
+          } catch {
+            // ignore
+          }
+        } else if (err?.error?.message) {
+          msg = err.error.message
+        }
+        showToast(msg)
+      } finally {
+        setLoadingJdPdf(false)
+      }
+    }
+  }
+
+  const handleDownloadJdPdf = async () => {
+    if (!jdModalSession) return
+    try {
+      let url = jdPdfUrl
+      if (!url) {
+        setLoadingJdPdf(true)
+        const blob = await recruitmentSessionsApi.downloadJdPdf(
+          jdModalSession.id,
+        )
+        url = URL.createObjectURL(blob)
+        setJdPdfUrl(url)
+        setLoadingJdPdf(false)
+      }
+      const link = document.createElement('a')
+      link.href = url
+      const roleTitle = (
+        jdModalData?.role ||
+        jdModalSession.jd_role ||
+        'Tuyen-dung'
+      )
+        .replace(/[<>:"/\\|?*]/g, '-')
+        .trim()
+        .slice(0, 100)
+      link.download = `JD-${roleTitle}.pdf`
+      document.body.append(link)
+      link.click()
+      link.remove()
+    } catch (err: any) {
+      setLoadingJdPdf(false)
+      let msg = 'Không thể xuất file PDF.'
+      if (err?.response?.data instanceof Blob) {
+        try {
+          const text = await err.response.data.text()
+          const json = JSON.parse(text)
+          if (json?.error?.message) msg = json.error.message
+        } catch {
+          // ignore
+        }
+      } else if (err?.error?.message) {
+        msg = err.error.message
+      }
+      showToast(msg)
+    }
+  }
+
+  const handleCloseCvModal = () => {
+    setCvModalItem(null)
+    if (cvFileUrl) {
+      URL.revokeObjectURL(cvFileUrl)
+      setCvFileUrl(null)
+    }
+    setCvModalView('info')
+    setCvFileError(null)
+  }
+
+  const handleOpenCvModal = (cv: SessionCvItem) => {
+    if (cvFileUrl) {
+      URL.revokeObjectURL(cvFileUrl)
+      setCvFileUrl(null)
+    }
+    setCvModalView('info')
+    setCvFileError(null)
+    setCvModalItem(cv)
+  }
+
+  const loadSessionCvFile = async (sessionId: string, importId: string) => {
+    if (cvFileUrl || loadingCvFile) return
+    setLoadingCvFile(true)
+    setCvFileError(null)
+    try {
+      const blob = await recruitmentSessionsApi.downloadCvFile(
+        sessionId,
+        importId,
+      )
+      const url = URL.createObjectURL(blob)
+      setCvFileUrl(url)
+    } catch (err: any) {
+      let msg = 'Không thể tải file CV từ lưu trữ S3.'
+      if (err?.response?.data instanceof Blob) {
+        try {
+          const text = await err.response.data.text()
+          const json = JSON.parse(text)
+          if (json?.error?.message) {
+            msg = json.error.message
+          }
+        } catch {
+          // ignore
+        }
+      } else if (err?.response?.data?.error?.message) {
+        msg = err.response.data.error.message
+      } else if (err?.error?.message) {
+        msg = err.error.message
+      } else if (err?.message) {
+        msg = err.message
+      }
+      setCvFileError(msg)
+    } finally {
+      setLoadingCvFile(false)
+    }
+  }
+
+  const handleSelectCvView = (nextView: 'info' | 'file') => {
+    setCvModalView(nextView)
+    if (nextView === 'file' && activeSession && cvModalItem && !cvFileUrl) {
+      void loadSessionCvFile(activeSession.id, cvModalItem.id)
+    }
+  }
+
+  const handleDownloadCv = async () => {
+    if (!activeSession || !cvModalItem) return
+    try {
+      let url = cvFileUrl
+      if (!url) {
+        setLoadingCvFile(true)
+        const blob = await recruitmentSessionsApi.downloadCvFile(
+          activeSession.id,
+          cvModalItem.id,
+        )
+        url = URL.createObjectURL(blob)
+        setCvFileUrl(url)
+        setLoadingCvFile(false)
+      }
+      const link = document.createElement('a')
+      link.href = url
+      link.download = cvModalItem.file_name || 'CV_Candidate.pdf'
+      document.body.append(link)
+      link.click()
+      link.remove()
+    } catch (err: any) {
+      setLoadingCvFile(false)
+      let msg = 'Không thể tải xuống file CV.'
+      if (err?.response?.data instanceof Blob) {
+        try {
+          const text = await err.response.data.text()
+          const json = JSON.parse(text)
+          if (json?.error?.message) msg = json.error.message
+        } catch {
+          // ignore
+        }
+      } else if (err?.response?.data?.error?.message) {
+        msg = err.response.data.error.message
+      }
+      showToast(msg)
+    }
   }
 
   const handleRefresh = () => {
@@ -555,10 +781,6 @@ export default function RecruitmentSessionsPage() {
             ) : (
               filteredSessions.map((s) => {
                 const hrInitial = getHrInitial(s.assigned_hr_name)
-                const skills = s.jd_skills || []
-                const visibleSkills = skills.slice(0, 4)
-                const remainingCount =
-                  skills.length > 4 ? skills.length - 4 : 0
                 const hired = s.hired_count || 0
                 const progressPercent = Math.min(
                   100,
@@ -573,22 +795,11 @@ export default function RecruitmentSessionsPage() {
                     onClick={() => handleOpenSessionCvs(s.id)}
                   >
                     <div>
-                      {/* Top Header: Title + Level right next to Title + Status Badge */}
+                      {/* Dòng 1: Title - Status */}
                       <div className="rs-card-top-row">
-                        <div className="rs-card-title-group">
-                          <h3 className="rs-card-title">
-                            {s.jd_role || 'Vị trí tuyển dụng'}
-                          </h3>
-                          {s.jd_level ? (
-                            <span className="rs-card-level-tag">
-                              {s.jd_level}
-                            </span>
-                          ) : (
-                            <span className="rs-card-level-tag unranked">
-                              Chưa phân cấp
-                            </span>
-                          )}
-                        </div>
+                        <h3 className="rs-card-title">
+                          {s.jd_role || 'Vị trí tuyển dụng'}
+                        </h3>
                         {s.status === 'OPEN' ? (
                           <span className="rs-status-badge-dot open">
                             <span className="dot" /> Đang mở
@@ -600,13 +811,31 @@ export default function RecruitmentSessionsPage() {
                         )}
                       </div>
 
-                      {/* Subtitle: Intake Code & Deadline */}
+                      {/* Dòng 2: Level - Intake Code */}
                       <div className="rs-card-subtitle">
+                        {s.jd_level ? (
+                          <span className="rs-card-level-tag">
+                            {s.jd_level}
+                          </span>
+                        ) : (
+                          <span className="rs-card-level-tag unranked">
+                            Chưa phân cấp
+                          </span>
+                        )}
                         <span className="rs-card-code">
                           #{s.intake_code || 'no-code'}
                         </span>
-                        <span style={{ fontSize: '11.5px' }}>
-                          Hạn: {formatDate(s.application_deadline)}
+                      </div>
+
+                      {/* Dòng 3: Hạn hồ sơ - SLA */}
+                      <div className="rs-card-dates-row">
+                        <span>
+                          Hạn hồ sơ:{' '}
+                          <strong>{formatDate(s.application_deadline)}</strong>
+                        </span>
+                        <span className="rs-dates-sep">•</span>
+                        <span>
+                          SLA: <strong>{formatDate(s.sla_due_at)}</strong>
                         </span>
                       </div>
 
@@ -629,29 +858,6 @@ export default function RecruitmentSessionsPage() {
                             style={{ width: `${progressPercent}%` }}
                           />
                         </div>
-                      </div>
-
-                      {/* Skill Pills */}
-                      <div className="rs-card-skills-row">
-                        {visibleSkills.length > 0 ? (
-                          <>
-                            {visibleSkills.map((sk, idx) => (
-                              <span
-                                key={`${sk}-${idx}`}
-                                className="rs-skill-pill"
-                              >
-                                {sk}
-                              </span>
-                            ))}
-                            {remainingCount > 0 && (
-                              <span className="rs-skill-pill more">
-                                +{remainingCount}
-                              </span>
-                            )}
-                          </>
-                        ) : (
-                          <span className="rs-no-skills">Chưa có kỹ năng</span>
-                        )}
                       </div>
                     </div>
 
@@ -726,13 +932,6 @@ export default function RecruitmentSessionsPage() {
           {/* Banner Summary of Selected Session */}
           <div className="rs-session-banner">
             <div className="rs-banner-left">
-              <button
-                type="button"
-                className="rs-back-btn"
-                onClick={handleBackToSessions}
-              >
-                <span>&larr;</span> Quay lại danh sách phiên
-              </button>
               <div className="rs-banner-info">
                 <h2>
                   <span>{activeSession.jd_role || 'Vị trí tuyển dụng'}</span>
@@ -788,13 +987,20 @@ export default function RecruitmentSessionsPage() {
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <button
                 type="button"
                 className="rs-btn rs-btn-secondary"
-                onClick={() => setDetailModalSession(activeSession)}
+                onClick={() => handleOpenJdModal(activeSession)}
               >
-                Xem thông tin phiên
+                Xem JD
+              </button>
+              <button
+                type="button"
+                className="rs-back-btn"
+                onClick={handleBackToSessions}
+              >
+                <span>&larr;</span> Quay lại danh sách phiên
               </button>
             </div>
           </div>
@@ -846,8 +1052,12 @@ export default function RecruitmentSessionsPage() {
                     <th>Họ và tên ứng viên</th>
                     <th>Kinh nghiệm</th>
                     <th>Kỹ năng nổi bật</th>
-                    <th>Trạng thái</th>
-                    <th style={{ textAlign: 'right' }}>Thao tác</th>
+                    <th style={{ minWidth: '140px', whiteSpace: 'nowrap' }}>
+                      Trạng thái
+                    </th>
+                    <th style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
+                      Thao tác
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -925,19 +1135,23 @@ export default function RecruitmentSessionsPage() {
                               )}
                             </div>
                           </td>
-                          <td>
-                            <span className={`rs-cv-status-tag ${statusCls}`}>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <span className={`rs-cv-status-text ${statusCls}`}>
                               {cv.status_label}
                             </span>
                           </td>
-                          <td style={{ textAlign: 'right' }}>
+                          <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
                             <div
-                              style={{ display: 'inline-flex', gap: '8px' }}
+                              style={{
+                                display: 'inline-flex',
+                                gap: '8px',
+                                justifyContent: 'center',
+                              }}
                             >
                               <button
                                 type="button"
                                 className="rs-btn-cv-view"
-                                onClick={() => setCvModalItem(cv)}
+                                onClick={() => handleOpenCvModal(cv)}
                                 title="Xem chi tiết CV"
                               >
                                 Xem CV
@@ -998,11 +1212,14 @@ export default function RecruitmentSessionsPage() {
       {cvModalItem && (
         <div
           className="rs-modal-backdrop"
-          onClick={() => setCvModalItem(null)}
+          onClick={handleCloseCvModal}
         >
           <div
             className="rs-modal-dialog"
-            style={{ maxWidth: '620px' }}
+            style={{
+              maxWidth: cvModalView === 'file' ? '860px' : '640px',
+              transition: 'max-width 0.2s ease',
+            }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="rs-modal-header">
@@ -1022,243 +1239,481 @@ export default function RecruitmentSessionsPage() {
               <button
                 type="button"
                 className="rs-modal-close-btn"
-                onClick={() => setCvModalItem(null)}
+                onClick={handleCloseCvModal}
               >
                 &times;
               </button>
             </div>
             <div
               className="rs-modal-body"
-              style={{ maxHeight: '75vh', overflowY: 'auto' }}
+              style={{ maxHeight: '76vh', overflowY: 'auto' }}
             >
+              {/* 2-option View Switcher: Xem thông tin vs Xem file CV */}
               <div
                 style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: '12px',
-                  marginBottom: '16px',
+                  display: 'inline-flex',
+                  background: '#f1f5f9',
+                  padding: '4px',
+                  borderRadius: '10px',
+                  marginBottom: '18px',
+                  gap: '4px',
                 }}
               >
-                <div
+                <button
+                  type="button"
+                  onClick={() => handleSelectCvView('info')}
                   style={{
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '10px',
-                    padding: '12px 14px',
+                    padding: '7px 16px',
+                    borderRadius: '7px',
+                    border: 'none',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    background:
+                      cvModalView === 'info' ? '#ffffff' : 'transparent',
+                    color: cvModalView === 'info' ? '#0f172a' : '#64748b',
+                    boxShadow:
+                      cvModalView === 'info'
+                        ? '0 1px 2px rgba(15, 23, 42, 0.08)'
+                        : 'none',
+                    transition: 'all 0.15s',
                   }}
                 >
-                  <div
-                    style={{
-                      fontSize: '11px',
-                      color: '#64748b',
-                      fontWeight: 600,
-                      textTransform: 'uppercase',
-                      marginBottom: '4px',
-                    }}
-                  >
-                    Liên hệ
-                  </div>
-                  <div
-                    style={{
-                      fontWeight: 600,
-                      color: '#1e293b',
-                      fontSize: '13px',
-                    }}
-                  >
-                    {cvModalItem.email || '--'}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: '12px',
-                      color: '#64748b',
-                      marginTop: '2px',
-                    }}
-                  >
-                    {cvModalItem.phone || '--'}
-                  </div>
-                </div>
+                  Xem thông tin ứng viên
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSelectCvView('file')}
+                  style={{
+                    padding: '7px 16px',
+                    borderRadius: '7px',
+                    border: 'none',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    background:
+                      cvModalView === 'file' ? '#ffffff' : 'transparent',
+                    color: cvModalView === 'file' ? '#0f172a' : '#64748b',
+                    boxShadow:
+                      cvModalView === 'file'
+                        ? '0 1px 2px rgba(15, 23, 42, 0.08)'
+                        : 'none',
+                    transition: 'all 0.15s',
+                  }}
+                >
+                  Xem file CV gốc (PDF/DOCX)
+                </button>
+              </div>
 
-                <div
-                  style={{
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '10px',
-                    padding: '12px 14px',
-                  }}
-                >
+              {cvModalView === 'file' ? (
+                loadingCvFile ? (
                   <div
                     style={{
-                      fontSize: '11px',
+                      padding: '48px 20px',
+                      textAlign: 'center',
                       color: '#64748b',
-                      fontWeight: 600,
-                      textTransform: 'uppercase',
-                      marginBottom: '4px',
+                      fontSize: '13.5px',
                     }}
                   >
-                    Trạng thái & Kinh nghiệm
+                    ⏳ Đang tải file CV từ lưu trữ S3...
                   </div>
+                ) : cvFileError ? (
+                  <div
+                    style={{
+                      padding: '16px 20px',
+                      background: '#fef2f2',
+                      border: '1px solid #fecaca',
+                      borderRadius: '10px',
+                      color: '#991b1b',
+                      fontSize: '13px',
+                      lineHeight: 1.6,
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontWeight: 700,
+                        marginBottom: '6px',
+                        fontSize: '13.5px',
+                      }}
+                    >
+                      ⚠️ Không thể tải file từ S3
+                    </div>
+                    <div>{cvFileError}</div>
+                    <div style={{ marginTop: '12px' }}>
+                      <button
+                        type="button"
+                        className="rs-btn rs-btn-secondary"
+                        style={{ fontSize: '12px', padding: '5px 12px' }}
+                        onClick={() => {
+                          if (activeSession && cvModalItem) {
+                            void loadSessionCvFile(
+                              activeSession.id,
+                              cvModalItem.id,
+                            )
+                          }
+                        }}
+                      >
+                        🔄 Thử tải lại
+                      </button>
+                    </div>
+                  </div>
+                ) : cvFileUrl ? (
+                  <div>
+                    {cvModalItem.file_name?.toLowerCase().endsWith('.pdf') ||
+                    (!cvModalItem.file_name?.toLowerCase().endsWith('.docx') &&
+                      !cvModalItem.file_name?.toLowerCase().endsWith('.doc')) ? (
+                      <iframe
+                        title={`CV - ${cvModalItem.full_name}`}
+                        src={`${cvFileUrl}#toolbar=0&navpanes=0&view=FitH`}
+                        style={{
+                          width: '100%',
+                          height: '62vh',
+                          border: '1px solid #e2e8f0',
+                          borderRadius: '10px',
+                          background: '#f8fafc',
+                        }}
+                      />
+                    ) : (
+                      <div
+                        style={{
+                          padding: '36px 20px',
+                          textAlign: 'center',
+                          background: '#f8fafc',
+                          border: '1px solid #e2e8f0',
+                          borderRadius: '10px',
+                        }}
+                      >
+                        <div style={{ fontSize: '36px', marginBottom: '10px' }}>
+                          📝
+                        </div>
+                        <div
+                          style={{
+                            fontWeight: 600,
+                            color: '#1e293b',
+                            marginBottom: '6px',
+                          }}
+                        >
+                          {cvModalItem.file_name || 'Candidate_CV.docx'}
+                        </div>
+                        <p
+                          style={{
+                            fontSize: '13px',
+                            color: '#64748b',
+                            maxWidth: '440px',
+                            margin: '0 auto 16px',
+                          }}
+                        >
+                          File ở định dạng Word (.doc/.docx). Trình duyệt không
+                          hỗ trợ xem nhúng trực tiếp, bạn có thể tải file về để xem
+                          nội dung đầy đủ.
+                        </p>
+                        <button
+                          type="button"
+                          className="rs-btn rs-btn-primary"
+                          onClick={handleDownloadCv}
+                        >
+                          ↓ Tải file Word về máy
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      padding: '36px 20px',
+                      textAlign: 'center',
+                      color: '#64748b',
+                      fontSize: '13.5px',
+                    }}
+                  >
+                    Chưa có file xem trước. Nhấn vào nút bên dưới để tải file.
+                    <div style={{ marginTop: '12px' }}>
+                      <button
+                        type="button"
+                        className="rs-btn rs-btn-primary"
+                        onClick={() => {
+                          if (activeSession && cvModalItem) {
+                            void loadSessionCvFile(
+                              activeSession.id,
+                              cvModalItem.id,
+                            )
+                          }
+                        }}
+                      >
+                        Tải file CV từ S3
+                      </button>
+                    </div>
+                  </div>
+                )
+              ) : (
+                <>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 1fr',
+                      gap: '12px',
+                      marginBottom: '16px',
+                    }}
+                  >
+                    <div
+                      style={{
+                        background: '#f8fafc',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '10px',
+                        padding: '12px 14px',
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: '11px',
+                          color: '#64748b',
+                          fontWeight: 600,
+                          textTransform: 'uppercase',
+                          marginBottom: '4px',
+                        }}
+                      >
+                        Liên hệ
+                      </div>
+                      <div
+                        style={{
+                          fontWeight: 600,
+                          color: '#1e293b',
+                          fontSize: '13px',
+                        }}
+                      >
+                        {cvModalItem.email || '--'}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: '12px',
+                          color: '#64748b',
+                          marginTop: '2px',
+                        }}
+                      >
+                        {cvModalItem.phone || '--'}
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        background: '#f8fafc',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '10px',
+                        padding: '12px 14px',
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: '11px',
+                          color: '#64748b',
+                          fontWeight: 600,
+                          textTransform: 'uppercase',
+                          marginBottom: '4px',
+                        }}
+                      >
+                        Trạng thái & Kinh nghiệm
+                      </div>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                        }}
+                      >
+                        <span
+                          className={`rs-cv-status-tag ${cvModalItem.status.toLowerCase()}`}
+                        >
+                          {cvModalItem.status_label}
+                        </span>
+                        <span
+                          style={{
+                            fontWeight: 600,
+                            fontSize: '13px',
+                            color: '#334155',
+                          }}
+                        >
+                          {cvModalItem.experience_label}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Education */}
+                  <div style={{ marginBottom: '16px' }}>
+                    <div
+                      style={{
+                        fontSize: '11.5px',
+                        fontWeight: 600,
+                        color: '#475569',
+                        textTransform: 'uppercase',
+                        marginBottom: '6px',
+                      }}
+                    >
+                      Học vấn
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '13px',
+                        color: '#1e293b',
+                        fontWeight: 500,
+                      }}
+                    >
+                      {cvModalItem.education ||
+                        'Đại học chuyên ngành Công nghệ thông tin'}
+                    </div>
+                  </div>
+
+                  {/* Skills */}
+                  <div style={{ marginBottom: '16px' }}>
+                    <div
+                      style={{
+                        fontSize: '11.5px',
+                        fontWeight: 600,
+                        color: '#475569',
+                        textTransform: 'uppercase',
+                        marginBottom: '6px',
+                      }}
+                    >
+                      Kỹ năng trích xuất
+                    </div>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: '6px',
+                      }}
+                    >
+                      {(cvModalItem.skills || []).map((sk, idx) => (
+                        <span
+                          key={`${sk}-${idx}`}
+                          className="rs-skill-pill"
+                          style={{
+                            fontSize: '11.5px',
+                            padding: '3px 10px',
+                          }}
+                        >
+                          {sk}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Summary */}
+                  <div style={{ marginBottom: '16px' }}>
+                    <div
+                      style={{
+                        fontSize: '11.5px',
+                        fontWeight: 600,
+                        color: '#475569',
+                        textTransform: 'uppercase',
+                        marginBottom: '6px',
+                      }}
+                    >
+                      Tóm tắt năng lực
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '13px',
+                        color: '#334155',
+                        lineHeight: 1.6,
+                        background: '#fdfdfd',
+                        border: '1px solid #f1f5f9',
+                        padding: '12px',
+                        borderRadius: '8px',
+                      }}
+                    >
+                      {cvModalItem.summary ||
+                        'Ứng viên có kinh nghiệm chuyên môn phù hợp với vị trí tuyển dụng.'}
+                    </div>
+                  </div>
+
+                  {/* Attached File */}
                   <div
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '8px',
+                      justifyContent: 'space-between',
+                      background: '#f1f5f9',
+                      border: '1px solid #cbd5e1',
+                      borderRadius: '8px',
+                      padding: '10px 14px',
                     }}
                   >
-                    <span
-                      className={`rs-cv-status-tag ${cvModalItem.status.toLowerCase()}`}
-                    >
-                      {cvModalItem.status_label}
-                    </span>
-                    <span
-                      style={{
-                        fontWeight: 600,
-                        fontSize: '13px',
-                        color: '#334155',
-                      }}
-                    >
-                      {cvModalItem.experience_label}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Education */}
-              <div style={{ marginBottom: '16px' }}>
-                <div
-                  style={{
-                    fontSize: '11.5px',
-                    fontWeight: 600,
-                    color: '#475569',
-                    textTransform: 'uppercase',
-                    marginBottom: '6px',
-                  }}
-                >
-                  Học vấn
-                </div>
-                <div
-                  style={{
-                    fontSize: '13px',
-                    color: '#1e293b',
-                    fontWeight: 500,
-                  }}
-                >
-                  {cvModalItem.education ||
-                    'Đại học chuyên ngành Công nghệ thông tin'}
-                </div>
-              </div>
-
-              {/* Skills */}
-              <div style={{ marginBottom: '16px' }}>
-                <div
-                  style={{
-                    fontSize: '11.5px',
-                    fontWeight: 600,
-                    color: '#475569',
-                    textTransform: 'uppercase',
-                    marginBottom: '6px',
-                  }}
-                >
-                  Kỹ năng trích xuất
-                </div>
-                <div
-                  style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}
-                >
-                  {(cvModalItem.skills || []).map((sk, idx) => (
-                    <span
-                      key={`${sk}-${idx}`}
-                      className="rs-skill-pill"
-                      style={{ fontSize: '11.5px', padding: '3px 10px' }}
-                    >
-                      {sk}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Summary */}
-              <div style={{ marginBottom: '16px' }}>
-                <div
-                  style={{
-                    fontSize: '11.5px',
-                    fontWeight: 600,
-                    color: '#475569',
-                    textTransform: 'uppercase',
-                    marginBottom: '6px',
-                  }}
-                >
-                  Tóm tắt năng lực
-                </div>
-                <div
-                  style={{
-                    fontSize: '13px',
-                    color: '#334155',
-                    lineHeight: 1.6,
-                    background: '#fdfdfd',
-                    border: '1px solid #f1f5f9',
-                    padding: '12px',
-                    borderRadius: '8px',
-                  }}
-                >
-                  {cvModalItem.summary ||
-                    'Ứng viên có kinh nghiệm chuyên môn phù hợp với vị trí tuyển dụng.'}
-                </div>
-              </div>
-
-              {/* Attached File */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  background: '#f1f5f9',
-                  border: '1px solid #cbd5e1',
-                  borderRadius: '8px',
-                  padding: '10px 14px',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '10px',
-                  }}
-                >
-                  <span style={{ fontSize: '22px' }}>📄</span>
-                  <div>
                     <div
                       style={{
-                        fontWeight: 600,
-                        fontSize: '12.5px',
-                        color: '#1e293b',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px',
                       }}
                     >
-                      {cvModalItem.file_name || 'CV_Candidate.pdf'}
+                      <span style={{ fontSize: '22px' }}>📄</span>
+                      <div>
+                        <div
+                          style={{
+                            fontWeight: 600,
+                            fontSize: '12.5px',
+                            color: '#1e293b',
+                          }}
+                        >
+                          {cvModalItem.file_name || 'CV_Candidate.pdf'}
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#64748b' }}>
+                          Đã trích xuất thông tin tự động
+                        </div>
+                      </div>
                     </div>
-                    <div style={{ fontSize: '11px', color: '#64748b' }}>
-                      Đã trích xuất thông tin tự động
-                    </div>
+                    <button
+                      type="button"
+                      className="rs-btn rs-btn-secondary"
+                      style={{
+                        fontSize: '12px',
+                        padding: '6px 12px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        background: '#ffffff',
+                      }}
+                      onClick={() => handleSelectCvView('file')}
+                    >
+                      <span>👁️ Xem file gốc</span>
+                    </button>
                   </div>
-                </div>
-              </div>
+                </>
+              )}
             </div>
             <div
               className="rs-modal-footer"
               style={{ justifyContent: 'space-between' }}
             >
-              <button
-                type="button"
-                className="rs-btn rs-btn-secondary"
-                onClick={() => setCvModalItem(null)}
-              >
-                Đóng
-              </button>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button
+                  type="button"
+                  className="rs-btn rs-btn-secondary"
+                  onClick={handleCloseCvModal}
+                >
+                  Đóng
+                </button>
+                <button
+                  type="button"
+                  className="rs-btn rs-btn-secondary"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                  }}
+                  disabled={loadingCvFile}
+                  onClick={handleDownloadCv}
+                >
+                  {loadingCvFile ? 'Đang tải...' : '↓ Tải CV về máy'}
+                </button>
+              </div>
               <div style={{ display: 'flex', gap: '8px' }}>
                 <button
                   type="button"
                   className="rs-btn-cv-reject"
                   onClick={() => {
                     const target = cvModalItem
-                    setCvModalItem(null)
+                    handleCloseCvModal()
                     handleRejectCv(target)
                   }}
                 >
@@ -1269,13 +1724,441 @@ export default function RecruitmentSessionsPage() {
                   className="rs-btn-cv-approve"
                   onClick={() => {
                     const target = cvModalItem
-                    setCvModalItem(null)
+                    handleCloseCvModal()
                     handleApproveCv(target)
                   }}
                 >
                   Duyệt hồ sơ
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* MODAL 1B: VIEW SESSION JD                                */}
+      {/* ======================================================== */}
+      {jdModalSession && (
+        <div className="rs-modal-backdrop" onClick={handleCloseJdModal}>
+          <div
+            className="rs-modal-dialog"
+            style={{ maxWidth: '820px' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="rs-modal-header">
+              <div>
+                <div
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    letterSpacing: '0.06em',
+                    color: '#6366f1',
+                    textTransform: 'uppercase',
+                    marginBottom: '4px',
+                  }}
+                >
+                  Mô tả công việc (Job Description)
+                </div>
+                <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span>
+                    {jdModalData?.role ||
+                      jdModalSession.jd_role ||
+                      'Vị trí tuyển dụng'}
+                  </span>
+                  {(jdModalData?.level || jdModalSession.jd_level) && (
+                    <span className="rs-card-level-tag">
+                      {jdModalData?.level || jdModalSession.jd_level}
+                    </span>
+                  )}
+                </h2>
+                <div
+                  style={{
+                    fontSize: '12px',
+                    color: '#64748b',
+                    marginTop: '4px',
+                  }}
+                >
+                  Phiên tuyển dụng:{' '}
+                  <code className="rs-card-code">
+                    #{jdModalSession.intake_code || 'no-code'}
+                  </code>{' '}
+                  • Quản lý chuyên môn:{' '}
+                  <strong>
+                    {jdModalSession.hiring_manager_name || '--'}
+                  </strong>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="rs-modal-close-btn"
+                onClick={handleCloseJdModal}
+              >
+                &times;
+              </button>
+            </div>
+
+            <div
+              className="rs-modal-body"
+              style={{ maxHeight: '78vh', overflowY: 'auto' }}
+            >
+              {/* 2-option View Switcher: Xem thông tin vs Xem file JD */}
+              <div
+                style={{
+                  display: 'inline-flex',
+                  background: '#f1f5f9',
+                  padding: '4px',
+                  borderRadius: '10px',
+                  marginBottom: '18px',
+                  gap: '4px',
+                }}
+                role="group"
+                aria-label="Chế độ xem JD"
+              >
+                <button
+                  type="button"
+                  onClick={() => handleSelectJdView('info')}
+                  style={{
+                    padding: '7px 16px',
+                    borderRadius: '7px',
+                    border: 'none',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    background:
+                      jdModalView === 'info' ? '#ffffff' : 'transparent',
+                    color: jdModalView === 'info' ? '#0f172a' : '#64748b',
+                    boxShadow:
+                      jdModalView === 'info'
+                        ? '0 1px 2px rgba(15, 23, 42, 0.08)'
+                        : 'none',
+                    transition: 'all 0.15s',
+                  }}
+                >
+                  Xem thông tin JD
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSelectJdView('file')}
+                  style={{
+                    padding: '7px 16px',
+                    borderRadius: '7px',
+                    border: 'none',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    background:
+                      jdModalView === 'file' ? '#ffffff' : 'transparent',
+                    color: jdModalView === 'file' ? '#0f172a' : '#64748b',
+                    boxShadow:
+                      jdModalView === 'file'
+                        ? '0 1px 2px rgba(15, 23, 42, 0.08)'
+                        : 'none',
+                    transition: 'all 0.15s',
+                  }}
+                >
+                  Xem file JD (PDF)
+                </button>
+              </div>
+
+              {jdModalView === 'file' ? (
+                loadingJdPdf ? (
+                  <div
+                    style={{
+                      padding: '48px 20px',
+                      textAlign: 'center',
+                      color: '#64748b',
+                      fontSize: '13.5px',
+                    }}
+                  >
+                    ⏳ Đang tạo bản xem trước file PDF...
+                  </div>
+                ) : jdPdfUrl ? (
+                  <div>
+                    <iframe
+                      title="Bản JD PDF hoàn thiện"
+                      src={`${jdPdfUrl}#toolbar=0&navpanes=0&view=FitH`}
+                      style={{
+                        width: '100%',
+                        height: '62vh',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '10px',
+                        background: '#f8fafc',
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      padding: '36px 20px',
+                      textAlign: 'center',
+                      color: '#64748b',
+                      fontSize: '13.5px',
+                    }}
+                  >
+                    Không thể hiển thị bản xem trước PDF. Bạn có thể chuyển sang
+                    tab &ldquo;Xem thông tin JD&rdquo;.
+                  </div>
+                )
+              ) : loadingJdModal ? (
+                <div
+                  style={{
+                    padding: '36px 20px',
+                    textAlign: 'center',
+                    color: '#64748b',
+                    fontSize: '13.5px',
+                  }}
+                >
+                  ⏳ Đang tải nội dung mô tả công việc (JD)...
+                </div>
+              ) : (
+                <>
+                  {/* Quick Facts Grid */}
+                  <div
+                    className="rs-detail-grid"
+                    style={{ marginBottom: '20px' }}
+                  >
+                    <div className="rs-detail-item">
+                      <div className="rs-detail-label">Kinh nghiệm tối thiểu</div>
+                      <div className="rs-detail-val">
+                        {jdModalData?.min_experience_months != null
+                          ? `${jdModalData.min_experience_months} tháng`
+                          : 'Không yêu cầu cụ thể'}
+                      </div>
+                    </div>
+                    <div className="rs-detail-item">
+                      <div className="rs-detail-label">Loại hình công việc</div>
+                      <div className="rs-detail-val">
+                        {jdModalData?.employment_type === 'FULL_TIME'
+                          ? 'Toàn thời gian'
+                          : jdModalData?.employment_type === 'PART_TIME'
+                            ? 'Bán thời gian'
+                            : jdModalData?.employment_type === 'INTERNSHIP'
+                              ? 'Thực tập'
+                              : jdModalData?.employment_type === 'CONTRACT'
+                                ? 'Hợp đồng'
+                                : jdModalData?.employment_type === 'FREELANCE'
+                                  ? 'Cộng tác tự do'
+                                  : jdModalData?.employment_type || '--'}
+                      </div>
+                    </div>
+                    <div className="rs-detail-item">
+                      <div className="rs-detail-label">Hình thức làm việc</div>
+                      <div className="rs-detail-val">
+                        {jdModalData?.work_mode === 'ONSITE'
+                          ? 'Tại văn phòng (Onsite)'
+                          : jdModalData?.work_mode === 'HYBRID'
+                            ? 'Kết hợp (Hybrid)'
+                            : jdModalData?.work_mode === 'REMOTE'
+                              ? 'Từ xa (Remote)'
+                              : jdModalData?.work_mode || '--'}
+                      </div>
+                    </div>
+                    <div className="rs-detail-item">
+                      <div className="rs-detail-label">Địa điểm làm việc</div>
+                      <div className="rs-detail-val">
+                        {jdModalData?.work_location || 'Theo sắp xếp công ty'}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 1. Description */}
+                  <div style={{ marginBottom: '18px' }}>
+                    <div
+                      style={{
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        color: '#334155',
+                        textTransform: 'uppercase',
+                        marginBottom: '6px',
+                      }}
+                    >
+                      1. Nhiệm vụ & Trách nhiệm
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '13.5px',
+                        color: '#1e293b',
+                        lineHeight: 1.65,
+                        whiteSpace: 'pre-line',
+                        background: '#f8fafc',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '10px',
+                        padding: '12px 14px',
+                      }}
+                    >
+                      {jdModalData?.description || 'Chưa cập nhật mô tả công việc.'}
+                    </div>
+                  </div>
+
+                  {/* 2. Skills */}
+                  <div style={{ marginBottom: '18px' }}>
+                    <div
+                      style={{
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        color: '#334155',
+                        textTransform: 'uppercase',
+                        marginBottom: '8px',
+                      }}
+                    >
+                      2. Kỹ năng chuyên môn cần có
+                    </div>
+                    <div
+                      style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}
+                    >
+                      {(
+                        jdModalData?.skills ||
+                        jdModalSession.jd_skills ||
+                        []
+                      ).map((sk, idx) => (
+                        <span
+                          key={`${sk}-${idx}`}
+                          className="rs-skill-pill"
+                          style={{ fontSize: '12px', padding: '4px 10px' }}
+                        >
+                          {sk}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 3. Required Experience */}
+                  <div style={{ marginBottom: '18px' }}>
+                    <div
+                      style={{
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        color: '#334155',
+                        textTransform: 'uppercase',
+                        marginBottom: '6px',
+                      }}
+                    >
+                      3. Yêu cầu kinh nghiệm
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '13.5px',
+                        color: '#1e293b',
+                        lineHeight: 1.65,
+                        whiteSpace: 'pre-line',
+                        background: '#f8fafc',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '10px',
+                        padding: '12px 14px',
+                      }}
+                    >
+                      {jdModalData?.required_experience ||
+                        'Chưa cập nhật yêu cầu kinh nghiệm.'}
+                    </div>
+                  </div>
+
+                  {/* 4. Benefits */}
+                  {jdModalData?.benefits && (
+                    <div style={{ marginBottom: '18px' }}>
+                      <div
+                        style={{
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          color: '#334155',
+                          textTransform: 'uppercase',
+                          marginBottom: '6px',
+                        }}
+                      >
+                        4. Quyền lợi & Đãi ngộ
+                      </div>
+                      <div
+                        style={{
+                          fontSize: '13.5px',
+                          color: '#1e293b',
+                          lineHeight: 1.65,
+                          whiteSpace: 'pre-line',
+                          background: '#f8fafc',
+                          border: '1px solid #e2e8f0',
+                          borderRadius: '10px',
+                          padding: '12px 14px',
+                        }}
+                      >
+                        {jdModalData.benefits}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 5. Contact & Application Instructions */}
+                  {(jdModalData?.contact_email ||
+                    jdModalData?.contact_phone ||
+                    jdModalData?.application_instructions) && (
+                    <div>
+                      <div
+                        style={{
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          color: '#334155',
+                          textTransform: 'uppercase',
+                          marginBottom: '6px',
+                        }}
+                      >
+                        5. Liên hệ & Hướng dẫn ứng tuyển
+                      </div>
+                      <div
+                        style={{
+                          fontSize: '13px',
+                          color: '#334155',
+                          lineHeight: 1.6,
+                          background: '#f8fafc',
+                          border: '1px solid #e2e8f0',
+                          borderRadius: '10px',
+                          padding: '12px 14px',
+                        }}
+                      >
+                        {jdModalData.contact_email && (
+                          <div>
+                            <strong>Email nhận hồ sơ:</strong>{' '}
+                            {jdModalData.contact_email}
+                          </div>
+                        )}
+                        {jdModalData.contact_phone && (
+                          <div>
+                            <strong>Điện thoại liên hệ:</strong>{' '}
+                            {jdModalData.contact_phone}
+                          </div>
+                        )}
+                        {jdModalData.application_instructions && (
+                          <div
+                            style={{
+                              marginTop: '6px',
+                              whiteSpace: 'pre-line',
+                            }}
+                          >
+                            {jdModalData.application_instructions}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            <div
+              className="rs-modal-footer"
+              style={{ justifyContent: 'space-between' }}
+            >
+              <button
+                type="button"
+                className="rs-btn rs-btn-primary"
+                disabled={loadingJdPdf}
+                onClick={handleDownloadJdPdf}
+              >
+                {loadingJdPdf ? 'Đang tạo PDF...' : '↓ Xuất PDF'}
+              </button>
+              <button
+                type="button"
+                className="rs-btn rs-btn-secondary"
+                onClick={handleCloseJdModal}
+              >
+                Đóng
+              </button>
             </div>
           </div>
         </div>

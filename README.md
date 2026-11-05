@@ -1,4 +1,4 @@
-﻿# Nền tảng Tuyển dụng Thông minh (ATS) — Giao diện Frontend
+# Nền tảng Tuyển dụng Thông minh (ATS) — Giao diện Frontend
 
 Một ứng dụng web ATS (Hệ thống Theo dõi Tuyển dụng - Applicant Tracking System) hiện đại được xây dựng theo các nguyên lý **Kiến trúc Tinh gọn (Clean Architecture)** và **Cách ly Tính năng theo Vai trò (Feature Isolation)**, tận dụng các công nghệ tiên tiến như TanStack Router, TanStack Query, Vite, Tailwind CSS và TypeScript.
 
@@ -205,7 +205,11 @@ presentation/
 │   │       ├── components/    # HrPipelineOverview (Quản lý 5 giai đoạn phễu ứng viên)
 │   │       └── index.tsx      # Trang HR Recruiter Workspace
 │   │
-│   ├── 📂 2. Phân hệ Dữ liệu Cốt lõi (Core Data Hub — Dùng chung giữa HR, HM, Interviewer)
+│   ├── 📂 2. Phân hệ Dữ liệu Cốt lõi (Core Data Hub — Dùng chung giữa HR, HM, HR Manager, Interviewer)
+│   │   ├── recruitment-sessions/ # [URL: /recruitment-sessions] Quản lý Vị trí & Phiên tuyển dụng, Duyệt/Từ chối CV theo phiên
+│   │   ├── hr-manager/        # Hoàn thiện JD, Phân công HR & Đăng phiên tuyển dụng cho HR Manager
+│   │   ├── email-cv/          # Đồng bộ & Hàng chờ tiếp nhận CV tự động từ Gmail
+│   │   └── cv/                # [URL: /cv-hub] Kho hồ sơ CV Hub, Phân tích AI, Xếp hạng độ khớp
 │   │   └── cv/                # [URL: /cv-hub] Kho hồ sơ CV Hub, Phân tích AI, Xếp hạng độ khớp
 │   │       ├── components/    # Bảng CV, chi tiết ứng viên, bộ lọc kỹ năng chuyên sâu
 │   │       ├── cvHelpers.ts   # Tiện ích tính toán điểm độ khớp AI & định dạng thông tin
@@ -310,4 +314,7 @@ Dự án thuộc quyền sở hữu của Đồ án Tốt nghiệp Hệ thống 
 
 ## Nghiệp vụ đã thống nhất
 
-- [JD-FLOW-001 — Tạo và hoàn thiện JD](docs/jd/business.md): trách nhiệm HM/HR/HR Manager, luồng màn hình và giới hạn phạm vi.
+- [JD-FLOW-001 — Tạo và hoàn thiện JD (Hiring Manager)](docs/jd/business.md): trách nhiệm HM/HR/HR Manager, luồng màn hình, tự động lưu nháp khi gửi và giới hạn phạm vi.
+- [HR Manager — Nhận, hoàn thiện JD & Đăng phiên tuyển dụng](docs/jd/hr-manager.md): bổ sung 7 trường tuyển dụng, phân công HR và đăng phiên trực tiếp khi điền đủ thông tin bắt buộc.
+- [Vị trí & Phiên tuyển dụng (Recruitment Sessions)](docs/recruitment-sessions/business.md): quản lý phiên tuyển dụng theo vai trò (`HR_MANAGER`, `HR`, `HIRING_MANAGER`), theo dõi tiến độ chỉ tiêu và duyệt/từ chối CV ứng tuyển trong từng phiên.
+- [Đặc tả API CV Hub](docs/API.md): luồng dữ liệu và hợp đồng API danh sách/chi tiết CV.

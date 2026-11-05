@@ -1,4 +1,4 @@
-﻿import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { downloadJdPdf } from '@/infrastructure/services/jdPdfApi'
 import { hmJdError } from '@/infrastructure/services/hmJdApi'
@@ -36,7 +36,7 @@ export default function ExportJdPdfButton({ jd }: { jd?: HmJd }) {
     },
   })
   if (
-    jd?.status !== 'COMPLETED' ||
+    (jd?.status !== 'COMPLETED' && jd?.status !== 'APPROVED') ||
     !['hiring_manager', 'hr_manager'].includes(role || '')
   )
     return null

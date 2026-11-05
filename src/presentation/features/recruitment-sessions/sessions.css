@@ -250,7 +250,27 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.rs-card-dates-row {
+  font-size: 11.5px;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
   margin-bottom: 14px;
+}
+
+.rs-card-dates-row strong {
+  color: #334155;
+  font-weight: 600;
+}
+
+.rs-dates-sep {
+  color: #cbd5e1;
 }
 
 .rs-card-code {
@@ -626,6 +646,28 @@
   background: #fef2f2;
   color: #dc2626;
   border: 1px solid #fecaca;
+}
+
+.rs-cv-status-text {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.rs-cv-status-text.pending {
+  color: #2563eb;
+}
+
+.rs-cv-status-text.approved,
+.rs-cv-status-text.accepted {
+  color: #059669;
+}
+
+.rs-cv-status-text.rejected,
+.rs-cv-status-text.invalid {
+  color: #dc2626;
 }
 
 /* CV Action Buttons: Xem CV, Duyệt, Từ chối */

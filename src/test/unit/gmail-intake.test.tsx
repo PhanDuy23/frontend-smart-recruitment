@@ -1,4 +1,4 @@
-﻿import {
+import {
   fireEvent,
   render,
   screen,
@@ -11,24 +11,18 @@ import GmailIntakePage from '@/presentation/features/email-cv/GmailIntakePage'
 
 const mocks = vi.hoisted(() => ({
   role: 'hr_manager',
-  connection: vi.fn(),
-  start: vi.fn(),
-  sync: vi.fn(),
   list: vi.fn(),
   detail: vi.fn(),
   sessions: vi.fn(),
   decide: vi.fn(),
   file: vi.fn(),
 }))
+
 vi.mock('@/presentation/provider/auth/auth-provider', () => ({
   useAuth: () => ({ user: { role: { name: mocks.role } } }),
 }))
+
 vi.mock('@/infrastructure/services/gmailApi', () => ({
-  gmailApi: {
-    connection: mocks.connection,
-    start: mocks.start,
-    sync: mocks.sync,
-  },
   intakeApi: {
     list: mocks.list,
     detail: mocks.detail,
@@ -38,6 +32,7 @@ vi.mock('@/infrastructure/services/gmailApi', () => ({
   },
   gmailError: () => 'Yêu cầu thất bại',
 }))
+
 const item = {
   id: 'a'.repeat(64),
   sender: 'candidate@example.invalid',
@@ -53,6 +48,7 @@ const item = {
   imported_at: '2026-10-28T02:00:00Z',
   history: [],
 }
+
 function mount() {
   return render(
     <QueryClientProvider
@@ -69,17 +65,17 @@ function mount() {
     </QueryClientProvider>,
   )
 }
+
 beforeEach(() => {
   vi.resetAllMocks()
   mocks.role = 'hr_manager'
-  mocks.connection.mockResolvedValue({
-    configured: true,
-    connected: true,
-    requires_reconnect: false,
-    mailbox: 'jobs@example.invalid',
-  })
   mocks.sessions.mockResolvedValue([
-    { id: 'session-1', position: 'Backend', intake_code: 'be001' },
+    {
+      id: 'session-1',
+      position: 'Backend',
+      intake_code: 'be001',
+      hr_email: 'hr@example.invalid',
+    },
   ])
   mocks.list.mockResolvedValue({
     items: [item],
@@ -102,24 +98,33 @@ beforeEach(() => {
     ],
   })
 })
-describe('Gmail intake workspace', () => {
-  it('keeps non-manager accounts outside the queue until HR access is implemented', () => {
+
+describe('HR Manager unclassified CV review workspace', () => {
+  it('keeps non-manager accounts outside the queue', () => {
     mocks.role = 'hr'
     mount()
     expect(screen.getByText('Chức năng dành cho HR Manager')).toBeTruthy()
     expect(mocks.list).not.toHaveBeenCalled()
   })
-  it('loads real queue requests and applies status filters', async () => {
+
+  it('loads queue requests by view and applies status filters', async () => {
     mount()
     await screen.findByText('Candidate.pdf')
     fireEvent.change(screen.getByLabelText('Lọc trạng thái tiếp nhận'), {
       target: { value: 'UNCLASSIFIED' },
     })
     await waitFor(() =>
-      expect(mocks.list.mock.calls.at(-1)?.[0].status).toBe('UNCLASSIFIED'),
+      expect(mocks.list).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: 'UNCLASSIFIED',
+          view: 'needs_attention',
+        }),
+        expect.anything(),
+      ),
     )
   })
-  it('requires rejection reason and persists the decision', async () => {
+
+  it('requires rejection reason and persists the invalid decision', async () => {
     mount()
     fireEvent.click(await screen.findByText('Candidate.pdf'))
     const dialog = await screen.findByRole('dialog')
@@ -127,8 +132,7 @@ describe('Gmail intake workspace', () => {
       name: 'Đánh dấu không hợp lệ',
     })
     expect((reject as HTMLButtonElement).disabled).toBe(true)
-    const accept = within(dialog).getByRole('button', { name: 'Tiếp nhận CV' })
-    expect((accept as HTMLButtonElement).disabled).toBe(true)
+
     fireEvent.change(
       within(dialog).getByLabelText('Ghi chú / lý do không hợp lệ'),
       { target: { value: 'File thiếu nội dung' } },
@@ -140,16 +144,15 @@ describe('Gmail intake workspace', () => {
         reason: 'File thiếu nội dung',
       }),
     )
-    await within(dialog).findByText('Đã lưu thay đổi.')
-    expect(
-      within(dialog).queryByRole('button', { name: 'Tiếp nhận CV' }),
-    ).toBeNull()
+    await within(dialog).findByText('Đã đánh dấu CV không hợp lệ.')
   })
-  it('saves a session before accepting an unclassified CV', async () => {
+
+  it('assigns an unclassified CV to an open session and transfers to HR', async () => {
     mocks.decide.mockResolvedValueOnce({
       ...item,
       recruitment_session_id: 'session-1',
       position: 'Backend',
+      intake_code: 'be001',
       intake_status: 'PENDING_REVIEW',
     })
     mount()
@@ -160,7 +163,7 @@ describe('Gmail intake workspace', () => {
       { target: { value: 'session-1' } },
     )
     fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Lưu phiên tuyển dụng' }),
+      within(dialog).getByRole('button', { name: 'Chuyển vào phiên tuyển dụng' }),
     )
     await waitFor(() =>
       expect(mocks.decide).toHaveBeenCalledWith(item.id, {
@@ -169,14 +172,8 @@ describe('Gmail intake workspace', () => {
         session_id: 'session-1',
       }),
     )
-    await waitFor(() =>
-      expect(
-        (
-          within(dialog).getByRole('button', {
-            name: 'Tiếp nhận CV',
-          }) as HTMLButtonElement
-        ).disabled,
-      ).toBe(false),
+    await within(dialog).findByText(
+      'Đã gán phiên tuyển dụng và chuyển hồ sơ cho HR phụ trách.',
     )
   })
 })

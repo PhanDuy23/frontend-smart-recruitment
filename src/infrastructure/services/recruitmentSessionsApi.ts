@@ -26,17 +26,28 @@ export interface RecruitmentSession {
   updated_at: string
 }
 
+export interface SessionJdDetail {
+  id: string
+  role: string
+  level: string
+  skills: string[]
+  description?: string | null
+  required_experience?: string | null
+  min_experience_months?: number | null
+  benefits?: string | null
+  work_mode: string | null
+  work_location: string | null
+  employment_type: string | null
+  contact_email?: string | null
+  contact_phone?: string | null
+  application_instructions?: string | null
+  status: string
+  created_at?: string | null
+  updated_at?: string | null
+}
+
 export interface SessionDetail extends RecruitmentSession {
-  job_description?: {
-    id: string
-    role: string
-    level: string
-    skills: string[]
-    work_mode: string | null
-    work_location: string | null
-    employment_type: string | null
-    status: string
-  } | null
+  job_description?: SessionJdDetail | null
   hiring_manager?: {
     id: string
     fullname: string | null
@@ -128,6 +139,14 @@ export const recruitmentSessionsApi = {
     ).data.data
   },
 
+  async downloadJdPdf(id: string): Promise<Blob> {
+    const response = await client.get<Blob>(
+      `${root}/${encodeURIComponent(id)}/jd-pdf`,
+      { responseType: 'blob', timeout: 60000 },
+    )
+    return response.data
+  },
+
   async options(signal?: AbortSignal) {
     return (
       await client.get<Envelope<SessionFormOptions>>(`${root}/options`, {
@@ -185,6 +204,17 @@ export const recruitmentSessionsApi = {
         body,
       )
     ).data.data
+  },
+
+  async downloadCvFile(
+    sessionId: string,
+    importId: string,
+  ): Promise<Blob> {
+    const response = await client.get<Blob>(
+      `${root}/${encodeURIComponent(sessionId)}/cvs/${encodeURIComponent(importId)}/file`,
+      { responseType: 'blob', timeout: 60000 },
+    )
+    return response.data
   },
 }
 
