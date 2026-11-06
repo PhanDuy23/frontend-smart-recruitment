@@ -33,11 +33,12 @@ export interface UploadTaskItem {
   createdAt: number
   completedAt?: number
   retryCount: number
+  recruitmentSessionId?: string
 }
 
 interface CvUploadQueueContextType {
   tasks: UploadTaskItem[]
-  enqueueFiles: (files: File[]) => string
+  enqueueFiles: (files: File[], recruitmentSessionId?: string) => string
   retryTask: (taskId: string) => void
   removeTask: (taskId: string) => void
   clearCompleted: () => void
@@ -93,6 +94,9 @@ export function CvUploadQueueProvider({ children }: { children: ReactNode }) {
       const axiosInstance = HttpClient.getAxiosInstance()
       const formData = new FormData()
       formData.append('file', task.file)
+      if (task.recruitmentSessionId) {
+        formData.append('recruitment_session_id', task.recruitmentSessionId)
+      }
 
       const endpoint = Endpoints.CV.UPLOAD
 
@@ -175,7 +179,7 @@ export function CvUploadQueueProvider({ children }: { children: ReactNode }) {
   }, [tasks, executeTask])
 
   // Thêm nhiều file vào hàng đợi
-  const enqueueFiles = useCallback((files: File[]) => {
+  const enqueueFiles = useCallback((files: File[], recruitmentSessionId?: string) => {
     const batchId = `batch_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`
     const newTasks: UploadTaskItem[] = files.map((file, idx) => ({
       id: `task_${batchId}_${idx}_${Math.random().toString(36).substring(2, 7)}`,
@@ -187,6 +191,7 @@ export function CvUploadQueueProvider({ children }: { children: ReactNode }) {
       uploadProgress: 0,
       createdAt: Date.now(),
       retryCount: 0,
+      recruitmentSessionId,
     }))
 
     setTasks((prev) => [...prev, ...newTasks])

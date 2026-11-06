@@ -141,7 +141,7 @@ export const recruitmentSessionsApi = {
 
   async downloadJdPdf(id: string): Promise<Blob> {
     const response = await client.get<Blob>(
-      `${root}/${encodeURIComponent(id)}/jd-pdf`,
+      `${root}/${encodeURIComponent(id)}/jd/pdf`,
       { responseType: 'blob', timeout: 60000 },
     )
     return response.data

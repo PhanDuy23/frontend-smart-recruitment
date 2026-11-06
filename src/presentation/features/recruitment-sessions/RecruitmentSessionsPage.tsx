@@ -7,6 +7,7 @@ import {
   type SessionFormOptions,
   type SessionJdDetail,
 } from '@/infrastructure/services/recruitmentSessionsApi'
+import UploadCvModal from '@/presentation/components/UploadCvModal'
 import './sessions.css'
 
 function formatDate(dStr?: string | null): string {
@@ -79,6 +80,7 @@ export default function RecruitmentSessionsPage() {
   const [loadingCvFile, setLoadingCvFile] = useState(false)
   const [cvFileError, setCvFileError] = useState<string | null>(null)
   const [createModalOpen, setCreateModalOpen] = useState(false)
+  const [uploadCvModalOpen, setUploadCvModalOpen] = useState(false)
 
   // Create Session Form State
   const [createJdId, setCreateJdId] = useState('')
@@ -1037,6 +1039,35 @@ export default function RecruitmentSessionsPage() {
                   <option value="APPROVED">Đã duyệt</option>
                   <option value="REJECTED">Từ chối</option>
                 </select>
+
+                <button
+                  type="button"
+                  className="rs-btn rs-btn-primary"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    fontSize: '12px',
+                    padding: '8px 14px',
+                    whiteSpace: 'nowrap',
+                  }}
+                  onClick={() => setUploadCvModalOpen(true)}
+                >
+                  <svg
+                    style={{ width: '14px', height: '14px' }}
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 4v16m8-8H4"
+                    />
+                  </svg>
+                  Tải lên CV
+                </button>
               </div>
 
               <div style={{ fontSize: '12.5px', color: '#64748b' }}>
@@ -2463,6 +2494,18 @@ export default function RecruitmentSessionsPage() {
             </form>
           </div>
         </div>
+      )}
+
+      {/* Upload CV Modal */}
+      {activeSessionId && (
+        <UploadCvModal
+          isOpen={uploadCvModalOpen}
+          sessionId={activeSessionId}
+          onClose={() => setUploadCvModalOpen(false)}
+          onSuccess={() => {
+            fetchSessionCvs(activeSessionId)
+          }}
+        />
       )}
 
       {/* Toast Notification */}

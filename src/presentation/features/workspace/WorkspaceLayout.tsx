@@ -5,7 +5,6 @@ import UploadCvModal from '@/presentation/components/UploadCvModal'
 import ChangePasswordModal from '@/presentation/features/dashboard/components/ChangePasswordModal'
 import {
   workspaceSections,
-  sectionDisabledReason,
   isSectionVisibleForRole,
 } from './config'
 import './workspace.css'
