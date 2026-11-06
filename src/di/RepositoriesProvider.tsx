@@ -1,13 +1,17 @@
-import { AuthRepositoryImpl } from '@/infrastructure/repositories/AuthRepositoryImpl'
 import { type ReactNode, createContext, useContext, useMemo } from 'react'
+import { AuthRepositoryImpl } from '@/infrastructure/repositories/AuthRepositoryImpl'
 import { UsersRepositoryImpl } from '@/infrastructure/repositories/UsersRepositoryImpl'
 import { CVRepositoryImpl } from '@/infrastructure/repositories/CVRepositoryImpl'
+import { RecruitmentSessionRepositoryImpl } from '@/infrastructure/repositories/RecruitmentSessionRepositoryImpl'
+import { EmailCvRepositoryImpl } from '@/infrastructure/repositories/EmailCvRepositoryImpl'
 
 // 1. Define interface for repositories
 export interface RepositoryContainer {
   authRepository: ReturnType<typeof AuthRepositoryImpl>
   usersRepository: ReturnType<typeof UsersRepositoryImpl>
   cvRepository: ReturnType<typeof CVRepositoryImpl>
+  recruitmentSessionRepository: ReturnType<typeof RecruitmentSessionRepositoryImpl>
+  emailCvRepository: ReturnType<typeof EmailCvRepositoryImpl>
 }
 
 // 2. Create context with explicit type
@@ -27,6 +31,8 @@ export const RepositoryProvider = ({ children }: RepositoryProviderProps) => {
       authRepository: AuthRepositoryImpl(),
       usersRepository: UsersRepositoryImpl(),
       cvRepository: CVRepositoryImpl(),
+      recruitmentSessionRepository: RecruitmentSessionRepositoryImpl(),
+      emailCvRepository: EmailCvRepositoryImpl(),
     }),
     [],
   )

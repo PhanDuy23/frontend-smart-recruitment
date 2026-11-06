@@ -28,4 +28,20 @@ export const Endpoints = {
     UPLOAD: `${Prefix}/cvs/upload`,
     FILTER: `${Prefix}/cvs/filter`,
   },
+  RecruitmentSessions: {
+    ROOT: `${Prefix}/recruitment-sessions`,
+    OPTIONS: `${Prefix}/recruitment-sessions/options`,
+  },
+  Jobs: {
+    HM_ROOT: `${Prefix}/jds`,
+    HR_MANAGER_ROOT: `${Prefix}/hr-manager/jds`,
+  },
+  EmailCv: {
+    ROOT: `${Prefix}/email-cv`,
+    CONNECTION: `${Prefix}/email-cv/connection`,
+    OAUTH_START: `${Prefix}/email-cv/oauth/start`,
+    SYNC: `${Prefix}/email-cv/sync`,
+    INTAKE: `${Prefix}/email-cv/intake`,
+    INTAKE_SESSIONS: `${Prefix}/email-cv/intake/sessions`,
+  },
 }

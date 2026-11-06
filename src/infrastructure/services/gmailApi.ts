@@ -1,66 +1,23 @@
-import axios from 'axios'
-import { getStoredAccessToken } from '@/shared/auth-storage'
+/**
+ * Legacy service adapter — delegates to EmailCvRepositoryImpl.
+ * Re-exports domain models for backwards compatibility.
+ */
 
-export interface GmailConnection {
-  configured: boolean
-  connected: boolean
-  mailbox: string
-  requires_reconnect: boolean
-  connected_at?: string
-  access_token_expires_at?: string
-}
-export interface GmailImportItem {
-  message_id: string
-  filename?: string
-  status: 'imported' | 'skipped' | 'failed'
-  reason?: string
-  cv_id?: string
-  cv_file_id?: string
-}
-export interface GmailSyncResult {
-  messages_scanned: number
-  imported: number
-  skipped: number
-  failed: number
-  items: GmailImportItem[]
-  next_page_token?: string | null
-}
-type Envelope<T> = { success: boolean; data: T }
-// Same-origin requests preserve the browser-bound OAuth cookie. Vite proxies
-// this prefix locally; production hosting must forward it to the backend.
-const client = axios.create({ baseURL: '/api/v1/email-cv', timeout: 30000 })
-client.interceptors.request.use((config) => {
-  const token = getStoredAccessToken()
-  if (token) config.headers.Authorization = `Bearer ${token}`
-  return config
-})
-export const gmailApi = {
-  async connection(signal?: AbortSignal) {
-    return (
-      await client.get<Envelope<GmailConnection>>('/connection', { signal })
-    ).data.data
-  },
-  async start() {
-    return (
-      await client.post<
-        Envelope<{ authorization_url: string; expires_in: number }>
-      >('/oauth/start', undefined, { withCredentials: true })
-    ).data.data
-  },
-  async sync(maxMessages: number, pageToken?: string) {
-    return (
-      await client.post<Envelope<GmailSyncResult>>('/sync', undefined, {
-        params: {
-          max_messages: maxMessages,
-          ...(pageToken ? { page_token: pageToken } : {}),
-        },
-        // Imports are sequential and may involve many Gmail/S3 requests. Never
-        // automatically retry a sync whose response was lost.
-        timeout: 300000,
-      })
-    ).data.data
-  },
-}
+import axios from 'axios'
+import { EmailCvRepositoryImpl } from '@/infrastructure/repositories/EmailCvRepositoryImpl'
+
+export {
+  type GmailConnection,
+  type GmailImportItem,
+  type GmailSyncResult,
+  type IntakeStatus,
+  type IntakeView,
+  type IntakeItem,
+  type IntakePage,
+  type IntakeSession,
+  type IntakeDecision,
+} from '@/domain/models/EmailCvIntake'
+
 export function gmailError(error: unknown): string {
   if (!axios.isAxiosError(error))
     return 'Không thể thực hiện thao tác. Vui lòng thử lại.'
@@ -80,96 +37,18 @@ export function gmailError(error: unknown): string {
       : 'Không thể xử lý yêu cầu. Vui lòng thử lại.'
 }
 
-export type IntakeStatus =
-  | 'UNCLASSIFIED'
-  | 'UNASSIGNED'
-  | 'PENDING_REVIEW'
-  | 'ACCEPTED'
-  | 'INVALID'
-export type IntakeView = 'needs_attention' | 'routed' | 'discarded'
-export interface IntakeItem {
-  id: string
-  sender: string
-  subject: string
-  filename: string
-  recipients: string[]
-  cv_id: string
-  recruitment_session_id: string | null
-  position: string | null
-  intake_code: string | null
-  intake_status: IntakeStatus
-  routing_reason: string
-  imported_at: string
-  history?: {
-    action: string
-    reason: string
-    actor_id: string
-    actor_name?: string
-    session_id: string | null
-    created_at: string
-  }[]
+const impl = EmailCvRepositoryImpl()
+
+export const gmailApi = {
+  connection: impl.connection,
+  start: impl.startOAuth,
+  sync: impl.sync,
 }
-export interface IntakePage {
-  items: IntakeItem[]
-  total: number
-  page: number
-  page_size: number
-}
-export interface IntakeSession {
-  id: string
-  position: string
-  intake_code: string | null
-  hr_email?: string | null
-}
-export interface IntakeDecision {
-  action: 'assign' | 'reject'
-  session_id?: string
-  reason: string
-}
+
 export const intakeApi = {
-  async list(
-    params: {
-      page: number
-      page_size: number
-      search: string
-      status?: IntakeStatus
-      view?: IntakeView
-    },
-    signal?: AbortSignal,
-  ) {
-    return (
-      await client.get<Envelope<IntakePage>>('/intake', { params, signal })
-    ).data.data
-  },
-  async detail(id: string, signal?: AbortSignal) {
-    return (
-      await client.get<Envelope<IntakeItem>>(
-        `/intake/${encodeURIComponent(id)}`,
-        { signal },
-      )
-    ).data.data
-  },
-  async sessions(signal?: AbortSignal) {
-    return (
-      await client.get<Envelope<IntakeSession[]>>('/intake/sessions', {
-        signal,
-      })
-    ).data.data
-  },
-  async decide(id: string, body: IntakeDecision) {
-    return (
-      await client.post<Envelope<IntakeItem>>(
-        `/intake/${encodeURIComponent(id)}/decision`,
-        body,
-      )
-    ).data.data
-  },
-  async file(id: string) {
-    return (
-      await client.get<Blob>(`/intake/${encodeURIComponent(id)}/file`, {
-        responseType: 'blob',
-        timeout: 60000,
-      })
-    ).data
-  },
+  list: impl.listIntake,
+  detail: impl.intakeDetail,
+  sessions: impl.intakeSessions,
+  decide: impl.decideIntake,
+  file: impl.downloadIntakeFile,
 }
