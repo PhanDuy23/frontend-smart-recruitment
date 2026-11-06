@@ -1,4 +1,9 @@
-import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
+import {
+  createFileRoute,
+  isRedirect,
+  Outlet,
+  redirect,
+} from '@tanstack/react-router'
 import { getMeQueryOptions } from '@/presentation/hooks/auth/useMe'
 import { CvUploadQueueProvider } from '@/presentation/provider/cv-upload/CvUploadQueueContext'
 import CVUploadFloatingTracker from '@/presentation/components/CVUploadFloatingTracker'
@@ -35,10 +40,11 @@ export const Route = createFileRoute('/_app')({
         })
       }
     } catch (error: any) {
-      if (error?.to === '/auth/force-change-password') {
+      if (isRedirect(error)) {
         throw error
       }
-      const status = error?.response?.status
+      const status =
+        error?.error?.status ?? error?.response?.status ?? error?.status
       // Chỉ redirect ra login khi bị 401 Unauthorized từ backend auth hoặc không có user
       if (status === 401 || !context.auth.user) {
         context.auth.clearAuth()

@@ -52,7 +52,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (meQuery.isError && isAuthenticated) {
-      const status = (meQuery.error as any)?.response?.status
+      const status =
+        (meQuery.error as any)?.error?.status ??
+        (meQuery.error as any)?.response?.status ??
+        (meQuery.error as any)?.status
       // Chỉ logout nếu backend trả về 401 Unauthorized
       if (status === 401) {
         clearAuth()
