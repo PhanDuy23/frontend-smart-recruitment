@@ -1,4 +1,4 @@
-﻿import axios from 'axios'
+import axios from 'axios'
 import { getStoredAccessToken } from '@/shared/auth-storage'
 
 export interface GmailConnection {
@@ -65,9 +65,9 @@ export function gmailError(error: unknown): string {
   if (!axios.isAxiosError(error))
     return 'Không thể thực hiện thao tác. Vui lòng thử lại.'
   if (error.code === 'ECONNABORTED')
-    return 'Hết thời gian chờ. Backend có thể vẫn đang nhập CV. Kiểm tra CV tiếp nhận trước khi đồng bộ lại; file đã nhập sẽ được bỏ qua.'
+    return 'Hết thời gian chờ. Vui lòng kiểm tra lại danh sách CV tiếp nhận.'
   if (!error.response)
-    return 'Không kết nối được backend. Kiểm tra backend và cấu hình proxy Gmail.'
+    return 'Không kết nối được backend. Kiểm tra backend và cấu hình proxy.'
   if (error.response.status === 401)
     return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
   if (error.response.status === 403)
@@ -77,7 +77,7 @@ export function gmailError(error: unknown): string {
     ? data.detail
     : typeof data?.message === 'string'
       ? data.message
-      : 'Không thể xử lý yêu cầu Gmail. Vui lòng thử lại.'
+      : 'Không thể xử lý yêu cầu. Vui lòng thử lại.'
 }
 
 export type IntakeStatus =
@@ -86,6 +86,7 @@ export type IntakeStatus =
   | 'PENDING_REVIEW'
   | 'ACCEPTED'
   | 'INVALID'
+export type IntakeView = 'needs_attention' | 'routed' | 'discarded'
 export interface IntakeItem {
   id: string
   sender: string
@@ -118,9 +119,10 @@ export interface IntakeSession {
   id: string
   position: string
   intake_code: string | null
+  hr_email?: string | null
 }
 export interface IntakeDecision {
-  action: 'assign' | 'accept' | 'reject'
+  action: 'assign' | 'reject'
   session_id?: string
   reason: string
 }
@@ -131,6 +133,7 @@ export const intakeApi = {
       page_size: number
       search: string
       status?: IntakeStatus
+      view?: IntakeView
     },
     signal?: AbortSignal,
   ) {

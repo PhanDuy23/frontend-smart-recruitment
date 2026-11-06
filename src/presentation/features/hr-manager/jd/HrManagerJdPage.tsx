@@ -80,72 +80,71 @@ function ManagerWorkspace() {
   }, [list.data, page])
   return (
     <main className="ws-page hm-jd-page">
-      <div className="ws-page-heading">
-        <div>
-          <p className="ws-eyebrow">HR MANAGER / JOB DESCRIPTIONS</p>
-          <h1>Hoàn thiện JD tuyển dụng</h1>
-          <p>
-            Tiếp nhận nội dung từ Hiring Manager và bổ sung thông tin trước khi
-            tuyển dụng.
-          </p>
-        </div>
-        <button
-          className="ws-button secondary"
-          disabled={list.isFetching}
-          onClick={() => void list.refetch()}
-        >
-          ↻ Làm mới
-        </button>
-      </div>
-      <section className="jd-guide">
-        <div>
-          <span className="jd-step-icon">01</span>
-          <div>
-            <strong>Nhận JD từ HM</strong>
-            <p>Giữ nguyên các yêu cầu chuyên môn.</p>
-          </div>
-        </div>
-        <span className="jd-guide-arrow">→</span>
-        <div>
-          <span className="jd-step-icon">02</span>
-          <div>
-            <strong>Bổ sung thông tin</strong>
-            <p>Điều kiện làm việc, quyền lợi và liên hệ.</p>
-          </div>
-        </div>
-        <span className="jd-guide-arrow">→</span>
-        <div>
-          <span className="jd-step-icon">03</span>
-          <div>
-            <strong>Phân công HR & Đăng phiên</strong>
-            <p>Hoàn thiện JD, gán HR phụ trách và mở phiên tuyển dụng.</p>
-          </div>
-        </div>
-      </section>
       <section className="ws-panel jd-list">
-        <div className="ws-table-toolbar">
+        <div className="ws-table-toolbar hrm-toolbar">
           <label className="ws-search">
             ⌕
             <input
               aria-label="Tìm JD đã gửi"
               value={draftSearch}
               onChange={(e) => setDraftSearch(e.target.value)}
-              placeholder="Tìm vị trí hoặc nội dung JD..."
+              placeholder="Tìm theo vị trí, kỹ năng hoặc nội dung JD..."
             />
           </label>
-          <select
-            aria-label="Trạng thái hoàn thiện"
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value as typeof status)
-              setPage(1)
-            }}
-          >
-            <option value="">Tất cả JD đã gửi</option>
-            <option value="PENDING_COMPLETION">Chờ bổ sung</option>
-            <option value="COMPLETED">Đã hoàn thiện</option>
-          </select>
-          <span>{list.data?.total ?? '—'} JD</span>
+
+          <div className="hrm-toolbar-right">
+            <div
+              className="hrm-filter-pills"
+              role="group"
+              aria-label="Lọc trạng thái JD"
+            >
+              <button
+                type="button"
+                className={status === '' ? 'active' : ''}
+                onClick={() => {
+                  setStatus('')
+                  setPage(1)
+                }}
+              >
+                Tất cả
+              </button>
+              <button
+                type="button"
+                className={status === 'PENDING_COMPLETION' ? 'active' : ''}
+                onClick={() => {
+                  setStatus('PENDING_COMPLETION')
+                  setPage(1)
+                }}
+              >
+                Chờ bổ sung
+              </button>
+              <button
+                type="button"
+                className={status === 'COMPLETED' ? 'active' : ''}
+                onClick={() => {
+                  setStatus('COMPLETED')
+                  setPage(1)
+                }}
+              >
+                Đã hoàn thiện
+              </button>
+            </div>
+
+            <span className="hrm-count-badge">
+              Hiển thị <strong>{list.data?.total ?? '—'}</strong> JD
+            </span>
+
+            <button
+              type="button"
+              className="hrm-refresh-btn"
+              disabled={list.isFetching}
+              onClick={() => {
+                void list.refetch()
+              }}
+            >
+              ↻ Làm mới
+            </button>
+          </div>
         </div>
         {list.isLoading ? (
           <div className="ws-empty" role="status">
@@ -174,55 +173,121 @@ function ManagerWorkspace() {
         ) : (
           <>
             <div className="ws-table-scroll">
-              <table className="ws-table jd-table">
+              <table className="ws-table jd-table hrm-table">
                 <thead>
                   <tr>
-                    <th>Vị trí tuyển dụng</th>
-                    <th>Cấp bậc</th>
+                    <th>Vị trí & Yêu cầu</th>
+                    <th>Kỹ năng chuyên môn</th>
+                    <th>Hình thức & Địa điểm</th>
                     <th>Trạng thái</th>
                     <th>Cập nhật</th>
-                    <th />
+                    <th style={{ textAlign: 'right' }}>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {list.data.items.map((jd) => (
-                    <tr key={jd.id}>
-                      <td>
-                        <button
-                          className="jd-title-link"
-                          onClick={() => setSelected(jd.id)}
-                        >
-                          {jd.role}
-                        </button>
-                        <small>
-                          {jd.skills?.length
-                            ? jd.skills.slice(0, 3).join(' · ')
-                            : '—'}
-                        </small>
-                      </td>
-                      <td>{jd.level}</td>
-                      <td>
-                        <span
-                          className={`jd-status ${jd.status === 'PENDING_COMPLETION' ? 'sent' : 'completed'}`}
-                        >
-                          {jd.status === 'PENDING_COMPLETION'
-                            ? 'Chờ bổ sung'
-                            : 'Đã hoàn thiện'}
-                        </span>
-                      </td>
-                      <td>{date(jd.updated_at)}</td>
-                      <td>
-                        <button
-                          className="ws-text-link"
-                          onClick={() => setSelected(jd.id)}
-                        >
-                          {jd.status === 'PENDING_COMPLETION'
-                            ? 'Bổ sung thông tin ↗'
-                            : 'Xem JD ↗'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                  {list.data.items.map((jd) => {
+                    const isPending = jd.status === 'PENDING_COMPLETION'
+                    const empLabel = jd.employment_type
+                      ? valueLabels[jd.employment_type] || jd.employment_type
+                      : null
+                    const modeLabel = jd.work_mode
+                      ? valueLabels[jd.work_mode] || jd.work_mode
+                      : null
+
+                    return (
+                      <tr key={jd.id} onClick={() => setSelected(jd.id)}>
+                        <td>
+                          <div className="hrm-role-cell">
+                            <div className="hrm-role-top">
+                              <button
+                                type="button"
+                                className="jd-title-link"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  setSelected(jd.id)
+                                }}
+                              >
+                                {jd.role}
+                              </button>
+                              {jd.level ? (
+                                <span className="hrm-level-badge">
+                                  {jd.level}
+                                </span>
+                              ) : (
+                                <span className="hrm-level-badge muted">
+                                  Chưa phân cấp
+                                </span>
+                              )}
+                            </div>
+                            <small className="hrm-exp-sub">
+                              {jd.min_experience_months != null
+                                ? `Tối thiểu ${jd.min_experience_months} tháng kinh nghiệm`
+                                : 'Không giới hạn số tháng kinh nghiệm'}
+                            </small>
+                          </div>
+                        </td>
+                        <td>
+                          <div className="jd-skill-tags">
+                            {(jd.skills || []).slice(0, 3).map((s) => (
+                              <span key={s}>{s}</span>
+                            ))}
+                            {(jd.skills || []).length > 3 && (
+                              <span className="more">
+                                +{(jd.skills || []).length - 3}
+                              </span>
+                            )}
+                            {!(jd.skills || []).length && (
+                              <small>Chưa thêm kỹ năng</small>
+                            )}
+                          </div>
+                        </td>
+                        <td>
+                          {empLabel || modeLabel || jd.work_location ? (
+                            <div className="hrm-work-info">
+                              <strong>
+                                {[empLabel, modeLabel]
+                                  .filter(Boolean)
+                                  .join(' · ') || '—'}
+                              </strong>
+                              <small>
+                                {jd.work_location ||
+                                  (jd.work_mode === 'REMOTE'
+                                    ? 'Làm việc từ xa'
+                                    : 'Chưa cập nhật địa điểm')}
+                              </small>
+                            </div>
+                          ) : (
+                            <span className="hrm-missing-tag">
+                              Chưa bổ sung điều kiện
+                            </span>
+                          )}
+                        </td>
+                        <td>
+                          <span
+                            className={`jd-status hrm-status-pill ${isPending ? 'sent' : 'completed'}`}
+                          >
+                            <span className="hrm-status-dot" />
+                            {isPending ? 'Chờ bổ sung' : 'Đã hoàn thiện'}
+                          </span>
+                        </td>
+                        <td className="hrm-date-cell">
+                          {date(jd.updated_at)}
+                        </td>
+                        <td style={{ textAlign: 'right' }}>
+                          <button
+                            type="button"
+                            className={`hrm-row-action ${isPending ? 'primary' : 'secondary'}`}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setSelected(jd.id)
+                            }}
+                          >
+                            {isPending ? 'Bổ sung thông tin ↗' : 'Xem JD ↗'}
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>

@@ -1,4 +1,4 @@
-﻿import SavedJdPdfPreview from './SavedJdPdfPreview'
+import SavedJdPdfPreview from './SavedJdPdfPreview'
 import type { HmJd } from '@/domain/models/HmJd'
 export const JD_LEVELS = [
   'Intern',
@@ -110,7 +110,8 @@ export default function JdDocument({
   }
   status: string
 }) {
-  if (jd?.status === 'COMPLETED') return <SavedJdPdfPreview jd={jd} />
+  if (jd?.status === 'COMPLETED' || jd?.status === 'APPROVED')
+    return <SavedJdPdfPreview jd={jd} />
   return (
     <div className="jd-document-wrap">
       <p className="jd-doc-note">

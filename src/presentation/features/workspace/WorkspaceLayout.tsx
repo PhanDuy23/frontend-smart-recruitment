@@ -5,7 +5,6 @@ import UploadCvModal from '@/presentation/components/UploadCvModal'
 import ChangePasswordModal from '@/presentation/features/dashboard/components/ChangePasswordModal'
 import {
   workspaceSections,
-  sectionDisabledReason,
   isSectionVisibleForRole,
 } from './config'
 import './workspace.css'
@@ -68,93 +67,67 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
           <span className="ws-brand-icon">
             s<span>r</span>
           </span>
-          <div>
-            SmartRecruit<small>RECRUITMENT WORKSPACE</small>
-          </div>
+          <div>SmartRecruit</div>
         </Link>
-        <div className="ws-company">
-          <span>✦</span>
-          <div>
-            Không gian tuyển dụng<small>Doanh nghiệp của bạn</small>
-          </div>
-        </div>
-        <nav aria-label="Điều hướng tuyển dụng">
-          {visibleSections.map((item) => (
-            <div key={item.id}>
-              {item.group && <p className="ws-nav-group">{item.group}</p>}
-              {sectionDisabledReason(item.id, roleName) ? (
-                <button
-                  type="button"
-                  className="ws-nav-item ws-nav-disabled"
-                  disabled
-                  title={
-                    sectionDisabledReason(item.id, roleName) ||
-                    undefined
-                  }
-                >
-                  <span>{item.icon}</span>
-                  {item.label}
-                  <small>⌑</small>
-                </button>
-              ) : item.id === 'cv' ? (
-                <Link
-                  to="/cv-hub"
-                  onClick={() => setMobileOpen(false)}
-                  className={`ws-nav-item ${section === 'cv' ? 'active' : ''}`}
-                >
-                  <span>{item.icon}</span>
-                  {item.label}
-                  <small>AI</small>
-                </Link>
-              ) : item.id === 'requests' ? (
-                <Link
-                  to="/job-descriptions"
-                  onClick={() => setMobileOpen(false)}
-                  className={`ws-nav-item ${location.pathname === '/job-descriptions' ? 'active' : ''}`}
-                >
-                  <span>{item.icon}</span>
-                  {item.label}
-                </Link>
-              ) : item.id === 'positions' ? (
-                <Link
-                  to="/recruitment-sessions"
-                  onClick={() => setMobileOpen(false)}
-                  className={`ws-nav-item ${section === 'positions' ? 'active' : ''}`}
-                >
-                  <span>{item.icon}</span>
-                  {item.label}
-                </Link>
-              ) : item.id === 'admin' ? (
-                <Link
-                  to="/admin"
-                  onClick={() => setMobileOpen(false)}
-                  className={`ws-nav-item ${location.pathname.startsWith('/admin') ? 'active' : ''}`}
-                >
-                  <span>{item.icon}</span>
-                  {item.label}
-                </Link>
-              ) : (
-                <Link
-                  to="/dashboard"
-                  search={{ section: item.id }}
-                  onClick={() => setMobileOpen(false)}
-                  className={`ws-nav-item ${section === item.id && location.pathname === '/dashboard' ? 'active' : ''}`}
-                >
-                  <span>{item.icon}</span>
-                  {item.label}
-                </Link>
-              )}
-            </div>
-          ))}
-        </nav>
         {!isAdmin && (
-          <div className="ws-sidebar-bottom">
+          <div className="ws-sidebar-top-action">
             <button className="ws-upload" onClick={() => setUploadOpen(true)}>
-              ＋ Tiếp nhận CV mới
+              Upload CV
             </button>
-            <p>Đồng hành cùng từng quyết định tuyển dụng.</p>
           </div>
         )}
+        <nav aria-label="Điều hướng tuyển dụng">
+          {(() => {
+            let lastGroup = ''
+            return visibleSections.map((item) => {
+              const showGroup = item.group && item.group !== lastGroup
+              if (item.group) lastGroup = item.group
+              return (
+                <div key={item.id}>
+                  {showGroup && <p className="ws-nav-group">{item.group}</p>}
+                  {item.id === 'requests' ? (
+                    <Link
+                      to="/job-descriptions"
+                      onClick={() => setMobileOpen(false)}
+                      className={`ws-nav-item ${location.pathname === '/job-descriptions' ? 'active' : ''}`}
+                    >
+                      <span>{item.icon}</span>
+                      {item.label}
+                    </Link>
+                  ) : item.id === 'positions' ? (
+                    <Link
+                      to="/recruitment-sessions"
+                      onClick={() => setMobileOpen(false)}
+                      className={`ws-nav-item ${section === 'positions' ? 'active' : ''}`}
+                    >
+                      <span>{item.icon}</span>
+                      {item.label}
+                    </Link>
+                  ) : item.id === 'admin' ? (
+                    <Link
+                      to="/admin"
+                      onClick={() => setMobileOpen(false)}
+                      className={`ws-nav-item ${location.pathname.startsWith('/admin') ? 'active' : ''}`}
+                    >
+                      <span>{item.icon}</span>
+                      {item.label}
+                    </Link>
+                  ) : (
+                    <Link
+                      to="/dashboard"
+                      search={{ section: item.id }}
+                      onClick={() => setMobileOpen(false)}
+                      className={`ws-nav-item ${section === item.id && location.pathname === '/dashboard' ? 'active' : ''}`}
+                    >
+                      <span>{item.icon}</span>
+                      {item.label}
+                    </Link>
+                  )}
+                </div>
+              )
+            })
+          })()}
+        </nav>
       </aside>
       <div className="ws-body">
         <header className="ws-topbar">

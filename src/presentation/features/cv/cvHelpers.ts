@@ -33,6 +33,7 @@ export const SORT_FIELD_LABELS: Record<CvSortField, string> = {
   updated_at: 'Ngày cập nhật',
   total_months_of_experience: 'Số năm kinh nghiệm',
   candidate_full_name: 'Tên ứng viên',
+  jd_cv_similarity: 'Độ khớp JD (AI Matching)',
 }
 
 export const EMPLOYMENT_TYPE_LABELS: Record<string, string> = {

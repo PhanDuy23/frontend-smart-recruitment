@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { downloadJdPdf } from '@/infrastructure/services/jdPdfApi'
@@ -39,9 +39,6 @@ export default function SavedJdPdfPreview({ jd }: { jd: HmJd }) {
     )
   return (
     <div className="jd-saved-pdf">
-      <p className="jd-doc-note">
-        Bản xem trước sử dụng cùng file PDF với nút Xuất PDF.
-      </p>
       {!url ? (
         <p role="status">Đang tạo bản PDF...</p>
       ) : (

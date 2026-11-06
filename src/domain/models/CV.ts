@@ -27,6 +27,7 @@ export const CV_SORT_FIELDS = [
   'updated_at',
   'total_months_of_experience',
   'candidate_full_name',
+  'jd_cv_similarity',
 ] as const
 export type CvSortField = (typeof CV_SORT_FIELDS)[number]
 
@@ -38,6 +39,14 @@ interface Entity {
   id: string
   created_at: string
   updated_at: string
+}
+
+export interface JdCvMatch {
+  jd_id: string
+  recruitment_session_id: string
+  aggregate: 'mean' | 'sum'
+  pair_count: number
+  score: number | null
 }
 
 // ── Nested DTOs ──────────────────────────────────────────────────────────────
@@ -146,6 +155,8 @@ interface CvBase extends Entity {
   processing_status: string
   status: string
   candidate: Candidate
+  recruitment_session_id?: string | null
+  jd_match?: JdCvMatch | null
   cv_level: CvLevel | null
 }
 
@@ -222,6 +233,8 @@ export interface SkillFilterItem {
 }
 
 export interface CVFilterRequest {
+  recruitment_session_id?: string
+  jd_cv_match_aggregate?: 'mean' | 'sum'
   page?: number
   page_size?: number
   expand?: CvListExpand

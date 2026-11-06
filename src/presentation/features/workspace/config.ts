@@ -5,25 +5,90 @@ export const workspaceSections = [
     icon: '◫',
     group: 'KHÔNG GIAN LÀM VIỆC',
   },
-  { id: 'tasks', label: 'Việc của tôi', icon: '☑', group: '' },
-  { id: 'requests', label: 'Yêu cầu & JD', icon: '▤', group: 'TUYỂN DỤNG' },
-  { id: 'positions', label: 'Vị trí tuyển dụng', icon: '▣', group: '' },
-  { id: 'applications', label: 'Hồ sơ ứng tuyển', icon: '⇄', group: '' },
-  { id: 'cv', label: 'CV Hub', icon: '▧', group: '' },
-  { id: 'talent', label: 'Talent Pool', icon: '◇', group: '' },
+  {
+    id: 'tasks',
+    label: 'Việc của tôi',
+    icon: '☑',
+    group: 'KHÔNG GIAN LÀM VIỆC',
+  },
+  {
+    id: 'requests',
+    label: 'Yêu cầu & JD',
+    icon: '▤',
+    group: 'TUYỂN DỤNG',
+  },
+  {
+    id: 'positions',
+    label: 'Vị trí tuyển dụng',
+    icon: '▣',
+    group: 'TUYỂN DỤNG',
+  },
+  {
+    id: 'applications',
+    label: 'Hồ sơ ứng tuyển',
+    icon: '⇄',
+    group: 'TUYỂN DỤNG',
+  },
+  {
+    id: 'cv',
+    label: 'CV Hub',
+    icon: '▧',
+    group: 'TUYỂN DỤNG',
+  },
+  {
+    id: 'talent',
+    label: 'Talent Pool',
+    icon: '◇',
+    group: 'TUYỂN DỤNG',
+  },
   {
     id: 'interviews',
     label: 'Lịch phỏng vấn',
     icon: '▦',
     group: 'PHỐI HỢP & XÉT DUYỆT',
   },
-  { id: 'evaluations', label: 'Phiếu đánh giá', icon: '✎', group: '' },
-  { id: 'approvals', label: 'Phê duyệt', icon: '✓', group: '' },
-  { id: 'offers', label: 'Offer & Tiếp nhận', icon: '▱', group: '' },
-  { id: 'assignments', label: 'Phân công', icon: '◎', group: 'QUẢN LÝ' },
-  { id: 'email', label: 'CV tiếp nhận', icon: '✉', group: '' },
-  { id: 'reports', label: 'Báo cáo', icon: '▥', group: '' },
-  { id: 'admin', label: 'Quản trị hệ thống', icon: '⚙', group: 'HỆ THỐNG' },
+  {
+    id: 'evaluations',
+    label: 'Phiếu đánh giá',
+    icon: '✎',
+    group: 'PHỐI HỢP & XÉT DUYỆT',
+  },
+  {
+    id: 'approvals',
+    label: 'Phê duyệt',
+    icon: '✓',
+    group: 'PHỐI HỢP & XÉT DUYỆT',
+  },
+  {
+    id: 'offers',
+    label: 'Offer & Tiếp nhận',
+    icon: '▱',
+    group: 'PHỐI HỢP & XÉT DUYỆT',
+  },
+  {
+    id: 'assignments',
+    label: 'Phân công',
+    icon: '◎',
+    group: 'QUẢN LÝ',
+  },
+  {
+    id: 'email',
+    label: 'CV tiếp nhận',
+    icon: '✉',
+    group: 'QUẢN LÝ',
+  },
+  {
+    id: 'reports',
+    label: 'Báo cáo',
+    icon: '▥',
+    group: 'QUẢN LÝ',
+  },
+  {
+    id: 'admin',
+    label: 'Quản trị hệ thống',
+    icon: '⚙',
+    group: 'HỆ THỐNG',
+  },
 ] as const
 export type WorkspaceSection = (typeof workspaceSections)[number]['id']
 
@@ -40,13 +105,17 @@ export function isSectionVisibleForRole(
   id: WorkspaceSection,
   role?: string | { name?: string } | null,
 ): boolean {
+  // Ẩn CV Hub theo yêu cầu
+  if (id === 'cv') return false
+
   const roleName = (typeof role === 'string' ? role : role?.name || '').toLowerCase()
   if (roleName === 'admin') {
-    // Chỉ ẩn các phân hệ tuyển dụng khi là Admin
     return id === 'overview' || id === 'admin'
   }
-  // Các role khác: giữ nguyên danh sách các phân hệ, ẩn menu Quản trị hệ thống
-  return id !== 'admin'
+  if (id === 'admin') return false
+
+  // Ẩn các button unenable / chưa triển khai / không có quyền cho role
+  return sectionDisabledReason(id, roleName) === null
 }
 
 export function sectionDisabledReason(
