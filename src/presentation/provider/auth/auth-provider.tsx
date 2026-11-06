@@ -14,7 +14,10 @@ import {
   getStoredUser,
   persistAuthUser,
 } from '@/shared/auth-storage'
-import { handleLogout as clearStoredAuth } from '@/shared/helpers'
+import {
+  handleLogout as clearStoredAuth,
+  handleSessionExpired,
+} from '@/shared/helpers'
 import { useMe } from '@/presentation/hooks/auth/useMe'
 
 export interface AuthContext {
@@ -58,10 +61,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         (meQuery.error as any)?.status
       // Chỉ logout nếu backend trả về 401 Unauthorized
       if (status === 401) {
+        handleSessionExpired(queryClient)
         clearAuth()
       }
     }
-  }, [clearAuth, isAuthenticated, meQuery.error, meQuery.isError])
+  }, [clearAuth, isAuthenticated, meQuery.error, meQuery.isError, queryClient])
 
   useEffect(() => {
     if (meQuery.result) {

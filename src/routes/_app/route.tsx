@@ -8,6 +8,10 @@ import { getMeQueryOptions } from '@/presentation/hooks/auth/useMe'
 import { CvUploadQueueProvider } from '@/presentation/provider/cv-upload/CvUploadQueueContext'
 import CVUploadFloatingTracker from '@/presentation/components/CVUploadFloatingTracker'
 import WorkspaceLayout from '@/presentation/features/workspace/WorkspaceLayout'
+import {
+  handleSessionExpired,
+  isSessionExpiringActive,
+} from '@/shared/helpers'
 
 export const Route = createFileRoute('/_app')({
   component: RouteComponent,
@@ -48,6 +52,10 @@ export const Route = createFileRoute('/_app')({
       // Chỉ redirect ra login khi bị 401 Unauthorized từ backend auth hoặc không có user
       if (status === 401 || !context.auth.user) {
         context.auth.clearAuth()
+        handleSessionExpired(context.queryClient)
+        if (isSessionExpiringActive()) {
+          return
+        }
         throw redirect({
           to: '/auth/login',
           search: {

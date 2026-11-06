@@ -10,7 +10,7 @@ import {
   getStoredRefreshToken,
   persistAuthTokens,
 } from '@/shared/auth-storage'
-import { handleLogout } from '@/shared/helpers'
+import { handleSessionExpired } from '@/shared/helpers'
 import axios, {
   type AxiosInstance,
   type AxiosError,
@@ -174,9 +174,14 @@ class HttpClient {
     }
   }
 
-  private handleLogout(): void {
-    handleLogout(queryClient)
-    window.location.assign('/auth/login')
+  private handleLogout(): Promise<never> {
+    handleSessionExpired(queryClient)
+    return Promise.reject(
+      this.formatError({
+        status: 401,
+        message: 'Phiên đã hết hạn, vui lòng đăng nhập lại.',
+      }),
+    )
   }
 
   private rejectRefreshQueue(error: unknown): void {
