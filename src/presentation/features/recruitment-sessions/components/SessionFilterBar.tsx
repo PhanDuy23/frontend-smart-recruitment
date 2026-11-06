@@ -1,0 +1,104 @@
+import { type FC } from 'react'
+
+interface SessionFilterBarProps {
+  sessionSearch: string
+  setSessionSearch: (val: string) => void
+  sessionStatusFilter: string
+  setSessionStatusFilter: (val: string) => void
+  sessionHrFilter: string
+  setSessionHrFilter: (val: string) => void
+  hrFilterOptions: { id: string; name: string }[]
+  isHr: boolean
+  isHrManager: boolean
+  totalFiltered: number
+  onRefresh: () => void
+  onOpenCreateModal: () => void
+}
+
+export const SessionFilterBar: FC<SessionFilterBarProps> = ({
+  sessionSearch,
+  setSessionSearch,
+  sessionStatusFilter,
+  setSessionStatusFilter,
+  sessionHrFilter,
+  setSessionHrFilter,
+  hrFilterOptions,
+  isHr,
+  isHrManager,
+  totalFiltered,
+  onRefresh,
+  onOpenCreateModal,
+}) => {
+  return (
+    <div className="rs-filter-bar">
+      <div className="rs-filter-left">
+        <div className="rs-search-wrap">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+            />
+          </svg>
+          <input
+            type="text"
+            className="rs-search-input"
+            placeholder="Tìm kiếm theo vị trí hoặc mã intake..."
+            value={sessionSearch}
+            onChange={(e) => setSessionSearch(e.target.value)}
+          />
+        </div>
+
+        <select
+          className="rs-filter-select"
+          value={sessionStatusFilter}
+          onChange={(e) => setSessionStatusFilter(e.target.value)}
+        >
+          <option value="ALL">Tất cả trạng thái</option>
+          <option value="OPEN">Đang mở (OPEN)</option>
+          <option value="CLOSED">Đã kết thúc (CLOSED)</option>
+        </select>
+
+        {!isHr && (
+          <select
+            className="rs-filter-select"
+            value={sessionHrFilter}
+            onChange={(e) => setSessionHrFilter(e.target.value)}
+          >
+            <option value="ALL">Tất cả HR phụ trách</option>
+            {hrFilterOptions.map((hr) => (
+              <option key={hr.id} value={hr.id}>
+                {hr.name}
+              </option>
+            ))}
+            <option value="UNASSIGNED">Chưa phân công</option>
+          </select>
+        )}
+      </div>
+
+      <div className="rs-heading-actions">
+        <span style={{ fontSize: '12.5px', color: '#64748b' }}>
+          Hiển thị <strong>{totalFiltered}</strong> phiên tuyển dụng
+        </span>
+        <button
+          type="button"
+          className="rs-btn rs-btn-secondary"
+          onClick={onRefresh}
+        >
+          <span>↻</span> Làm mới
+        </button>
+        {isHrManager && (
+          <button
+            type="button"
+            className="rs-btn rs-btn-primary"
+            onClick={onOpenCreateModal}
+          >
+            <span>＋</span> Mở phiên tuyển dụng mới
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+

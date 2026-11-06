@@ -55,3 +55,4 @@ export interface RecruitmentSessionRepository {
   ): Promise<SessionCvDecisionResult>
   downloadCvFile(sessionId: string, importId: string): Promise<Blob>
 }
+

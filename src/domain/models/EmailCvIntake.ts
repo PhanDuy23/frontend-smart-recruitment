@@ -80,3 +80,4 @@ export interface IntakeDecision {
   session_id?: string
   reason: string
 }
+

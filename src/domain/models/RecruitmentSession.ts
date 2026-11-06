@@ -121,3 +121,4 @@ export interface SessionCvDecisionResult {
   pending_cv_count: number
   total_cv_count: number
 }
+

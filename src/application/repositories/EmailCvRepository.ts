@@ -27,3 +27,4 @@ export interface EmailCvRepository {
   decideIntake(id: string, body: IntakeDecision): Promise<IntakeItem>
   downloadIntakeFile(id: string): Promise<Blob>
 }
+

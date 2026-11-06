@@ -1,0 +1,86 @@
+import { type FC } from 'react'
+import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
+import { formatDate } from '../helpers'
+
+interface SessionDetailBannerProps {
+  activeSession: RecruitmentSession
+  onOpenJdModal: (session: RecruitmentSession) => void
+  onBackToSessions: () => void
+}
+
+export const SessionDetailBanner: FC<SessionDetailBannerProps> = ({
+  activeSession,
+  onOpenJdModal,
+  onBackToSessions,
+}) => {
+  return (
+    <div className="rs-session-banner">
+      <div className="rs-banner-left">
+        <div className="rs-banner-info">
+          <h2>
+            <span>{activeSession.jd_role || 'Vị trí tuyển dụng'}</span>
+            {activeSession.jd_level ? (
+              <span className="rs-card-level-tag">{activeSession.jd_level}</span>
+            ) : (
+              <span className="rs-card-level-tag unranked">Chưa phân cấp</span>
+            )}
+            {activeSession.status === 'OPEN' ? (
+              <span className="rs-status-badge-dot open">
+                <span className="dot" /> Đang mở
+              </span>
+            ) : (
+              <span className="rs-status-badge-dot closed">
+                <span className="dot" /> Đã kết thúc
+              </span>
+            )}
+          </h2>
+          <div className="rs-banner-meta">
+            <span>
+              Mã:{' '}
+              <code className="rs-card-code">
+                #{activeSession.intake_code || 'no-code'}
+              </code>
+            </span>
+            <span>
+              Tiến độ tuyển:{' '}
+              <strong>
+                {activeSession.hired_count || 0}/{activeSession.headcount} đã tuyển
+              </strong>
+            </span>
+            <span>
+              Hạn nộp:{' '}
+              <strong>{formatDate(activeSession.application_deadline)}</strong>
+            </span>
+            <span>
+              SLA: <strong>{formatDate(activeSession.sla_due_at)}</strong>
+            </span>
+            <span>
+              HR phụ trách:{' '}
+              <strong>
+                {activeSession.assigned_hr_name || 'Chưa phân công'}
+              </strong>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <button
+          type="button"
+          className="rs-btn rs-btn-secondary"
+          onClick={() => onOpenJdModal(activeSession)}
+        >
+          Xem JD
+        </button>
+        <button
+          type="button"
+          className="rs-back-btn"
+          onClick={onBackToSessions}
+        >
+          <span>&larr;</span> Quay lại danh sách phiên
+        </button>
+      </div>
+    </div>
+  )
+}
+

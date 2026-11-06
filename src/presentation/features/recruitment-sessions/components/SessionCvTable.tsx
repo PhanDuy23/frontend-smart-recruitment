@@ -1,0 +1,257 @@
+import { type FC } from 'react'
+import { type SessionCvItem } from '@/domain/models/RecruitmentSession'
+
+interface SessionCvTableProps {
+  cvSearch: string
+  setCvSearch: (val: string) => void
+  cvStatusFilter: string
+  setCvStatusFilter: (val: string) => void
+  filteredCvs: SessionCvItem[]
+  totalCvs: number
+  loadingCvs: boolean
+  submittingCvId: string | null
+  onOpenUploadModal: () => void
+  onOpenCvModal: (cv: SessionCvItem) => void
+  onApproveCv: (cv: SessionCvItem) => void
+  onRejectCv: (cv: SessionCvItem) => void
+}
+
+export const SessionCvTable: FC<SessionCvTableProps> = ({
+  cvSearch,
+  setCvSearch,
+  cvStatusFilter,
+  setCvStatusFilter,
+  filteredCvs,
+  totalCvs,
+  loadingCvs,
+  submittingCvId,
+  onOpenUploadModal,
+  onOpenCvModal,
+  onApproveCv,
+  onRejectCv,
+}) => {
+  return (
+    <div className="rs-panel">
+      <div className="rs-table-toolbar">
+        <div className="rs-table-toolbar-left">
+          <div className="rs-search-wrap">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+              />
+            </svg>
+            <input
+              type="text"
+              className="rs-search-input"
+              placeholder="Tìm theo tên ứng viên, kỹ năng hoặc email..."
+              value={cvSearch}
+              onChange={(e) => setCvSearch(e.target.value)}
+            />
+          </div>
+
+          <select
+            className="rs-filter-select"
+            value={cvStatusFilter}
+            onChange={(e) => setCvStatusFilter(e.target.value)}
+          >
+            <option value="ALL">Tất cả trạng thái</option>
+            <option value="PENDING">Chờ duyệt</option>
+            <option value="APPROVED">Đã duyệt</option>
+            <option value="REJECTED">Từ chối</option>
+          </select>
+
+          <button
+            type="button"
+            className="rs-btn rs-btn-primary"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '12px',
+              padding: '8px 14px',
+              whiteSpace: 'nowrap',
+            }}
+            onClick={onOpenUploadModal}
+          >
+            <svg
+              style={{ width: '14px', height: '14px' }}
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 4v16m8-8H4"
+              />
+            </svg>
+            Tải lên CV
+          </button>
+        </div>
+
+        <div style={{ fontSize: '12.5px', color: '#64748b' }}>
+          Hiển thị <strong>{filteredCvs.length}</strong> hồ sơ ứng tuyển
+        </div>
+      </div>
+
+      {/* CV Data Table */}
+      <div className="rs-table-container">
+        <table className="rs-data-table">
+          <thead>
+            <tr>
+              <th>Họ và tên ứng viên</th>
+              <th>Kinh nghiệm</th>
+              <th>Kỹ năng nổi bật</th>
+              <th style={{ minWidth: '140px', whiteSpace: 'nowrap' }}>
+                Trạng thái
+              </th>
+              <th style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
+                Thao tác
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {loadingCvs ? (
+              <tr>
+                <td colSpan={5}>
+                  <div className="rs-empty-state">
+                    <div className="rs-empty-state-icon">⏳</div>
+                    <h3>Đang tải danh sách hồ sơ ứng tuyển...</h3>
+                  </div>
+                </td>
+              </tr>
+            ) : filteredCvs.length === 0 ? (
+              <tr>
+                <td colSpan={5}>
+                  <div className="rs-empty-state">
+                    <div className="rs-empty-state-icon">📄</div>
+                    <h3>Chưa có hồ sơ ứng tuyển nào khớp bộ lọc</h3>
+                    <p>
+                      Ứng viên gửi email ứng tuyển chứa mã intake sẽ xuất hiện tự
+                      động tại đây.
+                    </p>
+                  </div>
+                </td>
+              </tr>
+            ) : (
+              filteredCvs.map((cv) => {
+                const statusCls = cv.status.toLowerCase()
+                const isBusy = submittingCvId === cv.id
+                return (
+                  <tr key={cv.id}>
+                    <td>
+                      <span className="rs-candidate-name">{cv.full_name}</span>
+                      <span className="rs-candidate-email">
+                        {cv.email || '--'} • {cv.phone || '--'}
+                      </span>
+                    </td>
+                    <td>
+                      <span style={{ fontWeight: 600, color: '#334155' }}>
+                        {cv.experience_label}
+                      </span>
+                    </td>
+                    <td>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          gap: '4px',
+                          maxWidth: '340px',
+                        }}
+                      >
+                        {(cv.skills || []).slice(0, 3).map((sk, idx) => (
+                          <span
+                            key={`${sk}-${idx}`}
+                            className="rs-skill-pill"
+                            style={{
+                              fontSize: '11px',
+                              padding: '2px 8px',
+                            }}
+                          >
+                            {sk}
+                          </span>
+                        ))}
+                        {(cv.skills || []).length > 3 && (
+                          <span
+                            className="rs-skill-pill more"
+                            style={{ fontSize: '10px' }}
+                          >
+                            +{cv.skills.length - 3}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <span className={`rs-cv-status-text ${statusCls}`}>
+                        {cv.status_label}
+                      </span>
+                    </td>
+                    <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
+                      <div
+                        style={{
+                          display: 'inline-flex',
+                          gap: '8px',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <button
+                          type="button"
+                          className="rs-btn-cv-view"
+                          onClick={() => onOpenCvModal(cv)}
+                          title="Xem chi tiết CV"
+                        >
+                          Xem CV
+                        </button>
+                        <button
+                          type="button"
+                          className="rs-btn-cv-approve"
+                          disabled={isBusy}
+                          onClick={() => onApproveCv(cv)}
+                          title="Duyệt hồ sơ này"
+                        >
+                          Duyệt
+                        </button>
+                        <button
+                          type="button"
+                          className="rs-btn-cv-reject"
+                          disabled={isBusy}
+                          onClick={() => onRejectCv(cv)}
+                          title="Từ chối hồ sơ này"
+                        >
+                          Từ chối
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="rs-table-footer">
+        <div>
+          Hiển thị{' '}
+          <span>
+            {filteredCvs.length === 0 ? '0' : `1 - ${filteredCvs.length}`}
+          </span>{' '}
+          trên tổng số <strong>{totalCvs}</strong> hồ sơ
+        </div>
+        <div className="rs-pagination-actions">
+          <button type="button" className="rs-page-btn" disabled>
+            &larr; Trước
+          </button>
+          <span style={{ fontWeight: 600, padding: '0 4px' }}>1</span>
+          <button type="button" className="rs-page-btn" disabled>
+            Sau &rarr;
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
