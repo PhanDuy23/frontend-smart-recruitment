@@ -94,11 +94,10 @@ export function DataTablePagination({
               key={pageNum}
               type="button"
               onClick={() => onPageChange(pageNum)}
-              className={`flex h-8 min-w-[32px] px-2 items-center justify-center rounded-lg text-xs font-semibold transition cursor-pointer ${
-                isActive
+              className={`flex h-8 min-w-[32px] px-2 items-center justify-center rounded-lg text-xs font-semibold transition cursor-pointer ${isActive
                   ? 'bg-slate-900 text-white dark:bg-[#1C2638] dark:text-white border border-slate-800 dark:border-[#2E3C54] shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#151D2C] hover:text-slate-900 dark:hover:text-white'
-              }`}
+                }`}
             >
               {pageNum}
             </button>
@@ -167,3 +166,4 @@ export function DataTablePagination({
 }
 
 export default DataTablePagination
+

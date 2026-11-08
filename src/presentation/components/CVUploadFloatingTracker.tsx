@@ -48,8 +48,8 @@ export default function CVUploadFloatingTracker() {
         >
           {stats.hasActiveTasks ? (
             <span className="relative flex h-3 w-3">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400 opacity-75" />
-              <span className="relative inline-flex h-3 w-3 rounded-full bg-blue-600" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-600" />
             </span>
           ) : stats.failed > 0 ? (
             <span className="h-3 w-3 rounded-full bg-rose-500" />
@@ -358,7 +358,7 @@ function TaskItemRow({
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-100">
               <div
-                className="h-full bg-blue-600 transition-all duration-300 ease-out"
+                className="h-full bg-emerald-600 transition-all duration-300 ease-out"
                 style={{ width: `${task.uploadProgress}%` }}
               />
             </div>
@@ -367,7 +367,7 @@ function TaskItemRow({
 
         {task.status === 'processing' && (
           <div>
-            <div className="flex items-center justify-between text-[10px] font-medium text-indigo-600 mb-1">
+            <div className="flex items-center justify-between text-[10px] font-medium text-emerald-600 mb-1">
               <span className="flex items-center gap-1">
                 <svg
                   className="h-3 w-3 animate-spin"
@@ -391,8 +391,8 @@ function TaskItemRow({
                 AI đang trích xuất thông tin hồ sơ...
               </span>
             </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-indigo-100">
-              <div className="h-full w-2/3 bg-indigo-600 animate-[pulse_1.2s_ease-in-out_infinite] rounded-full" />
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-emerald-100">
+              <div className="h-full w-2/3 bg-emerald-600 animate-[pulse_1.2s_ease-in-out_infinite] rounded-full" />
             </div>
           </div>
         )}

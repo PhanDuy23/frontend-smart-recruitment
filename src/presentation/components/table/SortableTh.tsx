@@ -35,9 +35,8 @@ export function SortableTh({
     return (
       <th
         style={style}
-        className={`px-4 py-3.5 text-xs font-medium text-slate-400 dark:text-slate-400 tracking-wider ${
-          align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'
-        } ${className}`}
+        className={`px-4 py-3.5 text-xs font-medium text-slate-400 dark:text-slate-400 tracking-wider ${align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'
+          } ${className}`}
       >
         {children}
       </th>
@@ -48,18 +47,16 @@ export function SortableTh({
     <th
       style={style}
       onClick={() => field && onSort && onSort(field)}
-      className={`group/th px-4 py-3.5 text-xs font-medium tracking-wider cursor-pointer select-none transition hover:text-slate-700 dark:hover:text-slate-200 ${
-        align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'
-      } ${className}`}
+      className={`group/th px-4 py-3.5 text-xs font-medium tracking-wider cursor-pointer select-none transition hover:text-slate-700 dark:hover:text-slate-200 ${align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'
+        } ${className}`}
     >
       <div className={`inline-flex items-center gap-1.5 ${alignClass}`}>
         <span>{children}</span>
         <span
-          className={`inline-flex items-center transition-colors ${
-            isActive
+          className={`inline-flex items-center transition-colors ${isActive
               ? 'text-emerald-600 dark:text-emerald-400'
               : 'text-slate-400/60 group-hover/th:text-slate-600 dark:text-slate-500/60 dark:group-hover/th:text-slate-300'
-          }`}
+            }`}
         >
           {isActive ? (
             sortDirection === 'asc' ? (
@@ -113,3 +110,4 @@ export function SortableTh({
 }
 
 export default SortableTh
+

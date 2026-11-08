@@ -527,13 +527,7 @@ function SessionsTable({
                 </div>
                 <div className="h-1.5 w-full bg-slate-100 dark:bg-[#1E293B] rounded-full overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all ${
-                      progressPercent >= 100
-                        ? 'bg-emerald-500'
-                        : remainingDays !== null && remainingDays < 0
-                          ? 'bg-rose-500'
-                          : 'bg-emerald-600'
-                    }`}
+                    className="h-full rounded-full transition-all bg-emerald-600"
                     style={{ width: `${progressPercent}%` }}
                   />
                 </div>
@@ -547,17 +541,18 @@ function SessionsTable({
               {/* SLA Countdown Badge */}
               <td className="px-4 py-3.5">
                 <span
-                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${badge.cls}`}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 uppercase tracking-wider"
                 >
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                   {badge.text}
                 </span>
               </td>
 
-              {/* Action Link */}
+              {/* Action Button */}
               <td className="px-5 py-3.5 text-right">
                 <Link
                   to="/recruitment-sessions"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-semibold shadow-xs transition"
                 >
                   Chi tiết ↗
                 </Link>
@@ -648,7 +643,8 @@ function PendingJdsTable({
 
             {/* Status */}
             <td className="px-4 py-3.5">
-              <span className="inline-flex items-center rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-400 border border-amber-500/30 uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 uppercase tracking-wider">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 Chờ duyệt &amp; bổ sung
               </span>
             </td>
@@ -657,7 +653,7 @@ function PendingJdsTable({
             <td className="px-5 py-3.5 text-right">
               <Link
                 to="/job-descriptions"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 text-xs font-semibold shadow-xs transition"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-semibold shadow-xs transition"
               >
                 Phê duyệt &amp; Hoàn thiện ↗
               </Link>
