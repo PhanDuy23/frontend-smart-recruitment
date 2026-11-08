@@ -9,6 +9,7 @@ import { routeTree } from './routeTree.gen'
 import './styles/styles.css'
 import reportWebVitals from './reportWebVitals.ts'
 import { RepositoryProvider } from './di/RepositoriesProvider.tsx'
+import { ThemeProvider } from './presentation/provider/theme/ThemeProvider.tsx'
 import {
   AuthProvider,
   useAuth,
@@ -46,30 +47,6 @@ const router = createRouter({
   scrollRestoration: true,
   defaultStructuralSharing: true,
   defaultPreloadStaleTime: 0,
-
-  // rewrite: {
-  //   input: ({ url }) => {
-  //     try {
-  //       return deLocalizeUrl(url)
-  //     } catch (error) {
-  //       // eslint-disable-next-line no-console
-  //       console.error(
-  //         'Failed to de-localize URL in router rewrite input:',
-  //         error,
-  //       )
-  //       return url
-  //     }
-  //   },
-  //   output: ({ url }) => {
-  //     try {
-  //       return localizeUrl(url)
-  //     } catch (error) {
-  //       // eslint-disable-next-line no-console
-  //       console.error('Failed to localize URL in router rewrite output:', error)
-  //       return url
-  //     }
-  //   },
-  // },
 })
 
 // Register the router instance for type safety
@@ -99,14 +76,16 @@ enableMocking().then(() => {
     const root = ReactDOM.createRoot(rootElement)
     root.render(
       <StrictMode>
-        <RepositoryProvider>
-          <TanStackQueryProvider.Provider {...TanStackQueryProviderContext}>
-            <AuthProvider>
-              <InnerApp />
-              <Toaster position="top-right" richColors />
-            </AuthProvider>
-          </TanStackQueryProvider.Provider>
-        </RepositoryProvider>
+        <ThemeProvider>
+          <RepositoryProvider>
+            <TanStackQueryProvider.Provider {...TanStackQueryProviderContext}>
+              <AuthProvider>
+                <InnerApp />
+                <Toaster position="top-right" richColors />
+              </AuthProvider>
+            </TanStackQueryProvider.Provider>
+          </RepositoryProvider>
+        </ThemeProvider>
       </StrictMode>,
     )
   }

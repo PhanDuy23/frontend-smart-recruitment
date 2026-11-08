@@ -71,7 +71,7 @@ export const Route = createFileRoute('/_app')({
 function RouteComponent() {
   return (
     <CvUploadQueueProvider>
-      <div className="min-h-screen bg-[#FBF9F7] text-stone-900 font-sans">
+      <div className="min-h-screen bg-slate-50 dark:bg-[#0B0F19] text-slate-900 dark:text-slate-100 font-sans transition-colors duration-200">
         <WorkspaceLayout>
           <Outlet />
         </WorkspaceLayout>
