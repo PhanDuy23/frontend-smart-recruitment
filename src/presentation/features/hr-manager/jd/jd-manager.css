@@ -130,6 +130,213 @@
 }
 
 /* ======================================================== */
+/* HR MANAGER JD EDITOR 50/50 SPLIT & PRE-FILLED HM VIEW     */
+/* ======================================================== */
+.hrm-manager-dialog {
+  width: min(1200px, calc(100vw - 48px));
+}
+
+.hrm-editor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.hrm-editor-aside {
+  width: 100%;
+}
+
+.hrm-editor-aside > .hrm-hm-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  position: sticky;
+  top: 0;
+  max-height: calc(100dvh - 240px);
+  overflow-y: auto;
+}
+
+.hrm-hm-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 14px;
+}
+
+.hrm-hm-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 4px 0 0;
+  line-height: 1.35;
+}
+
+.hrm-hm-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.hrm-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.hrm-badge.level {
+  background: #eff6ff;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
+}
+
+.hrm-badge.exp {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+.hrm-hm-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hrm-hm-section h4 {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #475569;
+  margin: 0;
+}
+
+.hrm-hm-skills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.hrm-hm-skill-tag {
+  display: inline-flex;
+  align-items: center;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.hrm-hm-text {
+  font-size: 13px;
+  line-height: 1.65;
+  color: #334155;
+  margin: 0;
+}
+
+.hrm-hm-description {
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.hrm-empty-hint {
+  font-size: 12.5px;
+  font-style: italic;
+  color: #94a3b8;
+  margin: 0;
+}
+
+.hrm-editor-aside > .hrm-hm-card::-webkit-scrollbar,
+.hrm-hm-description::-webkit-scrollbar {
+  width: 6px;
+}
+
+.hrm-editor-aside > .hrm-hm-card::-webkit-scrollbar-thumb,
+.hrm-hm-description::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+@media (max-width: 900px) {
+  .hrm-editor-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hrm-editor-grid .jd-editor-aside {
+    display: block !important;
+    margin-top: 16px;
+  }
+
+  .hrm-editor-aside > .hrm-hm-card {
+    position: static;
+    max-height: none;
+  }
+}
+
+/* Dark mode for HM info card */
+.dark .hrm-hm-card {
+  background: #101725 !important;
+  border-color: #222e42 !important;
+}
+
+.dark .hrm-hm-card-header {
+  border-bottom-color: #222e42;
+}
+
+.dark .hrm-hm-title {
+  color: #f1f5f9;
+}
+
+.dark .hrm-hm-section h4 {
+  color: #94a3b8;
+}
+
+.dark .hrm-hm-text {
+  color: #cbd5e1;
+}
+
+.dark .hrm-badge.level {
+  background: rgba(37, 99, 235, 0.15);
+  color: #60a5fa;
+  border-color: rgba(37, 99, 235, 0.3);
+}
+
+.dark .hrm-badge.exp {
+  background: rgba(5, 150, 105, 0.15);
+  color: #34d399;
+  border-color: rgba(5, 150, 105, 0.3);
+}
+
+.dark .hrm-hm-skill-tag {
+  background: rgba(5, 150, 105, 0.15);
+  color: #34d399;
+  border-color: rgba(5, 150, 105, 0.3);
+}
+
+.dark .hrm-empty-hint {
+  color: #64748b;
+}
+
+.dark .hrm-editor-aside > .hrm-hm-card::-webkit-scrollbar-thumb,
+.dark .hrm-hm-description::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+
+/* ======================================================== */
 /* ENHANCED HR MANAGER JD WORKSPACE                         */
 /* ======================================================== */
 

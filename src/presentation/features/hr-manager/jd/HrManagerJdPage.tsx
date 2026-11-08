@@ -666,7 +666,7 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="hrm-jd-title"
-        className="jd-dialog"
+        className="jd-dialog hrm-manager-dialog"
         onKeyDown={(e) => {
           if (e.key === 'Tab') {
             const nodes = e.currentTarget.querySelectorAll<HTMLElement>(
@@ -878,12 +878,8 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                 )}
               </section>
             ) : (
-              <div className="jd-editor-grid">
+              <div className="jd-editor-grid hrm-editor-grid">
                 <div className="jd-main-fields">
-                  <div className="jd-info">
-                    Nội dung chuyên môn do HM cung cấp được giữ nguyên. Xem tại
-                    tab Bản JD đầy đủ.
-                  </div>
                   <section>
                     <h3>
                       <span>01</span> Điều kiện làm việc
@@ -1002,59 +998,67 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                     </label>
                   </section>
                 </div>
-                <aside className="jd-editor-aside">
-                  <div>
-                    <p className="ws-eyebrow">THÔNG TIN TỪ HM</p>
-                    <h3>{jd.role}</h3>
-                    <p>
-                      {jd.level || 'Chưa phân cấp'} ·{' '}
-                      {jd.min_experience_months == null
-                        ? 'Kinh nghiệm theo yêu cầu JD'
-                        : `${jd.min_experience_months} tháng kinh nghiệm tối thiểu`}
-                    </p>
-                    <p>{jd.skills.join(' · ')}</p>
-                    <ul>
-                      {[
-                        {
-                          label: 'Loại hình công việc',
-                          ok: Boolean(form.employment_type),
-                        },
-                        {
-                          label: 'Hình thức làm việc',
-                          ok: Boolean(form.work_mode),
-                        },
-                        {
-                          label: 'Địa điểm làm việc',
-                          ok: Boolean(
-                            form.work_mode === 'REMOTE' ||
-                              (form.work_mode && form.work_location.trim()),
-                          ),
-                        },
-                        {
-                          label: 'Quyền lợi & đãi ngộ',
-                          ok: Boolean(form.benefits.trim()),
-                        },
-                        {
-                          label: 'Email tuyển dụng',
-                          ok: Boolean(form.contact_email.trim()),
-                        },
-                        {
-                          label: 'Hướng dẫn ứng tuyển',
-                          ok: Boolean(form.application_instructions.trim()),
-                        },
-                      ].map((v) => (
-                        <li key={v.label} className={v.ok ? 'complete' : ''}>
-                          <span>{v.ok ? '✓' : '○'}</span>
-                          {v.label}
-                        </li>
-                      ))}
-                    </ul>
-                    <small>
-                      Sau khi điền đủ tất cả thông tin bắt buộc (*), tùy chọn{' '}
-                      <strong>Phân công HR</strong> và nút{' '}
-                      <strong>Đăng phiên</strong> sẽ xuất hiện ở thanh dưới
-                      cùng.
-                    </small>
+                <aside className="jd-editor-aside hrm-editor-aside">
+                  <div className="hrm-hm-card">
+                    <div className="hrm-hm-card-header">
+                      <div>
+                        <p className="ws-eyebrow">THÔNG TIN TỪ HM</p>
+                        <h3 className="hrm-hm-title">{jd.role}</h3>
+                      </div>
+                      <div className="hrm-hm-badges">
+                        {jd.level && (
+                          <span className="hrm-badge level">{jd.level}</span>
+                        )}
+                        <span className="hrm-badge exp">
+                          {jd.min_experience_months != null
+                            ? `${jd.min_experience_months} tháng KN tối thiểu`
+                            : 'Kinh nghiệm theo JD'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="hrm-hm-section">
+                      <h4>Kỹ năng yêu cầu</h4>
+                      <div className="hrm-hm-skills">
+                        {jd.skills && jd.skills.length > 0 ? (
+                          jd.skills.map((skill) => (
+                            <span key={skill} className="hrm-hm-skill-tag">
+                              {skill}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="hrm-empty-hint">
+                            Chưa có kỹ năng cụ thể
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="hrm-hm-section">
+                      <h4>Yêu cầu kinh nghiệm</h4>
+                      {jd.required_experience ? (
+                        <p className="hrm-hm-text jd-preserve-lines">
+                          {jd.required_experience}
+                        </p>
+                      ) : (
+                        <p className="hrm-empty-hint">Theo quy định vị trí</p>
+                      )}
+                    </div>
+
+                    <div className="hrm-hm-section">
+                      <h4>Mô tả công việc & trách nhiệm</h4>
+                      <div className="hrm-hm-description">
+                        {jd.description ? (
+                          <p className="hrm-hm-text jd-preserve-lines">
+                            {jd.description}
+                          </p>
+                        ) : (
+                          <p className="hrm-empty-hint">
+                            Chưa có mô tả chi tiết
+                          </p>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </aside>
               </div>
