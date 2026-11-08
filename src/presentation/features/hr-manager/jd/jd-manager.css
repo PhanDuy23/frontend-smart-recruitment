@@ -415,3 +415,30 @@
   background: rgba(5, 150, 105, 0.15);
   color: #34d399;
 }
+
+.dark .hrm-assign-hr-select {
+  background-color: #0e1522;
+  border-color: #222e42;
+  color: #34d399;
+}
+
+.dark .hrm-assign-hr-select:hover:not(:disabled) {
+  background-color: #182235;
+  border-color: #059669;
+}
+
+.dark .hrm-assign-hr-select:focus {
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.2);
+}
+
+.dark .hrm-assign-hr-select option {
+  background-color: #0e1522;
+  color: #f1f5f9;
+}
+
+.dark .hrm-success-banner {
+  background: rgba(5, 150, 105, 0.15);
+  border-color: rgba(5, 150, 105, 0.3);
+  color: #34d399;
+}

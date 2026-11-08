@@ -226,8 +226,9 @@
 }
 .jd-main-fields h3 > span {
   font-size: 9px;
-  color: #9099bb;
-  background: #f1f3fa;
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
   padding: 5px 6px;
   border-radius: 5px;
 }
@@ -258,9 +259,9 @@
 }
 .jd-main-fields input:focus,
 .jd-main-fields textarea:focus {
-  outline: 2px solid #c7c9fa;
+  outline: 2px solid rgba(5, 150, 105, 0.2);
   outline-offset: 1px;
-  border-color: #9c9fed;
+  border-color: #059669;
 }
 .jd-main-fields input:disabled,
 .jd-main-fields textarea:disabled {
@@ -293,9 +294,9 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #f0f0ff;
-  color: #7476b2;
-  border: 1px solid #e7e7fc;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
   border-radius: 6px;
   padding: 5px 9px;
   max-width: 100%;
@@ -303,7 +304,7 @@
   font-size: 11px;
 }
 .jd-editor-skills button {
-  color: #9696c0;
+  color: #059669;
   font-size: 16px;
 }
 .jd-add-skill {
@@ -312,18 +313,18 @@
 }
 .jd-add-skill button {
   padding: 9px 12px;
-  border: 1px solid #e1e4f5;
-  color: #7379b5;
+  border: 1px solid #a7f3d0;
+  color: #047857;
   border-radius: 7px;
-  background: #fafaff;
+  background: #ecfdf5;
   white-space: nowrap;
 }
 .jd-months {
   max-width: 260px;
 }
 .jd-editor-aside > div {
-  background: #f7f8ff;
-  border: 1px solid #e7eafa;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
   padding: 22px 19px;
   border-radius: 10px;
   position: sticky;
@@ -333,18 +334,18 @@
   font-size: 18px;
   font-weight: 600;
   line-height: 1.6;
-  color: #5e658c;
+  color: #1e293b;
   margin: 14px 0 12px;
 }
 .jd-editor-aside p:not(.ws-eyebrow) {
   font-size: 11px;
   line-height: 1.9;
-  color: #8d95ad;
+  color: #64748b;
 }
 .jd-editor-aside ul {
   margin: 22px 0;
   padding: 18px 0;
-  border-block: 1px solid #e7eafa;
+  border-block: 1px solid #e2e8f0;
   list-style: none;
 }
 .jd-editor-aside li {
@@ -353,18 +354,19 @@
   align-items: center;
   margin: 12px 0;
   font-size: 10px;
-  color: #a3aabe;
+  color: #64748b;
 }
 .jd-editor-aside li.complete {
-  color: #7077ac;
+  color: #047857;
+  font-weight: 500;
 }
 .jd-editor-aside li.complete > span {
-  color: #55a58e;
+  color: #059669;
 }
 .jd-editor-aside small {
   display: block;
   font-size: 10px;
-  color: #a0a8ba;
+  color: #64748b;
   line-height: 1.9;
 }
 .jd-dialog-footer {
@@ -385,9 +387,9 @@
   gap: 9px;
 }
 .jd-info {
-  background: #eff5ff;
-  color: #7184a4;
-  border: 1px solid #e0eafa;
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
   border-radius: 8px;
   padding: 13px 16px;
   line-height: 1.8;
@@ -404,17 +406,17 @@
 }
 .jd-confirm {
   padding: 20px;
-  background: #f3f2ff;
-  border: 1px solid #dfddfb;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
   border-radius: 10px;
   margin: 15px 0;
 }
 .jd-confirm strong {
   font-size: 13px;
-  color: #6869a9;
+  color: #1e293b;
 }
 .jd-confirm p {
-  color: #9095b2;
+  color: #64748b;
   line-height: 1.8;
   margin: 8px 0 15px;
 }
@@ -501,8 +503,9 @@
   min-width: 0;
 }
 .jd-main-fields select:focus {
-  outline: 2px solid #c7c9fa;
+  outline: 2px solid rgba(5, 150, 105, 0.2);
   outline-offset: 1px;
+  border-color: #059669;
 }
 .jd-main-fields select:disabled {
   background: #f8fafc;
@@ -543,9 +546,10 @@
   color: #8b96aa;
 }
 .jd-view-tabs > button.active {
-  background: #eeefff;
-  color: #686bc0;
+  background: #ecfdf5;
+  color: #047857;
   font-weight: 600;
+  border-bottom: 2px solid #059669;
 }
 .jd-section-note {
   font-size: 11px;
@@ -777,18 +781,278 @@
   color: #94a3b8;
 }
 
-.dark .jd-dialog > div {
-  background: #131926;
-  border-color: #222e42;
-  color: #e2e8f0;
+/* Modal Dialog Dark Mode */
+.dark .jd-overlay {
+  background: rgba(11, 15, 23, 0.85);
+  backdrop-filter: blur(4px);
 }
 
-.dark .jd-dialog input,
-.dark .jd-dialog textarea,
-.dark .jd-dialog select {
+.dark .jd-dialog {
+  background: #131926 !important;
+  border: 1px solid #222e42 !important;
+  box-shadow: 0 25px 90px rgba(0, 0, 0, 0.7);
+  color: #cbd5e1;
+}
+
+.dark .jd-dialog > header {
+  background: #101725;
+  border-bottom: 1px solid #222e42;
+}
+
+.dark .jd-dialog h2 {
+  color: #f1f5f9;
+}
+
+.dark .jd-dialog > header > button {
+  color: #94a3b8;
+  background: transparent;
+}
+
+.dark .jd-dialog > header > button:hover {
+  background: #1c2638;
+  color: #ffffff;
+}
+
+.dark .jd-dialog-content {
+  background: #131926;
+  color: #cbd5e1;
+}
+
+.dark .jd-editor-heading small {
+  color: #64748b;
+}
+
+.dark .jd-view-tabs {
+  border-bottom-color: #222e42;
+}
+
+.dark .jd-view-tabs > button {
+  color: #94a3b8;
+}
+
+.dark .jd-view-tabs > button:hover {
+  color: #f1f5f9;
+}
+
+.dark .jd-view-tabs > button.active {
+  background: rgba(5, 150, 105, 0.15);
+  color: #34d399;
+  border-bottom: 2px solid #10b981;
+}
+
+.dark .jd-info {
+  background: rgba(5, 150, 105, 0.1);
+  border: 1px solid rgba(5, 150, 105, 0.25);
+  color: #6ee7b7;
+}
+
+.dark .jd-main-fields h3 {
+  color: #f1f5f9;
+}
+
+.dark .jd-main-fields h3 > span {
+  background: #0e1522;
+  color: #34d399;
+  border: 1px solid #222e42;
+}
+
+.dark .jd-main-fields label {
+  color: #94a3b8;
+}
+
+.dark .jd-main-fields label em {
+  color: #f87171;
+}
+
+.dark .jd-main-fields input,
+.dark .jd-main-fields textarea,
+.dark .jd-main-fields select {
   background: #0e1522;
   border-color: #222e42;
   color: #f1f5f9;
+}
+
+.dark .jd-main-fields input:focus,
+.dark .jd-main-fields textarea:focus,
+.dark .jd-main-fields select:focus {
+  border-color: #059669;
+  outline: 2px solid rgba(5, 150, 105, 0.3);
+}
+
+.dark .jd-main-fields input:disabled,
+.dark .jd-main-fields textarea:disabled,
+.dark .jd-main-fields select:disabled {
+  background: #090d16;
+  border-color: #1a2333;
+  color: #64748b;
+}
+
+.dark .jd-main-fields input::placeholder,
+.dark .jd-main-fields textarea::placeholder {
+  color: #475569;
+}
+
+.dark .jd-editor-skills > span {
+  background: rgba(5, 150, 105, 0.15);
+  color: #34d399;
+  border-color: rgba(5, 150, 105, 0.3);
+}
+
+.dark .jd-editor-skills button {
+  color: #6ee7b7;
+}
+
+.dark .jd-add-skill button {
+  background: #0e1522;
+  border-color: #222e42;
+  color: #34d399;
+}
+
+.dark .jd-add-skill button:hover {
+  background: #182235;
+  border-color: #059669;
+}
+
+.dark .jd-editor-skills > li {
+  color: #cbd5e1;
+}
+
+.dark .jd-editor-skills > li > button {
+  color: #64748b;
+}
+
+.dark .jd-editor-skills > li > button:hover {
+  color: #fca5a5;
+}
+
+.dark .jd-editor-aside > div {
+  background: #101725;
+  border: 1px solid #222e42;
+}
+
+.dark .jd-editor-aside h3 {
+  color: #f1f5f9;
+}
+
+.dark .jd-editor-aside p:not(.ws-eyebrow) {
+  color: #94a3b8;
+}
+
+.dark .jd-editor-aside ul {
+  border-top-color: #222e42;
+  border-bottom-color: #222e42;
+}
+
+.dark .jd-editor-aside li {
+  color: #64748b;
+}
+
+.dark .jd-editor-aside li.complete {
+  color: #34d399;
+}
+
+.dark .jd-editor-aside li.complete > span {
+  color: #34d399;
+}
+
+.dark .jd-editor-aside small {
+  color: #64748b;
+}
+
+.dark .jd-dialog-footer {
+  background: #101725;
+  border-top: 1px solid #222e42;
+  color: #94a3b8;
+}
+
+.dark .jd-dialog-footer > span {
+  color: #94a3b8;
+}
+
+.dark .jd-document {
+  background: #101725;
+  border-color: #222e42;
+  color: #cbd5e1;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+}
+
+.dark .jd-document > header {
+  border-bottom-color: #222e42;
+}
+
+.dark .jd-document > header > span {
+  color: #64748b;
+}
+
+.dark .jd-document h1 {
+  color: #f1f5f9;
+}
+
+.dark .jd-document > header p {
+  color: #94a3b8;
+}
+
+.dark .jd-doc-facts {
+  border-bottom-color: #222e42;
+}
+
+.dark .jd-doc-facts dt {
+  color: #64748b;
+}
+
+.dark .jd-doc-facts dd {
+  color: #e2e8f0;
+}
+
+.dark .jd-document section h2 {
+  color: #f1f5f9;
+}
+
+.dark .jd-doc-bullet:before {
+  color: #34d399;
+}
+
+.dark .jd-doc-placeholder {
+  color: #64748b;
+}
+
+.dark .jd-document > footer {
+  border-top-color: #222e42;
+  color: #64748b;
+}
+
+.dark .jd-doc-note {
+  color: #64748b;
+}
+
+.dark .jd-recruitment-info {
+  border-top-color: #222e42;
+}
+
+.dark .jd-recruitment-info dt {
+  color: #64748b;
+}
+
+.dark .jd-recruitment-info dd {
+  color: #e2e8f0;
+}
+
+.dark .jd-confirm {
+  background: #101725;
+  border-color: #222e42;
+}
+
+.dark .jd-confirm strong {
+  color: #f1f5f9;
+}
+
+.dark .jd-confirm p {
+  color: #94a3b8;
+}
+
+.dark .jd-pdf-preview {
+  background: #0e1522;
+  border-color: #222e42;
 }
 
 .dark .jd-delete-button {
