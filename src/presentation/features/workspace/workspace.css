@@ -482,10 +482,11 @@
 }
 
 .ws-eyebrow {
-  font-size: 9px;
-  letter-spacing: 1.6px;
-  color: #8c98a9;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: #64748b;
   font-weight: 700;
+  text-transform: uppercase;
 }
 
 .ws-page-heading h1 {
@@ -690,7 +691,7 @@
 
 .ws-metric>strong {
   font-size: 32px;
-  font-weight: 650;
+  font-weight: 700;
   display: block;
   letter-spacing: -1px;
   margin: 9px 0;
@@ -698,7 +699,7 @@
 }
 
 .ws-metric small {
-  font-size: 10px;
+  font-size: 12px;
   color: #9aa4b3;
 }
 
@@ -726,12 +727,12 @@
 
 .ws-panel h2 {
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 700;
   letter-spacing: -0.2px;
 }
 
 .ws-panel-heading p {
-  font-size: 10px;
+  font-size: 12px;
   color: #98a2b2;
   margin-top: 6px;
 }
@@ -1055,7 +1056,7 @@
 
 .ws-detail h2 {
   font-size: 22px;
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .ws-detail>p {

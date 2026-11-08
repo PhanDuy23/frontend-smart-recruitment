@@ -3,13 +3,13 @@
   color: #398267;
 }
 .hrm-history {
-  font-size: 12px;
+  font-size: 13px;
   color: #65738a;
 }
 .hrm-history > h3 {
-  font-size: 14px;
-  font-weight: 600;
-  color: #47556f;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1e293b;
   margin: 0 0 20px;
 }
 .hrm-history > article {
@@ -26,30 +26,31 @@
   flex-wrap: wrap;
 }
 .hrm-history strong {
-  font-size: 12px;
-  color: #53617b;
+  font-size: 13px;
+  color: #1e293b;
   font-weight: 600;
 }
 .hrm-history small {
-  font-size: 10px;
-  color: #9aa5b7;
+  font-size: 12px;
+  color: #94a3b8;
 }
 .hrm-history article > p {
-  font-size: 11px;
-  line-height: 1.9;
+  font-size: 13px;
+  line-height: 1.6;
   margin-top: 12px;
 }
 .hrm-history dl > div {
   margin: 14px 0;
 }
 .hrm-history dt {
-  font-size: 10px;
-  color: #8a96aa;
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 500;
   margin-bottom: 5px;
 }
 .hrm-history dd {
-  font-size: 11px;
-  line-height: 1.8;
+  font-size: 13px;
+  line-height: 1.6;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -85,7 +86,7 @@
   border: 1px solid #a7f3d0;
   background-color: #ecfdf5;
   color: #047857;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   outline: none;
@@ -120,7 +121,7 @@
   border: 1px solid #a7f3d0;
   color: #065f46;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   display: flex;
   align-items: center;
