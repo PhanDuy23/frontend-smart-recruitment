@@ -9,7 +9,10 @@ import { routeTree } from './routeTree.gen'
 import './styles/styles.css'
 import reportWebVitals from './reportWebVitals.ts'
 import { RepositoryProvider } from './di/RepositoriesProvider.tsx'
-import { ThemeProvider } from './presentation/provider/theme/ThemeProvider.tsx'
+import {
+  ThemeProvider,
+  useTheme,
+} from './presentation/provider/theme/ThemeProvider.tsx'
 import {
   AuthProvider,
   useAuth,
@@ -69,6 +72,11 @@ export const InnerApp = () => {
   )
 }
 
+function ThemedToaster() {
+  const { theme } = useTheme()
+  return <Toaster position="top-right" richColors theme={theme} />
+}
+
 // Render the app
 enableMocking().then(() => {
   const rootElement = document.getElementById('app')
@@ -81,7 +89,7 @@ enableMocking().then(() => {
             <TanStackQueryProvider.Provider {...TanStackQueryProviderContext}>
               <AuthProvider>
                 <InnerApp />
-                <Toaster position="top-right" richColors />
+                <ThemedToaster />
               </AuthProvider>
             </TanStackQueryProvider.Provider>
           </RepositoryProvider>

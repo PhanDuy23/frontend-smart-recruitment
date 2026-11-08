@@ -78,7 +78,7 @@ export const SessionFilterBar: FC<SessionFilterBarProps> = ({
       </div>
 
       <div className="rs-heading-actions">
-        <span style={{ fontSize: '12.5px', color: '#64748b' }}>
+        <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">
           Hiển thị <strong>{totalFiltered}</strong> phiên tuyển dụng
         </span>
         <button

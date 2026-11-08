@@ -28,11 +28,11 @@ interface CVFilterBarProps {
 
 // ── Small UI primitives ──────────────────────────────────────────────────────
 const inputCls =
-  'w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-900 placeholder:text-stone-400 shadow-sm focus:border-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-900/10 transition'
+  'w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-xs focus:border-emerald-600 dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/15 transition'
 
 const ChevronDown = () => (
   <svg
-    className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-stone-400"
+    className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
     fill="none"
     viewBox="0 0 24 24"
     stroke="currentColor"
@@ -69,7 +69,7 @@ function Select<T extends string>({
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value as T | '')}
-        className="w-full appearance-none rounded-xl border border-stone-200 bg-white py-2 pl-3 pr-8 text-xs font-semibold text-stone-700 shadow-sm focus:border-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-900/10 transition cursor-pointer"
+        className="w-full appearance-none rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] py-2 pl-3 pr-8 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-xs focus:border-emerald-600 dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/15 transition cursor-pointer"
       >
         {placeholder !== undefined && <option value="">{placeholder}</option>}
         {options.map((o) => (

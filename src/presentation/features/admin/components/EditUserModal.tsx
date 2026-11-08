@@ -36,10 +36,15 @@ export default function EditUserModal({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setErrorMsg(null)
+    const cleanFullname = fullname.trim()
+    if (!cleanFullname) {
+      setErrorMsg('Vui lòng nhập họ và tên.')
+      return
+    }
     try {
       await updateUser({
         id: user.id,
-        fullname: fullname.trim(),
+        fullname: cleanFullname,
         gender,
         role,
         phone_number: phoneNumber.trim() || null,
@@ -50,17 +55,17 @@ export default function EditUserModal({
         err?.error?.message ||
           err?.response?.data?.detail ||
           err?.message ||
-          'Không thể cập nhật tài khoản. Vui lòng kiểm tra lại thông tin.',
+          'Không thể cập nhật tài khoản. Vui lòng thử lại.',
       )
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/40 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="w-full max-w-lg rounded-2xl border border-stone-200/90 bg-white p-6 shadow-2xl font-sans">
-        <div className="flex items-center justify-between pb-4 border-b border-stone-200/80">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
+      <div className="w-full max-w-lg rounded-2xl border border-slate-200/90 dark:border-[#222E42] bg-white dark:bg-[#131926] p-6 shadow-2xl font-sans text-slate-900 dark:text-slate-100">
+        <div className="flex items-center justify-between pb-4 border-b border-slate-200/80 dark:border-[#222E42]">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-stone-100 text-stone-800 border border-stone-200">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
               <svg
                 className="h-4 w-4"
                 fill="none"
@@ -76,16 +81,16 @@ export default function EditUserModal({
               </svg>
             </div>
             <div>
-              <h2 className="text-lg font-bold text-stone-900">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
                 Chỉnh sửa tài khoản
               </h2>
-              <p className="text-xs text-stone-500">{user.email}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{user.email}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-stone-400 hover:text-stone-700 p-1.5 rounded-lg hover:bg-stone-100 transition"
+            className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#1A2333] transition"
           >
             <svg
               className="h-5 w-5"
@@ -105,22 +110,22 @@ export default function EditUserModal({
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           {errorMsg && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+            <div className="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:text-rose-300">
               {errorMsg}
             </div>
           )}
 
           {/* Readonly info */}
-          <div className="grid grid-cols-2 gap-4 rounded-xl border border-stone-200/80 bg-stone-50/80 p-3 text-xs">
+          <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200/80 dark:border-[#222E42] bg-slate-50/80 dark:bg-[#0E1522] p-3 text-xs">
             <div>
-              <span className="text-stone-500 font-medium">Tên đăng nhập:</span>
-              <p className="font-semibold text-stone-900 mt-0.5">
+              <span className="text-slate-500 dark:text-slate-400 font-medium">Tên đăng nhập:</span>
+              <p className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
                 @{user.username}
               </p>
             </div>
             <div>
-              <span className="text-stone-500 font-medium">Email:</span>
-              <p className="font-semibold text-stone-900 mt-0.5 truncate">
+              <span className="text-slate-500 dark:text-slate-400 font-medium">Email:</span>
+              <p className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5 truncate">
                 {user.email}
               </p>
             </div>
@@ -128,7 +133,7 @@ export default function EditUserModal({
 
           {/* Fullname */}
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-stone-700">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               Họ và tên <span className="text-rose-500">*</span>
             </label>
             <input
@@ -142,35 +147,36 @@ export default function EditUserModal({
                 setErrorMsg(null)
               }}
               placeholder="VD: Nguyễn Văn A"
-              className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
+              className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3.5 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 focus:ring-2 focus:ring-emerald-600/15 shadow-xs"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             {/* Gender */}
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-stone-700">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Giới tính
               </label>
               <select
                 value={gender}
                 onChange={(e) => setGender(e.target.value as UserGender)}
-                className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-900 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
+                className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-xs text-slate-900 dark:text-slate-100 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 shadow-xs"
               >
                 <option value="male">Nam</option>
                 <option value="female">Nữ</option>
+                <option value="other">Khác</option>
               </select>
             </div>
 
             {/* Role */}
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-stone-700">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Vai trò (Role) <span className="text-rose-500">*</span>
               </label>
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value as UserRole)}
-                className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-900 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
+                className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-xs text-slate-900 dark:text-slate-100 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 shadow-xs"
               >
                 <option value="admin">Quản trị viên (Admin)</option>
                 <option value="hr_manager">Trưởng phòng HR (HR Manager)</option>
@@ -185,7 +191,7 @@ export default function EditUserModal({
 
           {/* Phone Number */}
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-stone-700">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               Số điện thoại
             </label>
             <input
@@ -197,24 +203,24 @@ export default function EditUserModal({
                 setErrorMsg(null)
               }}
               placeholder="VD: 0912345678"
-              className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
+              className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3.5 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 focus:ring-2 focus:ring-emerald-600/15 shadow-xs"
             />
           </div>
 
           {/* Action buttons */}
-          <div className="mt-6 flex items-center justify-end gap-3 pt-3 border-t border-stone-200/80">
+          <div className="mt-6 flex items-center justify-end gap-3 pt-3 border-t border-slate-200/80 dark:border-[#222E42]">
             <button
               type="button"
               onClick={onClose}
               disabled={isPending}
-              className="rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 shadow-xs transition"
+              className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1A2333] shadow-xs transition"
             >
               Hủy bỏ
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-2 rounded-xl bg-stone-900 px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-stone-800 active:scale-[0.98] disabled:opacity-50 transition"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#059669] hover:bg-[#047857] px-5 py-2 text-xs font-semibold text-white shadow-sm active:scale-[0.98] disabled:opacity-50 transition"
             >
               {isPending ? (
                 <>

@@ -1,4 +1,4 @@
-﻿import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { keepPreviousData } from '@tanstack/react-query'
 import Sidebar from '@/presentation/components/Sidebar'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
@@ -93,7 +93,7 @@ export default function CVHubPage() {
   const rangeEnd = Math.min(page * pageSize, total)
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#FBF9F7] font-sans text-stone-900">
+    <div className="flex h-screen overflow-hidden bg-[#FBF9F7] font-sans text-stone-900 dark:bg-[#0B0F17] dark:text-slate-100">
       {isAdmin && (
         <Sidebar onOpenUploadModal={() => setIsUploadModalOpen(true)} />
       )}
@@ -105,23 +105,23 @@ export default function CVHubPage() {
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h1 className="text-2xl font-bold tracking-tight text-stone-900">
+                  <h1 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-white">
                     CV Hub
                   </h1>
-                  <p className="mt-1 text-xs text-stone-500">
+                  <p className="mt-1 text-xs text-stone-500 dark:text-slate-400">
                     Quản lý và lọc hồ sơ ứng viên trực tiếp từ cơ sở dữ liệu
                   </p>
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <span className="inline-flex items-center rounded-full bg-stone-200/60 px-3 py-1 text-xs font-semibold text-stone-700">
+                  <span className="inline-flex items-center rounded-full bg-stone-200/60 px-3 py-1 text-xs font-semibold text-stone-700 dark:bg-[#1E293B] dark:text-slate-300">
                     {total} ứng viên
                   </span>
                   <button
                     id="cv-upload-button"
                     type="button"
                     onClick={() => setIsUploadModalOpen(true)}
-                    className="rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-stone-800"
+                    className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
                   >
                     + Tải lên CV
                   </button>
@@ -141,7 +141,7 @@ export default function CVHubPage() {
                 {Array.from({ length: 8 }).map((_, i) => (
                   <div
                     key={i}
-                    className="h-36 animate-pulse rounded-2xl border border-stone-200/60 bg-white"
+                    className="h-36 animate-pulse rounded-2xl border border-stone-200/60 bg-white dark:border-[#222E42] dark:bg-[#131926]"
                   />
                 ))}
               </div>
@@ -178,8 +178,8 @@ export default function CVHubPage() {
                     />
                   ))
                 ) : (
-                  <div className="col-span-full flex flex-col items-center justify-center rounded-2xl border border-dashed border-stone-300 bg-white/70 py-16 text-center">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100 text-stone-500">
+                  <div className="col-span-full flex flex-col items-center justify-center rounded-2xl border border-dashed border-stone-300 bg-white/70 py-16 text-center dark:border-[#222E42] dark:bg-[#131926]/70">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100 text-stone-500 dark:bg-[#1C2638] dark:text-slate-400">
                       <svg
                         className="h-6 w-6"
                         fill="none"
@@ -194,10 +194,10 @@ export default function CVHubPage() {
                         />
                       </svg>
                     </div>
-                    <h4 className="mt-3 text-sm font-bold text-stone-800">
+                    <h4 className="mt-3 text-sm font-bold text-stone-800 dark:text-slate-200">
                       Không tìm thấy CV phù hợp
                     </h4>
-                    <p className="mt-1 text-xs text-stone-500">
+                    <p className="mt-1 text-xs text-stone-500 dark:text-slate-400">
                       Thử thay đổi bộ lọc hoặc bấm "+ Tải lên CV" để thêm CV mới
                     </p>
                   </div>
@@ -209,18 +209,18 @@ export default function CVHubPage() {
 
         {/* Fixed Pagination Bar at bottom */}
         {!isError && total > 0 && (
-          <footer className="border-t border-stone-200/80 bg-white/95 px-6 py-3.5 backdrop-blur-md md:px-8">
+          <footer className="border-t border-stone-200/80 bg-white/95 px-6 py-3.5 backdrop-blur-md md:px-8 dark:border-[#222E42] dark:bg-[#131926]/95">
             <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs text-stone-500">
+              <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-slate-400">
                 <span>
                   Hiển thị{' '}
-                  <b className="text-stone-800">
+                  <b className="text-stone-800 dark:text-slate-200">
                     {rangeStart}–{rangeEnd}
                   </b>{' '}
                   / {total}
                 </span>
-                <span className="text-stone-300">|</span>
-                <label htmlFor="cv-page-size" className="text-stone-500">
+                <span className="text-stone-300 dark:text-slate-600">|</span>
+                <label htmlFor="cv-page-size" className="text-stone-500 dark:text-slate-400">
                   Mỗi trang
                 </label>
                 <select
@@ -230,7 +230,7 @@ export default function CVHubPage() {
                     setPageSize(Number(e.target.value))
                     setPage(1)
                   }}
-                  className="rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs font-semibold text-stone-700 focus:outline-none"
+                  className="rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs font-semibold text-stone-700 focus:outline-none dark:border-[#222E42] dark:bg-[#0E1522] dark:text-slate-200"
                 >
                   {PAGE_SIZE_OPTIONS.map((n) => (
                     <option key={n} value={n}>
@@ -246,11 +246,11 @@ export default function CVHubPage() {
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#222E42] dark:bg-[#0E1522] dark:text-slate-200 dark:hover:bg-[#182235]"
                 >
                   ← Trước
                 </button>
-                <span className="px-3 text-xs font-semibold text-stone-600">
+                <span className="px-3 text-xs font-semibold text-stone-600 dark:text-slate-300">
                   {page} / {totalPages}
                 </span>
                 <button
@@ -258,7 +258,7 @@ export default function CVHubPage() {
                   type="button"
                   disabled={page >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#222E42] dark:bg-[#0E1522] dark:text-slate-200 dark:hover:bg-[#182235]"
                 >
                   Sau →
                 </button>

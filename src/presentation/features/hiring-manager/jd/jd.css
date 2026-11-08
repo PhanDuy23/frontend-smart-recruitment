@@ -1,4 +1,4 @@
-﻿.hm-jd-page button:disabled,
+.hm-jd-page button:disabled,
 .jd-dialog button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -744,4 +744,47 @@
     min-height: 450px;
     height: 70vh;
   }
+}
+
+/* ==================== Dark Mode Styles for Hiring Manager JD ==================== */
+.dark .jd-guide {
+  background: #131926;
+  border-color: #222e42;
+}
+
+.dark .jd-step-icon {
+  background: #0e1522;
+  color: #a5b4fc;
+}
+
+.dark .jd-guide strong {
+  color: #f1f5f9;
+}
+
+.dark .jd-guide p {
+  color: #94a3b8;
+}
+
+.dark .jd-dialog > div {
+  background: #131926;
+  border-color: #222e42;
+  color: #e2e8f0;
+}
+
+.dark .jd-dialog input,
+.dark .jd-dialog textarea,
+.dark .jd-dialog select {
+  background: #0e1522;
+  border-color: #222e42;
+  color: #f1f5f9;
+}
+
+.dark .jd-delete-button {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #fca5a5;
+}
+
+.dark .jd-delete-button:hover {
+  background: rgba(239, 68, 68, 0.25);
 }

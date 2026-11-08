@@ -1,4 +1,4 @@
-﻿import { useState, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import {
   useUsersList,
   useToggleUserStatus,
@@ -11,23 +11,28 @@ import DeleteUserModal from './DeleteUserModal'
 const ROLE_LABELS: Record<UserRole, { label: string; badgeClass: string }> = {
   admin: {
     label: 'Quản trị viên',
-    badgeClass: 'bg-rose-50 text-rose-700 border border-rose-200/70',
+    badgeClass:
+      'bg-rose-500/10 dark:bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/20',
   },
   hr_manager: {
     label: 'Trưởng phòng HR',
-    badgeClass: 'bg-purple-50 text-purple-700 border border-purple-200/70',
+    badgeClass:
+      'bg-purple-500/10 dark:bg-purple-500/15 text-purple-700 dark:text-purple-400 border border-purple-500/20',
   },
   hr: {
     label: 'Chuyên viên HR',
-    badgeClass: 'bg-sky-50 text-sky-700 border border-sky-200/70',
+    badgeClass:
+      'bg-sky-500/10 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 border border-sky-500/20',
   },
   hiring_manager: {
     label: 'Quản lý tuyển dụng',
-    badgeClass: 'bg-amber-50 text-amber-700 border border-amber-200/70',
+    badgeClass:
+      'bg-amber-500/10 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/20',
   },
   technical_interviewer: {
     label: 'Phỏng vấn kỹ thuật',
-    badgeClass: 'bg-emerald-50 text-emerald-700 border border-emerald-200/70',
+    badgeClass:
+      'bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20',
   },
 }
 
@@ -108,11 +113,11 @@ export default function UserManagementView({
   return (
     <div className="space-y-5 font-sans">
       {/* Filter, Search Bar & Add Button */}
-      <div className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.05)]">
+      <div className="rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] p-4 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.05)] dark:shadow-none">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           {/* Search Input */}
           <form onSubmit={handleSearchSubmit} className="relative flex-1">
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-stone-400">
+            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 dark:text-slate-500">
               <svg
                 className="h-4 w-4"
                 fill="none"
@@ -132,7 +137,7 @@ export default function UserManagementView({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Tìm theo họ tên, email, tên đăng nhập..."
-              className="w-full rounded-xl border border-stone-200 bg-white pl-10 pr-4 py-2 text-xs text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
+              className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] pl-10 pr-4 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 focus:ring-2 focus:ring-emerald-600/10 shadow-xs"
             />
           </form>
 
@@ -141,7 +146,7 @@ export default function UserManagementView({
             <select
               value={selectedRole}
               onChange={handleRoleChange}
-              className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-700 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
+              className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 shadow-xs"
             >
               <option value="all">Tất cả vai trò</option>
               <option value="admin">Quản trị viên (Admin)</option>
@@ -156,7 +161,7 @@ export default function UserManagementView({
             <select
               value={selectedStatus}
               onChange={handleStatusChange}
-              className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-700 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
+              className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 shadow-xs"
             >
               <option value="all">Tất cả trạng thái</option>
               <option value="active">Đang hoạt động</option>
@@ -166,7 +171,7 @@ export default function UserManagementView({
             <button
               type="button"
               onClick={handleCreateOpen}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-stone-800 active:scale-[0.98] transition"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#059669] hover:bg-[#047857] px-4 py-2 text-xs font-semibold text-white shadow-sm active:scale-[0.98] transition"
             >
               <svg
                 className="w-3.5 h-3.5"
@@ -188,11 +193,11 @@ export default function UserManagementView({
       </div>
 
       {/* Users Table */}
-      <div className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-[0_2px_8px_-2px_rgba(0,0,0,0.05)]">
+      <div className="overflow-hidden rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] shadow-[0_2px_8px_-2px_rgba(0,0,0,0.05)] dark:shadow-none">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-stone-200/80 bg-stone-50/70 text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+              <tr className="border-b border-slate-200/80 dark:border-[#222E42] bg-slate-50/70 dark:bg-[#101725] text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
                 <th className="px-5 py-3.5">Họ và tên</th>
                 <th className="px-4 py-3.5">Tên đăng nhập</th>
                 <th className="px-4 py-3.5">Email</th>
@@ -202,16 +207,16 @@ export default function UserManagementView({
                 <th className="px-5 py-3.5 text-right">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-200/70">
+            <tbody className="divide-y divide-slate-200/70 dark:divide-[#1C2638]">
               {isLoading ? (
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-6 py-12 text-center text-stone-400"
+                    className="px-6 py-12 text-center text-slate-400 dark:text-slate-500"
                   >
                     <div className="inline-flex items-center gap-2">
                       <svg
-                        className="h-4 w-4 animate-spin text-stone-600"
+                        className="h-4 w-4 animate-spin text-emerald-600"
                         viewBox="0 0 24 24"
                       >
                         <circle
@@ -242,7 +247,7 @@ export default function UserManagementView({
                     <p>Không thể tải danh sách tài khoản.</p>
                     <button
                       onClick={() => refetch()}
-                      className="mt-2 text-xs font-semibold text-stone-800 underline hover:text-stone-900"
+                      className="mt-2 text-xs font-semibold text-emerald-600 underline hover:text-emerald-500"
                     >
                       Thử lại
                     </button>
@@ -252,7 +257,7 @@ export default function UserManagementView({
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-6 py-12 text-center text-stone-400"
+                    className="px-6 py-12 text-center text-slate-400 dark:text-slate-500"
                   >
                     Không tìm thấy tài khoản nào phù hợp với bộ lọc.
                   </td>
@@ -262,7 +267,7 @@ export default function UserManagementView({
                   const roleMeta = ROLE_LABELS[user.role as UserRole] || {
                     label: user.role || 'Người dùng',
                     badgeClass:
-                      'bg-stone-100 text-stone-700 border border-stone-200',
+                      'bg-slate-500/10 dark:bg-slate-500/15 text-slate-600 dark:text-slate-400 border border-slate-500/20',
                   }
                   const initial = (user.fullname || user.username || 'U')
                     .charAt(0)
@@ -271,20 +276,20 @@ export default function UserManagementView({
                   return (
                     <tr
                       key={user.id}
-                      className="hover:bg-stone-50/50 transition duration-100 select-none group"
+                      className="hover:bg-slate-50/50 dark:hover:bg-[#182235]/60 transition duration-100 select-none group"
                     >
                       {/* Name & Avatar */}
                       <td className="px-5 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-stone-100 font-bold text-stone-800 border border-stone-200 text-xs">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 dark:bg-[#1A2333] font-bold text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-[#222E42] text-xs">
                             {initial}
                           </div>
                           <div>
-                            <span className="font-semibold text-stone-900 block">
+                            <span className="font-medium text-slate-900 dark:text-slate-100 block text-[13px]">
                               {user.fullname || 'Chưa cập nhật'}
                             </span>
                             {user.phone_number && (
-                              <span className="text-[11px] text-stone-400 block font-mono">
+                              <span className="text-[11px] text-slate-400 dark:text-slate-500 block font-mono">
                                 {user.phone_number}
                               </span>
                             )}
@@ -293,17 +298,19 @@ export default function UserManagementView({
                       </td>
 
                       {/* Username */}
-                      <td className="px-4 py-3 font-mono text-stone-600">
+                      <td className="px-4 py-3 font-mono text-slate-600 dark:text-slate-400 text-xs">
                         @{user.username}
                       </td>
 
                       {/* Email */}
-                      <td className="px-4 py-3 text-stone-600">{user.email}</td>
+                      <td className="px-4 py-3 text-slate-600 dark:text-slate-400 text-xs">
+                        {user.email}
+                      </td>
 
                       {/* Role */}
                       <td className="px-4 py-3">
                         <span
-                          className={`inline-flex items-center rounded-lg px-2.5 py-0.5 text-[11px] font-semibold tracking-wide ${roleMeta.badgeClass}`}
+                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase ${roleMeta.badgeClass}`}
                         >
                           {roleMeta.label}
                         </span>
@@ -312,15 +319,15 @@ export default function UserManagementView({
                       {/* Status */}
                       <td className="px-4 py-3">
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider border ${
                             user.is_active
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/60'
-                              : 'bg-stone-100 text-stone-500 border border-stone-200'
+                              ? 'bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
+                              : 'bg-slate-500/10 dark:bg-slate-500/15 text-slate-600 dark:text-slate-400 border-slate-500/20'
                           }`}
                         >
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${
-                              user.is_active ? 'bg-emerald-500' : 'bg-stone-400'
+                              user.is_active ? 'bg-emerald-500' : 'bg-slate-400'
                             }`}
                           />
                           {user.is_active ? 'Hoạt động' : 'Đã khóa'}
@@ -328,7 +335,7 @@ export default function UserManagementView({
                       </td>
 
                       {/* Created date */}
-                      <td className="px-4 py-3 text-stone-500 text-[11px]">
+                      <td className="px-4 py-3 text-slate-500 dark:text-slate-400 text-[11px]">
                         {user.created_at
                           ? new Date(user.created_at).toLocaleDateString(
                               'vi-VN',
@@ -351,8 +358,8 @@ export default function UserManagementView({
                             }
                             className={`p-1.5 rounded-lg border transition text-[11px] font-medium ${
                               user.is_active
-                                ? 'border-amber-200 bg-amber-50/50 text-amber-700 hover:bg-amber-100/70'
-                                : 'border-emerald-200 bg-emerald-50/50 text-emerald-700 hover:bg-emerald-100/70'
+                                ? 'border-amber-200 dark:border-amber-900/50 bg-amber-500/10 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-950/40'
+                                : 'border-emerald-200 dark:border-emerald-900/50 bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-950/40'
                             }`}
                             title={
                               user.is_active
@@ -367,7 +374,7 @@ export default function UserManagementView({
                           <button
                             type="button"
                             onClick={() => setEditingUser(user)}
-                            className="p-1.5 rounded-lg border border-stone-200 bg-white text-stone-700 hover:bg-stone-100 transition"
+                            className="p-1.5 rounded-lg border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#1A2333] transition"
                             title="Chỉnh sửa thông tin"
                           >
                             <svg
@@ -389,7 +396,7 @@ export default function UserManagementView({
                           <button
                             type="button"
                             onClick={() => setDeletingUser(user)}
-                            className="p-1.5 rounded-lg border border-stone-200 bg-white text-stone-400 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition"
+                            className="p-1.5 rounded-lg border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:border-rose-200 dark:hover:border-rose-900/50 transition"
                             title="Xóa tài khoản"
                           >
                             <svg
@@ -417,10 +424,10 @@ export default function UserManagementView({
         </div>
 
         {/* Pagination */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-t border-stone-200/80 bg-stone-50/40 text-xs">
-          <div className="text-stone-500">
-            Hiển thị <strong>{users.length}</strong> /{' '}
-            <strong>{pagination.total}</strong> tài khoản
+        <div className="flex items-center justify-between px-5 py-3.5 border-t border-slate-200/80 dark:border-[#222E42] bg-slate-50/40 dark:bg-[#101725] text-xs">
+          <div className="text-slate-500 dark:text-slate-400">
+            Hiển thị <strong className="text-slate-800 dark:text-slate-200">{users.length}</strong> /{' '}
+            <strong className="text-slate-800 dark:text-slate-200">{pagination.total}</strong> tài khoản
           </div>
 
           <div className="flex items-center gap-2">
@@ -428,18 +435,18 @@ export default function UserManagementView({
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-40 transition"
+              className="rounded-lg border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-2.5 py-1 font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1A2333] disabled:opacity-40 transition"
             >
               Trang trước
             </button>
-            <span className="font-mono text-stone-600 px-1 font-medium">
+            <span className="font-mono text-slate-600 dark:text-slate-400 px-1 font-medium">
               {page} / {totalPages}
             </span>
             <button
               type="button"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-40 transition"
+              className="rounded-lg border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-2.5 py-1 font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1A2333] disabled:opacity-40 transition"
             >
               Trang sau
             </button>

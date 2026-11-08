@@ -338,3 +338,74 @@
   background: #f1f5f9;
   color: #0f172a;
 }
+
+/* ==================== Dark Mode Styles for HR Manager JD ==================== */
+.dark .hrm-history {
+  color: #94a3b8;
+}
+
+.dark .hrm-history > h3 {
+  color: #f1f5f9;
+}
+
+.dark .hrm-history > article {
+  border-color: #222e42;
+  background: #131926;
+}
+
+.dark .hrm-history strong {
+  color: #f8fafc;
+}
+
+.dark .hrm-history small {
+  color: #64748b;
+}
+
+.dark .hrm-history article > p {
+  color: #cbd5e1;
+}
+
+.dark .hrm-history dt {
+  color: #64748b;
+}
+
+.dark .hrm-history dd {
+  color: #e2e8f0;
+}
+
+.dark .hrm-unassigned-tag {
+  background: #0e1522;
+  border-color: #222e42;
+  color: #64748b;
+}
+
+.dark .hrm-date-cell {
+  color: #94a3b8;
+}
+
+.dark .hrm-row-action.primary {
+  background: rgba(99, 102, 241, 0.15);
+  color: #a5b4fc;
+  border-color: rgba(99, 102, 241, 0.3);
+}
+
+.dark .hrm-row-action.primary:hover {
+  background: rgba(99, 102, 241, 0.25);
+  color: #c7d2fe;
+}
+
+.dark .hrm-row-action.secondary {
+  background: #0e1522;
+  color: #cbd5e1;
+  border-color: #222e42;
+}
+
+.dark .hrm-row-action.secondary:hover {
+  background: #182235;
+  color: #ffffff;
+}
+
+.dark .jd-status.completed {
+  background: rgba(5, 150, 105, 0.15);
+  color: #34d399;
+}

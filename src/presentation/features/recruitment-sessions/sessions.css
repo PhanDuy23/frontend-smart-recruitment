@@ -4,7 +4,9 @@
   max-width: 1440px;
   margin: 0 auto;
   width: 100%;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
   color: #1d293b;
 }
 
@@ -27,21 +29,24 @@
 }
 
 .rs-page-heading h1 {
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   color: #0f172a;
-  letter-spacing: -0.4px;
+  letter-spacing: -0.02em;
   display: flex;
   align-items: center;
   gap: 10px;
   margin: 0;
+  line-height: 1.3;
 }
 
 .rs-page-heading p.rs-subtitle {
   margin-top: 6px;
   color: #64748b;
-  font-size: 13.5px;
+  font-size: 13px;
+  font-weight: 400;
   max-width: 680px;
+  line-height: 1.5;
 }
 
 .rs-heading-actions {
@@ -70,13 +75,13 @@
 }
 
 .rs-btn-primary {
-  background: #6366f1;
+  background: #059669;
   color: white;
-  box-shadow: 0 2px 6px rgba(99, 102, 241, 0.25);
+  box-shadow: none;
 }
 
 .rs-btn-primary:hover:not(:disabled) {
-  background: #4f46e5;
+  background: #047857;
 }
 
 .rs-btn-secondary {
@@ -945,5 +950,313 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* ==================== Dark Mode Styles for Recruitment Sessions ==================== */
+.dark .rs-page {
+  color: #e2e8f0;
+}
+
+.dark .rs-page-heading h1 {
+  color: #f8fafc;
+}
+
+.dark .rs-page-heading p.rs-subtitle {
+  color: #94a3b8;
+}
+
+.dark .rs-btn-secondary {
+  background: #0e1522;
+  color: #cbd5e1;
+  border-color: #222e42;
+  box-shadow: none;
+}
+
+.dark .rs-btn-secondary:hover:not(:disabled) {
+  background: #182235;
+  border-color: #334155;
+  color: #ffffff;
+}
+
+.dark .rs-filter-bar {
+  background: #131926;
+  border-color: #222e42;
+  box-shadow: none;
+}
+
+.dark .rs-search-input {
+  background: #0e1522;
+  border-color: #222e42;
+  color: #f1f5f9;
+}
+
+.dark .rs-search-input:focus {
+  background: #0e1522;
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+}
+
+.dark .rs-search-wrap svg {
+  color: #64748b;
+}
+
+.dark .rs-filter-select {
+  background: #0e1522;
+  border-color: #222e42;
+  color: #cbd5e1;
+}
+
+.dark .rs-filter-select:focus {
+  border-color: #059669;
+}
+
+.dark .rs-session-card {
+  background: #131926;
+  border-color: #222e42;
+  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.3);
+}
+
+.dark .rs-session-card:hover {
+  border-color: #334155;
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.5);
+}
+
+.dark .rs-card-title {
+  color: #f8fafc;
+}
+
+.dark .rs-session-card:hover .rs-card-title {
+  color: #34d399;
+}
+
+.dark .rs-card-subtitle {
+  color: #94a3b8;
+}
+
+.dark .rs-card-code {
+  background: rgba(99, 102, 241, 0.15);
+  color: #a5b4fc;
+}
+
+.dark .rs-card-dates-row {
+  color: #94a3b8;
+}
+
+.dark .rs-card-dates-row strong {
+  color: #e2e8f0;
+}
+
+.dark .rs-card-progress-label {
+  color: #94a3b8;
+}
+
+.dark .rs-card-progress-label strong {
+  color: #f1f5f9;
+}
+
+.dark .rs-card-progress-bar {
+  background: #1e293b;
+}
+
+.dark .rs-card-footer {
+  border-top-color: #1e293b;
+}
+
+.dark .rs-card-cv-counter {
+  background: rgba(99, 102, 241, 0.15);
+  border-color: rgba(99, 102, 241, 0.3);
+  color: #a5b4fc;
+}
+
+.dark .rs-card-cv-counter:hover {
+  background: rgba(99, 102, 241, 0.25);
+  color: #c7d2fe;
+}
+
+.dark .rs-detail-banner {
+  background: #131926;
+  border-color: #222e42;
+}
+
+.dark .rs-detail-title {
+  color: #f8fafc;
+}
+
+.dark .rs-detail-badge {
+  background: #0e1522;
+  border-color: #222e42;
+  color: #cbd5e1;
+}
+
+.dark .rs-table-wrap,
+.dark .rs-table-container {
+  background: #131926;
+  border-color: #222e42;
+}
+
+.dark .rs-table th {
+  background: #101725;
+  color: #94a3b8;
+  border-bottom-color: #222e42;
+}
+
+.dark .rs-table td {
+  border-bottom-color: #1c2638;
+  color: #e2e8f0;
+}
+
+.dark .rs-table tr:hover td {
+  background: #182235;
+}
+
+.dark .rs-modal-backdrop,
+.dark .rs-modal-overlay {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.dark .rs-modal-dialog,
+.dark .rs-modal-content {
+  background: #131926;
+  border: 1px solid #222e42;
+  color: #e2e8f0;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+}
+
+.dark .rs-modal-header {
+  border-bottom-color: #222e42;
+}
+
+.dark .rs-modal-header h2 {
+  color: #f8fafc;
+}
+
+.dark .rs-modal-close-btn {
+  background: #1e293b;
+  color: #94a3b8;
+}
+
+.dark .rs-modal-close-btn:hover {
+  background: #334155;
+  color: #f8fafc;
+}
+
+.dark .rs-modal-footer {
+  background: #101725;
+  border-top-color: #222e42;
+}
+
+.dark .rs-form-label {
+  color: #cbd5e1;
+}
+
+.dark .rs-form-control {
+  background: #0e1522;
+  border-color: #222e42;
+  color: #f1f5f9;
+}
+
+.dark .rs-form-control:focus {
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+}
+
+.dark .rs-detail-item {
+  background: #0e1522;
+  border-color: #222e42;
+}
+
+.dark .rs-detail-label {
+  color: #94a3b8;
+}
+
+.dark .rs-detail-val {
+  color: #f8fafc;
+}
+
+.dark .rs-detail-val.mono {
+  color: #a5b4fc;
+}
+
+.dark .rs-status-badge-dot.open {
+  background: rgba(5, 150, 105, 0.15);
+  color: #34d399;
+  border-color: rgba(5, 150, 105, 0.3);
+}
+
+.dark .rs-status-badge-dot.closed {
+  background: rgba(148, 163, 184, 0.15);
+  color: #94a3b8;
+  border-color: rgba(148, 163, 184, 0.25);
+}
+
+.dark .rs-card-progress-section {
+  background: #0e1522;
+  border-color: #1e293b;
+}
+
+.dark .rs-card-level-tag {
+  background: rgba(99, 102, 241, 0.15);
+  color: #a5b4fc;
+  border-color: rgba(99, 102, 241, 0.25);
+}
+
+.dark .rs-card-level-tag.unranked {
+  background: rgba(148, 163, 184, 0.1);
+  color: #94a3b8;
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+.dark .rs-card-code {
+  background: rgba(5, 150, 105, 0.12);
+  color: #34d399;
+}
+
+.dark .rs-card-dates-row {
+  color: #94a3b8;
+}
+
+.dark .rs-card-dates-row strong {
+  color: #e2e8f0;
+}
+
+.dark .rs-dates-sep {
+  color: #475569;
+}
+
+.dark .rs-session-card:hover .rs-card-title {
+  color: #34d399;
+}
+
+.dark .rs-card-footer {
+  border-top-color: #1e293b;
+  color: #94a3b8;
+}
+
+.dark .rs-card-footer-left {
+  color: #cbd5e1;
+}
+
+.dark .rs-card-cv-counter {
+  background: rgba(5, 150, 105, 0.12);
+  color: #34d399;
+  border-color: rgba(5, 150, 105, 0.25);
+}
+
+.dark .rs-card-cv-counter:hover {
+  background: rgba(5, 150, 105, 0.22);
+  border-color: rgba(5, 150, 105, 0.4);
+  color: #6ee7b7;
+}
+
+.dark .rs-mini-avatar {
+  background: #1e293b;
+  color: #e2e8f0;
+  border-color: #334155;
+}
+
+.dark .rs-action-btn-finish {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #fca5a5;
 }
 

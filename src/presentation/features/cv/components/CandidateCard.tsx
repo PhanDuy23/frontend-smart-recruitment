@@ -15,9 +15,18 @@ export interface CandidateCardData {
 }
 
 const PROCESSING_BADGE: Record<string, { label: string; cls: string }> = {
-  pending: { label: 'Chờ xử lý', cls: 'text-sky-700 bg-sky-50' },
-  processing: { label: 'Đang xử lý', cls: 'text-violet-700 bg-violet-50' },
-  failed: { label: 'Xử lý lỗi', cls: 'text-rose-700 bg-rose-50' },
+  pending: {
+    label: 'Chờ xử lý',
+    cls: 'text-sky-700 dark:text-sky-400 bg-sky-500/10 dark:bg-sky-500/15 border border-sky-500/20',
+  },
+  processing: {
+    label: 'Đang xử lý',
+    cls: 'text-violet-700 dark:text-violet-400 bg-violet-500/10 dark:bg-violet-500/15 border border-violet-500/20',
+  },
+  failed: {
+    label: 'Xử lý lỗi',
+    cls: 'text-rose-700 dark:text-rose-400 bg-rose-500/10 dark:bg-rose-500/15 border border-rose-500/20',
+  },
 }
 
 interface CandidateCardProps {
@@ -33,38 +42,44 @@ const getStatusBadge = (status?: string | null) => {
     case 'active':
       return {
         label: 'Hoạt động',
-        badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200/60',
+        badgeClass:
+          'bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20',
         dotClass: 'bg-emerald-500',
       }
     case 'draft':
       return {
         label: 'Bản nháp',
-        badgeClass: 'bg-stone-100 text-stone-600 border-stone-200',
-        dotClass: 'bg-stone-400',
+        badgeClass:
+          'bg-slate-500/10 dark:bg-slate-500/15 text-slate-600 dark:text-slate-400 border border-slate-500/20',
+        dotClass: 'bg-slate-400',
       }
     case 'archived':
       return {
         label: 'Lưu trữ',
-        badgeClass: 'bg-amber-50 text-amber-700 border-amber-200/60',
+        badgeClass:
+          'bg-amber-500/10 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/20',
         dotClass: 'bg-amber-500',
       }
     case 'rejected':
       return {
         label: 'Từ chối',
-        badgeClass: 'bg-rose-50 text-rose-700 border-rose-200/60',
+        badgeClass:
+          'bg-rose-500/10 dark:bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/20',
         dotClass: 'bg-rose-500',
       }
     case 'hired':
       return {
         label: 'Đã tuyển dụng',
-        badgeClass: 'bg-sky-50 text-sky-700 border-sky-200/60',
+        badgeClass:
+          'bg-sky-500/10 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 border border-sky-500/20',
         dotClass: 'bg-sky-500',
       }
     default:
       return {
         label: status,
-        badgeClass: 'bg-stone-100 text-stone-700 border-stone-200',
-        dotClass: 'bg-stone-400',
+        badgeClass:
+          'bg-slate-500/10 dark:bg-slate-500/15 text-slate-600 dark:text-slate-400 border border-slate-500/20',
+        dotClass: 'bg-slate-400',
       }
   }
 }
@@ -78,21 +93,21 @@ export default function CandidateCard({
   return (
     <div
       onClick={() => onClick?.(candidate.id)}
-      className="group relative flex flex-col justify-between rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-[0_8px_20px_-4px_rgba(0,0,0,0.08)] cursor-pointer select-none"
+      className="group relative flex flex-col justify-between rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] p-5 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.05)] dark:shadow-none transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500/40 dark:hover:border-emerald-500/40 hover:shadow-[0_8px_20px_-4px_rgba(0,0,0,0.1)] dark:hover:shadow-[0_8px_20px_-4px_rgba(0,0,0,0.4)] cursor-pointer select-none"
     >
       <div className="space-y-3">
         {/* Top Header: Candidate Name & Status Badge */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <h3 className="text-base font-bold text-stone-900 tracking-tight truncate transition-colors group-hover:text-amber-900">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight truncate transition-colors group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
               {candidate.fullName}
             </h3>
             {/* Role Title */}
-            <p className="mt-0.5 text-xs font-medium text-stone-500 truncate">
+            <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
               {candidate.roleTitle}
             </p>
             {candidate.currentWork && (
-              <p className="mt-0.5 text-[11px] text-stone-400 truncate">
+              <p className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500 truncate">
                 {candidate.currentWork}
               </p>
             )}
@@ -101,7 +116,7 @@ export default function CandidateCard({
           {/* Status Badge */}
           {statusBadge && (
             <span
-              className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${statusBadge.badgeClass}`}
+              className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider ${statusBadge.badgeClass}`}
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${statusBadge.dotClass}`}
@@ -115,9 +130,9 @@ export default function CandidateCard({
         <div className="flex flex-wrap items-center gap-2 pt-0.5">
           {candidate.yearsOfExperience !== undefined &&
             candidate.yearsOfExperience !== null && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-semibold text-stone-700">
+              <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-[#0E1522] border border-slate-200/60 dark:border-[#222E42] px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                 <svg
-                  className="h-3 w-3 text-stone-500"
+                  className="h-3 w-3 text-slate-500 dark:text-slate-400"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -134,11 +149,11 @@ export default function CandidateCard({
             )}
 
           {candidate.level ? (
-            <span className="inline-flex items-center rounded-md bg-indigo-50 border border-indigo-100/80 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+            <span className="inline-flex items-center rounded-md bg-indigo-500/10 dark:bg-indigo-500/15 border border-indigo-500/20 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-indigo-700 dark:text-indigo-400 uppercase tracking-wider">
               {candidate.level}
             </span>
           ) : (
-            <span className="inline-flex items-center rounded-md bg-stone-50 border border-stone-200/60 px-2 py-0.5 text-[11px] font-medium text-stone-400">
+            <span className="inline-flex items-center rounded-md bg-slate-50 dark:bg-[#0E1522] border border-slate-200/60 dark:border-[#222E42] px-2 py-0.5 text-[11px] font-medium text-slate-400">
               Chưa phân cấp
             </span>
           )}
@@ -146,7 +161,7 @@ export default function CandidateCard({
           {candidate.processingStatus &&
             PROCESSING_BADGE[candidate.processingStatus] && (
               <span
-                className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ${PROCESSING_BADGE[candidate.processingStatus].cls}`}
+                className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider ${PROCESSING_BADGE[candidate.processingStatus].cls}`}
               >
                 {PROCESSING_BADGE[candidate.processingStatus].label}
               </span>
@@ -159,18 +174,18 @@ export default function CandidateCard({
             candidate.skills.slice(0, 4).map((skill, index) => (
               <span
                 key={`${skill}-${index}`}
-                className="inline-flex items-center rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-600 transition-colors group-hover:bg-stone-200/70"
+                className="inline-flex items-center rounded-full bg-slate-100 dark:bg-[#0E1522] border border-slate-200/60 dark:border-[#222E42] px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:text-slate-300 transition-colors group-hover:bg-slate-200/70 dark:group-hover:bg-[#1A2333]"
               >
                 {skill}
               </span>
             ))
           ) : (
-            <span className="text-xs italic text-stone-400">
+            <span className="text-xs italic text-slate-400">
               Chưa có kỹ năng
             </span>
           )}
           {candidate.skills && candidate.skills.length > 4 && (
-            <span className="inline-flex items-center rounded-full bg-stone-50 px-2 py-0.5 text-[11px] font-medium text-stone-400">
+            <span className="inline-flex items-center rounded-full bg-slate-50 dark:bg-[#0E1522] border border-slate-200/60 dark:border-[#222E42] px-2 py-0.5 text-[11px] font-medium text-slate-400">
               +{candidate.skills.length - 4}
             </span>
           )}

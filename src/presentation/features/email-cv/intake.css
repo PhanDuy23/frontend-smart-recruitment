@@ -1,5 +1,8 @@
 .intake-page {
   max-width: 1600px;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 /* Toolbar */
@@ -572,4 +575,126 @@
   .intake-page .ws-table {
     min-width: 780px;
   }
+}
+
+/* ==================== Dark Mode Styles for Email CV Intake ==================== */
+.dark .intake-page {
+  color: #e2e8f0;
+}
+
+.dark .intake-toolbar {
+  color: #cbd5e1;
+}
+
+.dark .intake-search-clear {
+  color: #64748b;
+}
+
+.dark .intake-search-clear:hover {
+  color: #cbd5e1;
+}
+
+.dark .intake-shown-count {
+  color: #94a3b8;
+}
+
+.dark .intake-badge {
+  background: rgba(99, 102, 241, 0.15);
+  color: #a5b4fc;
+}
+
+.dark .intake-badge.good {
+  background: rgba(5, 150, 105, 0.15);
+  color: #34d399;
+}
+
+.dark .intake-badge.info {
+  background: rgba(59, 130, 246, 0.15);
+  color: #60a5fa;
+}
+
+.dark .intake-badge.warn {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+}
+
+.dark .intake-badge.bad {
+  background: rgba(239, 68, 68, 0.15);
+  color: #fca5a5;
+}
+
+.dark .intake-reason-pill {
+  background: #0e1522;
+  border-color: #222e42;
+  color: #cbd5e1;
+}
+
+.dark .intake-reason-text {
+  color: #e2e8f0;
+}
+
+.dark .intake-row:hover {
+  background-color: #182235;
+}
+
+.dark .intake-subject-highlight {
+  color: #f1f5f9;
+}
+
+.dark .intake-subject-highlight:hover {
+  color: #34d399;
+}
+
+.dark .intake-sender-name {
+  color: #f1f5f9;
+}
+
+.dark .intake-sender-email {
+  color: #94a3b8;
+}
+
+.dark .intake-file-name {
+  color: #e2e8f0;
+}
+
+.dark .intake-file-sub {
+  color: #94a3b8;
+}
+
+.dark .intake-file-sub:hover {
+  color: #f1f5f9;
+}
+
+.dark .intake-drawer {
+  background: #131926;
+  border-left-color: #222e42;
+  color: #e2e8f0;
+}
+
+.dark .intake-drawer > header {
+  border-bottom-color: #222e42;
+}
+
+.dark .intake-drawer > header h2 {
+  color: #f8fafc;
+}
+
+.dark .intake-history {
+  border-top-color: #1e293b;
+}
+
+.dark .intake-history strong {
+  color: #f1f5f9;
+}
+
+.dark .intake-history p {
+  color: #cbd5e1;
+}
+
+.dark .intake-drawer dl dt {
+  color: #94a3b8;
+}
+
+.dark .intake-drawer dl dd {
+  color: #f1f5f9;
 }

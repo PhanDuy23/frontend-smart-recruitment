@@ -44,7 +44,7 @@ const Card = ({
   className?: string
 }) => (
   <div
-    className={`rounded-2xl border border-stone-200/80 bg-white p-5 shadow-sm ${className}`}
+    className={`rounded-2xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-[#222E42] dark:bg-[#131926] ${className}`}
   >
     {children}
   </div>
@@ -52,29 +52,29 @@ const Card = ({
 
 const CardTitle = ({
   children,
-  dot = 'bg-stone-900',
+  dot = 'bg-stone-900 dark:bg-emerald-500',
 }: {
   children: ReactNode
   dot?: string
 }) => (
-  <h4 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-900">
+  <h4 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-900 dark:text-white">
     <span className={`h-2 w-2 rounded-full ${dot}`} />
     {children}
   </h4>
 )
 
 const Empty = ({ children }: { children: ReactNode }) => (
-  <div className="rounded-2xl border border-dashed border-stone-200 bg-white p-10 text-center text-xs text-stone-400">
+  <div className="rounded-2xl border border-dashed border-stone-200 bg-white p-10 text-center text-xs text-stone-400 dark:border-[#222E42] dark:bg-[#131926] dark:text-slate-400">
     {children}
   </div>
 )
 
 const InfoRow = ({ label, value }: { label: string; value?: ReactNode }) => (
   <div className="flex items-start justify-between gap-4 py-2.5">
-    <span className="shrink-0 text-xs text-stone-500">{label}</span>
-    <span className="text-right text-xs font-semibold text-stone-900 break-all">
+    <span className="shrink-0 text-xs text-stone-500 dark:text-slate-400">{label}</span>
+    <span className="text-right text-xs font-semibold text-stone-900 break-all dark:text-slate-200">
       {value || (
-        <span className="font-normal italic text-stone-400">Chưa cập nhật</span>
+        <span className="font-normal italic text-stone-400 dark:text-slate-500">Chưa cập nhật</span>
       )}
     </span>
   </div>
@@ -83,10 +83,10 @@ const InfoRow = ({ label, value }: { label: string; value?: ReactNode }) => (
 const TextBlock = ({ label, text }: { label: string; text?: string | null }) =>
   text ? (
     <div className="space-y-1">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-400">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-400 dark:text-slate-400">
         {label}
       </p>
-      <p className="whitespace-pre-line text-xs leading-relaxed text-stone-600">
+      <p className="whitespace-pre-line text-xs leading-relaxed text-stone-600 dark:text-slate-300">
         {text}
       </p>
     </div>
@@ -105,7 +105,7 @@ const DateRange = ({
   const e = isCurrent ? 'Hiện tại' : formatMonth(end)
   if (!s && !e) return null
   return (
-    <span className="whitespace-nowrap rounded-lg bg-stone-100 px-2 py-1 text-[11px] font-medium text-stone-600">
+    <span className="whitespace-nowrap rounded-lg bg-stone-100 px-2 py-1 text-[11px] font-medium text-stone-600 dark:bg-[#1C2638] dark:text-slate-300">
       {s || '…'} – {e || '…'}
     </span>
   )
@@ -116,7 +116,7 @@ const ExtLink = ({ href, children }: { href: string; children: ReactNode }) => (
     href={href}
     target="_blank"
     rel="noreferrer"
-    className="inline-flex items-center gap-1 font-semibold text-stone-600 underline decoration-stone-300 underline-offset-2 hover:text-stone-900 hover:decoration-stone-900"
+    className="inline-flex items-center gap-1 font-semibold text-stone-600 underline decoration-stone-300 underline-offset-2 hover:text-stone-900 hover:decoration-stone-900 dark:text-slate-300 dark:decoration-slate-600 dark:hover:text-white dark:hover:decoration-white"
   >
     {children} ↗
   </a>
@@ -124,7 +124,7 @@ const ExtLink = ({ href, children }: { href: string; children: ReactNode }) => (
 
 const Icon = ({ d }: { d: string }) => (
   <svg
-    className="h-3.5 w-3.5 text-stone-400"
+    className="h-3.5 w-3.5 text-stone-400 dark:text-slate-400"
     fill="none"
     viewBox="0 0 24 24"
     stroke="currentColor"
@@ -138,11 +138,11 @@ const SkillPill = ({ skill }: { skill: SkillDetail }) => {
   return (
     <span
       title={skill.description || undefined}
-      className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-sm"
+      className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-sm dark:border-[#222E42] dark:bg-[#101725] dark:text-slate-200"
     >
       {skill.name}
       {years !== null && years > 0 && (
-        <span className="rounded-full bg-stone-900 px-1.5 text-[10px] font-bold text-white">
+        <span className="rounded-full bg-stone-900 px-1.5 text-[10px] font-bold text-white dark:bg-emerald-600">
           {years}y
         </span>
       )}
@@ -205,12 +205,12 @@ export default function CVDetailModal({
     >
       <div className="absolute inset-0" onClick={onClose} />
 
-      <div className="relative z-10 flex h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-stone-200/80 bg-white font-sans shadow-2xl animate-in zoom-in-95 duration-200">
+      <div className="relative z-10 flex h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-stone-200/80 bg-white font-sans shadow-2xl animate-in zoom-in-95 duration-200 dark:border-[#222E42] dark:bg-[#0B0F17] dark:text-slate-100">
         {/* ── Header ── */}
-        <div className="relative border-b border-stone-200 bg-gradient-to-b from-stone-50 to-white px-6 pt-5 sm:px-8">
+        <div className="relative border-b border-stone-200 bg-gradient-to-b from-stone-50 to-white px-6 pt-5 sm:px-8 dark:border-[#222E42] dark:from-[#131926] dark:to-[#0B0F17]">
           <div className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 items-start gap-4">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-stone-800 to-stone-950 text-base font-bold text-white shadow-sm ring-4 ring-white">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-stone-800 to-stone-950 text-base font-bold text-white shadow-sm ring-4 ring-white dark:ring-[#1E293B]">
                 {getInitials(candidate.full_name)}
               </div>
 
@@ -218,7 +218,7 @@ export default function CVDetailModal({
                 <div className="flex flex-wrap items-center gap-2">
                   <h2
                     id="cv-detail-title"
-                    className="text-xl font-bold tracking-tight text-stone-900 sm:text-2xl"
+                    className="text-xl font-bold tracking-tight text-stone-900 sm:text-2xl dark:text-white"
                   >
                     {candidate.full_name || 'Ứng viên'}
                   </h2>
@@ -239,22 +239,22 @@ export default function CVDetailModal({
                   {cv.cv_level && (
                     <span
                       title={cv.cv_level.description || undefined}
-                      className="inline-flex items-center rounded-md border border-indigo-100 bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700"
+                      className="inline-flex items-center rounded-md border border-indigo-100 bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 dark:border-indigo-900/50 dark:bg-indigo-950/40 dark:text-indigo-300"
                     >
                       {cv.cv_level.name}
                     </span>
                   )}
                 </div>
 
-                <p className="text-sm font-medium text-stone-600">
+                <p className="text-sm font-medium text-stone-600 dark:text-slate-300">
                   {cv.title || 'Chưa cập nhật vị trí ứng tuyển'}
                 </p>
 
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs text-stone-500">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs text-stone-500 dark:text-slate-400">
                   {candidate.email && (
                     <a
                       href={`mailto:${candidate.email}`}
-                      className="inline-flex items-center gap-1.5 hover:text-stone-900"
+                      className="inline-flex items-center gap-1.5 hover:text-stone-900 dark:hover:text-white"
                     >
                       <Icon d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                       {candidate.email}
@@ -263,7 +263,7 @@ export default function CVDetailModal({
                   {candidate.phone_number && (
                     <a
                       href={`tel:${candidate.phone_number}`}
-                      className="inline-flex items-center gap-1.5 hover:text-stone-900"
+                      className="inline-flex items-center gap-1.5 hover:text-stone-900 dark:hover:text-white"
                     >
                       <Icon d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                       {candidate.phone_number}
@@ -293,7 +293,7 @@ export default function CVDetailModal({
               type="button"
               aria-label="Đóng"
               onClick={onClose}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-500 shadow-sm transition hover:bg-stone-100 hover:text-stone-800"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-500 shadow-sm transition hover:bg-stone-100 hover:text-stone-800 dark:border-[#222E42] dark:bg-[#131926] dark:text-slate-400 dark:hover:bg-[#182235] dark:hover:text-white"
             >
               <svg
                 className="h-5 w-5"
@@ -321,14 +321,14 @@ export default function CVDetailModal({
                 onClick={() => setActiveTab(t.key)}
                 className={`flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 pb-3 text-xs font-semibold transition sm:text-sm ${
                   activeTab === t.key
-                    ? 'border-stone-900 text-stone-900'
-                    : 'border-transparent text-stone-500 hover:text-stone-800'
+                    ? 'border-emerald-600 text-emerald-600 dark:border-emerald-500 dark:text-emerald-400'
+                    : 'border-transparent text-stone-500 hover:text-stone-800 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
                 {t.label}
                 {t.count !== undefined && (
                   <span
-                    className={`rounded-full px-1.5 text-[10px] font-bold ${activeTab === t.key ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-500'}`}
+                    className={`rounded-full px-1.5 text-[10px] font-bold ${activeTab === t.key ? 'bg-emerald-600 text-white dark:bg-emerald-500' : 'bg-stone-100 text-stone-500 dark:bg-[#1C2638] dark:text-slate-400'}`}
                   >
                     {t.count}
                   </span>
@@ -339,7 +339,7 @@ export default function CVDetailModal({
         </div>
 
         {/* ── Body ── */}
-        <div className="flex-1 overflow-y-auto bg-stone-50/40 p-6 sm:p-8">
+        <div className="flex-1 overflow-y-auto bg-stone-50/40 p-6 sm:p-8 dark:bg-[#0B0F17]">
           {/* OVERVIEW */}
           {activeTab === 'overview' && (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
