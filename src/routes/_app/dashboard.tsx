@@ -26,7 +26,7 @@ function RouteComponent() {
     user?.role?.id === Roles.ADMIN ||
     user?.role?.name?.toLowerCase() === 'admin'
 
-  if (isAdmin && (!section || section === 'admin')) {
+  if (isAdmin && section === 'admin') {
     return <AdminPage />
   }
 

@@ -6,6 +6,9 @@ import GmailIntakePage from '@/presentation/features/email-cv/GmailIntakePage'
 import RecruitmentSessionsPage from '@/presentation/features/recruitment-sessions/RecruitmentSessionsPage'
 import CreateJdModal from '@/presentation/features/hiring-manager/components/CreateJdModal'
 import HrManagerDashboard from './components/HrManagerDashboard'
+import AdminDashboard from '@/presentation/features/admin/components/AdminDashboard'
+import AdminPage from '@/presentation/features/admin'
+import { Roles } from '@/shared/enums/Roles'
 import {
   workspaceSections,
   sectionDisabledReason,
@@ -28,6 +31,11 @@ export default function WorkspacePage({
     roleName === 'hr manager' ||
     roleName.includes('hr_manager') ||
     roleName.includes('trưởng phòng hr')
+  const isAdmin =
+    roleName === 'admin' ||
+    user?.role?.id === Roles.ADMIN ||
+    roleName.includes('admin') ||
+    roleName.includes('quản trị')
 
   const disabled = sectionDisabledReason(section, role)
   if (disabled)
@@ -55,9 +63,14 @@ export default function WorkspacePage({
   if (section === 'requests') return <JdWorkspacePage />
   if (section === 'positions') return <RecruitmentSessionsPage />
   if (section === 'email') return <GmailIntakePage />
+  if (section === 'admin' && isAdmin) return <AdminPage />
 
   if (isHrManager) {
     return <HrManagerDashboard />
+  }
+
+  if (isAdmin) {
+    return <AdminDashboard />
   }
 
   return (
