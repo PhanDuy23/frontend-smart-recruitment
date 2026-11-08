@@ -55,3 +55,4 @@ export function BrandLogo({ className = '', size = 28 }: BrandLogoProps) {
     </svg>
   )
 }
+
