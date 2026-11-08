@@ -43,7 +43,7 @@ export const SessionJdModal: FC<SessionJdModalProps> = ({
                 fontSize: '11px',
                 fontWeight: 700,
                 letterSpacing: '0.06em',
-                color: '#6366f1',
+                color: '#059669',
                 textTransform: 'uppercase',
                 marginBottom: '4px',
               }}

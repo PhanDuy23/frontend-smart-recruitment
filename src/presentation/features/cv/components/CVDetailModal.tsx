@@ -239,7 +239,7 @@ export default function CVDetailModal({
                   {cv.cv_level && (
                     <span
                       title={cv.cv_level.description || undefined}
-                      className="inline-flex items-center rounded-md border border-indigo-100 bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 dark:border-indigo-900/50 dark:bg-indigo-950/40 dark:text-indigo-300"
+                      className="inline-flex items-center rounded-md border border-emerald-100 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300"
                     >
                       {cv.cv_level.name}
                     </span>
@@ -594,7 +594,7 @@ export default function CVDetailModal({
                         </div>
                         <div className="flex items-center gap-2">
                           {gpa !== null && (
-                            <span className="rounded-lg bg-indigo-50 px-2 py-1 text-[11px] font-bold text-indigo-700">
+                            <span className="rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                               GPA {gpa}
                             </span>
                           )}

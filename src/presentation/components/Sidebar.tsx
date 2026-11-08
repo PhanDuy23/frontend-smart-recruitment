@@ -100,7 +100,7 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
           to="/dashboard"
           className="flex items-center gap-3 px-2 pt-2 group cursor-pointer transition hover:opacity-90"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 font-bold text-white shadow-lg shadow-blue-500/30 group-hover:scale-105 transition-transform">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 font-bold text-white shadow-lg shadow-emerald-500/30 group-hover:scale-105 transition-transform">
             <svg
               className="h-6 w-6"
               fill="none"
@@ -128,7 +128,7 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
           <button
             type="button"
             onClick={onOpenUploadModal}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/30 hover:from-blue-500 hover:to-blue-400 active:scale-[0.98] transition-all"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-600/30 hover:from-emerald-500 hover:to-emerald-400 active:scale-[0.98] transition-all"
           >
             <svg
               className="h-5 w-5"
@@ -158,11 +158,11 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
                 to={item.path}
                 className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-all ${
                   isActive
-                    ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30 shadow-inner'
+                    ? 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 shadow-inner'
                     : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
                 }`}
               >
-                <span className={isActive ? 'text-blue-400' : 'text-slate-400'}>
+                <span className={isActive ? 'text-emerald-400' : 'text-slate-400'}>
                   {item.icon}
                 </span>
                 <span>{item.name}</span>
@@ -181,7 +181,7 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3 overflow-hidden">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-xs font-bold text-white shadow">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-600 text-xs font-bold text-white shadow">
                 {user?.firstName?.[0] ||
                   user?.email?.[0]?.toUpperCase() ||
                   'SA'}
@@ -245,7 +245,7 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
               className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition"
             >
               <svg
-                className="h-4 w-4 text-blue-400 shrink-0"
+                className="h-4 w-4 text-emerald-400 shrink-0"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"

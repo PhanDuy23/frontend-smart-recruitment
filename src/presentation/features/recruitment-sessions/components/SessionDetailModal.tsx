@@ -120,7 +120,7 @@ export const SessionDetailModal: FC<SessionDetailModalProps> = ({
                 padding: '2px 6px',
                 borderRadius: '4px',
                 fontWeight: 600,
-                color: '#4338ca',
+                color: '#059669',
               }}
             >
               [{session.intake_code || 'intake-code'}]

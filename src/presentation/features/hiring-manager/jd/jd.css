@@ -52,13 +52,14 @@
   color: #3e4b67;
 }
 .jd-title-link:hover {
-  color: #6366f1;
+  color: #059669;
 }
 .jd-status {
   display: inline-block;
-  padding: 6px 9px;
-  border-radius: 5px;
-  font-size: 10px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
   white-space: nowrap;
 }
 .jd-status.draft {
@@ -66,8 +67,9 @@
   color: #7b879a;
 }
 .jd-status.sent {
-  background: #eeedff;
-  color: #7471bd;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
 }
 .jd-table {
   white-space: normal;
@@ -754,7 +756,17 @@
 
 .dark .jd-step-icon {
   background: #0e1522;
-  color: #a5b4fc;
+  color: #34d399;
+}
+
+.dark .jd-status.sent {
+  background: rgba(5, 150, 105, 0.15);
+  color: #34d399;
+  border-color: rgba(5, 150, 105, 0.3);
+}
+
+.dark .jd-title-link:hover {
+  color: #34d399;
 }
 
 .dark .jd-guide strong {
