@@ -5,6 +5,7 @@ import JdWorkspacePage from '@/presentation/features/hiring-manager'
 import GmailIntakePage from '@/presentation/features/email-cv/GmailIntakePage'
 import RecruitmentSessionsPage from '@/presentation/features/recruitment-sessions/RecruitmentSessionsPage'
 import CreateJdModal from '@/presentation/features/hiring-manager/components/CreateJdModal'
+import HrManagerDashboard from './components/HrManagerDashboard'
 import {
   workspaceSections,
   sectionDisabledReason,
@@ -19,6 +20,15 @@ export default function WorkspacePage({
   const { user } = useAuth()
   const [createOpen, setCreateOpen] = useState(false)
   const role = user?.role?.name
+  const roleName = (
+    typeof user?.role === 'string' ? user.role : user?.role?.name || ''
+  ).toLowerCase()
+  const isHrManager =
+    roleName === 'hr_manager' ||
+    roleName === 'hr manager' ||
+    roleName.includes('hr_manager') ||
+    roleName.includes('trưởng phòng hr')
+
   const disabled = sectionDisabledReason(section, role)
   if (disabled)
     return (
@@ -45,6 +55,11 @@ export default function WorkspacePage({
   if (section === 'requests') return <JdWorkspacePage />
   if (section === 'positions') return <RecruitmentSessionsPage />
   if (section === 'email') return <GmailIntakePage />
+
+  if (isHrManager) {
+    return <HrManagerDashboard />
+  }
+
   return (
     <main className="ws-page">
       <div className="ws-page-heading">
