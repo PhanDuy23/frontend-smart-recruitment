@@ -15,79 +15,51 @@ import './workspace.css'
 function BrandLogo() {
   return (
     <svg
-      width="30"
-      height="30"
-      viewBox="0 0 512 512"
+      width="26"
+      height="26"
+      viewBox="0 0 64 64"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className="ws-brand-logo"
       aria-hidden="true"
     >
-      <defs>
-        <linearGradient id="blGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#00F298" />
-          <stop offset="45%" stopColor="#00D26A" />
-          <stop offset="100%" stopColor="#059669" />
-        </linearGradient>
-        <linearGradient id="blHandle" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#00E575" />
-          <stop offset="40%" stopColor="#00D26A" />
-          <stop offset="100%" stopColor="#047857" />
-        </linearGradient>
-        <radialGradient id="blLens" cx="35%" cy="30%" r="65%">
-          <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.35" />
-          <stop offset="50%" stopColor="#00D26A" stopOpacity="0.12" />
-          <stop offset="100%" stopColor="#047857" stopOpacity="0.04" />
-        </radialGradient>
-      </defs>
       {/* Letter S */}
       <path
-        d="M 125 195 C 125 152, 160 128, 205 128 C 248 128, 275 152, 275 188 C 275 224, 242 245, 195 262 C 148 278, 118 302, 118 344 C 118 385, 152 408, 205 408 C 255 408, 285 382, 285 344"
-        fill="none"
-        stroke="url(#blGrad)"
-        strokeWidth="34"
+        d="M 27 21 C 27 15, 23 12, 18 12 C 13 12, 9 15, 9 21 C 9 29, 27 29, 27 39 C 27 47, 23 52, 18 52 C 13 52, 9 48, 9 43"
+        stroke="#059669"
+        strokeWidth="5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       {/* Letter R Stem */}
-      <path
-        d="M 285 132 L 285 408"
-        stroke="url(#blGrad)"
-        strokeWidth="34"
-        strokeLinecap="round"
-      />
-      {/* Magnifier Glass Lens inside R */}
-      <circle cx="360" cy="205" r="70" fill="url(#blLens)" />
-      <path
-        d="M 325 165 A 50 50 0 0 1 385 155"
-        fill="none"
-        stroke="#FFFFFF"
-        strokeWidth="8"
-        strokeLinecap="round"
-        opacity="0.8"
-      />
-      {/* Magnifier Lens Rim (Upper Loop of R) */}
-      <circle
-        cx="360"
-        cy="205"
-        r="72"
-        fill="none"
-        stroke="url(#blGrad)"
-        strokeWidth="34"
-      />
-      {/* Magnifier Handle (Diagonal Leg of R) */}
-      <path
-        d="M 405 262 L 460 395"
-        stroke="url(#blHandle)"
-        strokeWidth="36"
-        strokeLinecap="round"
-      />
-      <path
-        d="M 414 282 L 452 376"
-        stroke="#00F298"
+      <line
+        x1="35"
+        y1="12"
+        x2="35"
+        y2="52"
+        stroke="#059669"
         strokeWidth="5"
         strokeLinecap="round"
-        opacity="0.85"
+      />
+      {/* Letter R Lens glass interior */}
+      <circle cx="45" cy="22" r="7.5" fill="currentColor" fillOpacity="0.08" />
+      {/* Letter R Lens rim */}
+      <circle
+        cx="45"
+        cy="22"
+        r="9.5"
+        stroke="#059669"
+        strokeWidth="4.5"
+      />
+      {/* Letter R Leg = Magnifier Handle */}
+      <line
+        x1="43"
+        y1="30"
+        x2="55"
+        y2="52"
+        stroke="#059669"
+        strokeWidth="5"
+        strokeLinecap="round"
       />
     </svg>
   )

@@ -1,11 +1,11 @@
 /* ==================== Theme Variables ==================== */
 
 :root {
-  --ws-primary: #00d26a;
-  --ws-primary-hover: #00b85d;
+  --ws-primary: #059669;
+  --ws-primary-hover: #047857;
   --ws-primary-light: #ecfdf5;
   --ws-primary-text: #ffffff;
-  --ws-primary-shadow: rgba(0, 210, 106, 0.35);
+  --ws-primary-shadow: none;
 
   --ws-bg: #f8fafc;
   --ws-text: #0f172a;
@@ -29,11 +29,11 @@
 }
 
 .dark {
-  --ws-primary: #00d26a;
-  --ws-primary-hover: #00b85d;
-  --ws-primary-light: rgba(0, 210, 106, 0.15);
+  --ws-primary: #059669;
+  --ws-primary-hover: #047857;
+  --ws-primary-light: rgba(5, 150, 105, 0.15);
   --ws-primary-text: #ffffff;
-  --ws-primary-shadow: rgba(0, 210, 106, 0.4);
+  --ws-primary-shadow: none;
 
   --ws-bg: #0b0f19;
   --ws-text: #f1f5f9;
@@ -174,13 +174,13 @@
   padding: 10px 14px;
   font-size: 13px;
   font-weight: 600;
-  background: linear-gradient(135deg, #00d26a 0%, #059669 100%);
-  box-shadow: 0 4px 14px var(--ws-primary-shadow);
-  transition: filter 0.15s ease, transform 0.12s ease;
+  background: #059669;
+  box-shadow: none;
+  transition: background-color 0.15s ease, transform 0.12s ease;
 }
 
 .ws-upload:hover {
-  filter: brightness(1.08);
+  background: #047857;
 }
 
 .ws-upload:active {
@@ -233,10 +233,10 @@
 }
 
 .ws-nav-item.active {
-  background: #00d26a;
+  background: #059669;
   color: #ffffff !important;
   font-weight: 600;
-  box-shadow: 0 8px 20px -4px rgba(0, 210, 106, 0.45);
+  box-shadow: none;
 }
 
 .ws-nav-item.active .ws-nav-icon,
@@ -305,14 +305,14 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #00d26a, #059669);
+  background: #059669;
   color: #ffffff;
   font-weight: 700;
   font-size: 13px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(0, 210, 106, 0.25);
+  box-shadow: none;
 }
 
 .ws-user-details {
@@ -330,7 +330,7 @@
 
 .ws-user-role {
   font-size: 10.5px;
-  color: #00d26a;
+  color: #10b981;
   font-weight: 600;
 }
 
@@ -426,9 +426,9 @@
     width: 40px;
     height: 40px;
     border-radius: 12px;
-    background: #00d26a;
+    background: #059669;
     color: white;
-    box-shadow: 0 4px 14px rgba(0, 210, 106, 0.4);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
     border: none;
   }
 }
@@ -518,12 +518,13 @@
   font-size: 12px;
   font-weight: 600;
   border: 1px solid var(--ws-primary);
-  box-shadow: 0 4px 12px var(--ws-primary-shadow);
-  transition: filter 0.2s, transform 0.15s;
+  box-shadow: none;
+  transition: background-color 0.15s, transform 0.15s;
 }
 
 .ws-button:hover {
-  filter: brightness(1.08);
+  background: var(--ws-primary-hover);
+  border-color: var(--ws-primary-hover);
   transform: translateY(-1px);
 }
 
@@ -1297,9 +1298,9 @@
 }
 
 .dark .ws-pill {
-  background: rgba(0, 210, 106, 0.15);
-  border-color: rgba(0, 210, 106, 0.3);
-  color: #00d26a;
+  background: rgba(5, 150, 105, 0.15);
+  border-color: rgba(5, 150, 105, 0.3);
+  color: #10b981;
 }
 
 .dark .ws-art-card {
