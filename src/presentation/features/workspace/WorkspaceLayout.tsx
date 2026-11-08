@@ -343,8 +343,34 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
           })()}
         </nav>
 
-        {/* Bottom Area: User Card + Light/Dark Mode Switcher */}
+        {/* Bottom Area: Light/Dark Mode Switcher + User Card */}
         <div className="ws-sidebar-bottom">
+          {/* Theme Switcher Capsule (Light / Dark) */}
+          <div className="ws-theme-pill-container" role="radiogroup" aria-label="Giao diện sáng / tối">
+            <button
+              type="button"
+              className={`ws-theme-pill-btn ${theme === 'light' ? 'is-active' : ''}`}
+              onClick={() => setTheme('light')}
+              role="radio"
+              aria-checked={theme === 'light'}
+              title="Chế độ sáng"
+            >
+              <SunIcon />
+              {!collapsed && <span>Light</span>}
+            </button>
+            <button
+              type="button"
+              className={`ws-theme-pill-btn ${theme === 'dark' ? 'is-active' : ''}`}
+              onClick={() => setTheme('dark')}
+              role="radio"
+              aria-checked={theme === 'dark'}
+              title="Chế độ tối"
+            >
+              <MoonIcon />
+              {!collapsed && <span>Dark</span>}
+            </button>
+          </div>
+
           {/* Integrated User Profile Card */}
           <div className="ws-user-card" title={`${name} (${displayRole})`}>
             <div className="ws-user-info">
@@ -380,32 +406,6 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
                 </button>
               </div>
             )}
-          </div>
-
-          {/* Theme Switcher Capsule (Light / Dark) */}
-          <div className="ws-theme-pill-container" role="radiogroup" aria-label="Giao diện sáng / tối">
-            <button
-              type="button"
-              className={`ws-theme-pill-btn ${theme === 'light' ? 'is-active' : ''}`}
-              onClick={() => setTheme('light')}
-              role="radio"
-              aria-checked={theme === 'light'}
-              title="Chế độ sáng"
-            >
-              <SunIcon />
-              {!collapsed && <span>Light</span>}
-            </button>
-            <button
-              type="button"
-              className={`ws-theme-pill-btn ${theme === 'dark' ? 'is-active' : ''}`}
-              onClick={() => setTheme('dark')}
-              role="radio"
-              aria-checked={theme === 'dark'}
-              title="Chế độ tối"
-            >
-              <MoonIcon />
-              {!collapsed && <span>Dark</span>}
-            </button>
           </div>
         </div>
       </aside>
