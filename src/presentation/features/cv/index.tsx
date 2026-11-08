@@ -92,6 +92,29 @@ export default function CVHubPage() {
   const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1
   const rangeEnd = Math.min(page * pageSize, total)
 
+  const getPageNumbers = () => {
+    const pages: (number | string)[] = []
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i)
+    } else {
+      if (page <= 3) {
+        pages.push(1, 2, 3, 4, '...', totalPages)
+      } else if (page >= totalPages - 2) {
+        pages.push(
+          1,
+          '...',
+          totalPages - 3,
+          totalPages - 2,
+          totalPages - 1,
+          totalPages,
+        )
+      } else {
+        pages.push(1, '...', page - 1, page, page + 1, '...', totalPages)
+      }
+    }
+    return pages
+  }
+
   return (
     <div className="flex h-screen overflow-hidden bg-[#FBF9F7] font-sans text-stone-900 dark:bg-[#0B0F17] dark:text-slate-100">
       {isAdmin && (
@@ -210,58 +233,119 @@ export default function CVHubPage() {
         {/* Fixed Pagination Bar at bottom */}
         {!isError && total > 0 && (
           <footer className="border-t border-stone-200/80 bg-white/95 px-6 py-3.5 backdrop-blur-md md:px-8 dark:border-[#222E42] dark:bg-[#131926]/95">
-            <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-slate-400">
-                <span>
-                  Hiển thị{' '}
-                  <b className="text-stone-800 dark:text-slate-200">
-                    {rangeStart}–{rangeEnd}
-                  </b>{' '}
-                  / {total}
-                </span>
-                <span className="text-stone-300 dark:text-slate-600">|</span>
-                <label htmlFor="cv-page-size" className="text-stone-500 dark:text-slate-400">
-                  Mỗi trang
-                </label>
-                <select
-                  id="cv-page-size"
-                  value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(Number(e.target.value))
-                    setPage(1)
-                  }}
-                  className="rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs font-semibold text-stone-700 focus:outline-none dark:border-[#222E42] dark:bg-[#0E1522] dark:text-slate-200"
-                >
-                  {PAGE_SIZE_OPTIONS.map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex items-center gap-1">
+            <div className="mx-auto flex w-full max-w-[1600px] flex-col sm:flex-row sm:items-center justify-between gap-4">
+              {/* Left: Prev < Page numbers > Next */}
+              <div className="flex items-center gap-1.5">
                 <button
                   id="cv-page-prev"
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#222E42] dark:bg-[#0E1522] dark:text-slate-200 dark:hover:bg-[#182235]"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1A2333] hover:text-slate-900 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition"
+                  aria-label="Trang trước"
                 >
-                  ← Trước
+                  <svg
+                    className="h-3.5 w-3.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2.5"
+                      d="M15 19l-7-7 7-7"
+                    />
+                  </svg>
                 </button>
-                <span className="px-3 text-xs font-semibold text-stone-600 dark:text-slate-300">
-                  {page} / {totalPages}
-                </span>
+
+                {getPageNumbers().map((p, idx) => {
+                  if (p === '...') {
+                    return (
+                      <span
+                        key={`dots-${idx}`}
+                        className="px-1 text-slate-400 dark:text-slate-500 text-xs font-semibold"
+                      >
+                        ...
+                      </span>
+                    )
+                  }
+                  const pageNum = p as number
+                  const isActive = pageNum === page
+                  return (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      onClick={() => setPage(pageNum)}
+                      className={`flex h-8 min-w-[32px] px-2 items-center justify-center rounded-lg text-xs font-semibold transition ${
+                        isActive
+                          ? 'bg-slate-900 text-white dark:bg-[#1C2638] dark:text-white border border-slate-800 dark:border-[#2E3C54] shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#151D2C] hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  )
+                })}
+
                 <button
                   id="cv-page-next"
                   type="button"
                   disabled={page >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#222E42] dark:bg-[#0E1522] dark:text-slate-200 dark:hover:bg-[#182235]"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1A2333] hover:text-slate-900 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition"
+                  aria-label="Trang sau"
                 >
-                  Sau →
+                  <svg
+                    className="h-3.5 w-3.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2.5"
+                      d="M9 5l7 7-7 7"
+                    />
+                  </svg>
                 </button>
+              </div>
+
+              {/* Right: Showing X to Y of Z entries + Show N select */}
+              <div className="flex items-center gap-3">
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Showing{' '}
+                  <strong className="font-semibold text-slate-700 dark:text-slate-200">
+                    {rangeStart} to {rangeEnd}
+                  </strong>{' '}
+                  of{' '}
+                  <strong className="font-semibold text-slate-700 dark:text-slate-200">
+                    {total}
+                  </strong>{' '}
+                  entries
+                </span>
+
+                <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                  <label htmlFor="cv-page-size" className="sr-only">
+                    Số bản ghi mỗi trang
+                  </label>
+                  <select
+                    id="cv-page-size"
+                    value={pageSize}
+                    onChange={(e) => {
+                      setPageSize(Number(e.target.value))
+                      setPage(1)
+                    }}
+                    className="rounded-lg border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer"
+                  >
+                    {PAGE_SIZE_OPTIONS.map((n) => (
+                      <option key={n} value={n}>
+                        Show {n}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
           </footer>

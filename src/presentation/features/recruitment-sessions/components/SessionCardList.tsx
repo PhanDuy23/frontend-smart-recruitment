@@ -1,6 +1,6 @@
 import { type FC } from 'react'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
-import { formatDate, getHrInitial } from '../helpers'
+import { formatDate } from '../helpers'
 
 interface SessionCardListProps {
   loadingSessions: boolean
@@ -43,7 +43,6 @@ export const SessionCardList: FC<SessionCardListProps> = ({
   return (
     <div className="rs-cards-grid">
       {filteredSessions.map((s) => {
-        const hrInitial = getHrInitial(s.assigned_hr_name)
         const hired = s.hired_count || 0
         const progressPercent = Math.min(
           100,
@@ -126,12 +125,9 @@ export const SessionCardList: FC<SessionCardListProps> = ({
             >
               <div className="rs-card-footer-left">
                 {s.assigned_hr_name ? (
-                  <>
-                    <div className="rs-mini-avatar">{hrInitial}</div>
-                    <span style={{ fontSize: '11.5px', fontWeight: 500 }}>
-                      {s.assigned_hr_name}
-                    </span>
-                  </>
+                  <span style={{ fontSize: '11.5px', fontWeight: 500 }}>
+                    {s.assigned_hr_name}
+                  </span>
                 ) : (
                   <span
                     style={{
