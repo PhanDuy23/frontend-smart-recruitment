@@ -1,5 +1,5 @@
 ﻿import HttpClient from '@/infrastructure/http/HttpClient'
-import type { HmJd } from '@/domain/models/HmJd'
+import type { HmJd, HmJdStatus } from '@/domain/models/HmJd'
 export type RecruitmentInfo = Pick<
   HmJd,
   | 'benefits'
@@ -30,7 +30,7 @@ export const hrManagerJdApi = {
       page: number
       page_size: number
       search: string
-      status?: 'PENDING_COMPLETION' | 'COMPLETED'
+      status?: HmJdStatus
     },
     signal?: AbortSignal,
   ) {
@@ -64,6 +64,22 @@ export const hrManagerJdApi = {
     return (
       await client.post<Envelope<HmJd>>(
         `${root}/${encodeURIComponent(id)}/complete`,
+      )
+    ).data.data
+  },
+  async reject(id: string, reason: string) {
+    return (
+      await client.post<Envelope<HmJd>>(
+        `${root}/${encodeURIComponent(id)}/reject`,
+        { reason },
+      )
+    ).data.data
+  },
+  async requestChanges(id: string, reason: string) {
+    return (
+      await client.post<Envelope<HmJd>>(
+        `${root}/${encodeURIComponent(id)}/request-changes`,
+        { reason },
       )
     ).data.data
   },

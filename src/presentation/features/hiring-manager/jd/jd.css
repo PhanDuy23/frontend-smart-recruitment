@@ -73,6 +73,11 @@
   color: #047857;
   border: 1px solid #a7f3d0;
 }
+.jd-status.rejected {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
 .jd-table {
   white-space: normal;
   min-width: 750px;
@@ -769,6 +774,12 @@
   background: rgba(5, 150, 105, 0.15);
   color: #34d399;
   border-color: rgba(5, 150, 105, 0.3);
+}
+
+.dark .jd-status.rejected {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.3);
 }
 
 .dark .jd-title-link:hover {

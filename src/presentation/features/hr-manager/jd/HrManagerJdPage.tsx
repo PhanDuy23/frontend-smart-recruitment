@@ -53,9 +53,9 @@ export default function HrManagerJdPage() {
   return <ManagerWorkspace />
 }
 function ManagerWorkspace() {
-  const [status, setStatus] = useState<'' | 'PENDING_COMPLETION' | 'COMPLETED'>(
-    'PENDING_COMPLETION',
-  )
+  const [status, setStatus] = useState<
+    '' | 'PENDING_COMPLETION' | 'COMPLETED' | 'REJECTED'
+  >('PENDING_COMPLETION')
   const [search, setSearch] = useState('')
   const [draftSearch, setDraftSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -181,6 +181,16 @@ function ManagerWorkspace() {
               >
                 Đã hoàn thiện
               </button>
+              <button
+                type="button"
+                className={status === 'REJECTED' ? 'active' : ''}
+                onClick={() => {
+                  setStatus('REJECTED')
+                  setPage(1)
+                }}
+              >
+                Đã từ chối
+              </button>
             </div>
 
             <span className="hrm-count-badge">
@@ -268,6 +278,17 @@ function ManagerWorkspace() {
                 <tbody>
                   {sortedItems.map((jd) => {
                     const isPending = jd.status === 'PENDING_COMPLETION'
+                    const isRejected = jd.status === 'REJECTED'
+                    const statusClass = isRejected
+                      ? 'rejected'
+                      : isPending
+                        ? 'sent'
+                        : 'completed'
+                    const statusLabel = isRejected
+                      ? 'Đã từ chối'
+                      : isPending
+                        ? 'Chờ bổ sung'
+                        : 'Đã hoàn thiện'
                     const empLabel = jd.employment_type
                       ? valueLabels[jd.employment_type] || jd.employment_type
                       : null
@@ -345,10 +366,10 @@ function ManagerWorkspace() {
                         </td>
                         <td>
                           <span
-                            className={`jd-status hrm-status-pill ${isPending ? 'sent' : 'completed'}`}
+                            className={`jd-status hrm-status-pill ${statusClass}`}
                           >
                             <span className="hrm-status-dot" />
-                            {isPending ? 'Chờ bổ sung' : 'Đã hoàn thiện'}
+                            {statusLabel}
                           </span>
                         </td>
                         <td className="hrm-date-cell">
@@ -442,7 +463,10 @@ function ManagerDialog({ id, onClose }: { id: string; onClose: () => void }) {
 function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
   const cache = useQueryClient()
   const panel = useRef<HTMLElement>(null)
+  const isRejected = jd.status === 'REJECTED'
   const editable = jd.status === 'PENDING_COMPLETION'
+  const canReject =
+    jd.status === 'PENDING_COMPLETION' || jd.status === 'COMPLETED'
   const initial = {
     benefits: jd.benefits || '',
     employment_type: jd.employment_type || '',
@@ -460,6 +484,11 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
   const [localError, setLocalError] = useState('')
   const [assignedHrId, setAssignedHrId] = useState('')
   const [publishedCode, setPublishedCode] = useState<string | null>(null)
+
+  // Rejection state
+  const [rejecting, setRejecting] = useState(false)
+  const [rejectReason, setRejectReason] = useState('')
+  const [rejectError, setRejectError] = useState('')
 
   const dirty = JSON.stringify(form) !== JSON.stringify(initial)
 
@@ -554,8 +583,29 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
     },
   })
 
+  const reject = useMutation({
+    mutationFn: async (reason: string) => {
+      const clean = reason.trim()
+      if (!clean) {
+        setRejectError('Lý do từ chối không được để trống.')
+        throw new Error('Lý do từ chối không được để trống.')
+      }
+      return hrManagerJdApi.reject(jd.id, clean)
+    },
+    retry: false,
+    onSuccess: (updated) => {
+      saved(updated)
+      setRejecting(false)
+      setRejectReason('')
+      setRejectError('')
+    },
+  })
+
   const busy =
-    save.isPending || complete.isPending || publishSession.isPending
+    save.isPending ||
+    complete.isPending ||
+    publishSession.isPending ||
+    reject.isPending
   const close = () => {
     if (
       !busy &&
@@ -651,11 +701,34 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
         <form className="jd-editor-form" onSubmit={handleSave}>
           <div className="jd-dialog-content">
             <div className="jd-editor-heading">
-              <span className={`jd-status ${editable ? 'sent' : 'completed'}`}>
-                {editable ? 'Chờ bổ sung' : 'Đã hoàn thiện'}
+              <span
+                className={`jd-status ${
+                  isRejected ? 'rejected' : editable ? 'sent' : 'completed'
+                }`}
+              >
+                {isRejected
+                  ? 'Đã từ chối'
+                  : editable
+                    ? 'Chờ bổ sung'
+                    : 'Đã hoàn thiện'}
               </span>
               <small>Cập nhật {date(jd.updated_at)}</small>
             </div>
+
+            {isRejected && (
+              <div className="hrm-rejected-banner" role="alert">
+                <div className="hrm-rejected-banner-header">
+                  <span className="hrm-rejected-icon">✕</span>
+                  <strong>Yêu cầu JD này đã bị HR Manager từ chối</strong>
+                </div>
+                {jd.reason && (
+                  <div className="hrm-rejected-reason-box">
+                    <span className="hrm-rejected-label">Lý do từ chối:</span>
+                    <p className="hrm-rejected-text">{jd.reason}</p>
+                  </div>
+                )}
+              </div>
+            )}
             <div
               className="jd-view-tabs"
               role="group"
@@ -694,7 +767,13 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                   required_experience: jd.required_experience,
                   months: jd.min_experience_months?.toString() || '',
                 }}
-                status={editable ? 'Chờ bổ sung' : 'Đã hoàn thiện'}
+                status={
+                  isRejected
+                    ? 'Đã từ chối'
+                    : editable
+                      ? 'Chờ bổ sung'
+                      : 'Đã hoàn thiện'
+                }
               />
             ) : tab === 'history' ? (
               <section className="jd-history" aria-label="Lịch sử xử lý">
@@ -725,7 +804,13 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                                 ? 'Bổ sung thông tin tuyển dụng'
                                 : event.action === 'COMPLETED'
                                   ? 'Xác nhận hoàn thiện'
-                                  : event.action}
+                                  : event.action === 'REJECTED'
+                                    ? 'HR Manager từ chối JD'
+                                    : event.action === 'APPROVED'
+                                      ? 'HR Manager phê duyệt'
+                                      : event.action === 'REQUESTED_CHANGES'
+                                        ? 'Yêu cầu chỉnh sửa'
+                                        : event.action}
                           </strong>
                           <small>
                             {event.actor_name} · {date(event.created_at)}
@@ -755,7 +840,20 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                             )}
                           </dl>
                         ) : (
-                          event.reason && <p>{event.reason}</p>
+                          event.reason && (
+                            <div
+                              className={
+                                event.action === 'REJECTED'
+                                  ? 'hrm-history-reason'
+                                  : undefined
+                              }
+                            >
+                              {event.action === 'REJECTED' && (
+                                <strong>Lý do từ chối: </strong>
+                              )}
+                              <span>{event.reason}</span>
+                            </div>
+                          )
                         )}
                       </article>
                     ))}
@@ -992,16 +1090,116 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
               </Link>
             </div>
           )}
+          {rejecting && (
+            <div
+              className="hrm-reject-box"
+              role="region"
+              aria-label="Xác nhận từ chối JD"
+            >
+              <div className="hrm-reject-box-content">
+                <div className="hrm-reject-header">
+                  <div className="hrm-reject-title-group">
+                    <span className="hrm-reject-alert-icon">⚠</span>
+                    <div>
+                      <h4>Từ chối yêu cầu JD</h4>
+                      <p>
+                        Hiring Manager sẽ nhận được thông báo kèm lý do từ chối để cập nhật lại JD.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="hrm-reject-close-btn"
+                    disabled={busy}
+                    onClick={() => {
+                      setRejecting(false)
+                      setRejectReason('')
+                      setRejectError('')
+                    }}
+                    aria-label="Hủy từ chối"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <div className="hrm-reject-body">
+                  <label htmlFor="hrm-reject-reason-input">
+                    Lý do từ chối <span className="hrm-required">*</span>
+                  </label>
+                  <textarea
+                    id="hrm-reject-reason-input"
+                    autoFocus
+                    rows={3}
+                    maxLength={2000}
+                    value={rejectReason}
+                    disabled={busy}
+                    onChange={(e) => {
+                      setRejectReason(e.target.value)
+                      if (rejectError) setRejectError('')
+                    }}
+                    placeholder="Nhập lý do cụ thể từ chối yêu cầu JD này (bắt buộc, tối đa 2000 ký tự)..."
+                  />
+                  {(rejectError || reject.error) && (
+                    <p className="hrm-reject-error-msg" role="alert">
+                      {rejectError || hmJdError(reject.error)}
+                    </p>
+                  )}
+                </div>
+
+                <div className="hrm-reject-actions">
+                  <button
+                    type="button"
+                    className="ws-button secondary"
+                    disabled={busy}
+                    onClick={() => {
+                      setRejecting(false)
+                      setRejectReason('')
+                      setRejectError('')
+                    }}
+                  >
+                    Hủy bỏ
+                  </button>
+                  <button
+                    type="button"
+                    className="ws-button danger hrm-reject-confirm-btn"
+                    disabled={busy || !rejectReason.trim()}
+                    onClick={() => reject.mutate(rejectReason)}
+                  >
+                    {reject.isPending ? 'Đang từ chối...' : '✕ Xác nhận từ chối'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           <footer className="jd-dialog-footer">
-            <ExportJdPdfButton jd={jd} />
+            <div className="hrm-footer-left">
+              <ExportJdPdfButton jd={jd} />
+              {canReject && !rejecting && (
+                <button
+                  type="button"
+                  className="jd-delete-button"
+                  disabled={busy}
+                  onClick={() => {
+                    setRejecting(true)
+                    setRejectReason('')
+                    setRejectError('')
+                  }}
+                >
+                  ✕ Từ chối JD
+                </button>
+              )}
+            </div>
             <span>
-              {dirty
-                ? 'Có thay đổi chưa lưu'
-                : ready
-                  ? 'Đã đủ thông tin bắt buộc — Sẵn sàng phân công HR & đăng phiên'
-                  : editable
-                    ? 'Điền đủ các mục * để hiển thị Phân công HR & Đăng phiên'
-                    : 'JD đã hoàn thiện'}
+              {isRejected
+                ? 'Yêu cầu JD đã bị từ chối'
+                : dirty
+                  ? 'Có thay đổi chưa lưu'
+                  : ready
+                    ? 'Đã đủ thông tin bắt buộc — Sẵn sàng phân công HR & đăng phiên'
+                    : editable
+                      ? 'Điền đủ các mục * để hiển thị Phân công HR & Đăng phiên'
+                      : 'JD đã hoàn thiện'}
             </span>
             <div>
               <button
@@ -1021,7 +1219,7 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                   {save.isPending ? 'Đang lưu...' : 'Lưu thông tin'}
                 </button>
               )}
-              {ready && (
+              {ready && !isRejected && (
                 <>
                   <select
                     aria-label="Phân công HR"

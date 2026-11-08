@@ -304,7 +304,13 @@ function HmJdWorkspace() {
                       </td>
                       <td>
                         <span
-                          className={`jd-status ${jd.status === 'DRAFT' ? 'draft' : 'sent'}`}
+                          className={`jd-status ${
+                            jd.status === 'DRAFT'
+                              ? 'draft'
+                              : jd.status === 'REJECTED'
+                                ? 'rejected'
+                                : 'sent'
+                          }`}
                         >
                           {jdLabels[jd.status]}
                         </span>
@@ -633,14 +639,36 @@ function JdForm({
         <form onSubmit={handleSave} className="jd-editor-form">
           <div className="jd-dialog-content">
             <div className="jd-editor-heading">
-              <span className={`jd-status ${editable ? 'draft' : 'sent'}`}>
+              <span
+                className={`jd-status ${
+                  editable
+                    ? 'draft'
+                    : initial?.status === 'REJECTED'
+                      ? 'rejected'
+                      : 'sent'
+                }`}
+              >
                 {initial ? jdLabels[initial.status] : 'Bản nháp mới'}
               </span>
               {initial && (
                 <small>Cập nhật {formatDate(initial.updated_at)}</small>
               )}
             </div>
-            {!editable && (
+            {initial?.status === 'REJECTED' && (
+              <div className="hrm-rejected-banner" role="alert">
+                <div className="hrm-rejected-banner-header">
+                  <span className="hrm-rejected-icon">✕</span>
+                  <strong>Yêu cầu JD này đã bị HR Manager từ chối</strong>
+                </div>
+                {initial.reason && (
+                  <div className="hrm-rejected-reason-box">
+                    <span className="hrm-rejected-label">Lý do từ chối:</span>
+                    <p className="hrm-rejected-text">{initial.reason}</p>
+                  </div>
+                )}
+              </div>
+            )}
+            {!editable && initial?.status !== 'REJECTED' && (
               <div className="jd-info">
                 {initial?.status === 'PENDING_COMPLETION'
                   ? 'JD đã gửi HR Manager bổ sung thông tin tuyển dụng. Bạn có thể xem lại nội dung, không thể chỉnh sửa.'
