@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="v2Emerald" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F298" />
+      <stop offset="45%" stop-color="#00D26A" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+    <linearGradient id="v2Handle" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F298" />
+      <stop offset="40%" stop-color="#00D26A" />
+      <stop offset="100%" stop-color="#047857" />
+    </linearGradient>
+    <radialGradient id="v2LensGlass" cx="35%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.32" />
+      <stop offset="50%" stop-color="#00D26A" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#047857" stop-opacity="0.04" />
+    </radialGradient>
+    <radialGradient id="bgGlow" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#00D26A" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#00D26A" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#111A29" />
+      <stop offset="100%" stop-color="#070C16" />
+    </linearGradient>
+    <linearGradient id="borderGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F298" stop-opacity="0.5" />
+      <stop offset="100%" stop-color="#059669" stop-opacity="0.15" />
+    </linearGradient>
+    <filter id="subtleShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#00D26A" flood-opacity="0.3" />
+    </filter>
+  </defs>
+
+  
+    <rect width="512" height="512" rx="118" fill="url(#bgGrad)" />
+    <rect width="512" height="512" rx="118" fill="url(#bgGlow)" />
+    <rect x="8" y="8" width="496" height="496" rx="110" fill="none" stroke="url(#borderGlow)" stroke-width="2.5" />
+  
+
+  <g filter="url(#subtleShadow)">
+    <!-- Lens glass in top of S -->
+    <circle cx="215" cy="185" r="66" fill="url(#v2LensGlass)" />
+    <!-- Reflection arc -->
+    <path d="M 185 148 A 48 48 0 0 1 245 140"
+          fill="none"
+          stroke="#FFFFFF"
+          stroke-width="6.5"
+          stroke-linecap="round"
+          opacity="0.75" />
+    <circle cx="175" cy="164" r="4" fill="#FFFFFF" opacity="0.6" />
+
+    <!-- Magnifier Lens circle (forms top loop of S and bridges to R) -->
+    <circle cx="215" cy="185" r="68"
+            fill="none"
+            stroke="url(#v2Emerald)"
+            stroke-width="30" />
+
+    <!-- Bottom curve of S continuing from the magnifier -->
+    <path d="M 178 238 C 145 265, 118 298, 118 342 C 118 385, 152 408, 205 408 C 255 408, 280 382, 280 348"
+          fill="none"
+          stroke="url(#v2Emerald)"
+          stroke-width="30"
+          stroke-linecap="round" />
+
+    <!-- Letter R Stem -->
+    <path d="M 330 132 L 330 408"
+          stroke="url(#v2Emerald)"
+          stroke-width="30"
+          stroke-linecap="round" />
+
+    <!-- Letter R Top Loop -->
+    <path d="M 330 132 C 390 132, 435 155, 435 205 C 435 255, 390 275, 330 275"
+          fill="none"
+          stroke="url(#v2Emerald)"
+          stroke-width="30"
+          stroke-linecap="round" />
+
+    <!-- Magnifier Handle: Starts at bottom-right of lens and extends diagonally through R as its kick leg! -->
+    <path d="M 265 233 L 440 398"
+          stroke="url(#v2Handle)"
+          stroke-width="32"
+          stroke-linecap="round" />
+
+    <!-- Subtle handle shine line -->
+    <path d="M 285 253 L 425 385"
+          stroke="#00F298"
+          stroke-width="4.5"
+          stroke-linecap="round"
+          opacity="0.8" />
+  </g>
+</svg>

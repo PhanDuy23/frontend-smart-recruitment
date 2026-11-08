@@ -1,11 +1,16 @@
 {
-  "short_name": "React Base",
-  "name": "React Base Project",
+  "short_name": "SmartRecruit",
+  "name": "SmartRecruitment - Hệ thống Tuyển dụng Thông minh",
   "icons": [
     {
       "src": "favicon.ico",
       "sizes": "64x64 32x32 24x24 16x16",
       "type": "image/x-icon"
+    },
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
     },
     {
       "src": "logo192.png",
@@ -20,6 +25,6 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#000000",
-  "background_color": "#ffffff"
+  "theme_color": "#00D26A",
+  "background_color": "#0B0F19"
 }
