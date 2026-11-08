@@ -282,12 +282,37 @@ export function CvUploadQueueProvider({ children }: { children: ReactNode }) {
   )
 }
 
+const defaultQueueContext: CvUploadQueueContextType = {
+  tasks: [],
+  enqueueFiles: () => '',
+  retryTask: () => {},
+  removeTask: () => {},
+  clearCompleted: () => {},
+  isTrackerOpen: false,
+  setIsTrackerOpen: () => {},
+  isTrackerCollapsed: false,
+  setIsTrackerCollapsed: () => {},
+  stats: {
+    total: 0,
+    queued: 0,
+    uploading: 0,
+    processing: 0,
+    completed: 0,
+    failed: 0,
+    hasActiveTasks: false,
+  },
+}
+
 export function useCvUploadQueue() {
   const context = useContext(CvUploadQueueContext)
   if (!context) {
-    throw new Error(
-      'useCvUploadQueue phải được sử dụng bên trong CvUploadQueueProvider',
-    )
+    if (import.meta.env.DEV) {
+      // eslint-disable-next-line no-console
+      console.warn(
+        '[useCvUploadQueue] Context not found. Make sure CvUploadQueueProvider is mounted in the component tree.',
+      )
+    }
+    return defaultQueueContext
   }
   return context
 }

@@ -1,4 +1,4 @@
-﻿import HttpClient from '@/infrastructure/http/HttpClient'
+import HttpClient from '@/infrastructure/http/HttpClient'
 import type { HmJd, HmJdStatus } from '@/domain/models/HmJd'
 export type RecruitmentInfo = Pick<
   HmJd,

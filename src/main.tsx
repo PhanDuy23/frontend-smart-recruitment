@@ -17,6 +17,7 @@ import {
   AuthProvider,
   useAuth,
 } from './presentation/provider/auth/auth-provider.tsx'
+import { CvUploadQueueProvider } from './presentation/provider/cv-upload/CvUploadQueueContext.tsx'
 import { env } from './env'
 import { Toaster } from 'sonner'
 import { overwriteGetLocale } from './paraglide/runtime.js'
@@ -88,8 +89,10 @@ enableMocking().then(() => {
           <RepositoryProvider>
             <TanStackQueryProvider.Provider {...TanStackQueryProviderContext}>
               <AuthProvider>
-                <InnerApp />
-                <ThemedToaster />
+                <CvUploadQueueProvider>
+                  <InnerApp />
+                  <ThemedToaster />
+                </CvUploadQueueProvider>
               </AuthProvider>
             </TanStackQueryProvider.Provider>
           </RepositoryProvider>

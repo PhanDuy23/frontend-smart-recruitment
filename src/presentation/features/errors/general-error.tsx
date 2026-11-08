@@ -32,26 +32,34 @@ export function GeneralError({ minimal = false, error, reset }: GeneralErrorProp
   }
 
   return (
-    <div className={'h-svh w-full'}>
+    <div className="h-svh w-full bg-slate-50 dark:bg-[#0B0F19] text-slate-900 dark:text-slate-100 transition-colors">
       <div className="m-auto flex h-full w-full flex-col items-center justify-center gap-2 p-4">
         {!minimal && (
-          <h1 className="text-[7rem] leading-tight font-bold text-stone-900">500</h1>
+          <h1 className="text-[7rem] leading-tight font-bold text-slate-900 dark:text-white">
+            500
+          </h1>
         )}
-        <span className="font-medium text-lg text-stone-800">{m.error_general_title()}</span>
-        <p className="text-muted-foreground text-center max-w-md text-sm text-stone-500">
+        <span className="font-semibold text-xl text-slate-800 dark:text-slate-100">
+          {m.error_general_title()}
+        </span>
+        <p className="text-center max-w-md text-sm text-slate-500 dark:text-slate-400">
           {m.error_general_description()}
         </p>
 
-        {errorMessage && (
-          <div className="mt-4 max-w-2xl w-full rounded-xl border border-rose-200 bg-rose-50/90 p-4 text-xs font-mono text-rose-800 shadow-xs overflow-auto max-h-52 text-left">
-            <p className="font-bold text-rose-900 mb-1">Chi tiết lỗi hệ thống:</p>
-            <p className="break-all">{errorMessage}</p>
-            {error?.stack && (
-              <pre className="mt-2 text-[10px] text-stone-600 whitespace-pre-wrap font-mono">
-                {error.stack}
-              </pre>
-            )}
-          </div>
+        {import.meta.env.DEV && errorMessage && (
+          <details className="mt-4 max-w-xl w-full text-left">
+            <summary className="cursor-pointer text-xs font-medium text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 select-none">
+              Chi tiết kỹ thuật (dành cho lập trình viên)
+            </summary>
+            <div className="mt-2 rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/80 dark:bg-rose-950/30 p-3.5 text-xs font-mono text-rose-800 dark:text-rose-300 overflow-auto max-h-48">
+              <p className="break-all font-semibold">{errorMessage}</p>
+              {error?.stack && (
+                <pre className="mt-2 text-[10px] text-slate-600 dark:text-slate-400 whitespace-pre-wrap font-mono">
+                  {error.stack}
+                </pre>
+              )}
+            </div>
+          </details>
         )}
 
         {!minimal && (
@@ -59,7 +67,7 @@ export function GeneralError({ minimal = false, error, reset }: GeneralErrorProp
             {reset && (
               <button
                 type="button"
-                className="px-4 py-2 rounded-xl text-sm font-semibold bg-stone-900 text-white hover:bg-stone-800 transition"
+                className="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition"
                 onClick={() => reset()}
               >
                 Thử lại
@@ -67,14 +75,14 @@ export function GeneralError({ minimal = false, error, reset }: GeneralErrorProp
             )}
             <button
               type="button"
-              className="px-4 py-2 rounded-xl text-sm font-medium border border-stone-300 text-stone-700 hover:bg-stone-100 transition"
+              className="px-4 py-2 rounded-xl text-sm font-medium border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
               onClick={() => history.go(-1)}
             >
               {m.error_go_back()}
             </button>
             <button
               type="button"
-              className="px-4 py-2 rounded-xl text-sm font-medium border border-stone-300 text-stone-700 hover:bg-stone-100 transition"
+              className="px-4 py-2 rounded-xl text-sm font-medium border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
               onClick={() => navigate({ to: '/' })}
             >
               {m.error_back_home()}

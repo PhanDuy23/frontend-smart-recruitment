@@ -5,7 +5,6 @@ import {
   redirect,
 } from '@tanstack/react-router'
 import { getMeQueryOptions } from '@/presentation/hooks/auth/useMe'
-import { CvUploadQueueProvider } from '@/presentation/provider/cv-upload/CvUploadQueueContext'
 import CVUploadFloatingTracker from '@/presentation/components/CVUploadFloatingTracker'
 import WorkspaceLayout from '@/presentation/features/workspace/WorkspaceLayout'
 import {
@@ -70,13 +69,11 @@ export const Route = createFileRoute('/_app')({
 
 function RouteComponent() {
   return (
-    <CvUploadQueueProvider>
-      <div className="min-h-screen bg-slate-50 dark:bg-[#0B0F19] text-slate-900 dark:text-slate-100 font-sans transition-colors duration-200">
-        <WorkspaceLayout>
-          <Outlet />
-        </WorkspaceLayout>
-        <CVUploadFloatingTracker />
-      </div>
-    </CvUploadQueueProvider>
+    <div className="min-h-screen bg-slate-50 dark:bg-[#0B0F19] text-slate-900 dark:text-slate-100 font-sans transition-colors duration-200">
+      <WorkspaceLayout>
+        <Outlet />
+      </WorkspaceLayout>
+      <CVUploadFloatingTracker />
+    </div>
   )
 }
