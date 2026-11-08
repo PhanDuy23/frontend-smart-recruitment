@@ -1,7 +1,8 @@
+import { useState, type FormEvent } from 'react'
+import { useRouter, useSearch } from '@tanstack/react-router'
 import { useLogin } from '@/presentation/hooks/auth/useLogin'
 import { AuthLayout } from '@/presentation/layouts/auth/auth-layout'
-import { useRouter, useSearch } from '@tanstack/react-router'
-import { useState, type FormEvent } from 'react'
+import { BrandLogo } from '@/presentation/components/BrandLogo'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -46,28 +47,19 @@ export default function LoginPage() {
 
   return (
     <AuthLayout>
-      <div className="rounded-2xl border border-stone-200/90 bg-white p-8 shadow-[0_8px_30px_rgb(0,0,0,0.06)]">
-        {/* Brand Header — cùng tone với CV Hub */}
-        <div className="flex items-center gap-3 mb-6">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-stone-900 font-bold text-white shadow-sm">
-            <svg
-              className="h-6 w-6"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2.5}
-                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-              />
-            </svg>
+      <div className="rounded-2xl border border-slate-200/90 dark:border-[#222E42] bg-white dark:bg-[#131926] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.06)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.4)] backdrop-blur-sm transition-colors duration-200">
+        {/* Brand Header — Biểu tượng SR Magnifier và định danh SmartRecruitment */}
+        <div className="flex items-center gap-3.5 mb-7">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/20 shadow-xs">
+            <BrandLogo size={28} />
           </div>
           <div>
-            <h1 className="text-lg font-bold tracking-tight text-stone-900">
-              Smart Recruitment
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+              SmartRecruitment
             </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Đăng nhập để tiếp tục quản lý tuyển dụng
+            </p>
           </div>
         </div>
 
@@ -76,7 +68,7 @@ export default function LoginPage() {
           {loginError && (
             <div
               role="alert"
-              className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"
+              className="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:text-rose-300 transition-colors"
             >
               {loginError}
             </div>
@@ -86,12 +78,12 @@ export default function LoginPage() {
           <div className="space-y-1.5">
             <label
               htmlFor="email"
-              className="block text-xs font-semibold text-stone-700"
+              className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
             >
               Email
             </label>
             <div className="relative">
-              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-stone-400">
+              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 dark:text-slate-500">
                 <svg
                   className="h-4 w-4"
                   fill="none"
@@ -117,7 +109,7 @@ export default function LoginPage() {
                   setEmail(e.target.value)
                   if (loginError) clearLoginError()
                 }}
-                className="w-full rounded-xl border border-stone-200 bg-white pl-10 pr-4 py-2.5 text-sm text-stone-900 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
+                className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 focus:ring-2 focus:ring-emerald-600/15 dark:focus:ring-emerald-500/20 shadow-xs"
               />
             </div>
           </div>
@@ -126,12 +118,12 @@ export default function LoginPage() {
           <div className="space-y-1.5">
             <label
               htmlFor="password"
-              className="block text-xs font-semibold text-stone-700"
+              className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
             >
               Mật khẩu
             </label>
             <div className="relative">
-              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-stone-400">
+              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 dark:text-slate-500">
                 <svg
                   className="h-4 w-4"
                   fill="none"
@@ -157,12 +149,12 @@ export default function LoginPage() {
                   setPassword(e.target.value)
                   if (loginError) clearLoginError()
                 }}
-                className="w-full rounded-xl border border-stone-200 bg-white pl-10 pr-11 py-2.5 text-sm text-stone-900 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
+                className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] pl-10 pr-11 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 focus:ring-2 focus:ring-emerald-600/15 dark:focus:ring-emerald-500/20 shadow-xs"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-stone-400 hover:text-stone-700 transition"
+                className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
                 aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
               >
                 {showPassword ? (
@@ -211,19 +203,19 @@ export default function LoginPage() {
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                className="h-4 w-4 rounded border-stone-300 bg-white text-stone-900 focus:ring-stone-900/20"
+                className="h-4 w-4 rounded border-slate-300 dark:border-[#222E42] bg-white dark:bg-[#0E1522] text-[#059669] focus:ring-emerald-600/20 accent-[#059669] cursor-pointer"
               />
-              <span className="text-xs text-stone-600 font-medium">
+              <span className="text-xs text-slate-600 dark:text-slate-400 font-medium">
                 Ghi nhớ phiên đăng nhập
               </span>
             </label>
           </div>
 
-          {/* Submit Button — tone stone-900 như CV Hub */}
+          {/* Submit Button */}
           <button
             type="submit"
             disabled={isPending}
-            className="w-full relative mt-3 flex items-center justify-center gap-2 rounded-xl bg-stone-900 py-3 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-stone-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full relative mt-3 flex items-center justify-center gap-2 rounded-xl bg-[#059669] hover:bg-[#047857] active:bg-[#047857] text-white py-3 px-4 text-sm font-semibold shadow-sm transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isPending ? (
               <>

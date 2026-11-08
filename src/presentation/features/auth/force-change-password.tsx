@@ -77,10 +77,10 @@ export default function ForceChangePasswordPage() {
 
   return (
     <AuthLayout>
-      <div className="rounded-2xl border border-stone-200/90 bg-white p-8 shadow-[0_8px_30px_rgb(0,0,0,0.06)]">
+      <div className="rounded-2xl border border-slate-200/90 dark:border-[#222E42] bg-white dark:bg-[#131926] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.06)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.4)] backdrop-blur-sm transition-colors duration-200">
         {/* Header Icon + Brand */}
-        <div className="flex items-center gap-3 mb-6">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700 border border-amber-200 shadow-sm">
+        <div className="flex items-center gap-3.5 mb-6">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500/10 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20 shadow-xs">
             <svg
               className="h-6 w-6"
               fill="none"
@@ -96,20 +96,20 @@ export default function ForceChangePasswordPage() {
             </svg>
           </div>
           <div>
-            <h1 className="text-lg font-bold tracking-tight text-stone-900">
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
               Đổi mật khẩu bắt buộc
             </h1>
-            <p className="text-xs text-stone-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Thiết lập mật khẩu riêng để bảo vệ tài khoản của bạn
             </p>
           </div>
         </div>
 
         {/* Notice Banner */}
-        <div className="mb-6 rounded-xl border border-amber-200/80 bg-amber-50/60 p-3.5 text-xs text-amber-900 leading-relaxed">
-          <div className="flex gap-2">
+        <div className="mb-6 rounded-xl border border-amber-200/80 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/30 p-3.5 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+          <div className="flex gap-2.5">
             <svg
-              className="h-4 w-4 shrink-0 text-amber-600 mt-0.5"
+              className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -122,7 +122,7 @@ export default function ForceChangePasswordPage() {
               />
             </svg>
             <div>
-              <span className="font-semibold text-amber-800">
+              <span className="font-semibold text-amber-800 dark:text-amber-300">
                 Yêu cầu bảo mật:{' '}
               </span>
               Tài khoản của bạn đang dùng mật khẩu tạm do Quản trị viên cấp. Bạn
@@ -137,7 +137,7 @@ export default function ForceChangePasswordPage() {
           <div className="space-y-1.5">
             <label
               htmlFor="currentPassword"
-              className="block text-xs font-semibold text-stone-700"
+              className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
             >
               Mật khẩu hiện tại (mật khẩu tạm do admin cấp)
             </label>
@@ -150,12 +150,12 @@ export default function ForceChangePasswordPage() {
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Nhập mật khẩu tạm hiện tại..."
-                className="w-full rounded-xl border border-stone-200 bg-white pl-4 pr-11 py-2.5 text-sm text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
+                className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] pl-4 pr-11 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 focus:ring-2 focus:ring-emerald-600/15 dark:focus:ring-emerald-500/20 shadow-xs"
               />
               <button
                 type="button"
                 onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-stone-400 hover:text-stone-700 transition"
+                className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
                 aria-label="Toggle password visibility"
               >
                 {showCurrentPassword ? (
@@ -201,9 +201,9 @@ export default function ForceChangePasswordPage() {
           <div className="space-y-1.5">
             <label
               htmlFor="newPassword"
-              className="block text-xs font-semibold text-stone-700"
+              className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
             >
-              Mật khẩu mới (tối thiểu 8 ký tự)
+              Mật khẩu mới
             </label>
             <div className="relative">
               <input
@@ -214,13 +214,13 @@ export default function ForceChangePasswordPage() {
                 minLength={8}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Nhập mật khẩu mới an toàn..."
-                className="w-full rounded-xl border border-stone-200 bg-white pl-4 pr-11 py-2.5 text-sm text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
+                placeholder="Ít nhất 8 ký tự..."
+                className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] pl-4 pr-11 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 focus:ring-2 focus:ring-emerald-600/15 dark:focus:ring-emerald-500/20 shadow-xs"
               />
               <button
                 type="button"
                 onClick={() => setShowNewPassword(!showNewPassword)}
-                className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-stone-400 hover:text-stone-700 transition"
+                className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
                 aria-label="Toggle password visibility"
               >
                 {showNewPassword ? (
@@ -266,7 +266,7 @@ export default function ForceChangePasswordPage() {
           <div className="space-y-1.5">
             <label
               htmlFor="confirmPassword"
-              className="block text-xs font-semibold text-stone-700"
+              className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
             >
               Xác nhận mật khẩu mới
             </label>
@@ -280,12 +280,12 @@ export default function ForceChangePasswordPage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Nhập lại mật khẩu mới..."
-                className="w-full rounded-xl border border-stone-200 bg-white pl-4 pr-11 py-2.5 text-sm text-stone-900 placeholder-stone-400 outline-none transition focus:border-stone-400 focus:ring-2 focus:ring-stone-900/10 shadow-xs"
+                className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] pl-4 pr-11 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 focus:ring-2 focus:ring-emerald-600/15 dark:focus:ring-emerald-500/20 shadow-xs"
               />
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-stone-400 hover:text-stone-700 transition"
+                className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
                 aria-label="Toggle password visibility"
               >
                 {showConfirmPassword ? (
@@ -331,7 +331,7 @@ export default function ForceChangePasswordPage() {
           <button
             type="submit"
             disabled={isPending}
-            className="w-full relative mt-4 flex items-center justify-center gap-2 rounded-xl bg-stone-900 py-3 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-stone-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full relative mt-4 flex items-center justify-center gap-2 rounded-xl bg-[#059669] hover:bg-[#047857] active:bg-[#047857] py-3 px-4 text-sm font-semibold text-white shadow-sm transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isPending ? (
               <>
@@ -381,7 +381,7 @@ export default function ForceChangePasswordPage() {
             <button
               type="button"
               onClick={handleLogout}
-              className="text-xs text-stone-500 hover:text-stone-800 transition"
+              className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition"
             >
               Đăng xuất và đăng nhập tài khoản khác
             </button>
