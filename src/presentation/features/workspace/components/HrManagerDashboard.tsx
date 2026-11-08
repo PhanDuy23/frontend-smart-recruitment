@@ -203,13 +203,10 @@ export default function HrManagerDashboard() {
       {/* Page Heading & Time Period Filter */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-[11px] font-bold tracking-wider uppercase text-emerald-600 dark:text-emerald-400">
-            SMART RECRUITMENT / DASHBOARD
-          </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-1">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
             Tổng quan tuyển dụng
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             Chào {displayName}, theo dõi tiến độ SLA và quản lý hoạt động tuyển dụng.
           </p>
         </div>
