@@ -4,6 +4,7 @@ import {
   useToggleUserStatus,
 } from '@/presentation/hooks/users/useUsersManagement'
 import type { User, UserRole } from '@/domain/models/Users'
+import { DataTablePagination, SortableTh } from '@/presentation/components/table'
 import CreateUserModal from './CreateUserModal'
 import EditUserModal from './EditUserModal'
 import DeleteUserModal from './DeleteUserModal'
@@ -37,43 +38,6 @@ const ROLE_LABELS: Record<UserRole, { label: string; badgeClass: string }> = {
 }
 
 type SortField = 'fullname' | 'username' | 'email' | 'role' | 'is_active' | 'created_at'
-
-function SortIcon({
-  field,
-  currentField,
-  direction,
-}: {
-  field: SortField
-  currentField: SortField | null
-  direction: 'asc' | 'desc'
-}) {
-  const isActive = field === currentField
-  return (
-    <span
-      className={`inline-flex items-center ml-1.5 transition-colors ${
-        isActive
-          ? 'text-emerald-600 dark:text-emerald-400'
-          : 'text-slate-400/60 group-hover/th:text-slate-600 dark:text-slate-500/60 dark:group-hover/th:text-slate-300'
-      }`}
-    >
-      {isActive ? (
-        direction === 'asc' ? (
-          <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
-          </svg>
-        ) : (
-          <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
-        )
-      ) : (
-        <svg className="w-3.5 h-3.5 opacity-60 group-hover/th:opacity-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path strokeLinecap="round" strokeLinejoin="round" d="m7 15 5 5 5-5M7 9l5-5 5 5" />
-        </svg>
-      )}
-    </span>
-  )
-}
 
 interface UserManagementViewProps {
   onOpenCreateModal?: () => void
@@ -165,13 +129,6 @@ export default function UserManagementView({
   }
 
   const total = pagination.total || users.length
-  const totalPages = Math.max(
-    1,
-    Math.ceil(total / (pagination.page_size || pageSize)),
-  )
-
-  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1
-  const rangeEnd = Math.min(page * pageSize, total)
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -185,29 +142,6 @@ export default function UserManagementView({
       setSortField(field)
       setSortDirection('asc')
     }
-  }
-
-  const getPageNumbers = () => {
-    const pages: (number | string)[] = []
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i)
-    } else {
-      if (page <= 3) {
-        pages.push(1, 2, 3, 4, '...', totalPages)
-      } else if (page >= totalPages - 2) {
-        pages.push(
-          1,
-          '...',
-          totalPages - 3,
-          totalPages - 2,
-          totalPages - 1,
-          totalPages,
-        )
-      } else {
-        pages.push(1, '...', page - 1, page, page + 1, '...', totalPages)
-      }
-    }
-    return pages
   }
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -320,85 +254,58 @@ export default function UserManagementView({
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-slate-200/80 dark:border-[#222E42] bg-slate-50/70 dark:bg-[#101725] text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                <th
-                  onClick={() => handleSort('fullname')}
-                  className="group/th px-5 py-3.5 cursor-pointer select-none transition hover:text-slate-700 dark:hover:text-slate-200"
+                <SortableTh
+                  field="fullname"
+                  currentSortField={sortField}
+                  sortDirection={sortDirection}
+                  onSort={(f) => handleSort(f as SortField)}
+                  className="px-5"
                 >
-                  <div className="flex items-center">
-                    <span>Họ và tên</span>
-                    <SortIcon
-                      field="fullname"
-                      currentField={sortField}
-                      direction={sortDirection}
-                    />
-                  </div>
-                </th>
-                <th
-                  onClick={() => handleSort('username')}
-                  className="group/th px-4 py-3.5 cursor-pointer select-none transition hover:text-slate-700 dark:hover:text-slate-200"
+                  Họ và tên
+                </SortableTh>
+                <SortableTh
+                  field="username"
+                  currentSortField={sortField}
+                  sortDirection={sortDirection}
+                  onSort={(f) => handleSort(f as SortField)}
                 >
-                  <div className="flex items-center">
-                    <span>Tên đăng nhập</span>
-                    <SortIcon
-                      field="username"
-                      currentField={sortField}
-                      direction={sortDirection}
-                    />
-                  </div>
-                </th>
-                <th
-                  onClick={() => handleSort('email')}
-                  className="group/th px-4 py-3.5 cursor-pointer select-none transition hover:text-slate-700 dark:hover:text-slate-200"
+                  Tên đăng nhập
+                </SortableTh>
+                <SortableTh
+                  field="email"
+                  currentSortField={sortField}
+                  sortDirection={sortDirection}
+                  onSort={(f) => handleSort(f as SortField)}
                 >
-                  <div className="flex items-center">
-                    <span>Email</span>
-                    <SortIcon
-                      field="email"
-                      currentField={sortField}
-                      direction={sortDirection}
-                    />
-                  </div>
-                </th>
-                <th
-                  onClick={() => handleSort('role')}
-                  className="group/th px-4 py-3.5 cursor-pointer select-none transition hover:text-slate-700 dark:hover:text-slate-200"
+                  Email
+                </SortableTh>
+                <SortableTh
+                  field="role"
+                  currentSortField={sortField}
+                  sortDirection={sortDirection}
+                  onSort={(f) => handleSort(f as SortField)}
                 >
-                  <div className="flex items-center">
-                    <span>Vai trò (Role)</span>
-                    <SortIcon
-                      field="role"
-                      currentField={sortField}
-                      direction={sortDirection}
-                    />
-                  </div>
-                </th>
-                <th
-                  onClick={() => handleSort('is_active')}
-                  className="group/th px-4 py-3.5 cursor-pointer select-none transition hover:text-slate-700 dark:hover:text-slate-200"
+                  Vai trò (Role)
+                </SortableTh>
+                <SortableTh
+                  field="is_active"
+                  currentSortField={sortField}
+                  sortDirection={sortDirection}
+                  onSort={(f) => handleSort(f as SortField)}
                 >
-                  <div className="flex items-center">
-                    <span>Trạng thái</span>
-                    <SortIcon
-                      field="is_active"
-                      currentField={sortField}
-                      direction={sortDirection}
-                    />
-                  </div>
-                </th>
-                <th
-                  onClick={() => handleSort('created_at')}
-                  className="group/th px-4 py-3.5 cursor-pointer select-none transition hover:text-slate-700 dark:hover:text-slate-200"
+                  Trạng thái
+                </SortableTh>
+                <SortableTh
+                  field="created_at"
+                  currentSortField={sortField}
+                  sortDirection={sortDirection}
+                  onSort={(f) => handleSort(f as SortField)}
                 >
-                  <div className="flex items-center">
-                    <span>Ngày tạo</span>
-                    <SortIcon
-                      field="created_at"
-                      currentField={sortField}
-                      direction={sortDirection}
-                    />
-                  </div>
-                </th>
-                <th className="px-5 py-3.5 text-right">Thao tác</th>
+                  Ngày tạo
+                </SortableTh>
+                <SortableTh align="right" className="px-5">
+                  Thao tác
+                </SortableTh>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/70 dark:divide-[#1C2638]">
@@ -609,119 +516,18 @@ export default function UserManagementView({
           </table>
         </div>
 
-        {/* Pagination Bar (Matching Dashboard Design in image 1) */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-3.5 border-t border-slate-200/80 dark:border-[#222E42] bg-slate-50/40 dark:bg-[#101725] text-xs">
-          {/* Left: Previous < Page numbers > Next */}
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1A2333] hover:text-slate-900 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition"
-              aria-label="Trang trước"
-            >
-              <svg
-                className="h-3.5 w-3.5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2.5"
-                  d="M15 19l-7-7 7-7"
-                />
-              </svg>
-            </button>
-
-            {getPageNumbers().map((p, idx) => {
-              if (p === '...') {
-                return (
-                  <span
-                    key={`dots-${idx}`}
-                    className="px-1 text-slate-400 dark:text-slate-500 text-xs font-semibold"
-                  >
-                    ...
-                  </span>
-                )
-              }
-              const pageNum = p as number
-              const isActive = pageNum === page
-              return (
-                <button
-                  key={pageNum}
-                  type="button"
-                  onClick={() => setPage(pageNum)}
-                  className={`flex h-8 min-w-[32px] px-2 items-center justify-center rounded-lg text-xs font-semibold transition ${
-                    isActive
-                      ? 'bg-slate-900 text-white dark:bg-[#1C2638] dark:text-white border border-slate-800 dark:border-[#2E3C54] shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#151D2C] hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {pageNum}
-                </button>
-              )
-            })}
-
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1A2333] hover:text-slate-900 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition"
-              aria-label="Trang sau"
-            >
-              <svg
-                className="h-3.5 w-3.5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2.5"
-                  d="M9 5l7 7-7 7"
-                />
-              </svg>
-            </button>
-          </div>
-
-          {/* Right: Showing X to Y of Z entries + Show N select */}
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-slate-500 dark:text-slate-400">
-              Showing{' '}
-              <strong className="font-semibold text-slate-700 dark:text-slate-200">
-                {rangeStart} to {rangeEnd}
-              </strong>{' '}
-              of{' '}
-              <strong className="font-semibold text-slate-700 dark:text-slate-200">
-                {total}
-              </strong>{' '}
-              entries
-            </span>
-
-            <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-              <label htmlFor="user-page-size" className="sr-only">
-                Số bản ghi mỗi trang
-              </label>
-              <select
-                id="user-page-size"
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value))
-                  setPage(1)
-                }}
-                className="rounded-lg border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer"
-              >
-                <option value={8}>Show 8</option>
-                <option value={10}>Show 10</option>
-                <option value={20}>Show 20</option>
-                <option value={50}>Show 50</option>
-              </select>
-            </div>
-          </div>
-        </div>
+        {/* Pagination Bar */}
+        <DataTablePagination
+          page={page}
+          pageSize={pageSize}
+          total={total}
+          onPageChange={setPage}
+          onPageSizeChange={(newSize) => {
+            setPageSize(newSize)
+            setPage(1)
+          }}
+          label="entries"
+        />
       </div>
 
       {/* Modals */}

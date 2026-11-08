@@ -1,5 +1,6 @@
-import { type FC } from 'react'
+import { useState, useMemo, type FC } from 'react'
 import { type SessionCvItem } from '@/domain/models/RecruitmentSession'
+import { DataTablePagination, SortableTh } from '@/presentation/components/table'
 
 interface SessionCvTableProps {
   cvSearch: string
@@ -30,6 +31,40 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
   onApproveCv,
   onRejectCv,
 }) => {
+  // Sorting & Pagination state
+  type SortField = 'full_name' | 'experience_label' | 'status'
+  const [sortField, setSortField] = useState<SortField | null>(null)
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
+
+  const handleSort = (field: string) => {
+    if (sortField === field) {
+      if (sortDirection === 'asc') {
+        setSortDirection('desc')
+      } else {
+        setSortField(null)
+        setSortDirection('asc')
+      }
+    } else {
+      setSortField(field as SortField)
+      setSortDirection('asc')
+    }
+  }
+
+  const sortedCvs = useMemo(() => {
+    if (!sortField) return filteredCvs
+    return [...filteredCvs].sort((a, b) => {
+      let valA = a[sortField] || ''
+      let valB = b[sortField] || ''
+      const cmp = valA.localeCompare(valB, 'vi', { sensitivity: 'base' })
+      return sortDirection === 'asc' ? cmp : -cmp
+    })
+  }, [filteredCvs, sortField, sortDirection])
+
+  const pagedCvs = useMemo(() => {
+    return sortedCvs.slice((page - 1) * pageSize, page * pageSize)
+  }, [sortedCvs, page, pageSize])
   return (
     <div className="rs-panel">
       <div className="rs-table-toolbar">
@@ -94,7 +129,7 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
         </div>
 
         <div style={{ fontSize: '12.5px', color: '#64748b' }}>
-          Hiển thị <strong>{filteredCvs.length}</strong> hồ sơ ứng tuyển
+          Hiển thị <strong>{filteredCvs.length}</strong> / <strong>{totalCvs}</strong> hồ sơ ứng tuyển
         </div>
       </div>
 
@@ -103,15 +138,38 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
         <table className="rs-data-table">
           <thead>
             <tr>
-              <th>Họ và tên ứng viên</th>
-              <th>Kinh nghiệm</th>
-              <th>Kỹ năng nổi bật</th>
-              <th style={{ minWidth: '140px', whiteSpace: 'nowrap' }}>
+              <SortableTh
+                field="full_name"
+                currentSortField={sortField}
+                sortDirection={sortDirection}
+                onSort={handleSort}
+              >
+                Họ và tên ứng viên
+              </SortableTh>
+              <SortableTh
+                field="experience_label"
+                currentSortField={sortField}
+                sortDirection={sortDirection}
+                onSort={handleSort}
+              >
+                Kinh nghiệm
+              </SortableTh>
+              <SortableTh>Kỹ năng nổi bật</SortableTh>
+              <SortableTh
+                field="status"
+                currentSortField={sortField}
+                sortDirection={sortDirection}
+                onSort={handleSort}
+                style={{ minWidth: '140px', whiteSpace: 'nowrap' }}
+              >
                 Trạng thái
-              </th>
-              <th style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
+              </SortableTh>
+              <SortableTh
+                align="center"
+                style={{ textAlign: 'center', whiteSpace: 'nowrap' }}
+              >
                 Thao tác
-              </th>
+              </SortableTh>
             </tr>
           </thead>
           <tbody>
@@ -138,7 +196,7 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                 </td>
               </tr>
             ) : (
-              filteredCvs.map((cv) => {
+              pagedCvs.map((cv) => {
                 const statusCls = cv.status.toLowerCase()
                 const isBusy = submittingCvId === cv.id
                 return (
@@ -234,24 +292,17 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
         </table>
       </div>
 
-      <div className="rs-table-footer">
-        <div>
-          Hiển thị{' '}
-          <span>
-            {filteredCvs.length === 0 ? '0' : `1 - ${filteredCvs.length}`}
-          </span>{' '}
-          trên tổng số <strong>{totalCvs}</strong> hồ sơ
-        </div>
-        <div className="rs-pagination-actions">
-          <button type="button" className="rs-page-btn" disabled>
-            &larr; Trước
-          </button>
-          <span style={{ fontWeight: 600, padding: '0 4px' }}>1</span>
-          <button type="button" className="rs-page-btn" disabled>
-            Sau &rarr;
-          </button>
-        </div>
-      </div>
+      <DataTablePagination
+        page={page}
+        pageSize={pageSize}
+        total={filteredCvs.length}
+        onPageChange={setPage}
+        onPageSizeChange={(newSize) => {
+          setPageSize(newSize)
+          setPage(1)
+        }}
+        label="hồ sơ"
+      />
     </div>
   )
 }

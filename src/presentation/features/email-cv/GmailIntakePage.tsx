@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import {
@@ -9,6 +9,7 @@ import {
   type IntakeStatus,
   type IntakeView,
 } from '@/infrastructure/services/gmailApi'
+import { DataTablePagination, SortableTh } from '@/presentation/components/table'
 import './intake.css'
 
 const labels: Record<IntakeStatus, string> = {
@@ -81,6 +82,25 @@ function ManagerIntake() {
   const [selected, setSelected] = useState<string | null>(null)
   const view = viewForStatus(status)
 
+  // Sorting state
+  type SortField = 'sender' | 'filename' | 'routing_reason' | 'imported_at'
+  const [sortField, setSortField] = useState<SortField | null>(null)
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
+
+  const handleSort = (field: string) => {
+    if (sortField === field) {
+      if (sortDirection === 'asc') {
+        setSortDirection('desc')
+      } else {
+        setSortField(null)
+        setSortDirection('asc')
+      }
+    } else {
+      setSortField(field as SortField)
+      setSortDirection('asc')
+    }
+  }
+
   const queue = useQuery({
     queryKey: ['gmail-intake', { view, page, search, status }],
     queryFn: ({ signal }) =>
@@ -96,6 +116,33 @@ function ManagerIntake() {
       ),
     retry: false,
   })
+
+  const sortedItems = useMemo(() => {
+    const raw = queue.data?.items || []
+    if (!sortField) return raw
+    return [...raw].sort((a, b) => {
+      let valA: any = a[sortField]
+      let valB: any = b[sortField]
+
+      if (valA === undefined || valA === null) valA = ''
+      if (valB === undefined || valB === null) valB = ''
+
+      if (typeof valA === 'string' && typeof valB === 'string') {
+        const cmp = valA.localeCompare(valB, 'vi', { sensitivity: 'base' })
+        return sortDirection === 'asc' ? cmp : -cmp
+      }
+
+      if (sortField === 'imported_at') {
+        const timeA = new Date(valA).getTime() || 0
+        const timeB = new Date(valB).getTime() || 0
+        return sortDirection === 'asc' ? timeA - timeB : timeB - timeA
+      }
+
+      if (valA < valB) return sortDirection === 'asc' ? -1 : 1
+      if (valA > valB) return sortDirection === 'asc' ? 1 : -1
+      return 0
+    })
+  }, [queue.data?.items, sortField, sortDirection])
 
   const sessions = useQuery({
     queryKey: ['gmail-intake-sessions'],
@@ -214,15 +261,43 @@ function ManagerIntake() {
               <table className="ws-table intake-table">
                 <thead>
                   <tr>
-                    <th>Người gửi</th>
-                    <th>Tiêu đề & File CV</th>
-                    <th>Nguyên nhân / Phân loại</th>
-                    <th>Thời gian nhận</th>
-                    <th>Thao tác</th>
+                    <SortableTh
+                      field="sender"
+                      currentSortField={sortField}
+                      sortDirection={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Người gửi
+                    </SortableTh>
+                    <SortableTh
+                      field="filename"
+                      currentSortField={sortField}
+                      sortDirection={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Tiêu đề & File CV
+                    </SortableTh>
+                    <SortableTh
+                      field="routing_reason"
+                      currentSortField={sortField}
+                      sortDirection={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Nguyên nhân / Phân loại
+                    </SortableTh>
+                    <SortableTh
+                      field="imported_at"
+                      currentSortField={sortField}
+                      sortDirection={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Thời gian nhận
+                    </SortableTh>
+                    <SortableTh align="right">Thao tác</SortableTh>
                   </tr>
                 </thead>
                 <tbody>
-                  {queue.data.items.map((item) => {
+                  {sortedItems.map((item) => {
                     const needsRouting =
                       item.intake_status === 'UNCLASSIFIED' ||
                       item.intake_status === 'UNASSIGNED'
@@ -304,23 +379,13 @@ function ManagerIntake() {
                 </tbody>
               </table>
             </div>
-            <div className="intake-pagination">
-              <span>
-                Trang {page} / {Math.max(1, Math.ceil(queue.data.total / 20))}
-              </span>
-              <button
-                disabled={page === 1 || queue.isFetching}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                ← Trước
-              </button>
-              <button
-                disabled={page * 20 >= queue.data.total || queue.isFetching}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Sau →
-              </button>
-            </div>
+            <DataTablePagination
+              page={page}
+              pageSize={20}
+              total={queue.data.total}
+              onPageChange={setPage}
+              label="CV"
+            />
           </>
         )}
       </section>

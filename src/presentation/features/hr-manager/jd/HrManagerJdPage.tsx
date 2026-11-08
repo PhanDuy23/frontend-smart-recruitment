@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
@@ -9,6 +9,7 @@ import {
 import { hmJdError } from '@/infrastructure/services/hmJdApi'
 import { recruitmentSessionsApi } from '@/infrastructure/services/recruitmentSessionsApi'
 import type { HmJd } from '@/domain/models/HmJd'
+import { DataTablePagination, SortableTh } from '@/presentation/components/table'
 import JdDocument from '@/presentation/features/hiring-manager/jd/JdDocument'
 import ExportJdPdfButton from '@/presentation/features/hiring-manager/jd/ExportJdPdfButton'
 import '@/presentation/features/hiring-manager/jd/jd.css'
@@ -59,6 +60,26 @@ function ManagerWorkspace() {
   const [draftSearch, setDraftSearch] = useState('')
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<string | null>(null)
+
+  // Sorting state
+  type SortField = 'role' | 'min_experience_months' | 'work_location' | 'status' | 'updated_at'
+  const [sortField, setSortField] = useState<SortField | null>(null)
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
+
+  const handleSort = (field: string) => {
+    if (sortField === field) {
+      if (sortDirection === 'asc') {
+        setSortDirection('desc')
+      } else {
+        setSortField(null)
+        setSortDirection('asc')
+      }
+    } else {
+      setSortField(field as SortField)
+      setSortDirection('asc')
+    }
+  }
+
   const list = useQuery({
     queryKey: ['hrm-jds', { status, search, page }],
     queryFn: ({ signal }) =>
@@ -68,6 +89,38 @@ function ManagerWorkspace() {
       ),
     retry: false,
   })
+
+  // Client-side sorted items
+  const sortedItems = useMemo(() => {
+    const raw = list.data?.items || []
+    if (!sortField) return raw
+    return [...raw].sort((a, b) => {
+      let valA: any = a[sortField]
+      let valB: any = b[sortField]
+
+      if (valA === undefined || valA === null) valA = ''
+      if (valB === undefined || valB === null) valB = ''
+
+      if (typeof valA === 'string' && typeof valB === 'string') {
+        const cmp = valA.localeCompare(valB, 'vi', { sensitivity: 'base' })
+        return sortDirection === 'asc' ? cmp : -cmp
+      }
+
+      if (typeof valA === 'number' && typeof valB === 'number') {
+        return sortDirection === 'asc' ? valA - valB : valB - valA
+      }
+
+      if (sortField === 'updated_at') {
+        const timeA = new Date(valA).getTime() || 0
+        const timeB = new Date(valB).getTime() || 0
+        return sortDirection === 'asc' ? timeA - timeB : timeB - timeA
+      }
+
+      if (valA < valB) return sortDirection === 'asc' ? -1 : 1
+      if (valA > valB) return sortDirection === 'asc' ? 1 : -1
+      return 0
+    })
+  }, [list.data?.items, sortField, sortDirection])
   useEffect(() => {
     const t = setTimeout(() => {
       setSearch(draftSearch.trim())
@@ -176,16 +229,44 @@ function ManagerWorkspace() {
               <table className="ws-table jd-table hrm-table">
                 <thead>
                   <tr>
-                    <th>Vị trí & Yêu cầu</th>
-                    <th>Kỹ năng chuyên môn</th>
-                    <th>Hình thức & Địa điểm</th>
-                    <th>Trạng thái</th>
-                    <th>Cập nhật</th>
-                    <th style={{ textAlign: 'right' }}>Thao tác</th>
+                    <SortableTh
+                      field="role"
+                      currentSortField={sortField}
+                      sortDirection={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Vị trí & Yêu cầu
+                    </SortableTh>
+                    <SortableTh>Kỹ năng chuyên môn</SortableTh>
+                    <SortableTh
+                      field="work_location"
+                      currentSortField={sortField}
+                      sortDirection={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Hình thức & Địa điểm
+                    </SortableTh>
+                    <SortableTh
+                      field="status"
+                      currentSortField={sortField}
+                      sortDirection={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Trạng thái
+                    </SortableTh>
+                    <SortableTh
+                      field="updated_at"
+                      currentSortField={sortField}
+                      sortDirection={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Cập nhật
+                    </SortableTh>
+                    <SortableTh align="right">Thao tác</SortableTh>
                   </tr>
                 </thead>
                 <tbody>
-                  {list.data.items.map((jd) => {
+                  {sortedItems.map((jd) => {
                     const isPending = jd.status === 'PENDING_COMPLETION'
                     const empLabel = jd.employment_type
                       ? valueLabels[jd.employment_type] || jd.employment_type
@@ -291,23 +372,13 @@ function ManagerWorkspace() {
                 </tbody>
               </table>
             </div>
-            <footer className="jd-pagination">
-              <span>
-                Trang {page} / {Math.max(1, Math.ceil(list.data.total / 20))}
-              </span>
-              <button
-                disabled={page === 1 || list.isFetching}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                ← Trước
-              </button>
-              <button
-                disabled={page * 20 >= list.data.total || list.isFetching}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Sau →
-              </button>
-            </footer>
+            <DataTablePagination
+              page={page}
+              pageSize={20}
+              total={list.data.total}
+              onPageChange={setPage}
+              label="JD"
+            />
           </>
         )}
       </section>
