@@ -171,9 +171,6 @@ export default function UserManagementView({
     <div className="space-y-5 font-sans">
       {/* Page Title & Subtitle */}
       <div className="flex flex-col gap-1">
-        <p className="text-[11px] font-bold tracking-wider uppercase text-emerald-600 dark:text-emerald-400">
-          SMART RECRUITMENT / ADMIN
-        </p>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
           Quản lý người dùng
         </h1>
