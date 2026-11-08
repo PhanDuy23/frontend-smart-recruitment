@@ -890,7 +890,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  font-size: 11px;
+  font-size: 12.5px;
   color: #96a0b1;
   flex-wrap: wrap;
 }
@@ -905,6 +905,7 @@
   border: 1px solid var(--ws-input-border);
   border-radius: 7px;
   padding: 10px;
+  font-size: 12.5px;
 }
 
 .ws-search input {
@@ -912,6 +913,8 @@
   background: transparent;
   width: 100%;
   color: var(--ws-text);
+  font-size: 12.5px;
+  font-weight: 400;
 }
 
 .ws-table-toolbar select {
@@ -920,6 +923,8 @@
   padding: 10px;
   color: var(--ws-text);
   background: var(--ws-card-bg);
+  font-size: 12.5px;
+  font-weight: 400;
 }
 
 .ws-table-scroll {
@@ -934,32 +939,35 @@
 
 .ws-table th {
   background: var(--ws-panel-hover);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
   color: #8793a4;
+  letter-spacing: 0.02em;
   padding: 14px 22px;
   border-top: 1px solid var(--ws-border);
   border-bottom: 1px solid var(--ws-border);
 }
 
 .ws-table td {
-  padding: 22px;
+  padding: 20px 22px;
   border-bottom: 1px solid var(--ws-border);
-  font-size: 11px;
+  font-size: 12.5px;
+  font-weight: 400;
   color: var(--ws-text-muted);
 }
 
 .ws-table td strong {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ws-text);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .ws-table td small {
   display: block;
   margin-top: 6px;
   color: #98a2b2;
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 400;
 }
 
 .ws-empty {

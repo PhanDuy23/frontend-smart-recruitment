@@ -85,7 +85,7 @@ export default function Header() {
                   />
                 </svg>
               </div>
-              <span className="text-sm font-bold tracking-tight text-stone-900">
+              <span className="text-[19px] font-bold tracking-tight text-stone-900">
                 Smart Recruitment
               </span>
             </Link>
@@ -97,10 +97,10 @@ export default function Header() {
                   <Link
                     key={link.path}
                     to={link.path}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    className={`rounded-lg px-3 py-1.5 text-[13.5px] transition ${
                       isActive
-                        ? 'bg-stone-100 text-stone-900 border border-stone-200/90 shadow-xs'
-                        : 'text-stone-600 hover:bg-stone-100/70 hover:text-stone-900'
+                        ? 'bg-stone-100 text-stone-900 border border-stone-200/90 shadow-xs font-semibold'
+                        : 'text-stone-600 hover:bg-stone-100/70 hover:text-stone-900 font-medium'
                     }`}
                   >
                     {link.label}
@@ -129,10 +129,10 @@ export default function Header() {
                 </div>
               )}
               <div className="hidden text-left sm:block">
-                <p className="text-xs font-semibold text-stone-900 leading-tight truncate max-w-[140px]">
+                <p className="text-[13px] font-medium text-stone-900 leading-tight truncate max-w-[140px]">
                   {displayName}
                 </p>
-                <p className="text-[10px] text-stone-500 leading-tight truncate max-w-[140px]">
+                <p className="text-[11px] font-normal text-stone-500 leading-tight truncate max-w-[140px]">
                   {user?.email}
                 </p>
               </div>
@@ -158,10 +158,10 @@ export default function Header() {
               <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-stone-200 bg-white p-1.5 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-100">
                 {/* User info head */}
                 <div className="px-3 py-2 border-b border-stone-100">
-                  <p className="text-xs font-bold text-stone-900 truncate">
+                  <p className="text-[13px] font-semibold text-stone-900 truncate">
                     {displayName}
                   </p>
-                  <p className="text-[11px] text-stone-500 truncate">
+                  <p className="text-[11px] font-normal text-stone-500 truncate">
                     {user?.email}
                   </p>
                   <div className="mt-1.5">
@@ -181,7 +181,7 @@ export default function Header() {
                       setIsDropdownOpen(false)
                       setIsChangePasswordOpen(true)
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 hover:text-stone-900 transition-colors"
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-stone-700 hover:bg-stone-50 hover:text-stone-900 transition-colors"
                   >
                     <svg
                       className="h-4 w-4 text-amber-500 shrink-0"
@@ -202,7 +202,7 @@ export default function Header() {
                   <Link
                     to="/profile"
                     onClick={() => setIsDropdownOpen(false)}
-                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 hover:text-stone-900 transition-colors"
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-stone-700 hover:bg-stone-50 hover:text-stone-900 transition-colors"
                   >
                     <svg
                       className="h-4 w-4 text-stone-500 shrink-0"
@@ -226,7 +226,7 @@ export default function Header() {
                     type="button"
                     disabled={isPending}
                     onClick={handleLogout}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors"
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-rose-600 hover:bg-rose-50 transition-colors"
                   >
                     <svg
                       className="h-4 w-4 text-rose-500 shrink-0"

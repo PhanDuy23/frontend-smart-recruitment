@@ -169,6 +169,19 @@ export default function UserManagementView({
 
   return (
     <div className="space-y-5 font-sans">
+      {/* Page Title & Subtitle */}
+      <div className="flex flex-col gap-1">
+        <p className="text-[11px] font-bold tracking-wider uppercase text-emerald-600 dark:text-emerald-400">
+          SMART RECRUITMENT / ADMIN
+        </p>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Quản lý người dùng
+        </h1>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Quản lý danh sách tài khoản, phân quyền và trạng thái hoạt động trong hệ thống.
+        </p>
+      </div>
+
       {/* Filter, Search Bar & Add Button */}
       <div className="rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] p-4 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.05)] dark:shadow-none">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -194,7 +207,7 @@ export default function UserManagementView({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Tìm theo họ tên, email, tên đăng nhập..."
-              className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] pl-10 pr-4 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 focus:ring-2 focus:ring-emerald-600/10 shadow-xs"
+              className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] pl-10 pr-4 py-2 text-[13px] font-normal text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 focus:ring-2 focus:ring-emerald-600/10 shadow-xs"
             />
           </form>
 
@@ -203,7 +216,7 @@ export default function UserManagementView({
             <select
               value={selectedRole}
               onChange={handleRoleChange}
-              className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 shadow-xs"
+              className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-[13px] font-normal text-slate-700 dark:text-slate-200 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 shadow-xs"
             >
               <option value="all">Tất cả vai trò</option>
               <option value="admin">Quản trị viên</option>
@@ -216,7 +229,7 @@ export default function UserManagementView({
             <select
               value={selectedStatus}
               onChange={handleStatusChange}
-              className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 shadow-xs"
+              className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-[13px] font-normal text-slate-700 dark:text-slate-200 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 shadow-xs"
             >
               <option value="all">Tất cả trạng thái</option>
               <option value="active">Hoạt động</option>
@@ -227,7 +240,7 @@ export default function UserManagementView({
               id="admin-create-user-btn"
               type="button"
               onClick={handleCreateOpen}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs font-semibold shadow-xs transition active:scale-[0.98]"
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-[13px] font-semibold shadow-xs transition active:scale-[0.98]"
             >
               <svg
                 className="w-4 h-4"
@@ -391,12 +404,12 @@ export default function UserManagementView({
                       </td>
 
                       {/* Username */}
-                      <td className="px-4 py-3 font-mono text-slate-600 dark:text-slate-400 text-xs">
+                      <td className="px-4 py-3 font-mono text-slate-600 dark:text-slate-400 text-[12.5px] font-normal">
                         @{user.username}
                       </td>
 
                       {/* Email */}
-                      <td className="px-4 py-3 text-slate-600 dark:text-slate-400 text-xs">
+                      <td className="px-4 py-3 text-slate-600 dark:text-slate-400 text-[12.5px] font-normal">
                         {user.email}
                       </td>
 

@@ -116,10 +116,10 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
             </svg>
           </div>
           <div>
-            <h1 className="text-base font-bold tracking-tight text-white">
+            <h1 className="text-[19px] font-bold tracking-tight text-white">
               Smart CV Search
             </h1>
-            <p className="text-xs text-slate-400">CV management.</p>
+            <p className="text-[12px] font-normal text-slate-400">CV management.</p>
           </div>
         </Link>
 
@@ -128,7 +128,7 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
           <button
             type="button"
             onClick={onOpenUploadModal}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-600/30 hover:from-emerald-500 hover:to-emerald-400 active:scale-[0.98] transition-all"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 px-4 py-2.5 text-[13px] font-semibold text-white shadow-lg shadow-emerald-600/30 hover:from-emerald-500 hover:to-emerald-400 active:scale-[0.98] transition-all"
           >
             <svg
               className="h-5 w-5"
@@ -148,7 +148,7 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
         </div>
 
         {/* Navigation Menu */}
-        <nav className="space-y-1.5 pt-2">
+        <nav className="space-y-1 pt-2">
           {navItems.map((item) => {
             const isActive = location.pathname.startsWith(item.path)
 
@@ -156,10 +156,10 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
               <Link
                 key={item.name}
                 to={item.path}
-                className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-all ${
+                className={`flex items-center gap-3 rounded-xl px-4 py-2.5 text-[13.5px] transition-all ${
                   isActive
-                    ? 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 shadow-inner'
-                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
+                    ? 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 shadow-inner font-semibold'
+                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 font-medium'
                 }`}
               >
                 <span className={isActive ? 'text-emerald-400' : 'text-slate-400'}>
@@ -187,13 +187,13 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
                   'SA'}
               </div>
               <div className="truncate">
-                <p className="truncate text-xs font-bold text-white">
+                <p className="truncate text-[13px] font-medium text-white">
                   {user?.fullname ||
                     (user?.firstName
                       ? `${user.firstName} ${user.lastName || ''}`.trim()
                       : user?.username || 'Admin User')}
                 </p>
-                <p className="truncate text-[11px] text-slate-400">
+                <p className="truncate text-[11px] font-normal text-slate-400">
                   {user?.email || 'admin@smartrecruitment.io'}
                 </p>
               </div>
@@ -222,7 +222,7 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
                 setIsMenuOpen(false)
                 setIsChangePasswordOpen(true)
               }}
-              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition"
+              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition"
             >
               <svg
                 className="h-4 w-4 text-amber-400 shrink-0"
@@ -242,7 +242,7 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
             <Link
               to="/dashboard"
               onClick={() => setIsMenuOpen(false)}
-              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition"
+              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition"
             >
               <svg
                 className="h-4 w-4 text-emerald-400 shrink-0"

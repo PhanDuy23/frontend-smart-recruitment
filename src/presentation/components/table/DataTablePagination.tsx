@@ -50,7 +50,7 @@ export function DataTablePagination({
 
   return (
     <div
-      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-slate-200/80 dark:border-[#222E42] px-6 py-4 bg-slate-50/50 dark:bg-[#101725] text-xs font-sans ${className}`}
+      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-slate-200/80 dark:border-[#222E42] px-6 py-4 bg-slate-50/50 dark:bg-[#101725] text-[11px] font-sans ${className}`}
     >
       {/* Left: Prev < Page numbers > Next */}
       <div className="flex items-center gap-1.5">
@@ -81,7 +81,7 @@ export function DataTablePagination({
             return (
               <span
                 key={`dots-${idx}`}
-                className="px-1 text-slate-400 dark:text-slate-500 text-xs font-semibold select-none"
+                className="px-1 text-slate-400 dark:text-slate-500 text-[11px] font-medium select-none"
               >
                 ...
               </span>
@@ -94,7 +94,7 @@ export function DataTablePagination({
               key={pageNum}
               type="button"
               onClick={() => onPageChange(pageNum)}
-              className={`flex h-8 min-w-[32px] px-2 items-center justify-center rounded-lg text-xs font-semibold transition cursor-pointer ${isActive
+              className={`flex h-8 min-w-[32px] px-2 items-center justify-center rounded-lg text-[12px] font-medium transition cursor-pointer ${isActive
                   ? 'bg-slate-900 text-white dark:bg-[#1C2638] dark:text-white border border-slate-800 dark:border-[#2E3C54] shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#151D2C] hover:text-slate-900 dark:hover:text-white'
                 }`}
@@ -129,7 +129,7 @@ export function DataTablePagination({
 
       {/* Right: Showing X to Y of Z entries + Show N select */}
       <div className="flex items-center gap-3">
-        <span className="text-xs text-slate-500 dark:text-slate-400">
+        <span className="text-[11px] text-slate-500 dark:text-slate-400">
           Showing{' '}
           <strong className="font-semibold text-slate-700 dark:text-slate-200">
             {rangeStart} to {rangeEnd}
@@ -142,7 +142,7 @@ export function DataTablePagination({
         </span>
 
         {onPageSizeChange && (
-          <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
             <label htmlFor="datatable-page-size" className="sr-only">
               Số bản ghi mỗi trang
             </label>
@@ -150,7 +150,7 @@ export function DataTablePagination({
               id="datatable-page-size"
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="rounded-lg border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer"
+              className="rounded-lg border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer"
             >
               {pageSizeOptions.map((opt) => (
                 <option key={opt} value={opt}>
