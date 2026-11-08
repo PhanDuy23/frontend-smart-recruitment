@@ -15,6 +15,11 @@ export const env = createEnv({
   client: {
     // App Configuration
     VITE_APP_TITLE: z.string().min(1).optional(),
+    VITE_GMAIL_MAILBOX: z
+      .string()
+      .email()
+      .optional()
+      .default('hoanghaothien000@gmail.com'),
 
     // API Configuration
     VITE_APP_API_URL: z.string().url(),

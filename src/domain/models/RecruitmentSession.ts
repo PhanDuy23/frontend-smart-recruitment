@@ -14,6 +14,7 @@ export interface RecruitmentSession {
   assigned_hr_name: string | null
   department_id: string | null
   intake_code: string | null
+  application_email?: string | null
   headcount: number
   hired_count: number
   pending_cv_count: number

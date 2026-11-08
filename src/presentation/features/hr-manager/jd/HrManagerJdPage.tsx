@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
+import { env } from '@/env'
 import {
   hrManagerJdApi,
   type RecruitmentInfo,
@@ -467,14 +468,18 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
   const editable = jd.status === 'PENDING_COMPLETION'
   const canReject =
     jd.status === 'PENDING_COMPLETION' || jd.status === 'COMPLETED'
+  const defaultMailbox =
+    env.VITE_GMAIL_MAILBOX || 'hoanghaothien000@gmail.com'
+  const defaultInstructions =
+    `Ứng viên gửi email ứng tuyển đính kèm CV đến ${defaultMailbox} với tiêu đề chứa mã đợt tuyển dụng hoặc gửi trực tiếp tới email của phiên.`
   const initial = {
     benefits: jd.benefits || '',
     employment_type: jd.employment_type || '',
     work_mode: jd.work_mode || '',
     work_location: jd.work_location || '',
-    contact_email: jd.contact_email || '',
+    contact_email: jd.contact_email || defaultMailbox,
     contact_phone: jd.contact_phone || '',
-    application_instructions: jd.application_instructions || '',
+    application_instructions: jd.application_instructions || defaultInstructions,
   }
   const [form, setForm] = useState(initial)
   const [tab, setTab] = useState<'form' | 'preview' | 'history'>(
@@ -483,7 +488,13 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
   const [historyPage, setHistoryPage] = useState(1)
   const [localError, setLocalError] = useState('')
   const [assignedHrId, setAssignedHrId] = useState('')
-  const [publishedCode, setPublishedCode] = useState<string | null>(null)
+  const [publishedSession, setPublishedSession] = useState<{
+    id: string
+    intake_code: string | null
+    application_email?: string | null
+  } | null>(null)
+  const [copiedSyntax, setCopiedSyntax] = useState(false)
+  const [copiedEmail, setCopiedEmail] = useState(false)
 
   // Rejection state
   const [rejecting, setRejecting] = useState(false)
@@ -522,9 +533,16 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
       setLocalError('Số điện thoại phải có 7–15 chữ số.')
       return null
     }
-    return Object.fromEntries(
-      Object.entries(form).map(([k, v]) => [k, v.trim() || null]),
-    ) as RecruitmentInfo
+    return {
+      benefits: form.benefits.trim() || null,
+      employment_type: form.employment_type || null,
+      work_mode: form.work_mode || null,
+      work_location: form.work_location.trim() || null,
+      contact_email: form.contact_email.trim() || defaultMailbox,
+      contact_phone: form.contact_phone.trim() || null,
+      application_instructions:
+        form.application_instructions.trim() || defaultInstructions,
+    } as RecruitmentInfo
   }
   const save = useMutation({
     mutationFn: (body: RecruitmentInfo) => hrManagerJdApi.update(jd.id, body),
@@ -578,7 +596,7 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
     },
     retry: false,
     onSuccess: (createdSession) => {
-      setPublishedCode(createdSession.intake_code || createdSession.id)
+      setPublishedSession(createdSession)
       void cache.invalidateQueries({ queryKey: ['rs-options'] })
     },
   })
@@ -647,8 +665,6 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
     form.benefits.trim() &&
     form.employment_type &&
     form.work_mode &&
-    form.contact_email.trim() &&
-    form.application_instructions.trim() &&
     (form.work_mode === 'REMOTE' || form.work_location.trim()),
   )
   const preview = { ...jd, ...form }
@@ -957,43 +973,26 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                   </section>
                   <section>
                     <h3>
-                      <span>03</span> Liên hệ & ứng tuyển
+                      <span>03</span> Tiếp nhận hồ sơ & Liên hệ
                     </h3>
-                    <div className="jd-two-fields">
-                      <label>
-                        Email tuyển dụng *
-                        <input
-                          type="email"
-                          maxLength={255}
-                          value={form.contact_email}
-                          disabled={!editable || busy}
-                          onChange={(e) => set('contact_email', e.target.value)}
-                          placeholder="recruitment@company.com"
-                        />
-                      </label>
-                      <label>
-                        Số điện thoại
-                        <input
-                          type="tel"
-                          maxLength={30}
-                          value={form.contact_phone}
-                          disabled={!editable || busy}
-                          onChange={(e) => set('contact_phone', e.target.value)}
-                          placeholder="Không bắt buộc"
-                        />
-                      </label>
+                    <div className="hrm-auto-intake-card">
+                      <div className="hrm-auto-intake-header">
+                        <span className="hrm-auto-badge">⚡ Tự động cấu hình</span>
+                        <code className="hrm-auto-mailbox">{defaultMailbox}</code>
+                      </div>
+                      <p className="hrm-auto-intake-hint">
+                        Hòm thư tuyển dụng được thiết lập tự động từ hệ thống. Khi bạn bấm <strong>Đăng phiên</strong>, hệ thống sẽ tự động cấp <strong>mã phiên (intake code)</strong> và email tiếp nhận hồ sơ riêng để quét &amp; phân luồng CV.
+                      </p>
                     </div>
-                    <label>
-                      Hướng dẫn ứng tuyển *
-                      <textarea
-                        rows={5}
-                        maxLength={10000}
-                        value={form.application_instructions}
+                    <label style={{ marginTop: '14px' }}>
+                      Số điện thoại liên hệ (tuỳ chọn)
+                      <input
+                        type="tel"
+                        maxLength={30}
+                        value={form.contact_phone}
                         disabled={!editable || busy}
-                        onChange={(e) =>
-                          set('application_instructions', e.target.value)
-                        }
-                        placeholder="Ứng viên gửi CV tới đâu, tiêu đề email và các lưu ý..."
+                        onChange={(e) => set('contact_phone', e.target.value)}
+                        placeholder="Ví dụ: 0912 345 678 (không bắt buộc)"
                       />
                     </label>
                   </section>
@@ -1079,19 +1078,104 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                 )}
             </div>
           )}
-          {publishedCode && (
-            <div className="hrm-success-banner" role="status">
-              <span>
-                ✓ Đã hoàn thiện JD và đăng phiên tuyển dụng{' '}
-                <strong>#{publishedCode}</strong> thành công!
-              </span>
-              <Link
-                to="/recruitment-sessions"
-                className="ws-button secondary"
-                onClick={onClose}
-              >
-                Xem danh sách phiên ↗
-              </Link>
+          {publishedSession && (
+            <div className="hrm-session-success-box" role="status">
+              <div className="hrm-session-success-header">
+                <span className="hrm-success-icon">✓</span>
+                <div>
+                  <strong>
+                    Đã hoàn thiện JD và mở phiên tuyển dụng #{publishedSession.intake_code || publishedSession.id} thành công!
+                  </strong>
+                  <p>Hệ thống đã tự động liên kết hòm thư nhận hồ sơ và quy tắc phân luồng CV cho đợt tuyển này.</p>
+                </div>
+              </div>
+
+              <div className="hrm-session-instructions-card">
+                <div className="hrm-instruction-title">
+                  <span className="ws-eyebrow">HƯỚNG DẪN ỨNG TUYỂN DÀNH CHO ỨNG VIÊN</span>
+                </div>
+
+                <div className="hrm-syntax-block">
+                  <p className="hrm-syntax-intro">
+                    Ứng viên gửi email ứng tuyển đính kèm file CV về hòm thư tuyển dụng:
+                  </p>
+
+                  <div className="hrm-syntax-item">
+                    <span className="hrm-syntax-name">1. Tiêu đề email theo cú pháp chuẩn:</span>
+                    <div className="hrm-code-copy-group">
+                      <code className="hrm-syntax-code">
+                        [{publishedSession.intake_code}] - [Họ tên ứng viên] - Ứng tuyển {jd.role}
+                      </code>
+                      <button
+                        type="button"
+                        className="hrm-copy-btn"
+                        onClick={() => {
+                          void navigator.clipboard.writeText(
+                            `[${publishedSession.intake_code}] - [Họ tên ứng viên] - Ứng tuyển ${jd.role}`,
+                          )
+                          setCopiedSyntax(true)
+                          setTimeout(() => setCopiedSyntax(false), 2000)
+                        }}
+                      >
+                        {copiedSyntax ? '✓ Đã sao chép' : 'Sao chép cú pháp'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="hrm-syntax-item">
+                    <span className="hrm-syntax-name">
+                      2. Hoặc gửi trực tiếp đến địa chỉ email riêng của phiên:
+                    </span>
+                    <div className="hrm-code-copy-group">
+                      <code className="hrm-syntax-code">
+                        {publishedSession.application_email ||
+                          defaultMailbox.replace(
+                            '@',
+                            `+${publishedSession.intake_code}@`,
+                          )}
+                      </code>
+                      <button
+                        type="button"
+                        className="hrm-copy-btn"
+                        onClick={() => {
+                          const targetEmail =
+                            publishedSession.application_email ||
+                            defaultMailbox.replace(
+                              '@',
+                              `+${publishedSession.intake_code}@`,
+                            )
+                          void navigator.clipboard.writeText(targetEmail)
+                          setCopiedEmail(true)
+                          setTimeout(() => setCopiedEmail(false), 2000)
+                        }}
+                      >
+                        {copiedEmail ? '✓ Đã sao chép' : 'Sao chép email'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <p className="hrm-syntax-note">
+                    💡 <em>Khi ứng viên gửi mail đúng cú pháp hoặc gửi tới email phiên ở trên, hệ thống sẽ tự động quét, bóc tách hồ sơ và bàn giao trực tiếp vào hàng chờ của HR phụ trách.</em>
+                  </p>
+                </div>
+              </div>
+
+              <div className="hrm-session-success-actions">
+                <Link
+                  to="/recruitment-sessions"
+                  className="ws-button secondary"
+                  onClick={onClose}
+                >
+                  Xem danh sách phiên ↗
+                </Link>
+                <button
+                  type="button"
+                  className="ws-button primary"
+                  onClick={onClose}
+                >
+                  Đóng & Hoàn tất
+                </button>
+              </div>
             </div>
           )}
           {rejecting && (
@@ -1195,15 +1279,17 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
               )}
             </div>
             <span>
-              {isRejected
-                ? 'Yêu cầu JD đã bị từ chối'
-                : dirty
-                  ? 'Có thay đổi chưa lưu'
-                  : ready
-                    ? 'Đã đủ thông tin bắt buộc — Sẵn sàng phân công HR & đăng phiên'
-                    : editable
-                      ? 'Điền đủ các mục * để hiển thị Phân công HR & Đăng phiên'
-                      : 'JD đã hoàn thiện'}
+              {publishedSession
+                ? 'Đã mở phiên tuyển dụng thành công!'
+                : isRejected
+                  ? 'Yêu cầu JD đã bị từ chối'
+                  : dirty
+                    ? 'Có thay đổi chưa lưu'
+                    : ready
+                      ? 'Đã đủ thông tin bắt buộc — Sẵn sàng phân công HR & đăng phiên'
+                      : editable
+                        ? 'Điền đủ các mục * để hiển thị Phân công HR & Đăng phiên'
+                        : 'JD đã hoàn thiện'}
             </span>
             <div>
               <button
@@ -1214,7 +1300,7 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
               >
                 Đóng
               </button>
-              {editable && (
+              {editable && !publishedSession && (
                 <button
                   type="submit"
                   className="ws-button secondary"
@@ -1223,7 +1309,7 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                   {save.isPending ? 'Đang lưu...' : 'Lưu thông tin'}
                 </button>
               )}
-              {ready && !isRejected && (
+              {ready && !isRejected && !publishedSession && (
                 <>
                   <select
                     aria-label="Phân công HR"
