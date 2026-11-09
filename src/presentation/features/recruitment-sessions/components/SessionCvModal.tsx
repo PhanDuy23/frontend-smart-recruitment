@@ -3,6 +3,7 @@ import {
   type RecruitmentSession,
   type SessionCvItem,
 } from '@/domain/models/RecruitmentSession'
+import { parseCandidateInfo } from '../helpers'
 
 interface SessionCvModalProps {
   cvModalItem: SessionCvItem | null
@@ -35,6 +36,10 @@ export const SessionCvModal: FC<SessionCvModalProps> = ({
 }) => {
   if (!cvModalItem) return null
 
+  const parsed = parseCandidateInfo(cvModalItem, activeSession?.jd_level)
+  const modalCandidateName = parsed.displayName
+  const modalEmail = parsed.contactSubtitle
+
   return (
     <div className="rs-modal-backdrop" onClick={onClose}>
       <div
@@ -47,7 +52,7 @@ export const SessionCvModal: FC<SessionCvModalProps> = ({
       >
         <div className="rs-modal-header">
           <div>
-            <h2>{cvModalItem.full_name}</h2>
+            <h2>{modalCandidateName}</h2>
             <div
               style={{
                 fontSize: '12px',
@@ -72,55 +77,26 @@ export const SessionCvModal: FC<SessionCvModalProps> = ({
           style={{ maxHeight: '76vh', overflowY: 'auto' }}
         >
           {/* 2-option View Switcher: Xem thông tin vs Xem file CV */}
-          <div
-            style={{
-              display: 'inline-flex',
-              background: '#f1f5f9',
-              padding: '4px',
-              borderRadius: '10px',
-              marginBottom: '18px',
-              gap: '4px',
-            }}
-          >
+          <div className="inline-flex bg-slate-100 dark:bg-[#0E1522] p-1 rounded-xl mb-4 gap-1 border border-slate-200/80 dark:border-[#222E42]">
             <button
               type="button"
               onClick={() => onSelectCvView('info')}
-              style={{
-                padding: '7px 16px',
-                borderRadius: '7px',
-                border: 'none',
-                fontSize: '13px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                background: cvModalView === 'info' ? '#ffffff' : 'transparent',
-                color: cvModalView === 'info' ? '#0f172a' : '#64748b',
-                boxShadow:
-                  cvModalView === 'info'
-                    ? '0 1px 2px rgba(15, 23, 42, 0.08)'
-                    : 'none',
-                transition: 'all 0.15s',
-              }}
+              className={`px-4 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
+                cvModalView === 'info'
+                  ? 'bg-white dark:bg-[#1C2638] text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
             >
               Xem thông tin ứng viên
             </button>
             <button
               type="button"
               onClick={() => onSelectCvView('file')}
-              style={{
-                padding: '7px 16px',
-                borderRadius: '7px',
-                border: 'none',
-                fontSize: '13px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                background: cvModalView === 'file' ? '#ffffff' : 'transparent',
-                color: cvModalView === 'file' ? '#0f172a' : '#64748b',
-                boxShadow:
-                  cvModalView === 'file'
-                    ? '0 1px 2px rgba(15, 23, 42, 0.08)'
-                    : 'none',
-                transition: 'all 0.15s',
-              }}
+              className={`px-4 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
+                cvModalView === 'file'
+                  ? 'bg-white dark:bg-[#1C2638] text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
             >
               Xem file CV gốc (PDF/DOCX)
             </button>
@@ -268,142 +244,53 @@ export const SessionCvModal: FC<SessionCvModalProps> = ({
             )
           ) : (
             <>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: '12px',
-                  marginBottom: '16px',
-                }}
-              >
-                <div
-                  style={{
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '10px',
-                    padding: '12px 14px',
-                  }}
-                >
-                  <div
-                    style={{
-                      fontSize: '11px',
-                      color: '#64748b',
-                      fontWeight: 600,
-                      textTransform: 'uppercase',
-                      marginBottom: '4px',
-                    }}
-                  >
+              <div className="grid grid-cols-2 gap-3 mb-4">
+                <div className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-slate-50 dark:bg-[#0E1522] p-3.5">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold uppercase mb-1">
                     Liên hệ
                   </div>
-                  <div
-                    style={{
-                      fontWeight: 600,
-                      color: '#1e293b',
-                      fontSize: '13px',
-                    }}
-                  >
-                    {cvModalItem.email || '--'}
+                  <div className="font-semibold text-slate-900 dark:text-white text-xs">
+                    {modalEmail}
                   </div>
-                  <div
-                    style={{
-                      fontSize: '12px',
-                      color: '#64748b',
-                      marginTop: '2px',
-                    }}
-                  >
+                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     {cvModalItem.phone || '--'}
                   </div>
                 </div>
 
-                <div
-                  style={{
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '10px',
-                    padding: '12px 14px',
-                  }}
-                >
-                  <div
-                    style={{
-                      fontSize: '11px',
-                      color: '#64748b',
-                      fontWeight: 600,
-                      textTransform: 'uppercase',
-                      marginBottom: '4px',
-                    }}
-                  >
+                <div className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-slate-50 dark:bg-[#0E1522] p-3.5">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold uppercase mb-1">
                     Trạng thái & Kinh nghiệm
                   </div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                    }}
-                  >
+                  <div className="flex items-center gap-2">
                     <span
                       className={`rs-cv-status-tag ${cvModalItem.status.toLowerCase()}`}
                     >
                       {cvModalItem.status_label}
                     </span>
-                    <span
-                      style={{
-                        fontWeight: 600,
-                        fontSize: '13px',
-                        color: '#334155',
-                      }}
-                    >
-                      {cvModalItem.experience_label}
+                    <span className="font-semibold text-xs text-slate-700 dark:text-slate-200">
+                      {parsed.experience}
                     </span>
                   </div>
                 </div>
               </div>
 
               {/* Education */}
-              <div style={{ marginBottom: '16px' }}>
-                <div
-                  style={{
-                    fontSize: '11.5px',
-                    fontWeight: 600,
-                    color: '#475569',
-                    textTransform: 'uppercase',
-                    marginBottom: '6px',
-                  }}
-                >
+              <div className="mb-4">
+                <div className="text-[11.5px] font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1.5">
                   Học vấn
                 </div>
-                <div
-                  style={{
-                    fontSize: '13px',
-                    color: '#1e293b',
-                    fontWeight: 500,
-                  }}
-                >
+                <div className="text-xs text-slate-900 dark:text-slate-100 font-medium">
                   {cvModalItem.education ||
                     'Đại học chuyên ngành Công nghệ thông tin'}
                 </div>
               </div>
 
               {/* Skills */}
-              <div style={{ marginBottom: '16px' }}>
-                <div
-                  style={{
-                    fontSize: '11.5px',
-                    fontWeight: 600,
-                    color: '#475569',
-                    textTransform: 'uppercase',
-                    marginBottom: '6px',
-                  }}
-                >
+              <div className="mb-4">
+                <div className="text-[11.5px] font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1.5">
                   Kỹ năng trích xuất
                 </div>
-                <div
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: '6px',
-                  }}
-                >
+                <div className="flex flex-wrap gap-1.5">
                   {(cvModalItem.skills || []).map((sk, idx) => (
                     <span
                       key={`${sk}-${idx}`}
@@ -420,80 +307,32 @@ export const SessionCvModal: FC<SessionCvModalProps> = ({
               </div>
 
               {/* Summary */}
-              <div style={{ marginBottom: '16px' }}>
-                <div
-                  style={{
-                    fontSize: '11.5px',
-                    fontWeight: 600,
-                    color: '#475569',
-                    textTransform: 'uppercase',
-                    marginBottom: '6px',
-                  }}
-                >
+              <div className="mb-4">
+                <div className="text-[11.5px] font-semibold text-slate-600 dark:text-slate-400 uppercase mb-1.5">
                   Tóm tắt năng lực
                 </div>
-                <div
-                  style={{
-                    fontSize: '13px',
-                    color: '#334155',
-                    lineHeight: 1.6,
-                    background: '#fdfdfd',
-                    border: '1px solid #f1f5f9',
-                    padding: '12px',
-                    borderRadius: '8px',
-                  }}
-                >
+                <div className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-[#0E1522] border border-slate-200 dark:border-[#222E42] p-3 rounded-lg">
                   {cvModalItem.summary ||
                     'Ứng viên có kinh nghiệm chuyên môn phù hợp với vị trí tuyển dụng.'}
                 </div>
               </div>
 
               {/* Attached File */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  background: '#f1f5f9',
-                  border: '1px solid #cbd5e1',
-                  borderRadius: '8px',
-                  padding: '10px 14px',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '10px',
-                  }}
-                >
+              <div className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-[#222E42] bg-slate-50 dark:bg-[#0E1522] px-3.5 py-2.5">
+                <div className="flex items-center gap-2.5">
                   <span style={{ fontSize: '22px' }}>📄</span>
                   <div>
-                    <div
-                      style={{
-                        fontWeight: 600,
-                        fontSize: '12.5px',
-                        color: '#1e293b',
-                      }}
-                    >
+                    <div className="font-semibold text-xs text-slate-900 dark:text-white">
                       {cvModalItem.file_name || 'CV_Candidate.pdf'}
                     </div>
-                    <div style={{ fontSize: '11px', color: '#64748b' }}>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
                       Đã trích xuất thông tin tự động
                     </div>
                   </div>
                 </div>
                 <button
                   type="button"
-                  className="rs-btn rs-btn-secondary"
-                  style={{
-                    fontSize: '12px',
-                    padding: '6px 12px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    background: '#ffffff',
-                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#182235] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1C2638] transition"
                   onClick={() => onSelectCvView('file')}
                 >
                   <span>👁️ Xem file gốc</span>

@@ -1,8 +1,10 @@
 import { useState, useMemo, type FC } from 'react'
 import { type SessionCvItem } from '@/domain/models/RecruitmentSession'
 import { DataTablePagination, SortableTh } from '@/presentation/components/table'
+import { parseCandidateInfo } from '../helpers'
 
 interface SessionCvTableProps {
+  sessionLevel?: string | null
   cvSearch: string
   setCvSearch: (val: string) => void
   cvStatusFilter: string
@@ -18,6 +20,7 @@ interface SessionCvTableProps {
 }
 
 export const SessionCvTable: FC<SessionCvTableProps> = ({
+  sessionLevel,
   cvSearch,
   setCvSearch,
   cvStatusFilter,
@@ -57,17 +60,25 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
     return [...filteredCvs].sort((a, b) => {
       let valA = a[sortField] || ''
       let valB = b[sortField] || ''
+      if (sortField === 'full_name') {
+        valA = parseCandidateInfo(a, sessionLevel).displayName
+        valB = parseCandidateInfo(b, sessionLevel).displayName
+      } else if (sortField === 'experience_label') {
+        valA = parseCandidateInfo(a, sessionLevel).experience
+        valB = parseCandidateInfo(b, sessionLevel).experience
+      }
       const cmp = valA.localeCompare(valB, 'vi', { sensitivity: 'base' })
       return sortDirection === 'asc' ? cmp : -cmp
     })
-  }, [filteredCvs, sortField, sortDirection])
+  }, [filteredCvs, sortField, sortDirection, sessionLevel])
 
   const pagedCvs = useMemo(() => {
     return sortedCvs.slice((page - 1) * pageSize, page * pageSize)
   }, [sortedCvs, page, pageSize])
+
   return (
-    <div className="rs-panel">
-      <div className="rs-table-toolbar">
+    <div className="rs-panel rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] shadow-xs">
+      <div className="rs-table-toolbar border-b border-slate-100 dark:border-[#222E42] bg-white dark:bg-[#131926]">
         <div className="rs-table-toolbar-left">
           <div className="rs-search-wrap">
             <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -128,8 +139,16 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
           </button>
         </div>
 
-        <div style={{ fontSize: '12.5px', color: '#64748b' }}>
-          Hiển thị <strong>{filteredCvs.length}</strong> / <strong>{totalCvs}</strong> hồ sơ ứng tuyển
+        <div className="rs-table-counter">
+          Hiển thị{' '}
+          <strong className="font-semibold text-slate-800 dark:text-slate-100">
+            {filteredCvs.length}
+          </strong>{' '}
+          /{' '}
+          <strong className="font-semibold text-slate-800 dark:text-slate-100">
+            {totalCvs}
+          </strong>{' '}
+          hồ sơ ứng tuyển
         </div>
       </div>
 
@@ -137,7 +156,7 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
       <div className="rs-table-container">
         <table className="rs-data-table">
           <thead>
-            <tr>
+            <tr className="bg-slate-50/70 dark:bg-[#101725] border-b border-slate-200/80 dark:border-[#222E42]">
               <SortableTh
                 field="full_name"
                 currentSortField={sortField}
@@ -199,49 +218,68 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
               pagedCvs.map((cv) => {
                 const statusCls = cv.status.toLowerCase()
                 const isBusy = submittingCvId === cv.id
+
+                const parsed = parseCandidateInfo(cv, sessionLevel)
+
                 return (
                   <tr key={cv.id}>
                     <td>
-                      <span className="rs-candidate-name">{cv.full_name}</span>
+                      <span className="rs-candidate-name">{parsed.displayName}</span>
                       <span className="rs-candidate-email">
-                        {cv.email || '--'} • {cv.phone || '--'}
+                        {parsed.contactSubtitle}
                       </span>
                     </td>
                     <td>
-                      <span style={{ fontWeight: 600, color: '#334155' }}>
-                        {cv.experience_label}
-                      </span>
-                    </td>
-                    <td>
-                      <div
-                        style={{
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          gap: '4px',
-                          maxWidth: '340px',
-                        }}
+                      <span
+                        className={`rs-candidate-experience ${
+                          parsed.isFresherOrNoExp ? 'rs-candidate-experience--muted' : ''
+                        }`}
                       >
-                        {(cv.skills || []).slice(0, 3).map((sk, idx) => (
-                          <span
-                            key={`${sk}-${idx}`}
-                            className="rs-skill-pill"
-                            style={{
-                              fontSize: '11px',
-                              padding: '2px 8px',
-                            }}
-                          >
-                            {sk}
-                          </span>
-                        ))}
-                        {(cv.skills || []).length > 3 && (
-                          <span
-                            className="rs-skill-pill more"
-                            style={{ fontSize: '10px' }}
-                          >
-                            +{cv.skills.length - 3}
-                          </span>
-                        )}
-                      </div>
+                        {parsed.experience}
+                      </span>
+                    </td>
+                    <td>
+                      {(cv.skills || []).length > 0 ? (
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            gap: '4px',
+                            maxWidth: '340px',
+                          }}
+                        >
+                          {(cv.skills || []).slice(0, 3).map((sk, idx) => (
+                            <span
+                              key={`${sk}-${idx}`}
+                              className="rs-skill-pill"
+                              style={{
+                                fontSize: '11px',
+                                padding: '2px 8px',
+                              }}
+                            >
+                              {sk}
+                            </span>
+                          ))}
+                          {(cv.skills || []).length > 3 && (
+                            <span
+                              className="rs-skill-pill more"
+                              style={{ fontSize: '10px' }}
+                            >
+                              +{cv.skills.length - 3}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span
+                          style={{
+                            fontSize: '11.5px',
+                            color: '#94a3b8',
+                            fontStyle: 'italic',
+                          }}
+                        >
+                          Chưa cập nhật kỹ năng
+                        </span>
+                      )}
                     </td>
                     <td style={{ whiteSpace: 'nowrap' }}>
                       <span className={`rs-cv-status-text ${statusCls}`}>

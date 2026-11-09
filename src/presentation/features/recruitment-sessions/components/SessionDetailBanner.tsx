@@ -14,7 +14,7 @@ export const SessionDetailBanner: FC<SessionDetailBannerProps> = ({
   onBackToSessions,
 }) => {
   return (
-    <div className="rs-session-banner">
+    <div className="rs-session-banner rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] shadow-xs">
       <div className="rs-banner-left">
         <div className="rs-banner-info">
           <h2>

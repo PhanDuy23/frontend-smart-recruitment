@@ -63,7 +63,7 @@
   min-height: 100vh;
   background: var(--ws-bg);
   color: var(--ws-text);
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif;
   font-size: 13px;
   line-height: 1.5;
   transition: background-color 0.2s ease, color 0.2s ease;
@@ -86,7 +86,7 @@
 /* ==================== Sidebar ==================== */
 
 .ws-sidebar {
-  width: 260px;
+  width: 268px;
   flex-shrink: 0;
   background: var(--ws-sidebar-bg);
   border-right: 1px solid var(--ws-sidebar-border);
@@ -113,14 +113,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 6px 20px;
-  gap: 8px;
+  padding: 4px 0 20px 2px;
+  gap: 10px;
 }
 
 .ws-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   text-decoration: none;
   min-width: 0;
 }
@@ -133,7 +133,7 @@
 }
 
 .ws-brand-title {
-  font-size: 19px;
+  font-size: 17.5px;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--ws-sidebar-brand);
@@ -150,6 +150,7 @@
   background: transparent;
   color: #64748b;
   flex-shrink: 0;
+  margin-left: auto;
   transition: all 0.15s ease;
 }
 
@@ -1148,7 +1149,7 @@
     z-index: 50;
     transform: translateX(-100%);
     transition: transform 0.2s;
-    width: 260px;
+    width: 268px;
   }
 
   .ws-sidebar.is-open {

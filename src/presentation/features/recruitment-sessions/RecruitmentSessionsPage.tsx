@@ -697,6 +697,7 @@ export default function RecruitmentSessionsPage() {
           />
 
           <SessionCvTable
+            sessionLevel={activeSession.jd_level}
             cvSearch={cvSearch}
             setCvSearch={setCvSearch}
             cvStatusFilter={cvStatusFilter}

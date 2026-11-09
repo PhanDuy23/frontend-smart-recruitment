@@ -4,7 +4,7 @@
   max-width: 1440px;
   margin: 0 auto;
   width: 100%;
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif;
   font-size: 13px;
   line-height: 1.5;
   color: #1d293b;
@@ -613,18 +613,41 @@
 }
 
 .rs-candidate-name {
-  font-weight: 500;
+  font-weight: 600;
   color: #0f172a;
-  font-size: 13px;
+  font-size: 13.5px;
   display: block;
+  letter-spacing: -0.01em;
 }
 
 .rs-candidate-email {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 400;
   color: #64748b;
   margin-top: 2px;
   display: block;
+}
+
+.rs-candidate-experience {
+  font-weight: 500;
+  font-size: 12.5px;
+  color: #334155;
+  display: inline-block;
+}
+
+.rs-candidate-experience--muted {
+  color: #64748b;
+  font-weight: 400;
+}
+
+.rs-table-counter {
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+.rs-table-counter strong {
+  font-weight: 600;
+  color: inherit;
 }
 
 .rs-cv-status-tag {
@@ -1079,9 +1102,46 @@
   color: #c7d2fe;
 }
 
+.dark .rs-session-banner,
 .dark .rs-detail-banner {
   background: #131926;
   border-color: #222e42;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4);
+}
+
+.dark .rs-banner-info h2 {
+  color: #f8fafc;
+}
+
+.dark .rs-banner-meta {
+  color: #94a3b8;
+}
+
+.dark .rs-banner-meta strong {
+  color: #e2e8f0;
+}
+
+.dark .rs-back-btn {
+  background: #0e1522;
+  border-color: #222e42;
+  color: #cbd5e1;
+}
+
+.dark .rs-back-btn:hover {
+  background: #182235;
+  color: #ffffff;
+  border-color: #334155;
+}
+
+.dark .rs-panel {
+  background: #131926;
+  border-color: #222e42;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4);
+}
+
+.dark .rs-table-toolbar {
+  background: #131926;
+  border-bottom-color: #222e42;
 }
 
 .dark .rs-detail-title {
@@ -1100,19 +1160,117 @@
   border-color: #222e42;
 }
 
-.dark .rs-table th {
-  background: #101725;
-  color: #94a3b8;
-  border-bottom-color: #222e42;
+.dark .rs-data-table {
+  background: #131926;
 }
 
-.dark .rs-table td {
+.dark .rs-table th,
+.dark .rs-data-table th {
+  background: #101725 !important;
+  color: #94a3b8 !important;
+  border-bottom-color: #222e42 !important;
+}
+
+.dark .rs-table td,
+.dark .rs-data-table td {
+  background: #131926;
   border-bottom-color: #1c2638;
   color: #e2e8f0;
 }
 
-.dark .rs-table tr:hover td {
+.dark .rs-table tr:hover td,
+.dark .rs-data-table tr:hover td {
   background: #182235;
+}
+
+.dark .rs-skill-pill {
+  background: #1c2638;
+  color: #cbd5e1;
+  border: 1px solid #283548;
+}
+
+.dark .rs-skill-pill.more {
+  background: #16202e;
+  color: #94a3b8;
+  border: 1px solid #222e42;
+}
+
+.dark .rs-btn-cv-view {
+  background: #0e1522;
+  color: #e2e8f0;
+  border-color: #222e42;
+}
+
+.dark .rs-btn-cv-view:hover:not(:disabled) {
+  background: #182235;
+  border-color: #334155;
+  color: #ffffff;
+}
+
+.dark .rs-btn-cv-approve {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+.dark .rs-btn-cv-approve:hover:not(:disabled) {
+  background: #059669;
+  color: #ffffff;
+  border-color: #059669;
+}
+
+.dark .rs-btn-cv-reject {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.dark .rs-btn-cv-reject:hover:not(:disabled) {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
+}
+
+.dark .rs-table-footer {
+  background: #101725;
+  border-top-color: #222e42;
+  color: #94a3b8;
+}
+
+.dark .rs-page-btn {
+  background: #0e1522;
+  border-color: #222e42;
+  color: #cbd5e1;
+}
+
+.dark .rs-page-btn:hover:not(:disabled) {
+  background: #182235;
+  border-color: #334155;
+  color: #ffffff;
+}
+
+.dark .rs-candidate-name {
+  color: #f8fafc;
+}
+
+.dark .rs-candidate-email {
+  color: #94a3b8;
+}
+
+.dark .rs-candidate-experience {
+  color: #cbd5e1;
+}
+
+.dark .rs-candidate-experience--muted {
+  color: #94a3b8;
+}
+
+.dark .rs-table-counter {
+  color: #94a3b8;
+}
+
+.dark .rs-table-counter strong {
+  color: #f8fafc !important;
 }
 
 .dark .rs-modal-backdrop,

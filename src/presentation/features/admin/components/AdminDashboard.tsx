@@ -1,19 +1,15 @@
 import { useState, useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
-import {
-  useUsersList,
-  useToggleUserStatus,
-} from '@/presentation/hooks/users/useUsersManagement'
+import { useUsersList } from '@/presentation/hooks/users/useUsersManagement'
 import type { User } from '@/domain/models/Users'
 import CreateUserModal from './CreateUserModal'
-import EditUserModal from './EditUserModal'
 
 export type TimePeriod = 'week' | 'month' | 'year' | 'all'
 
 const ROLE_CONFIG: Record<
   string,
-  { label: string; badgeClass: string; barClass: string; icon: string }
+  { label: string; badgeClass: string; barClass: string; icon: string; color: string }
 > = {
   admin: {
     label: 'Quản trị viên',
@@ -21,6 +17,7 @@ const ROLE_CONFIG: Record<
       'bg-rose-500/10 dark:bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/20',
     barClass: 'bg-rose-500',
     icon: '🛡️',
+    color: '#F43F5E',
   },
   hr_manager: {
     label: 'Trưởng phòng HR',
@@ -28,6 +25,7 @@ const ROLE_CONFIG: Record<
       'bg-purple-500/10 dark:bg-purple-500/15 text-purple-700 dark:text-purple-400 border border-purple-500/20',
     barClass: 'bg-purple-500',
     icon: '💼',
+    color: '#8B5CF6',
   },
   hr: {
     label: 'Chuyên viên HR',
@@ -35,6 +33,7 @@ const ROLE_CONFIG: Record<
       'bg-sky-500/10 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400 border border-sky-500/20',
     barClass: 'bg-sky-500',
     icon: '👥',
+    color: '#0EA5E9',
   },
   hiring_manager: {
     label: 'Quản lý tuyển dụng',
@@ -42,6 +41,7 @@ const ROLE_CONFIG: Record<
       'bg-amber-500/10 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/20',
     barClass: 'bg-amber-500',
     icon: '🎯',
+    color: '#F59E0B',
   },
   technical_interviewer: {
     label: 'Phỏng vấn kỹ thuật',
@@ -49,6 +49,7 @@ const ROLE_CONFIG: Record<
       'bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20',
     barClass: 'bg-emerald-500',
     icon: '💻',
+    color: '#10B981',
   },
 }
 
@@ -92,21 +93,14 @@ function isInTimePeriod(
 export default function AdminDashboard() {
   const { user } = useAuth()
   const [period, setPeriod] = useState<TimePeriod>('all')
-  const [activeTableTab, setActiveTableTab] = useState<
-    'all' | 'active' | 'locked' | 'admins'
-  >('all')
-  const [searchTerm, setSearchTerm] = useState('')
-
-  // Modals state
   const [isCreateOpen, setIsCreateOpen] = useState(false)
-  const [editingUser, setEditingUser] = useState<User | null>(null)
+  const [hoveredRole, setHoveredRole] = useState<string | null>(null)
 
   // Query users
   const { data, isLoading } = useUsersList({
     page: 1,
     page_size: 100,
   })
-  const { mutate: toggleStatus, isPending: isToggling } = useToggleUserStatus()
 
   const allUsers: User[] = useMemo(() => data?.data || [], [data?.data])
   const totalCount = data?.pagination?.total ?? allUsers.length
@@ -155,34 +149,49 @@ export default function AdminDashboard() {
     return counts
   }, [allUsers])
 
-  // Filtered users for table
-  const tabFilteredUsers = useMemo(() => {
-    let list = allUsers
-    if (activeTableTab === 'active') {
-      list = activeUsers
-    } else if (activeTableTab === 'locked') {
-      list = inactiveUsers
-    } else if (activeTableTab === 'admins') {
-      list = adminUsers
-    }
-
-    if (searchTerm.trim()) {
-      const q = searchTerm.trim().toLowerCase()
-      list = list.filter(
-        (u) =>
-          u.fullname?.toLowerCase().includes(q) ||
-          u.email?.toLowerCase().includes(q) ||
-          u.username?.toLowerCase().includes(q),
-      )
-    }
-
-    // Sort newest first
-    return [...list].sort((a, b) => {
-      const timeA = a.created_at ? new Date(a.created_at).getTime() : 0
-      const timeB = b.created_at ? new Date(b.created_at).getTime() : 0
-      return timeB - timeA
+  // Pie / Donut chart slices calculation
+  const pieSlices = useMemo(() => {
+    const list = Object.entries(ROLE_CONFIG).map(([roleKey, cfg]) => {
+      const count = roleBreakdown[roleKey] || 0
+      const percentage =
+        totalCount > 0 ? Math.round((count / totalCount) * 100) : 0
+      return {
+        key: roleKey,
+        label: cfg.label,
+        count,
+        percentage,
+        color: cfg.color,
+        icon: cfg.icon,
+      }
     })
-  }, [activeTableTab, allUsers, activeUsers, inactiveUsers, adminUsers, searchTerm])
+
+    const radius = 54
+    const circumference = 2 * Math.PI * radius // ~339.292
+    const nonZeroCount = list.filter((s) => s.count > 0).length
+    const gap = nonZeroCount > 1 ? 4 : 0
+
+    let accumulatedOffset = 0
+    return list.map((slice) => {
+      const arcLength =
+        totalCount > 0 ? (slice.count / totalCount) * circumference : 0
+      const visibleLength = Math.max(0, arcLength - gap)
+      const dashArray = `${visibleLength} ${Math.max(0, circumference - visibleLength)}`
+      const dashOffset = -accumulatedOffset
+      accumulatedOffset += arcLength
+
+      return {
+        ...slice,
+        dashArray,
+        dashOffset,
+        arcLength,
+      }
+    })
+  }, [roleBreakdown, totalCount])
+
+  const hoveredSlice = useMemo(() => {
+    if (!hoveredRole) return null
+    return pieSlices.find((s) => s.key === hoveredRole) || null
+  }, [hoveredRole, pieSlices])
 
   const displayName =
     user?.fullname || user?.firstName || user?.username || 'Quản trị viên'
@@ -196,7 +205,7 @@ export default function AdminDashboard() {
             Tổng quan quản trị hệ thống
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Chào {displayName}, theo dõi quy mô nhân sự, tình trạng phân quyền và an toàn hệ thống.
+            Chào {displayName}, theo dõi quy mô nhân sự và tình trạng phân quyền hệ thống.
           </p>
         </div>
 
@@ -251,14 +260,7 @@ export default function AdminDashboard() {
       {/* 4 Metric KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Metric 1: Tổng số tài khoản */}
-        <div
-          onClick={() => setActiveTableTab('all')}
-          className={`cursor-pointer rounded-2xl border p-5 transition-all duration-200 select-none ${
-            activeTableTab === 'all'
-              ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/40 dark:bg-[#142323]'
-              : 'border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] hover:border-emerald-500/50 hover:-translate-y-0.5'
-          }`}
-        >
+        <div className="rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] p-5 shadow-xs">
           <div className="flex items-start justify-between">
             <span className="inline-flex items-center rounded-lg bg-emerald-500/15 p-2 text-emerald-600 dark:text-emerald-400">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -285,14 +287,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Metric 2: Tài khoản đang hoạt động */}
-        <div
-          onClick={() => setActiveTableTab('active')}
-          className={`cursor-pointer rounded-2xl border p-5 transition-all duration-200 select-none ${
-            activeTableTab === 'active'
-              ? 'border-sky-500 ring-2 ring-sky-500/20 bg-sky-50/40 dark:bg-[#122230]'
-              : 'border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] hover:border-sky-500/50 hover:-translate-y-0.5'
-          }`}
-        >
+        <div className="rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] p-5 shadow-xs">
           <div className="flex items-start justify-between">
             <span className="inline-flex items-center rounded-lg bg-sky-500/15 p-2 text-sky-600 dark:text-sky-400">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -317,14 +312,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Metric 3: Bị khóa / Vô hiệu hóa */}
-        <div
-          onClick={() => setActiveTableTab('locked')}
-          className={`cursor-pointer rounded-2xl border p-5 transition-all duration-200 select-none ${
-            activeTableTab === 'locked'
-              ? 'border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/40 dark:bg-[#251A24]'
-              : 'border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] hover:border-rose-500/50 hover:-translate-y-0.5'
-          }`}
-        >
+        <div className="rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] p-5 shadow-xs">
           <div className="flex items-start justify-between">
             <span className="inline-flex items-center rounded-lg bg-rose-500/15 p-2 text-rose-600 dark:text-rose-400">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -357,14 +345,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Metric 4: Quản trị viên & Phân quyền */}
-        <div
-          onClick={() => setActiveTableTab('admins')}
-          className={`cursor-pointer rounded-2xl border p-5 transition-all duration-200 select-none ${
-            activeTableTab === 'admins'
-              ? 'border-purple-500 ring-2 ring-purple-500/20 bg-purple-50/40 dark:bg-[#20182A]'
-              : 'border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] hover:border-purple-500/50 hover:-translate-y-0.5'
-          }`}
-        >
+        <div className="rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] p-5 shadow-xs">
           <div className="flex items-start justify-between">
             <span className="inline-flex items-center rounded-lg bg-purple-500/15 p-2 text-purple-600 dark:text-purple-400">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -389,363 +370,153 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Middle Section: Role Distribution + System Health */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Role Breakdown Chart / Progress bars (7 cols) */}
-        <div className="lg:col-span-7 rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] p-5 shadow-xs">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#1E2638]">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                Cơ cấu phân bổ vai trò
-              </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                Phân bổ tài khoản theo quyền hạn vận hành tuyển dụng
-              </p>
-            </div>
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Tổng {totalCount} tài khoản
-            </span>
+      {/* Middle Section: Role Distribution Donut Chart */}
+      <div className="rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] p-6 shadow-xs">
+        <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-[#1E2638]">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+              Cơ cấu phân bổ vai trò
+            </h2>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              Phân bổ tài khoản theo quyền hạn vận hành tuyển dụng
+            </p>
+          </div>
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            Tổng {totalCount} tài khoản
+          </span>
+        </div>
+
+        {/* Pie / Donut Chart */}
+        <div className="mt-6 flex flex-col items-center">
+          {/* SVG Donut */}
+          <div className="relative flex items-center justify-center py-2">
+            <svg
+              width="190"
+              height="190"
+              viewBox="0 0 180 180"
+              className="overflow-visible"
+            >
+              {/* Background Ring */}
+              <circle
+                cx="90"
+                cy="90"
+                r="54"
+                fill="transparent"
+                stroke="currentColor"
+                className="text-slate-100 dark:text-[#1E2638]"
+                strokeWidth="24"
+              />
+
+              {/* Slices */}
+              {pieSlices.map((slice) => {
+                if (slice.count === 0) return null
+                const isHovered = hoveredRole === slice.key
+                return (
+                  <circle
+                    key={slice.key}
+                    cx="90"
+                    cy="90"
+                    r="54"
+                    fill="transparent"
+                    stroke={slice.color}
+                    strokeWidth={isHovered ? 28 : 24}
+                    strokeDasharray={slice.dashArray}
+                    strokeDashoffset={slice.dashOffset}
+                    transform="rotate(-90 90 90)"
+                    className="transition-all duration-200 cursor-pointer"
+                    onMouseEnter={() => setHoveredRole(slice.key)}
+                    onMouseLeave={() => setHoveredRole(null)}
+                  />
+                )
+              })}
+
+              {/* Center Text */}
+              <g className="pointer-events-none select-none text-center">
+                {hoveredSlice ? (
+                  <>
+                    <text
+                      x="90"
+                      y="84"
+                      textAnchor="middle"
+                      className="text-2xl font-bold fill-slate-900 dark:fill-white font-sans"
+                    >
+                      {hoveredSlice.percentage}%
+                    </text>
+                    <text
+                      x="90"
+                      y="102"
+                      textAnchor="middle"
+                      className="text-xs font-semibold fill-slate-600 dark:fill-slate-300 font-sans"
+                    >
+                      {hoveredSlice.count} người
+                    </text>
+                  </>
+                ) : (
+                  <>
+                    <text
+                      x="90"
+                      y="84"
+                      textAnchor="middle"
+                      className="text-3xl font-bold fill-slate-900 dark:fill-white font-sans"
+                    >
+                      {totalCount}
+                    </text>
+                    <text
+                      x="90"
+                      y="102"
+                      textAnchor="middle"
+                      className="text-[10px] font-semibold tracking-wider fill-slate-400 dark:fill-slate-500 uppercase font-sans"
+                    >
+                      Tài khoản
+                    </text>
+                  </>
+                )}
+              </g>
+            </svg>
           </div>
 
-          <div className="mt-4 space-y-4">
-            {Object.entries(ROLE_CONFIG).map(([roleKey, cfg]) => {
-              const count = roleBreakdown[roleKey] || 0
-              const percentage =
-                totalCount > 0 ? Math.round((count / totalCount) * 100) : 0
-
+          {/* Legend with colored dots, role names and percentages */}
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 mt-4 pt-4 border-t border-slate-100 dark:border-[#1E2638] w-full text-xs">
+            {pieSlices.map((slice) => {
+              const isHovered = hoveredRole === slice.key
               return (
-                <div key={roleKey} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <span>{cfg.icon}</span>
-                      <span className="font-medium text-slate-800 dark:text-slate-200">
-                        {cfg.label}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-slate-900 dark:text-white">
-                        {count} người
-                      </span>
-                      <span className="text-[11px] text-slate-400 dark:text-slate-500 w-8 text-right">
-                        {percentage}%
-                      </span>
-                    </div>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#1E2638]">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${cfg.barClass}`}
-                      style={{ width: `${Math.max(percentage, count > 0 ? 4 : 0)}%` }}
-                    />
-                  </div>
+                <div
+                  key={slice.key}
+                  onMouseEnter={() => setHoveredRole(slice.key)}
+                  onMouseLeave={() => setHoveredRole(null)}
+                  className={`flex items-center gap-2 cursor-pointer rounded-lg px-2.5 py-1.5 transition ${
+                    isHovered
+                      ? 'bg-slate-100 dark:bg-[#1E2638] ring-1 ring-slate-300 dark:ring-slate-700'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <span
+                    className="h-2.5 w-2.5 rounded-full shrink-0 transition-transform"
+                    style={{
+                      backgroundColor: slice.color,
+                      transform: isHovered ? 'scale(1.3)' : 'scale(1)',
+                    }}
+                  />
+                  <span className="font-medium text-slate-800 dark:text-slate-200">
+                    {slice.label}
+                  </span>
+                  <span className="font-bold text-slate-900 dark:text-white">
+                    {slice.percentage}%
+                  </span>
+                  <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                    ({slice.count})
+                  </span>
                 </div>
               )
             })}
           </div>
-
-          <div className="mt-5 pt-3 border-t border-slate-100 dark:border-[#1E2638] flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-            <span>Mô hình phân quyền RBAC phân tách độc lập giữa Admin, HR và HM.</span>
-            <Link
-              to="/admin"
-              className="text-emerald-600 dark:text-emerald-400 font-semibold hover:underline"
-            >
-              Phân quyền tài khoản ↗
-            </Link>
-          </div>
-        </div>
-
-        {/* System & Security Pulse (5 cols) */}
-        <div className="lg:col-span-5 rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] p-5 shadow-xs flex flex-col justify-between">
-          <div>
-            <div className="pb-3 border-b border-slate-100 dark:border-[#1E2638]">
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                Trạng thái an toàn hệ thống
-              </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                Chính sách bảo mật và tiêu chuẩn vận hành
-              </p>
-            </div>
-
-            <div className="mt-4 space-y-3.5">
-              <div className="flex items-start gap-3">
-                <span className="relative flex h-2.5 w-2.5 mt-1">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
-                </span>
-                <div>
-                  <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    Xác thực JWT & Phân quyền RBAC
-                  </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Kiểm tra quyền hạn chặt chẽ trên từng endpoint và màn hình.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <span className="relative flex h-2.5 w-2.5 mt-1">
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
-                </span>
-                <div>
-                  <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    Bắt buộc đổi mật khẩu khởi tạo
-                  </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Người dùng mới phải cập nhật mật khẩu riêng khi đăng nhập lần đầu.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <span className="relative flex h-2.5 w-2.5 mt-1">
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
-                </span>
-                <div>
-                  <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    Khóa tài khoản tức thời
-                  </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Vô hiệu hóa quyền truy cập ngay lập tức chỉ với 1 click.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Create Callout */}
-          <div className="mt-5 rounded-xl bg-slate-50 dark:bg-[#1B212D] border border-slate-200/80 dark:border-[#263143] p-3.5 flex items-center justify-between">
-            <div className="pr-3">
-              <div className="text-xs font-bold text-slate-900 dark:text-white">
-                Bổ sung nhân sự mới?
-              </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                Tạo nhanh tài khoản và cấp quyền theo vị trí.
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsCreateOpen(true)}
-              className="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition shadow-xs"
-            >
-              ＋ Thêm
-            </button>
-          </div>
         </div>
       </div>
 
-      {/* Bottom Section: Actionable User Table */}
-      <div className="rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] p-5 shadow-xs">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-slate-100 dark:border-[#1E2638]">
-          {/* Sub-tabs */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              { id: 'all', label: `Tất cả (${allUsers.length})` },
-              { id: 'active', label: `Đang hoạt động (${activeUsers.length})` },
-              { id: 'locked', label: `Bị khóa (${inactiveUsers.length})` },
-              { id: 'admins', label: `Quản trị viên (${adminUsers.length})` },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTableTab(tab.id as any)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  activeTableTab === tab.id
-                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Quick Search in Dashboard */}
-          <div className="relative w-full sm:w-64">
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Tìm theo tên, email..."
-              className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 shadow-xs"
-            />
-            {searchTerm && (
-              <button
-                type="button"
-                onClick={() => setSearchTerm('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600"
-              >
-                ✕
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* User Table */}
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-slate-200/80 dark:border-[#222E42] text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                <th className="py-2.5 px-3">Người dùng</th>
-                <th className="py-2.5 px-3">Email & SĐT</th>
-                <th className="py-2.5 px-3">Vai trò</th>
-                <th className="py-2.5 px-3">Trạng thái</th>
-                <th className="py-2.5 px-3">Ngày tạo</th>
-                <th className="py-2.5 px-3 text-right">Thao tác nhanh</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-[#1E2638]">
-              {isLoading ? (
-                <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400">
-                    Đang tải danh sách tài khoản...
-                  </td>
-                </tr>
-              ) : tabFilteredUsers.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400">
-                    Không tìm thấy tài khoản phù hợp trong phân mục này.
-                  </td>
-                </tr>
-              ) : (
-                tabFilteredUsers.slice(0, 10).map((u) => {
-                  const roleCfg = ROLE_CONFIG[u.role] || {
-                    label: u.role,
-                    badgeClass: 'bg-slate-500/10 text-slate-600 border border-slate-500/20',
-                    icon: '👤',
-                  }
-                  const initials = (u.fullname || u.username || 'U')
-                    .trim()
-                    .split(' ')
-                    .map((w) => w[0])
-                    .slice(0, 2)
-                    .join('')
-                    .toUpperCase()
-
-                  return (
-                    <tr
-                      key={u.id}
-                      className="hover:bg-slate-50/60 dark:hover:bg-[#1E2638]/50 transition"
-                    >
-                      {/* Name & Avatar */}
-                      <td className="py-3 px-3">
-                        <div className="flex items-center gap-2.5">
-                          <div className="h-8 w-8 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold text-xs flex items-center justify-center shrink-0">
-                            {initials}
-                          </div>
-                          <div>
-                            <div className="font-semibold text-slate-900 dark:text-white">
-                              {u.fullname || u.username}
-                            </div>
-                            <div className="text-[11px] text-slate-400 dark:text-slate-500">
-                              @{u.username}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Contact */}
-                      <td className="py-3 px-3">
-                        <div className="text-slate-800 dark:text-slate-200">
-                          {u.email}
-                        </div>
-                        <div className="text-[11px] text-slate-400 dark:text-slate-500">
-                          {u.phone_number || '—'}
-                        </div>
-                      </td>
-
-                      {/* Role Badge */}
-                      <td className="py-3 px-3">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold ${roleCfg.badgeClass}`}
-                        >
-                          <span>{roleCfg.icon}</span>
-                          <span>{roleCfg.label}</span>
-                        </span>
-                      </td>
-
-                      {/* Status */}
-                      <td className="py-3 px-3">
-                        {u.is_active ? (
-                          <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                            Hoạt động
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 text-rose-600 dark:text-rose-400 font-medium">
-                            <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
-                            Bị khóa
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Created date */}
-                      <td className="py-3 px-3 text-slate-500 dark:text-slate-400">
-                        {u.created_at
-                          ? new Date(u.created_at).toLocaleDateString('vi-VN')
-                          : '—'}
-                      </td>
-
-                      {/* Quick Actions */}
-                      <td className="py-3 px-3 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={isToggling}
-                            onClick={() =>
-                              toggleStatus({ id: u.id, is_active: !u.is_active })
-                            }
-                            className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold border transition ${
-                              u.is_active
-                                ? 'border-rose-200 dark:border-rose-900/40 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/20'
-                                : 'border-emerald-200 dark:border-emerald-900/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/20'
-                            }`}
-                            title={u.is_active ? 'Khóa tài khoản này' : 'Mở khóa tài khoản'}
-                          >
-                            {u.is_active ? 'Khóa' : 'Mở khóa'}
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setEditingUser(u)}
-                            className="rounded-lg px-2.5 py-1 text-[11px] font-semibold border border-slate-200 dark:border-[#222E42] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1B212D] transition"
-                          >
-                            Sửa
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Footer Link to full management */}
-        <div className="mt-4 pt-3 border-t border-slate-100 dark:border-[#1E2638] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-          <span>
-            Đang hiển thị {Math.min(tabFilteredUsers.length, 10)} trên tổng số{' '}
-            {totalCount} tài khoản hệ thống.
-          </span>
-          <Link
-            to="/admin"
-            className="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
-          >
-            <span>Mở trang Quản lý tài khoản chi tiết</span>
-            <span>↗</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* Modals */}
+      {/* Modal tạo tài khoản */}
       <CreateUserModal
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
-      />
-
-      <EditUserModal
-        user={editingUser}
-        isOpen={Boolean(editingUser)}
-        onClose={() => setEditingUser(null)}
       />
     </main>
   )

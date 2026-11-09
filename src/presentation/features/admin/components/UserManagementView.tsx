@@ -1,5 +1,4 @@
 import { useState, useMemo } from 'react'
-import { Link } from '@tanstack/react-router'
 import {
   useUsersList,
   useToggleUserStatus,
@@ -171,22 +170,13 @@ export default function UserManagementView({
   return (
     <div className="space-y-5 font-sans">
       {/* Page Title & Subtitle */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Quản lý người dùng
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Quản lý danh sách tài khoản, phân quyền và trạng thái hoạt động trong hệ thống.
-          </p>
-        </div>
-        <Link
-          to="/dashboard"
-          search={{ section: 'overview' }}
-          className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#131926] px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1B212D] transition shadow-xs"
-        >
-          <span>◫ Về tổng quan</span>
-        </Link>
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Quản lý người dùng
+        </h1>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Quản lý danh sách tài khoản, phân quyền và trạng thái hoạt động trong hệ thống.
+        </p>
       </div>
 
       {/* Filter, Search Bar & Add Button */}

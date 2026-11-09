@@ -173,7 +173,7 @@ export default function UploadCvModal({
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Tải lên Hồ Sơ CV
+                Tải lên CV
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Hỗ trợ chọn và xử lý nhiều tệp PDF, DOCX ở nền

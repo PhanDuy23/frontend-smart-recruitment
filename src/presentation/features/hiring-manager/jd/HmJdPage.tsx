@@ -122,43 +122,6 @@ function HmJdWorkspace() {
   }, [draftSearch])
   return (
     <main className="ws-page hm-jd-page">
-      <div className="ws-page-heading">
-        <div>
-          <p className="ws-eyebrow">HIRING MANAGER / JOB DESCRIPTIONS</p>
-          <h1>JD của tôi</h1>
-          <p>
-            Xác định đúng nhu cầu, xây dựng nền tảng cho một đợt tuyển dụng tốt.
-          </p>
-        </div>
-        <button className="ws-button" onClick={() => setDialog({})}>
-          ＋ Tạo JD mới
-        </button>
-      </div>
-      <section className="jd-guide">
-        <div>
-          <span className="jd-step-icon">01</span>
-          <div>
-            <strong>Soạn nội dung chuyên môn</strong>
-            <p>Vị trí, nhiệm vụ, kỹ năng và kinh nghiệm.</p>
-          </div>
-        </div>
-        <span className="jd-guide-arrow">→</span>
-        <div>
-          <span className="jd-step-icon">02</span>
-          <div>
-            <strong>Lưu nháp & kiểm tra</strong>
-            <p>Tiếp tục chỉnh sửa trước khi gửi.</p>
-          </div>
-        </div>
-        <span className="jd-guide-arrow">→</span>
-        <div>
-          <span className="jd-step-icon">03</span>
-          <div>
-            <strong>Gửi HR Manager</strong>
-            <p>Bổ sung thông tin tuyển dụng và hoàn thiện.</p>
-          </div>
-        </div>
-      </section>
       <section className="ws-panel jd-list">
         <div className="ws-table-toolbar">
           <label className="ws-search">
@@ -192,6 +155,13 @@ function HmJdWorkspace() {
             onClick={() => void list.refetch()}
           >
             ↻ Làm mới
+          </button>
+          <button
+            className="ws-button"
+            style={{ marginLeft: 'auto' }}
+            onClick={() => setDialog({})}
+          >
+            ＋ Tạo JD mới
           </button>
         </div>
         {list.isLoading ? (
@@ -339,9 +309,6 @@ function HmJdWorkspace() {
           </>
         )}
       </section>
-      <p className="ws-demo-note">
-        Chỉ hiển thị JD do bạn tạo. JD đã gửi được giữ ở chế độ chỉ đọc.
-      </p>
       {dialog && (
         <HmJdDialog
           key={dialog.id || 'new'}
@@ -618,7 +585,6 @@ function JdForm({
       >
         <header>
           <div>
-            <p className="ws-eyebrow">HIRING MANAGER / NỘI DUNG CHUYÊN MÔN</p>
             <h2 id="jd-dialog-title">
               {!initial
                 ? 'Tạo JD mới'
@@ -638,22 +604,22 @@ function JdForm({
         </header>
         <form onSubmit={handleSave} className="jd-editor-form">
           <div className="jd-dialog-content">
-            <div className="jd-editor-heading">
-              <span
-                className={`jd-status ${
-                  editable
-                    ? 'draft'
-                    : initial?.status === 'REJECTED'
-                      ? 'rejected'
-                      : 'sent'
-                }`}
-              >
-                {initial ? jdLabels[initial.status] : 'Bản nháp mới'}
-              </span>
-              {initial && (
+            {initial && (
+              <div className="jd-editor-heading">
+                <span
+                  className={`jd-status ${
+                    editable
+                      ? 'draft'
+                      : initial.status === 'REJECTED'
+                        ? 'rejected'
+                        : 'sent'
+                  }`}
+                >
+                  {jdLabels[initial.status]}
+                </span>
                 <small>Cập nhật {formatDate(initial.updated_at)}</small>
-              )}
-            </div>
+              </div>
+            )}
             {initial?.status === 'REJECTED' && (
               <div className="hrm-rejected-banner" role="alert">
                 <div className="hrm-rejected-banner-header">
@@ -699,7 +665,7 @@ function JdForm({
               <JdDocument
                 jd={initial}
                 draft={{ ...form, skills: parseSkillText(form.skills) }}
-                status={initial ? jdLabels[initial.status] : 'Bản nháp mới'}
+                status={initial ? jdLabels[initial.status] : ''}
               />
             ) : (
               <div className="jd-editor-grid">
@@ -801,47 +767,6 @@ function JdForm({
                   </section>
                   <JdRecruitmentInfo jd={initial} />
                 </div>
-                <aside className="jd-editor-aside">
-                  <div>
-                    <p className="ws-eyebrow">TRƯỚC KHI GỬI</p>
-                    <h3>
-                      Một JD rõ ràng,
-                      <br />
-                      một nhu cầu rõ ràng.
-                    </h3>
-                    <p>
-                      Bạn phụ trách nội dung chuyên môn. HR Manager sẽ bổ sung
-                      thông tin tuyển dụng ở bước tiếp theo.
-                    </p>
-                    <ul>
-                      {[
-                        { label: 'Vị trí tuyển dụng', ok: !!form.role.trim() },
-                        { label: 'Cấp bậc', ok: !!form.level.trim() },
-                        {
-                          label: 'Mô tả công việc',
-                          ok: !!form.description.trim(),
-                        },
-                        {
-                          label: 'Kỹ năng cần có',
-                          ok: !!parseSkillText(form.skills).length,
-                        },
-                        {
-                          label: 'Yêu cầu kinh nghiệm',
-                          ok: !!form.required_experience.trim(),
-                        },
-                      ].map((v) => (
-                        <li key={v.label} className={v.ok ? 'complete' : ''}>
-                          <span>{v.ok ? '✓' : '○'}</span>
-                          {v.label}
-                        </li>
-                      ))}
-                    </ul>
-                    <small>
-                      Có thể lưu nháp trước khi điền đủ thông tin. Sau khi gửi,
-                      nội dung sẽ được khóa chỉnh sửa.
-                    </small>
-                  </div>
-                </aside>
               </div>
             )}
           </div>
@@ -908,7 +833,7 @@ function JdForm({
                   ? 'Có thay đổi chưa lưu'
                   : initial
                     ? 'Đã lưu bản nháp'
-                    : 'Chỉ cần tên vị trí để lưu nháp'
+                    : ''
                 : 'Nội dung chuyên môn được lưu trong hệ thống'}
             </span>
             <div>

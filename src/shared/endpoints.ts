@@ -33,7 +33,7 @@ export const Endpoints = {
     OPTIONS: `${Prefix}/recruitment-sessions/options`,
   },
   Jobs: {
-    HM_ROOT: `${Prefix}/jds`,
+    HM_ROOT: `${Prefix}/hiring-manager/jds`,
     HR_MANAGER_ROOT: `${Prefix}/hr-manager/jds`,
   },
   EmailCv: {

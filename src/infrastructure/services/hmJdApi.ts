@@ -1,7 +1,7 @@
-﻿import HttpClient from '@/infrastructure/http/HttpClient'
+import HttpClient from '@/infrastructure/http/HttpClient'
 import type { HmJd, HmJdInput, HmJdStatus } from '@/domain/models/HmJd'
 const client = HttpClient.getAxiosInstance()
-const endpoint = 'api/v1/jds'
+const endpoint = 'api/v1/hiring-manager/jds'
 type Envelope<T> = { success: boolean; data: T }
 export const hmJdApi = {
   async list(

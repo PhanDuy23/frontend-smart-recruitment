@@ -6,6 +6,8 @@ import GmailIntakePage from '@/presentation/features/email-cv/GmailIntakePage'
 import RecruitmentSessionsPage from '@/presentation/features/recruitment-sessions/RecruitmentSessionsPage'
 import CreateJdModal from '@/presentation/features/hiring-manager/components/CreateJdModal'
 import HrManagerDashboard from './components/HrManagerDashboard'
+import HrDashboard from './components/HrDashboard'
+import HiringManagerDashboard from './components/HiringManagerDashboard'
 import AdminDashboard from '@/presentation/features/admin/components/AdminDashboard'
 import AdminPage from '@/presentation/features/admin'
 import { Roles } from '@/shared/enums/Roles'
@@ -36,6 +38,17 @@ export default function WorkspacePage({
     user?.role?.id === Roles.ADMIN ||
     roleName.includes('admin') ||
     roleName.includes('quản trị')
+  const isHiringManager =
+    roleName === 'hiring_manager' ||
+    roleName === 'hiring manager' ||
+    roleName.includes('hiring_manager') ||
+    roleName.includes('quản lý tuyển dụng')
+  const isHr =
+    roleName === 'hr' ||
+    roleName === 'recruiter' ||
+    roleName.includes('chuyên viên hr') ||
+    roleName.includes('chuyên viên tuyển dụng') ||
+    roleName.includes('recruiter')
 
   const disabled = sectionDisabledReason(section, role)
   if (disabled)
@@ -71,6 +84,14 @@ export default function WorkspacePage({
 
   if (isAdmin) {
     return <AdminDashboard />
+  }
+
+  if (isHiringManager) {
+    return <HiringManagerDashboard />
+  }
+
+  if (isHr) {
+    return <HrDashboard />
   }
 
   return (
