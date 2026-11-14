@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import {
+  gmailApi,
   gmailError,
   intakeApi,
   type IntakeDecision,
@@ -9,7 +10,10 @@ import {
   type IntakeStatus,
   type IntakeView,
 } from '@/infrastructure/services/gmailApi'
-import { DataTablePagination, SortableTh } from '@/presentation/components/table'
+import {
+  DataTablePagination,
+  SortableTh,
+} from '@/presentation/components/table'
 import './intake.css'
 
 const labels: Record<IntakeStatus, string> = {
@@ -80,6 +84,75 @@ function ManagerIntake() {
   const [draftSearch, setDraftSearch] = useState('')
   const [status, setStatus] = useState<IntakeStatus | ''>('')
   const [selected, setSelected] = useState<string | null>(null)
+  const [scanLimit, setScanLimit] = useState(10)
+  const [connectingGmail, setConnectingGmail] = useState(false)
+  const [oauthError, setOauthError] = useState('')
+  const oauthWindow = useRef<Window | null>(null)
+  const connection = useQuery({
+    queryKey: ['gmail-connection'],
+    queryFn: ({ signal }) => gmailApi.connection(signal),
+    retry: false,
+    refetchInterval: connectingGmail ? 3000 : false,
+  })
+  const connect = useMutation({
+    mutationFn: () => gmailApi.start(),
+    retry: false,
+    onSuccess: ({ authorization_url }) => {
+      if (oauthWindow.current) {
+        oauthWindow.current.location.href = authorization_url
+        setConnectingGmail(true)
+      }
+    },
+    onError: (error) => {
+      oauthWindow.current?.close()
+      setOauthError(gmailError(error))
+      setConnectingGmail(false)
+    },
+  })
+
+  useEffect(() => {
+    if (connectingGmail && connection.data?.connected) {
+      oauthWindow.current?.close()
+      setConnectingGmail(false)
+      setOauthError('')
+    }
+  }, [connectingGmail, connection.data?.connected])
+
+  useEffect(() => {
+    if (!connectingGmail) return
+    const timer = setTimeout(() => {
+      setConnectingGmail(false)
+      setOauthError(
+        'Đã hết thời gian chờ kết nối. Kiểm tra lại trạng thái hoặc bắt đầu kết nối mới.',
+      )
+    }, 600000)
+    return () => clearTimeout(timer)
+  }, [connectingGmail])
+
+  useEffect(
+    () => () => {
+      oauthWindow.current?.close()
+    },
+    [],
+  )
+
+  const startGmailConnection = () => {
+    setOauthError('')
+    const popup = window.open(
+      '',
+      'recruitment-gmail-oauth',
+      'width=600,height=760',
+    )
+    if (!popup) {
+      setOauthError(
+        'Trình duyệt đang chặn popup. Cho phép popup rồi bấm kết nối lại.',
+      )
+      return
+    }
+    popup.opener = null
+    oauthWindow.current = popup
+    connect.mutate()
+  }
   const view = viewForStatus(status)
 
   // Sorting state
@@ -155,6 +228,19 @@ function ManagerIntake() {
     void sessions.refetch()
   }
 
+  const scan = useMutation({
+    mutationFn: (pageToken: string | undefined) =>
+      gmailApi.sync(scanLimit, pageToken),
+    retry: false,
+    onSuccess: () => {
+      refresh()
+      void cache.invalidateQueries({ queryKey: ['gmail-connection'] })
+    },
+    onError: () => {
+      void connection.refetch()
+    },
+  })
+
   useEffect(() => {
     const timer = setTimeout(() => {
       setSearch(draftSearch.trim())
@@ -165,6 +251,174 @@ function ManagerIntake() {
 
   return (
     <main className="ws-page intake-page">
+      <section
+        className="ws-panel intake-mail-scan"
+        aria-label="Quét CV từ Gmail"
+      >
+        <div className="intake-mail-scan-heading">
+          <div>
+            <h2>Nhận CV từ Gmail</h2>
+            <p>
+              {connection.isPending
+                ? 'Đang kiểm tra kết nối Gmail…'
+                : connection.data?.connected
+                  ? `Đã kết nối: ${connection.data.mailbox}`
+                  : connection.data?.requires_reconnect
+                    ? `Cần kết nối lại: ${connection.data.mailbox}`
+                    : connection.data?.configured
+                      ? `Chưa kết nối: ${connection.data.mailbox}`
+                      : connection.error
+                        ? 'Chưa kiểm tra được kết nối Gmail.'
+                        : 'BE chưa cấu hình Gmail OAuth.'}
+            </p>
+            <p>
+              BE tự quét mỗi 24 giờ. Bấm quét để nhận mail mới ngay; file đã
+              nhập sẽ được bỏ qua.
+            </p>
+          </div>
+          <div className="intake-mail-scan-actions">
+            {connectingGmail && (
+              <button
+                type="button"
+                className="ws-button secondary"
+                onClick={() => {
+                  oauthWindow.current?.close()
+                  setConnectingGmail(false)
+                  void connection.refetch()
+                }}
+              >
+                Dừng chờ kết nối
+              </button>
+            )}
+            {connection.data?.configured && !connection.data.connected && (
+              <button
+                type="button"
+                className="ws-button secondary"
+                disabled={connect.isPending || connectingGmail}
+                onClick={startGmailConnection}
+              >
+                {connect.isPending || connectingGmail
+                  ? 'Đang chờ cấp quyền Google…'
+                  : connection.data.requires_reconnect
+                    ? 'Kết nối lại Gmail'
+                    : 'Kết nối Gmail'}
+              </button>
+            )}
+            {(connection.error || connectingGmail) && (
+              <button
+                type="button"
+                className="ws-button secondary"
+                disabled={connection.isFetching}
+                onClick={() => void connection.refetch()}
+              >
+                Kiểm tra kết nối
+              </button>
+            )}
+            <label>
+              Số thư/lần{' '}
+              <select
+                aria-label="Số thư mỗi lần quét"
+                value={scanLimit}
+                disabled={scan.isPending}
+                onChange={(event) => {
+                  setScanLimit(Number(event.target.value))
+                  scan.reset()
+                }}
+              >
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              className="ws-button primary"
+              disabled={scan.isPending || !connection.data?.connected}
+              aria-busy={scan.isPending}
+              onClick={() => scan.mutate(undefined)}
+            >
+              {scan.isPending ? 'Đang quét Gmail…' : '↻ Quét mail mới'}
+            </button>
+          </div>
+        </div>
+        {!connection.data?.connected && connection.data?.configured && (
+          <p>
+            Kết nối được lưu ở BE, không cần làm lại mỗi lần mở FE. Khi cửa sổ
+            Google mở, chọn đúng hộp thư tuyển dụng và cấp quyền; trang này sẽ
+            tự cập nhật khi kết nối thành công.
+          </p>
+        )}
+        {oauthError && (
+          <p role="alert" className="intake-scan-error">
+            {oauthError}
+          </p>
+        )}
+        {connection.error && (
+          <p role="alert" className="intake-scan-error">
+            {gmailError(connection.error)}
+          </p>
+        )}
+        {scan.error && (
+          <p role="alert" className="intake-scan-error">
+            {gmailError(scan.error)}
+          </p>
+        )}
+        {scan.data && (
+          <div role="status" className="intake-scan-result">
+            <p>
+              <strong>{scan.data.messages_scanned} thư đã quét</strong> ·{' '}
+              {scan.data.imported} file đã nhận · {scan.data.skipped} bỏ qua ·{' '}
+              {scan.data.failed} lỗi
+            </p>
+            <p>
+              CV nhận diện đúng phiên được chuyển vào phiên tuyển dụng, có thể
+              không xuất hiện ở bộ lọc “CV ngoài phiên”.
+            </p>
+            {scan.data.imported > 0 && (
+              <button
+                type="button"
+                className="ws-button secondary"
+                onClick={() => {
+                  setStatus('PENDING_REVIEW')
+                  setPage(1)
+                  setSearch('')
+                  setDraftSearch('')
+                }}
+              >
+                Xem CV chờ HR kiểm tra
+              </button>
+            )}
+            {scan.data.next_page_token && (
+              <button
+                type="button"
+                className="ws-button secondary"
+                disabled={scan.isPending}
+                onClick={() =>
+                  scan.mutate(scan.data?.next_page_token || undefined)
+                }
+              >
+                Quét tiếp các thư còn lại
+              </button>
+            )}
+            {scan.data.items.some((item) => item.status !== 'imported') && (
+              <details>
+                <summary>Xem file bỏ qua/lỗi</summary>
+                <ul>
+                  {scan.data.items
+                    .filter((item) => item.status !== 'imported')
+                    .map((item, index) => (
+                      <li key={`${item.message_id}-${index}`}>
+                        {item.filename || 'Email'} —{' '}
+                        {item.status === 'failed' ? 'Lỗi' : 'Bỏ qua'}:{' '}
+                        {item.reason || 'Không có chi tiết'}
+                      </li>
+                    ))}
+                </ul>
+              </details>
+            )}
+          </div>
+        )}
+      </section>
       <section className="ws-panel intake-list">
         <div className="ws-table-toolbar intake-toolbar">
           <label className="ws-search intake-search">
@@ -210,9 +464,10 @@ function ManagerIntake() {
               type="button"
               className="ws-button secondary"
               onClick={refresh}
-              disabled={queue.isFetching}
+              disabled={queue.isFetching || scan.isPending}
+              title="Chỉ tải lại danh sách CV đã có trong hệ thống, không quét Gmail"
             >
-              ↻ Làm mới
+              ↻ Làm mới danh sách
             </button>
           </div>
         </div>
@@ -631,7 +886,9 @@ function IntakeDetail({
                         disabled={mutation.isPending}
                         onChange={(e) => setChosen(e.target.value)}
                       >
-                        <option value="">Chọn phiên tuyển dụng đang mở...</option>
+                        <option value="">
+                          Chọn phiên tuyển dụng đang mở...
+                        </option>
                         {sessions.map((s) => (
                           <option key={s.id} value={s.id}>
                             {s.position} ·{' '}
@@ -667,7 +924,8 @@ function IntakeDetail({
                         disabled={!chosen || mutation.isPending}
                         onClick={() => submit('assign')}
                       >
-                        {mutation.isPending && mutation.variables?.action === 'assign'
+                        {mutation.isPending &&
+                        mutation.variables?.action === 'assign'
                           ? 'Đang chuyển phiên...'
                           : 'Chuyển vào phiên tuyển dụng'}
                       </button>
@@ -677,7 +935,8 @@ function IntakeDetail({
                         disabled={!reason.trim() || mutation.isPending}
                         onClick={() => submit('reject')}
                       >
-                        {mutation.isPending && mutation.variables?.action === 'reject'
+                        {mutation.isPending &&
+                        mutation.variables?.action === 'reject'
                           ? 'Đang xử lý...'
                           : 'Đánh dấu không hợp lệ'}
                       </button>
@@ -726,7 +985,8 @@ function IntakeDetail({
                       <strong>
                         {event.action === 'assign'
                           ? 'Gán phiên tuyển dụng'
-                          : event.action === 'accept' || event.action === 'approve'
+                          : event.action === 'accept' ||
+                              event.action === 'approve'
                             ? 'Tiếp nhận CV'
                             : 'Đánh dấu không hợp lệ'}
                       </strong>

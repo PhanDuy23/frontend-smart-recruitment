@@ -1,11 +1,62 @@
 .intake-page {
   max-width: 1600px;
-  font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif;
+  font-family:
+    'Be Vietnam Pro',
+    'Inter',
+    system-ui,
+    -apple-system,
+    sans-serif;
   font-size: 13px;
   line-height: 1.5;
 }
 
 /* Toolbar */
+.intake-mail-scan {
+  padding: 20px 24px;
+  margin-bottom: 20px;
+}
+.intake-mail-scan-heading,
+.intake-mail-scan-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.intake-mail-scan-heading {
+  justify-content: space-between;
+}
+.intake-mail-scan h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.intake-mail-scan p {
+  font-size: 14px;
+  margin: 8px 0;
+}
+.intake-mail-scan select {
+  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+.intake-scan-result {
+  margin-top: 16px;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 12px;
+}
+.intake-scan-result button {
+  margin: 8px 8px 8px 0;
+}
+.intake-scan-error {
+  color: #b42318;
+}
+.intake-scan-result details {
+  margin-top: 10px;
+}
+.intake-scan-result summary {
+  cursor: pointer;
+}
+
 .intake-toolbar {
   display: flex;
   align-items: center;
