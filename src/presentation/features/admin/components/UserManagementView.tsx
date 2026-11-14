@@ -201,6 +201,7 @@ export default function UserManagementView({
             </div>
             <input
               type="text"
+              aria-label="Tìm kiếm người dùng"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Tìm theo họ tên, email, tên đăng nhập..."
@@ -211,9 +212,10 @@ export default function UserManagementView({
           {/* Role & Status Filter Dropdowns & Add User Button */}
           <div className="flex flex-wrap items-center gap-2.5">
             <select
+              aria-label="Lọc theo vai trò"
               value={selectedRole}
               onChange={handleRoleChange}
-              className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-[13px] font-normal text-slate-700 dark:text-slate-200 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 shadow-xs"
+              className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-[13px] font-normal text-slate-700 dark:text-slate-200 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 shadow-xs cursor-pointer"
             >
               <option value="all">Tất cả vai trò</option>
               <option value="admin">Quản trị viên</option>
@@ -224,9 +226,10 @@ export default function UserManagementView({
             </select>
 
             <select
+              aria-label="Lọc theo trạng thái tài khoản"
               value={selectedStatus}
               onChange={handleStatusChange}
-              className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-[13px] font-normal text-slate-700 dark:text-slate-200 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 shadow-xs"
+              className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-[13px] font-normal text-slate-700 dark:text-slate-200 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 shadow-xs cursor-pointer"
             >
               <option value="all">Tất cả trạng thái</option>
               <option value="active">Hoạt động</option>

@@ -1,4 +1,4 @@
-﻿import { useAuth } from '@/presentation/provider/auth/auth-provider'
+import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import HmJdPage from './jd/HmJdPage'
 import HrManagerJdPage from '@/presentation/features/hr-manager/jd/HrManagerJdPage'
 export default function JdWorkspacePage() {
@@ -9,6 +9,4 @@ export default function JdWorkspacePage() {
     <HmJdPage />
   )
 }
-export { default as JdManagementView } from './components/JdManagementView'
-export { default as CreateJdModal } from './components/CreateJdModal'
-export { default as JdDetailModal } from './components/JdDetailModal'
+export { default as CreateJdModal } from './jd/CreateJdModal'

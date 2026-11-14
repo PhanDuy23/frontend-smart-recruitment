@@ -3,7 +3,7 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { useTheme } from '@/presentation/provider/theme/ThemeProvider'
 import UploadCvModal from '@/presentation/components/UploadCvModal'
-import ChangePasswordModal from '@/presentation/features/dashboard/components/ChangePasswordModal'
+import ChangePasswordModal from '@/presentation/features/auth/components/ChangePasswordModal'
 import {
   workspaceSections,
   isSectionVisibleForRole,
@@ -62,13 +62,17 @@ function SettingsIcon() {
   )
 }
 
-function ChevronDownIcon() {
+function CalendarIcon({ size = 18 }: { size?: number }) {
   return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="m6 9 6 6 6-6" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+      <line x1="16" y1="2" x2="16" y2="6" />
+      <line x1="8" y1="2" x2="8" y2="6" />
+      <line x1="3" y1="10" x2="21" y2="10" />
     </svg>
   )
 }
+
 
 function SunIcon() {
   return (
@@ -160,6 +164,8 @@ function renderSectionIcon(id: string) {
       return <ChecklistIcon />
     case 'positions':
       return <BriefcaseIcon />
+    case 'interviews':
+      return <CalendarIcon />
     case 'email':
       return <MailIcon />
     case 'admin':
@@ -281,7 +287,7 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
               title="Tải lên CV ứng viên"
             >
               <UploadIcon />
-              {!collapsed && <span>Upload CV</span>}
+              {!collapsed && <span>Tải CV lên</span>}
             </button>
           </div>
         )}
@@ -329,12 +335,7 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
                   >
                     <span className="ws-nav-icon">{renderSectionIcon(item.id)}</span>
                     {!collapsed && (
-                      <>
-                        <span className="ws-nav-label">{item.label}</span>
-                        <span className="ws-nav-indicator">
-                          {isActive ? <GridIcon size={14} /> : <ChevronDownIcon />}
-                        </span>
-                      </>
+                      <span className="ws-nav-label">{item.label}</span>
                     )}
                   </Link>
                 </div>

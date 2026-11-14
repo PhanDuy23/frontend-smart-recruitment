@@ -7,7 +7,8 @@ import { hmJdApi } from '@/infrastructure/services/hmJdApi'
 import type { RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import type { HmJd } from '@/domain/models/HmJd'
 import { formatDate } from '@/presentation/features/recruitment-sessions/helpers'
-import CreateJdModal from '@/presentation/features/hiring-manager/components/CreateJdModal'
+import { formatExperienceYears } from '@/shared/experience'
+import CreateJdModal from '@/presentation/features/hiring-manager/jd/CreateJdModal'
 import { HmJdDialog } from '@/presentation/features/hiring-manager/jd/HmJdPage'
 
 export type TimePeriod = 'week' | 'month' | 'year' | 'all'
@@ -395,17 +396,8 @@ export default function HiringManagerDashboard() {
             onClick={() => setIsCreateJdOpen(true)}
             className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 text-xs font-semibold shadow-xs transition"
           >
-            <span>＋ Tạo JD mới</span>
+            <span>＋ Tạo yêu cầu tuyển dụng</span>
           </button>
-
-          <Link
-            to="/dashboard"
-            search={{ section: 'requests' }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#131926] px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-xs hover:bg-slate-50 dark:hover:bg-[#1B212D] transition"
-          >
-            <span>Quản lý JD</span>
-            <span>↗</span>
-          </Link>
         </div>
       </div>
 
@@ -448,8 +440,8 @@ export default function HiringManagerDashboard() {
           onClick={() => setActiveTableTab('completed')}
           className={`cursor-pointer rounded-2xl border p-5 transition-all duration-200 select-none ${
             activeTableTab === 'completed'
-              ? 'border-indigo-500 ring-2 ring-indigo-500/20 bg-indigo-50/50 dark:bg-[#1C2035]'
-              : 'border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] hover:border-indigo-500/50 hover:-translate-y-0.5'
+              ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/50 dark:bg-[#13231F]'
+              : 'border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] hover:border-emerald-500/50 hover:-translate-y-0.5'
           }`}
         >
           <div className="flex items-start justify-between">
@@ -508,8 +500,8 @@ export default function HiringManagerDashboard() {
           onClick={() => setActiveTableTab('jds')}
           className={`cursor-pointer rounded-2xl border p-5 transition-all duration-200 select-none ${
             activeTableTab === 'jds'
-              ? 'border-purple-500 ring-2 ring-purple-500/20 bg-purple-50/50 dark:bg-[#201A2C]'
-              : 'border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] hover:border-purple-500/50 hover:-translate-y-0.5'
+              ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/50 dark:bg-[#13231F]'
+              : 'border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] hover:border-emerald-500/50 hover:-translate-y-0.5'
           }`}
         >
           <div className="flex items-start justify-between">
@@ -800,7 +792,7 @@ export default function HiringManagerDashboard() {
             <button
               type="button"
               onClick={() => setActiveTableTab('active')}
-              className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                 activeTableTab === 'active'
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-[#1B212D]'
@@ -811,9 +803,9 @@ export default function HiringManagerDashboard() {
             <button
               type="button"
               onClick={() => setActiveTableTab('jds')}
-              className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                 activeTableTab === 'jds'
-                  ? 'bg-purple-600 text-white shadow-xs'
+                  ? 'bg-emerald-600 text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-[#1B212D]'
               }`}
             >
@@ -822,9 +814,9 @@ export default function HiringManagerDashboard() {
             <button
               type="button"
               onClick={() => setActiveTableTab('completed')}
-              className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                 activeTableTab === 'completed'
-                  ? 'bg-indigo-600 text-white shadow-xs'
+                  ? 'bg-emerald-600 text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-[#1B212D]'
               }`}
             >
@@ -868,7 +860,6 @@ export default function HiringManagerDashboard() {
           onClose={() => setIsCreateJdOpen(false)}
           onSuccess={() => {
             jdsQuery.refetch()
-            setIsCreateJdOpen(false)
           }}
         />
       )}
@@ -880,7 +871,6 @@ export default function HiringManagerDashboard() {
           onClose={() => setSelectedJdId(null)}
           onSaved={() => {
             jdsQuery.refetch()
-            setSelectedJdId(null)
           }}
         />
       )}
@@ -922,8 +912,8 @@ function ActiveSessionsTable({
     <table className="w-full text-left text-xs border-collapse">
       <thead>
         <tr className="border-b border-slate-200/80 dark:border-[#222E42] bg-slate-50/70 dark:bg-[#101725] text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
-          <th className="px-5 py-3.5">Vị trí & Cấp bậc</th>
-          <th className="px-4 py-3.5">Kỹ năng</th>
+          <th className="px-5 py-3.5">Vị trí tuyển dụng</th>
+          <th className="px-4 py-3.5">Cấp bậc</th>
           <th className="px-4 py-3.5">HR phụ trách</th>
           <th className="px-4 py-3.5">Chỉ tiêu / Tiến độ</th>
           <th className="px-4 py-3.5">Hồ sơ ứng viên</th>
@@ -947,45 +937,29 @@ function ActiveSessionsTable({
               key={s.id}
               className="hover:bg-slate-50/50 dark:hover:bg-[#182235]/60 transition duration-100"
             >
-              {/* Position & Level */}
+              {/* Position */}
               <td className="px-5 py-3.5">
                 <div>
                   <span className="font-semibold text-slate-900 dark:text-slate-100 block text-[13px]">
                     {s.jd_role || 'Vị trí tuyển dụng'}
                   </span>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    {s.jd_level && (
-                      <span className="rounded bg-slate-100 dark:bg-[#1E293B] px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300">
-                        {s.jd_level}
-                      </span>
-                    )}
-                    <span className="font-mono text-[11px] text-slate-400 dark:text-slate-500">
-                      #{s.intake_code || s.id.slice(0, 8)}
-                    </span>
-                  </div>
+                  <span className="font-mono text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 block">
+                    #{s.intake_code || s.id.slice(0, 8)}
+                  </span>
                 </div>
               </td>
 
-              {/* Skills */}
+              {/* Level */}
               <td className="px-4 py-3.5">
-                <div className="flex flex-wrap gap-1 max-w-[200px]">
-                  {(s.jd_skills || []).slice(0, 3).map((sk) => (
-                    <span
-                      key={sk}
-                      className="rounded bg-slate-100 dark:bg-[#1E293B] px-1.5 py-0.5 text-[10px] text-slate-600 dark:text-slate-300"
-                    >
-                      {sk}
-                    </span>
-                  ))}
-                  {(s.jd_skills || []).length > 3 && (
-                    <span className="rounded bg-slate-100 dark:bg-[#1E293B] px-1 py-0.5 text-[10px] text-slate-500">
-                      +{(s.jd_skills || []).length - 3}
-                    </span>
-                  )}
-                  {(!s.jd_skills || s.jd_skills.length === 0) && (
-                    <span className="text-slate-400 text-[11px]">—</span>
-                  )}
-                </div>
+                {s.jd_level ? (
+                  <span className="rounded bg-slate-100 dark:bg-[#1E293B] px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                    {s.jd_level}
+                  </span>
+                ) : (
+                  <span className="text-slate-400 dark:text-slate-500 text-[11px]">
+                    Chưa phân cấp
+                  </span>
+                )}
               </td>
 
               {/* Assigned HR */}
@@ -1092,7 +1066,7 @@ function HmJdsTable({
       <thead>
         <tr className="border-b border-slate-200/80 dark:border-[#222E42] bg-slate-50/70 dark:bg-[#101725] text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
           <th className="px-5 py-3.5">Vị trí yêu cầu</th>
-          <th className="px-4 py-3.5">Kỹ năng trọng tâm</th>
+          <th className="px-4 py-3.5">Cấp bậc</th>
           <th className="px-4 py-3.5">Kinh nghiệm</th>
           <th className="px-4 py-3.5">Trạng thái</th>
           <th className="px-4 py-3.5">Cập nhật</th>
@@ -1111,7 +1085,7 @@ function HmJdsTable({
               key={jd.id}
               className="hover:bg-slate-50/50 dark:hover:bg-[#182235]/60 transition duration-100"
             >
-              {/* Role & Level */}
+              {/* Role */}
               <td className="px-5 py-3.5">
                 <div>
                   <button
@@ -1121,37 +1095,23 @@ function HmJdsTable({
                   >
                     {jd.role}
                   </button>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <span className="rounded bg-slate-100 dark:bg-[#1E293B] px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300">
-                      {jd.level || 'Chưa có cấp bậc'}
-                    </span>
-                    <span className="font-mono text-[11px] text-slate-400 dark:text-slate-500">
-                      #{jd.id.slice(0, 8)}
-                    </span>
-                  </div>
+                  <span className="font-mono text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 block">
+                    #{jd.id.slice(0, 8)}
+                  </span>
                 </div>
               </td>
 
-              {/* Skills */}
+              {/* Level */}
               <td className="px-4 py-3.5">
-                <div className="flex flex-wrap gap-1 max-w-[220px]">
-                  {(jd.skills || []).slice(0, 3).map((sk) => (
-                    <span
-                      key={sk}
-                      className="rounded bg-slate-100 dark:bg-[#1E293B] px-1.5 py-0.5 text-[10px] text-slate-600 dark:text-slate-300"
-                    >
-                      {sk}
-                    </span>
-                  ))}
-                  {(jd.skills || []).length > 3 && (
-                    <span className="rounded bg-slate-100 dark:bg-[#1E293B] px-1 py-0.5 text-[10px] text-slate-500">
-                      +{(jd.skills || []).length - 3}
-                    </span>
-                  )}
-                  {(!jd.skills || jd.skills.length === 0) && (
-                    <span className="text-slate-400 text-[11px]">Chưa thêm</span>
-                  )}
-                </div>
+                {jd.level ? (
+                  <span className="rounded bg-slate-100 dark:bg-[#1E293B] px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                    {jd.level}
+                  </span>
+                ) : (
+                  <span className="text-slate-400 dark:text-slate-500 text-[11px]">
+                    Chưa có cấp bậc
+                  </span>
+                )}
               </td>
 
               {/* Experience */}
@@ -1160,7 +1120,7 @@ function HmJdsTable({
                   ? 'Không bắt buộc'
                   : jd.min_experience_months === 0
                     ? 'Fresher / Mới tốt nghiệp'
-                    : `${jd.min_experience_months} tháng`}
+                    : formatExperienceYears(jd.min_experience_months)}
               </td>
 
               {/* Status */}
@@ -1182,9 +1142,9 @@ function HmJdsTable({
                 <button
                   type="button"
                   onClick={() => onSelectJd(jd.id)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#1B212D] hover:bg-slate-50 dark:hover:bg-[#252E3E] text-slate-700 dark:text-slate-200 px-3 py-1.5 text-xs font-semibold shadow-xs transition"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-semibold shadow-xs transition cursor-pointer"
                 >
-                  Xem JD
+                  Chi tiết ↗
                 </button>
               </td>
             </tr>

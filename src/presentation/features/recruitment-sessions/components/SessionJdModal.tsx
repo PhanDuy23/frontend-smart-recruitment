@@ -3,6 +3,7 @@ import {
   type RecruitmentSession,
   type SessionJdDetail,
 } from '@/domain/models/RecruitmentSession'
+import { formatExperienceYears } from '@/shared/experience'
 
 interface SessionJdModalProps {
   jdModalSession: RecruitmentSession | null
@@ -211,9 +212,10 @@ export const SessionJdModal: FC<SessionJdModalProps> = ({
                 <div className="rs-detail-item">
                   <div className="rs-detail-label">Kinh nghiệm tối thiểu</div>
                   <div className="rs-detail-val">
-                    {jdModalData?.min_experience_months != null
-                      ? `${jdModalData.min_experience_months} tháng`
-                      : 'Không yêu cầu cụ thể'}
+                    {formatExperienceYears(
+                      jdModalData?.min_experience_months,
+                      'Không yêu cầu cụ thể',
+                    )}
                   </div>
                 </div>
                 <div className="rs-detail-item">

@@ -1,5 +1,5 @@
-import SavedJdPdfPreview from './SavedJdPdfPreview'
 import type { HmJd } from '@/domain/models/HmJd'
+import { formatExperienceYears, roundToHalfYear } from '@/shared/experience'
 export const JD_LEVELS = [
   'Intern',
   'Fresher',
@@ -33,46 +33,7 @@ export const jobValue = (
           ? workModes[value]
           : value) || value
     : 'Chờ HR Manager bổ sung'
-export function JdRecruitmentInfo({ jd }: { jd?: HmJd }) {
-  return (
-    <section className="jd-recruitment-info">
-      <h3>
-        <span>04</span> Thông tin tuyển dụng
-      </h3>
-      <p className="jd-section-note">
-        HR Manager bổ sung ở bước tiếp theo. HM chỉ xem thông tin này.
-      </p>
-      <dl>
-        <dt>Loại hình công việc</dt>
-        <dd>{jobValue(jd?.employment_type, 'employment')}</dd>
-        <dt>Hình thức làm việc</dt>
-        <dd>{jobValue(jd?.work_mode, 'mode')}</dd>
-        <dt>Địa điểm làm việc</dt>
-        <dd>{jobValue(jd?.work_location)}</dd>
-        <dt>Quyền lợi & đãi ngộ</dt>
-        <dd className="jd-preserve-lines">{jobValue(jd?.benefits)}</dd>
-        <dt>Email tuyển dụng</dt>
-        <dd>{jobValue(jd?.contact_email)}</dd>
-        <dt>Số điện thoại</dt>
-        <dd>{jd?.contact_phone || 'Không cung cấp'}</dd>
-        <dt>Hướng dẫn ứng tuyển</dt>
-        <dd className="jd-preserve-lines">
-          {jobValue(jd?.application_instructions)}
-        </dd>
-      </dl>
-      <p className="jd-section-note">
-        Chỉ tiêu, mức lương và hạn nhận hồ sơ sẽ được quản lý tại phiên tuyển
-        dụng.
-      </p>
-      {jd?.reason && (
-        <div className="jd-info">
-          <strong>Ghi chú xử lý</strong>
-          <p className="jd-preserve-lines">{jd.reason}</p>
-        </div>
-      )}
-    </section>
-  )
-}
+
 function Paragraphs({ value }: { value: string }) {
   const lines = value
     .split(/\r?\n/)
@@ -106,18 +67,13 @@ export default function JdDocument({
     skills: string[]
     description: string
     required_experience: string
-    months: string
+    months?: string
+    years?: string
   }
   status: string
 }) {
-  if (jd?.status === 'COMPLETED' || jd?.status === 'APPROVED')
-    return <SavedJdPdfPreview jd={jd} />
   return (
     <div className="jd-document-wrap">
-      <p className="jd-doc-note">
-        Bản xem trước nội dung hiện tại · Bố cục tài liệu dùng cho bản JD/PDF
-        sau này.
-      </p>
       <article className="jd-document">
         <header>
           <span>MÔ TẢ CÔNG VIỆC</span>
@@ -134,7 +90,15 @@ export default function JdDocument({
           <div>
             <dt>Kinh nghiệm tối thiểu</dt>
             <dd>
-              {draft.months === '' ? 'Chưa xác định' : `${draft.months} tháng`}
+              {draft.years !== undefined
+                ? draft.years === ''
+                  ? 'Chưa xác định'
+                  : Number(draft.years) === 0
+                    ? 'Không yêu cầu kinh nghiệm'
+                    : `${roundToHalfYear(Number(draft.years))} năm`
+                : draft.months === '' || draft.months === undefined
+                  ? 'Chưa xác định'
+                  : formatExperienceYears(Number(draft.months), 'Chưa xác định')}
             </dd>
           </div>
           <div>
@@ -190,10 +154,6 @@ export default function JdDocument({
             </p>
           )}
         </section>
-        <footer>
-          Nội dung chuyên môn do Hiring Manager cung cấp. Thông tin tuyển dụng
-          được HR Manager hoàn thiện.
-        </footer>
       </article>
     </div>
   )

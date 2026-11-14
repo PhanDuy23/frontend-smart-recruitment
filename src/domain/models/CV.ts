@@ -8,7 +8,15 @@
 export type DecimalValue = number | string
 
 // ── Enums (backend: modules/cv/domain/enums.py) ──────────────────────────────
-export const CV_STATUSES = ['draft', 'active', 'archived'] as const
+export const CV_STATUSES = [
+  'draft',
+  'active',
+  'archived',
+  'cv_passed',
+  'cv_failed',
+  'interview_passed',
+  'interview_failed',
+] as const
 export type CvStatus = (typeof CV_STATUSES)[number]
 
 export const CV_PROCESSING_STATUSES = [
@@ -16,6 +24,7 @@ export const CV_PROCESSING_STATUSES = [
   'processing',
   'completed',
   'failed',
+  'review_required',
 ] as const
 export type CvProcessingStatus = (typeof CV_PROCESSING_STATUSES)[number]
 
@@ -76,6 +85,8 @@ export interface CvFile extends Entity {
   file_size: number
   processing_status: string
   is_primary: boolean
+  extracted_text?: string | null
+  extraction_report?: Record<string, any> | null
 }
 
 export interface WorkExperience extends Entity {
@@ -147,6 +158,8 @@ export interface LanguageDetail {
 interface CvBase extends Entity {
   title: string
   summary: string | null
+  note?: string | null
+  interview_schedule?: string | null
   total_months_of_experience?: number | null
   total_years_of_experience?: DecimalValue | null
   expected_salary: DecimalValue | null
@@ -249,3 +262,74 @@ export interface CVFilterRequest {
   certificate?: { names: string[] }
   language?: { language?: string[]; languages?: string[] }
 }
+
+// ── Update Payloads (PATCH) ──────────────────────────────────────────────────
+export interface PartialUpdateCandidatePayload {
+  full_name?: string
+  email?: string | null
+  phone_number?: string | null
+  address?: string | null
+  date_of_birth?: string | null
+  gender?: Gender | null
+  linked_in_url?: string | null
+  github_url?: string | null
+  portfolio_url?: string | null
+}
+
+export interface PartialUpdateCvPayload {
+  title?: string
+  summary?: string | null
+  note?: string | null
+  total_months_of_experience?: number | null
+  expected_salary?: DecimalValue | null
+  currency?: string | null
+  available_from?: string | null
+  cv_level_id?: string | null
+  candidate?: PartialUpdateCandidatePayload | null
+}
+
+export interface UpdateCvNotePayload {
+  note: string | null
+}
+
+export interface CvNoteResult {
+  id: string
+  note: string | null
+  updated_at: string
+}
+
+export interface ExtractionStatusResult {
+  cv_file_id: string
+  cv_id: string
+  processing_status: string
+  stage?: string | null
+  needs_review: boolean
+  extracted_text?: string | null
+  report: Record<string, any>
+}
+
+export interface ConfirmExtractionPayload {
+  text: string
+}
+
+export interface UpdateCvStatusPayload {
+  status: CvStatus
+}
+
+export interface CvStatusResult {
+  id: string
+  status: CvStatus
+  updated_at: string
+}
+
+export interface UpdateInterviewSchedulePayload {
+  interview_schedule: string | null
+}
+
+export interface CvInterviewScheduleResult {
+  id: string
+  interview_schedule: string | null
+  updated_at: string
+}
+
+

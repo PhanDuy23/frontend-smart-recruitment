@@ -18,7 +18,7 @@ export function DataTablePagination({
   onPageChange,
   onPageSizeChange,
   pageSizeOptions = [8, 10, 20, 50],
-  label = 'entries',
+  label = 'bản ghi',
   className = '',
 }: DataTablePaginationProps) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
@@ -127,14 +127,18 @@ export function DataTablePagination({
         </button>
       </div>
 
-      {/* Right: Showing X to Y of Z entries + Show N select */}
+      {/* Right: Hiển thị X - Y trong tổng số Z + Hiển thị N select */}
       <div className="flex items-center gap-3">
         <span className="text-[11px] text-slate-500 dark:text-slate-400">
-          Showing{' '}
+          Hiển thị{' '}
           <strong className="font-semibold text-slate-700 dark:text-slate-200">
-            {rangeStart} to {rangeEnd}
+            {total === 0
+              ? 0
+              : rangeStart === rangeEnd
+                ? rangeStart
+                : `${rangeStart} - ${rangeEnd}`}
           </strong>{' '}
-          of{' '}
+          trong tổng số{' '}
           <strong className="font-semibold text-slate-700 dark:text-slate-200">
             {total}
           </strong>{' '}
@@ -154,7 +158,7 @@ export function DataTablePagination({
             >
               {pageSizeOptions.map((opt) => (
                 <option key={opt} value={opt}>
-                  Show {opt}
+                  Hiển thị {opt}
                 </option>
               ))}
             </select>

@@ -11,8 +11,11 @@ import { hmJdError } from '@/infrastructure/services/hmJdApi'
 import { recruitmentSessionsApi } from '@/infrastructure/services/recruitmentSessionsApi'
 import type { HmJd } from '@/domain/models/HmJd'
 import { DataTablePagination, SortableTh } from '@/presentation/components/table'
+import { formatExperienceYears } from '@/shared/experience'
 import JdDocument from '@/presentation/features/hiring-manager/jd/JdDocument'
 import ExportJdPdfButton from '@/presentation/features/hiring-manager/jd/ExportJdPdfButton'
+import { toast } from 'sonner'
+import { RejectJdModal } from './RejectJdModal'
 import '@/presentation/features/hiring-manager/jd/jd.css'
 import './jd-manager.css'
 
@@ -324,7 +327,7 @@ function ManagerWorkspace() {
                             </div>
                             <small className="hrm-exp-sub">
                               {jd.min_experience_months != null
-                                ? `Tối thiểu ${jd.min_experience_months} tháng kinh nghiệm`
+                                ? `Tối thiểu ${formatExperienceYears(jd.min_experience_months)} kinh nghiệm`
                                 : 'Không giới hạn số tháng kinh nghiệm'}
                             </small>
                           </div>
@@ -385,7 +388,7 @@ function ManagerWorkspace() {
                               setSelected(jd.id)
                             }}
                           >
-                            {isPending ? 'Bổ sung thông tin ↗' : 'Xem JD ↗'}
+                            {isPending ? 'Bổ sung thông tin ↗' : 'Chi tiết'}
                           </button>
                         </td>
                       </tr>
@@ -547,7 +550,13 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
   const save = useMutation({
     mutationFn: (body: RecruitmentInfo) => hrManagerJdApi.update(jd.id, body),
     retry: false,
-    onSuccess: saved,
+    onSuccess: (updated) => {
+      saved(updated)
+      toast.success('Đã lưu thông tin tuyển dụng thành công!')
+    },
+    onError: (err: any) => {
+      toast.error(hmJdError(err) || 'Không thể lưu thông tin tuyển dụng.')
+    },
   })
   const complete = useMutation({
     mutationFn: async () => {
@@ -559,7 +568,13 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
       return hrManagerJdApi.complete(jd.id)
     },
     retry: false,
-    onSuccess: saved,
+    onSuccess: (updated) => {
+      saved(updated)
+      toast.success('Đã hoàn thiện JD thành công!')
+    },
+    onError: (err: any) => {
+      toast.error(hmJdError(err) || 'Không thể hoàn thiện JD.')
+    },
   })
 
   const publishSession = useMutation({
@@ -598,6 +613,12 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
     onSuccess: (createdSession) => {
       setPublishedSession(createdSession)
       void cache.invalidateQueries({ queryKey: ['rs-options'] })
+      toast.success(
+        `Đã tạo phiên tuyển dụng #${createdSession.intake_code || jd.role} thành công!`,
+      )
+    },
+    onError: (err: any) => {
+      toast.error(hmJdError(err) || 'Không thể đăng phiên tuyển dụng.')
     },
   })
 
@@ -616,6 +637,10 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
       setRejecting(false)
       setRejectReason('')
       setRejectError('')
+      toast.success('Đã từ chối yêu cầu JD thành công!')
+    },
+    onError: (err: any) => {
+      toast.error(hmJdError(err) || 'Không thể từ chối JD.')
     },
   })
 
@@ -1010,7 +1035,7 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                         )}
                         <span className="hrm-badge exp">
                           {jd.min_experience_months != null
-                            ? `${jd.min_experience_months} tháng KN tối thiểu`
+                            ? `${formatExperienceYears(jd.min_experience_months)} KN tối thiểu`
                             : 'Kinh nghiệm theo JD'}
                         </span>
                       </div>
@@ -1178,92 +1203,10 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
               </div>
             </div>
           )}
-          {rejecting && (
-            <div
-              className="hrm-reject-box"
-              role="region"
-              aria-label="Xác nhận từ chối JD"
-            >
-              <div className="hrm-reject-box-content">
-                <div className="hrm-reject-header">
-                  <div className="hrm-reject-title-group">
-                    <span className="hrm-reject-alert-icon">⚠</span>
-                    <div>
-                      <h4>Từ chối yêu cầu JD</h4>
-                      <p>
-                        Hiring Manager sẽ nhận được thông báo kèm lý do từ chối để cập nhật lại JD.
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="hrm-reject-close-btn"
-                    disabled={busy}
-                    onClick={() => {
-                      setRejecting(false)
-                      setRejectReason('')
-                      setRejectError('')
-                    }}
-                    aria-label="Hủy từ chối"
-                  >
-                    ✕
-                  </button>
-                </div>
-
-                <div className="hrm-reject-body">
-                  <label htmlFor="hrm-reject-reason-input">
-                    Lý do từ chối <span className="hrm-required">*</span>
-                  </label>
-                  <textarea
-                    id="hrm-reject-reason-input"
-                    autoFocus
-                    rows={3}
-                    maxLength={2000}
-                    value={rejectReason}
-                    disabled={busy}
-                    onChange={(e) => {
-                      setRejectReason(e.target.value)
-                      if (rejectError) setRejectError('')
-                    }}
-                    placeholder="Nhập lý do cụ thể từ chối yêu cầu JD này (bắt buộc, tối đa 2000 ký tự)..."
-                  />
-                  {(rejectError || reject.error) && (
-                    <p className="hrm-reject-error-msg" role="alert">
-                      {rejectError || hmJdError(reject.error)}
-                    </p>
-                  )}
-                </div>
-
-                <div className="hrm-reject-actions">
-                  <button
-                    type="button"
-                    className="ws-button secondary"
-                    disabled={busy}
-                    onClick={() => {
-                      setRejecting(false)
-                      setRejectReason('')
-                      setRejectError('')
-                    }}
-                  >
-                    Hủy bỏ
-                  </button>
-                  <button
-                    type="button"
-                    className="ws-button danger hrm-reject-confirm-btn"
-                    disabled={busy || !rejectReason.trim()}
-                    onClick={() => reject.mutate(rejectReason)}
-                  >
-                    {reject.isPending ? 'Đang từ chối...' : '✕ Xác nhận từ chối'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
           <footer className="jd-dialog-footer">
             <div className="hrm-footer-left">
               <ExportJdPdfButton jd={jd} />
-              {canReject && !rejecting && (
+              {canReject && (
                 <button
                   type="button"
                   className="jd-delete-button"
@@ -1339,6 +1282,24 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
           </footer>
         </form>
       </section>
+
+      {/* Reject JD Confirmation Modal */}
+      <RejectJdModal
+        isOpen={rejecting}
+        isPending={reject.isPending}
+        reason={rejectReason}
+        error={rejectError || hmJdError(reject.error)}
+        onChangeReason={(val) => {
+          setRejectReason(val)
+          if (rejectError) setRejectError('')
+        }}
+        onClose={() => {
+          setRejecting(false)
+          setRejectReason('')
+          setRejectError('')
+        }}
+        onConfirm={() => reject.mutate(rejectReason)}
+      />
     </div>
   )
 }

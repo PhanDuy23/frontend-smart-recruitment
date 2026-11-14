@@ -4,7 +4,8 @@ import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import JdWorkspacePage from '@/presentation/features/hiring-manager'
 import GmailIntakePage from '@/presentation/features/email-cv/GmailIntakePage'
 import RecruitmentSessionsPage from '@/presentation/features/recruitment-sessions/RecruitmentSessionsPage'
-import CreateJdModal from '@/presentation/features/hiring-manager/components/CreateJdModal'
+import InterviewSchedulePage from '@/presentation/features/interviews/InterviewSchedulePage'
+import CreateJdModal from '@/presentation/features/hiring-manager/jd/CreateJdModal'
 import HrManagerDashboard from './components/HrManagerDashboard'
 import HrDashboard from './components/HrDashboard'
 import HiringManagerDashboard from './components/HiringManagerDashboard'
@@ -75,6 +76,7 @@ export default function WorkspacePage({
     )
   if (section === 'requests') return <JdWorkspacePage />
   if (section === 'positions') return <RecruitmentSessionsPage />
+  if (section === 'interviews') return <InterviewSchedulePage />
   if (section === 'email') return <GmailIntakePage />
   if (section === 'admin' && isAdmin) return <AdminPage />
 

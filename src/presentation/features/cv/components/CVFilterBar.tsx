@@ -28,11 +28,11 @@ interface CVFilterBarProps {
 
 // ── Small UI primitives ──────────────────────────────────────────────────────
 const inputCls =
-  'w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-xs focus:border-emerald-600 dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/15 transition'
+  'w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-xs focus:border-emerald-600 dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/15 transition dark:[color-scheme:dark]'
 
 const ChevronDown = () => (
   <svg
-    className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+    className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500"
     fill="none"
     viewBox="0 0 24 24"
     stroke="currentColor"
@@ -53,6 +53,7 @@ function Select<T extends string>({
   options,
   labels,
   placeholder,
+  ariaLabel,
   className = '',
 }: {
   id: string
@@ -61,19 +62,37 @@ function Select<T extends string>({
   options: readonly T[]
   labels: Record<T, string>
   placeholder?: string
+  ariaLabel?: string
   className?: string
 }) {
+  const isActive = Boolean(value)
   return (
     <div className={`relative ${className}`}>
       <select
         id={id}
+        aria-label={ariaLabel}
         value={value}
         onChange={(e) => onChange(e.target.value as T | '')}
-        className="w-full appearance-none rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] py-2 pl-3 pr-8 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-xs focus:border-emerald-600 dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/15 transition cursor-pointer"
+        className={`w-full appearance-none rounded-xl border py-2 pl-3 pr-8 text-xs font-semibold shadow-xs transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-600/15 dark:[color-scheme:dark] ${
+          isActive
+            ? 'border-emerald-600 dark:border-emerald-500 bg-emerald-50/50 dark:bg-[#0E1D2D] text-emerald-900 dark:text-emerald-200'
+            : 'border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-[#2E3C54] focus:border-emerald-600 dark:focus:border-emerald-500'
+        }`}
       >
-        {placeholder !== undefined && <option value="">{placeholder}</option>}
+        {placeholder !== undefined && (
+          <option
+            value=""
+            className="bg-white dark:bg-[#0E1522] text-slate-700 dark:text-slate-200"
+          >
+            {placeholder}
+          </option>
+        )}
         {options.map((o) => (
-          <option key={o} value={o}>
+          <option
+            key={o}
+            value={o}
+            className="bg-white dark:bg-[#0E1522] text-slate-700 dark:text-slate-200"
+          >
             {labels[o]}
           </option>
         ))}
@@ -101,12 +120,12 @@ function Field({
       <div className="flex items-center justify-between">
         <label
           htmlFor={htmlFor}
-          className="block text-[11px] font-semibold uppercase tracking-wide text-stone-500"
+          className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
         >
           {label}
         </label>
         {error && (
-          <span className="text-[11px] font-semibold text-rose-500 animate-fadeIn">
+          <span className="text-[11px] font-semibold text-rose-500 dark:text-rose-400 animate-fadeIn">
             {error}
           </span>
         )}
@@ -118,9 +137,9 @@ function Field({
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="space-y-3 rounded-2xl border border-stone-200/70 bg-stone-50/50 p-4">
-      <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-800">
-        <span className="h-1.5 w-1.5 rounded-full bg-stone-900" />
+    <div className="space-y-3 rounded-2xl border border-slate-200/70 dark:border-[#1E2638] bg-slate-50/60 dark:bg-[#0E1522] p-4">
+      <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+        <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
         {title}
       </h4>
       {children}
@@ -143,26 +162,38 @@ function TagInput({
   const [text, setText] = useState('')
 
   const commit = () => {
-    const t = text.trim().replace(/,$/, '')
-    if (t && !values.some((v) => v.toLowerCase() === t.toLowerCase())) {
-      onChange([...values, t])
+    const raw = text.trim()
+    if (!raw) {
+      setText('')
+      return
     }
+    const parts = raw
+      .split(/[,;\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+    const next = [...values]
+    for (const p of parts) {
+      if (!next.some((v) => v.toLowerCase() === p.toLowerCase())) {
+        next.push(p)
+      }
+    }
+    onChange(next)
     setText('')
   }
 
   return (
-    <div className="flex min-h-[38px] flex-wrap items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-2 py-1.5 shadow-sm focus-within:border-stone-400 focus-within:ring-2 focus-within:ring-stone-900/10 transition">
+    <div className="flex min-h-[38px] flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-2 py-1.5 shadow-xs focus-within:border-emerald-600 dark:focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-600/15 transition">
       {values.map((v) => (
         <span
           key={v}
-          className="inline-flex items-center gap-1 rounded-lg bg-stone-900 px-2 py-0.5 text-[11px] font-semibold text-white"
+          className="inline-flex items-center gap-1 rounded-lg bg-slate-800 dark:bg-[#1E293B] border border-slate-700 dark:border-[#2E3C54] px-2 py-0.5 text-[11px] font-semibold text-white dark:text-slate-200"
         >
           {v}
           <button
             type="button"
             aria-label={`Xóa ${v}`}
             onClick={() => onChange(values.filter((x) => x !== v))}
-            className="text-stone-300 hover:text-white"
+            className="text-slate-300 dark:text-slate-400 hover:text-white cursor-pointer"
           >
             ×
           </button>
@@ -182,7 +213,7 @@ function TagInput({
         }}
         onBlur={commit}
         placeholder={values.length ? '' : placeholder}
-        className="min-w-[100px] flex-1 bg-transparent px-1 text-xs font-medium text-stone-900 placeholder:text-stone-400 focus:outline-none"
+        className="min-w-[100px] flex-1 bg-transparent px-1 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none"
       />
     </div>
   )
@@ -299,6 +330,12 @@ export default function CVFilterBar({
       label: string
       clear: Partial<CVFilterFormState>
     }> = []
+    if (value.search)
+      c.push({
+        key: 'search',
+        label: `Tìm kiếm: "${value.search}"`,
+        clear: { search: '' },
+      })
     if (value.status)
       c.push({
         key: 'status',
@@ -398,7 +435,7 @@ export default function CVFilterBar({
           className="relative min-w-[280px] flex-1 flex items-center"
         >
           <svg
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400 z-10"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500 z-10"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -413,10 +450,11 @@ export default function CVFilterBar({
           <input
             id="cv-search-input"
             type="text"
+            aria-label="Tìm kiếm hồ sơ CV theo tên, email hoặc số điện thoại"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
             placeholder="Tìm theo tên, email hoặc số điện thoại ứng viên"
-            className="w-full rounded-xl border border-stone-200 bg-white py-2 pl-10 pr-24 text-xs font-medium text-stone-900 placeholder:text-stone-400 shadow-sm focus:border-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-900/10 transition"
+            className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] py-2 pl-10 pr-24 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-xs focus:border-emerald-600 dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/15 transition"
           />
           <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
             {searchText && (
@@ -427,7 +465,7 @@ export default function CVFilterBar({
                   setSearchText('')
                   onChange({ ...value, search: '' })
                 }}
-                className="rounded-lg p-1 text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition"
+                className="rounded-lg p-1 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1A2333] transition cursor-pointer"
               >
                 <svg
                   className="h-3.5 w-3.5"
@@ -447,7 +485,7 @@ export default function CVFilterBar({
             <button
               id="cv-search-submit"
               type="submit"
-              className="inline-flex items-center rounded-lg bg-stone-900 px-2.5 py-1 text-xs font-medium text-white shadow-sm hover:bg-stone-800 active:scale-95 transition"
+              className="inline-flex items-center rounded-lg bg-slate-900 dark:bg-[#1C2638] px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800 dark:hover:bg-[#253248] border border-transparent dark:border-[#2E3C54] shadow-xs active:scale-95 transition cursor-pointer"
             >
               Tìm kiếm
             </button>
@@ -456,6 +494,7 @@ export default function CVFilterBar({
 
         <Select<CvStatus>
           id="cv-status-select"
+          ariaLabel="Lọc theo trạng thái hồ sơ"
           value={value.status}
           onChange={(v) => patch({ status: v })}
           options={CV_STATUSES}
@@ -466,6 +505,7 @@ export default function CVFilterBar({
 
         <Select<CvProcessingStatus>
           id="cv-processing-select"
+          ariaLabel="Lọc theo trạng thái xử lý AI"
           value={value.processingStatus}
           onChange={(v) => patch({ processingStatus: v })}
           options={CV_PROCESSING_STATUSES}
@@ -475,18 +515,23 @@ export default function CVFilterBar({
         />
 
         {/* Sort field + order */}
-        <div className="flex items-center rounded-xl border border-stone-200 bg-white shadow-sm">
+        <div className="flex items-center rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] shadow-xs">
           <div className="relative">
             <select
               id="cv-sort-field-select"
+              aria-label="Sắp xếp theo trường"
               value={value.sortField}
               onChange={(e) =>
                 patch({ sortField: e.target.value as CvSortField })
               }
-              className="appearance-none rounded-l-xl bg-transparent py-2 pl-3 pr-8 text-xs font-semibold text-stone-700 focus:outline-none cursor-pointer"
+              className="appearance-none rounded-l-xl bg-transparent py-2 pl-3 pr-8 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer"
             >
               {CV_SORT_FIELDS.map((f) => (
-                <option key={f} value={f}>
+                <option
+                  key={f}
+                  value={f}
+                  className="bg-white dark:bg-[#0E1522] text-slate-700 dark:text-slate-200"
+                >
                   {SORT_FIELD_LABELS[f]}
                 </option>
               ))}
@@ -500,7 +545,7 @@ export default function CVFilterBar({
               patch({ sortOrder: value.sortOrder === 'asc' ? 'desc' : 'asc' })
             }
             title={value.sortOrder === 'asc' ? 'Tăng dần' : 'Giảm dần'}
-            className="flex items-center gap-1 border-l border-stone-200 px-2.5 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-50 hover:text-stone-900 transition rounded-r-xl"
+            className="flex items-center gap-1 border-l border-slate-200 dark:border-[#222E42] px-2.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1A2333] hover:text-slate-900 dark:hover:text-white transition rounded-r-xl cursor-pointer"
           >
             <svg
               className={`h-3.5 w-3.5 transition-transform ${value.sortOrder === 'asc' ? 'rotate-180' : ''}`}
@@ -523,10 +568,10 @@ export default function CVFilterBar({
           id="cv-advanced-filter-toggle"
           type="button"
           onClick={() => setIsAdvancedOpen((o) => !o)}
-          className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold shadow-sm transition ${
+          className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold shadow-xs transition cursor-pointer ${
             isAdvancedOpen || advancedCount
-              ? 'border-stone-900 bg-stone-900 text-white hover:bg-stone-800'
-              : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+              ? 'border-emerald-600 dark:border-emerald-500 bg-emerald-600 text-white hover:bg-emerald-700'
+              : 'border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#1A2333]'
           }`}
         >
           <svg
@@ -544,7 +589,7 @@ export default function CVFilterBar({
           </svg>
           Bộ lọc nâng cao
           {advancedCount > 0 && (
-            <span className="ml-0.5 rounded-full bg-amber-400 px-1.5 text-[10px] font-bold text-stone-900">
+            <span className="ml-0.5 rounded-full bg-amber-400 px-1.5 text-[10px] font-bold text-slate-900">
               {advancedCount}
             </span>
           )}
@@ -555,7 +600,7 @@ export default function CVFilterBar({
           type="button"
           onClick={onRefresh}
           title="Tải lại danh sách"
-          className="rounded-xl border border-stone-200 bg-white p-2 text-stone-500 shadow-sm transition hover:bg-stone-50 hover:text-stone-900"
+          className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] p-2 text-slate-500 dark:text-slate-400 shadow-xs transition hover:bg-slate-50 dark:hover:bg-[#1A2333] hover:text-slate-900 dark:hover:text-white cursor-pointer"
         >
           <svg
             className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`}
@@ -575,7 +620,7 @@ export default function CVFilterBar({
 
       {/* ── Advanced panel ── */}
       {isAdvancedOpen && (
-        <div className="animate-in fade-in slide-in-from-top-2 duration-200 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-[0_8px_30px_-12px_rgba(0,0,0,0.12)]">
+        <div className="animate-in fade-in slide-in-from-top-2 duration-200 rounded-3xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] p-5 shadow-xl">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
             {/* CV */}
             <Section title="Hồ sơ CV">
@@ -654,7 +699,7 @@ export default function CVFilterBar({
                   <input
                     id="f-created-from"
                     type="date"
-                    className={`${inputCls} ${errors.createdTo ? 'border-amber-300' : ''}`}
+                    className={`${inputCls} ${errors.createdFrom || errors.createdTo ? 'border-amber-300' : ''}`}
                     value={draft.createdFrom}
                     onChange={(e) =>
                       patchDraft({ createdFrom: e.target.value })
@@ -682,7 +727,7 @@ export default function CVFilterBar({
                   <input
                     id="f-updated-from"
                     type="date"
-                    className={`${inputCls} ${errors.updatedTo ? 'border-amber-300' : ''}`}
+                    className={`${inputCls} ${errors.updatedFrom || errors.updatedTo ? 'border-amber-300' : ''}`}
                     value={draft.updatedFrom}
                     onChange={(e) =>
                       patchDraft({ updatedFrom: e.target.value })
@@ -734,7 +779,7 @@ export default function CVFilterBar({
             <Section title="Kỹ năng (phải có tất cả)">
               <div className="space-y-2">
                 {draft.skills.length === 0 && (
-                  <p className="text-[11px] italic text-stone-400">
+                  <p className="text-[11px] italic text-slate-400 dark:text-slate-500">
                     Chưa có kỹ năng nào. Thêm kỹ năng và số năm kinh nghiệm tối
                     thiểu.
                   </p>
@@ -779,7 +824,7 @@ export default function CVFilterBar({
                             skills: draft.skills.filter((_, j) => j !== i),
                           })
                         }
-                        className="rounded-lg p-1.5 text-stone-400 hover:bg-rose-50 hover:text-rose-600 transition"
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"
                       >
                         <svg
                           className="h-4 w-4"
@@ -798,7 +843,7 @@ export default function CVFilterBar({
                     </div>
                     {(errors[`skill_${i}_name`] ||
                       errors[`skill_${i}_years`]) && (
-                      <p className="text-[11px] font-semibold text-rose-500">
+                      <p className="text-[11px] font-semibold text-rose-500 dark:text-rose-400">
                         {errors[`skill_${i}_name`] ||
                           errors[`skill_${i}_years`]}
                       </p>
@@ -813,7 +858,7 @@ export default function CVFilterBar({
                       skills: [...draft.skills, { name: '', minYears: '' }],
                     })
                   }
-                  className="w-full rounded-xl border border-dashed border-stone-300 py-2 text-xs font-semibold text-stone-600 hover:border-stone-500 hover:bg-white hover:text-stone-900 transition"
+                  className="w-full rounded-xl border border-dashed border-slate-300 dark:border-[#2E3C54] py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-white dark:hover:bg-[#0E1522] transition cursor-pointer"
                 >
                   + Thêm kỹ năng
                 </button>
@@ -873,8 +918,8 @@ export default function CVFilterBar({
             </Section>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4">
-            <p className="text-[11px] text-stone-400">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 dark:border-[#1E2638] pt-4">
+            <p className="text-[11px] text-slate-400 dark:text-slate-500">
               Các trường văn bản tìm kiếm gần đúng (không phân biệt hoa thường).
               Nhiều giá trị trong cùng một nhóm được kết hợp theo “HOẶC”.
             </p>
@@ -883,7 +928,7 @@ export default function CVFilterBar({
                 id="f-reset"
                 type="button"
                 onClick={() => setDraft({ ...DEFAULT_FILTER_STATE })}
-                className="rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-50 transition"
+                className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1A2333] transition cursor-pointer"
               >
                 Làm trống
               </button>
@@ -891,7 +936,7 @@ export default function CVFilterBar({
                 id="f-cancel"
                 type="button"
                 onClick={() => setIsAdvancedOpen(false)}
-                className="rounded-xl px-4 py-2 text-xs font-semibold text-stone-500 hover:text-stone-900 transition"
+                className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
               >
                 Hủy
               </button>
@@ -900,7 +945,7 @@ export default function CVFilterBar({
                 type="button"
                 disabled={hasErrors}
                 onClick={applyDraft}
-                className="rounded-xl bg-stone-900 px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-40 transition"
+                className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2 text-xs font-semibold text-white shadow-xs disabled:cursor-not-allowed disabled:opacity-40 transition cursor-pointer"
               >
                 Áp dụng bộ lọc
               </button>
@@ -911,28 +956,29 @@ export default function CVFilterBar({
 
       {/* ── Active chips ── */}
       {chips.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 pt-1">
           {chips.map((c) => (
-            <span
+            <button
               key={c.key}
-              className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white py-1 pl-3 pr-1.5 text-[11px] font-semibold text-stone-700 shadow-sm"
+              type="button"
+              onClick={() => patch(c.clear)}
+              title={`Bấm để bỏ lọc: ${c.label}`}
+              className="group inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-[#0E202A] py-1 pl-3 pr-2 text-[11px] font-medium text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100/80 dark:hover:bg-[#132A38] hover:border-emerald-300 dark:hover:border-emerald-700 transition cursor-pointer shadow-xs"
             >
-              {c.label}
-              <button
-                type="button"
-                aria-label={`Bỏ lọc ${c.label}`}
-                onClick={() => patch(c.clear)}
-                className="flex h-4 w-4 items-center justify-center rounded-full text-stone-400 hover:bg-stone-200 hover:text-stone-800"
+              <span>{c.label}</span>
+              <span
+                aria-hidden="true"
+                className="flex h-3.5 w-3.5 items-center justify-center rounded-full text-emerald-600 dark:text-emerald-400 group-hover:bg-emerald-200/60 dark:group-hover:bg-emerald-800/60 group-hover:text-emerald-950 dark:group-hover:text-white transition font-bold"
               >
                 ×
-              </button>
-            </span>
+              </span>
+            </button>
           ))}
           <button
             id="cv-clear-all-filters"
             type="button"
             onClick={resetAll}
-            className="ml-1 text-[11px] font-semibold text-rose-600 hover:text-rose-700 hover:underline"
+            className="ml-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:underline cursor-pointer"
           >
             Xóa tất cả
           </button>

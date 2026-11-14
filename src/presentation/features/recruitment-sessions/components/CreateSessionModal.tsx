@@ -19,7 +19,7 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
 }) => {
   const [createJdId, setCreateJdId] = useState('')
   const [createIntakeCode, setCreateIntakeCode] = useState('')
-  const [createHeadcount, setCreateHeadcount] = useState(1)
+  const [createHeadcount, setCreateHeadcount] = useState('1')
   const [createAssignedHrId, setCreateAssignedHrId] = useState('')
   const [createDeadline, setCreateDeadline] = useState('')
   const [createSla, setCreateSla] = useState('')
@@ -27,15 +27,29 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
 
   if (!isOpen) return null
 
+  const normalizeSlug = (text: string) =>
+    text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[đĐ]/g, 'd')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '')
+
+  const toLocalDateEndOfDay = (dateStr: string) => {
+    if (!dateStr) return null
+    const [year, month, day] = dateStr.split('-').map(Number)
+    if (!year || !month || !day) return null
+    const d = new Date(year, month - 1, day, 23, 59, 59)
+    return d.toISOString()
+  }
+
   const handleSelectCreateJd = (jdId: string) => {
     setCreateJdId(jdId)
     const found = options.jds.find((j) => j.id === jdId)
     if (found && !createIntakeCode) {
-      const slug = (found.role || '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, '-')
-        .replace(/-+/g, '-')
-        .replace(/^-|-$/g, '')
+      const slug = normalizeSlug(found.role || '')
       setCreateIntakeCode(`${slug || 'tuyen-dung'}-${new Date().getFullYear()}`)
     }
   }
@@ -50,13 +64,9 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
         jd_id: createJdId,
         assigned_hr_id: createAssignedHrId || null,
         intake_code: createIntakeCode ? createIntakeCode.trim().toLowerCase() : null,
-        headcount: createHeadcount,
-        application_deadline: createDeadline
-          ? new Date(`${createDeadline}T23:59:59`).toISOString()
-          : null,
-        sla_due_at: createSla
-          ? new Date(`${createSla}T23:59:59`).toISOString()
-          : null,
+        headcount: Math.max(1, parseInt(createHeadcount, 10) || 1),
+        application_deadline: toLocalDateEndOfDay(createDeadline),
+        sla_due_at: toLocalDateEndOfDay(createSla),
       })
       onClose()
     } finally {
@@ -91,11 +101,12 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
         <form onSubmit={handleSubmit}>
           <div className="rs-modal-body">
             <div className="rs-form-group">
-              <label className="rs-form-label">
+              <label htmlFor="rs-create-jd-select" className="rs-form-label">
                 Chọn Job Description đã được duyệt{' '}
                 <span className="req">*</span>
               </label>
               <select
+                id="rs-create-jd-select"
                 className="rs-form-control"
                 required
                 value={createJdId}
@@ -114,11 +125,12 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
 
             <div className="rs-form-row-2">
               <div className="rs-form-group">
-                <label className="rs-form-label">
+                <label htmlFor="rs-create-intake-code" className="rs-form-label">
                   Mã tiếp nhận CV (Intake Code){' '}
                   <span className="req">*</span>
                 </label>
                 <input
+                  id="rs-create-intake-code"
                   type="text"
                   className="rs-form-control"
                   placeholder="VD: flutter-mobile-q4"
@@ -129,27 +141,27 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
                 />
               </div>
               <div className="rs-form-group">
-                <label className="rs-form-label">
+                <label htmlFor="rs-create-headcount" className="rs-form-label">
                   Chỉ tiêu tuyển (Headcount) <span className="req">*</span>
                 </label>
                 <input
+                  id="rs-create-headcount"
                   type="number"
                   className="rs-form-control"
                   min={1}
                   required
                   value={createHeadcount}
-                  onChange={(e) =>
-                    setCreateHeadcount(Number(e.target.value) || 1)
-                  }
+                  onChange={(e) => setCreateHeadcount(e.target.value)}
                 />
               </div>
             </div>
 
             <div className="rs-form-group">
-              <label className="rs-form-label">
+              <label htmlFor="rs-create-assigned-hr" className="rs-form-label">
                 Phân công HR phụ trách phiên
               </label>
               <select
+                id="rs-create-assigned-hr"
                 className="rs-form-control"
                 value={createAssignedHrId}
                 onChange={(e) => setCreateAssignedHrId(e.target.value)}
@@ -165,10 +177,11 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
 
             <div className="rs-form-row-2">
               <div className="rs-form-group">
-                <label className="rs-form-label">
+                <label htmlFor="rs-create-deadline" className="rs-form-label">
                   Hạn nhận hồ sơ ứng tuyển
                 </label>
                 <input
+                  id="rs-create-deadline"
                   type="date"
                   className="rs-form-control"
                   value={createDeadline}
@@ -176,10 +189,11 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
                 />
               </div>
               <div className="rs-form-group">
-                <label className="rs-form-label">
+                <label htmlFor="rs-create-sla" className="rs-form-label">
                   Cam kết SLA hoàn thành
                 </label>
                 <input
+                  id="rs-create-sla"
                   type="date"
                   className="rs-form-control"
                   value={createSla}

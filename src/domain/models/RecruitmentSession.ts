@@ -78,6 +78,10 @@ export interface SessionCvItem {
   file_name: string | null
   status: 'PENDING' | 'APPROVED' | 'REJECTED'
   status_label: string
+  screening_result?: 'PENDING' | 'PASSED' | 'REJECTED' | null
+  screening_note?: string | null
+  screened_by?: string | null
+  screened_at?: string | null
   imported_at: string | null
 }
 

@@ -13,6 +13,10 @@ export const STATUS_LABELS: Record<CvStatus, string> = {
   draft: 'Bản nháp',
   active: 'Hoạt động',
   archived: 'Lưu trữ',
+  cv_passed: 'Đạt vòng CV',
+  cv_failed: 'Không đạt CV',
+  interview_passed: 'Đạt phỏng vấn',
+  interview_failed: 'Không đạt phỏng vấn',
 }
 
 export const PROCESSING_STATUS_LABELS: Record<CvProcessingStatus, string> = {
@@ -20,6 +24,7 @@ export const PROCESSING_STATUS_LABELS: Record<CvProcessingStatus, string> = {
   processing: 'Đang xử lý',
   completed: 'Hoàn tất',
   failed: 'Thất bại',
+  review_required: 'Cần kiểm tra',
 }
 
 export const GENDER_LABELS: Record<Gender, string> = {
@@ -55,24 +60,53 @@ export const PROFICIENCY_LABELS: Record<string, string> = {
 
 export const STATUS_STYLES: Record<string, { badge: string; dot: string }> = {
   active: {
-    badge: 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
+    badge:
+      'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800/60',
     dot: 'bg-emerald-500',
   },
   draft: {
-    badge: 'bg-stone-100 text-stone-600 border-stone-200',
+    badge:
+      'bg-stone-100 dark:bg-slate-800 text-stone-600 dark:text-slate-300 border-stone-200 dark:border-[#2E3C54]',
     dot: 'bg-stone-400',
   },
   archived: {
-    badge: 'bg-amber-50 text-amber-700 border-amber-200/70',
+    badge:
+      'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200/70 dark:border-amber-800/60',
     dot: 'bg-amber-500',
+  },
+  cv_passed: {
+    badge:
+      'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800/60',
+    dot: 'bg-emerald-500',
+  },
+  cv_failed: {
+    badge:
+      'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200/70 dark:border-rose-800/60',
+    dot: 'bg-rose-500',
+  },
+  interview_passed: {
+    badge:
+      'bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border-teal-200/70 dark:border-teal-800/60',
+    dot: 'bg-teal-500',
+  },
+  interview_failed: {
+    badge:
+      'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200/70 dark:border-rose-800/60',
+    dot: 'bg-rose-500',
   },
 }
 
 export const PROCESSING_STYLES: Record<string, string> = {
-  pending: 'bg-sky-50 text-sky-700 border-sky-200/70',
-  processing: 'bg-violet-50 text-violet-700 border-violet-200/70',
-  completed: 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
-  failed: 'bg-rose-50 text-rose-700 border-rose-200/70',
+  pending:
+    'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-200/70 dark:border-sky-800/60',
+  processing:
+    'bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 border-violet-200/70 dark:border-violet-800/60',
+  completed:
+    'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800/60',
+  failed:
+    'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200/70 dark:border-rose-800/60',
+  review_required:
+    'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700 font-medium',
 }
 
 export const labelOf = (map: Record<string, string>, key?: string | null) =>
@@ -110,6 +144,22 @@ export const formatDateTime = (iso?: string | null) => {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return null
   return d.toLocaleString('vi-VN')
+}
+
+/** Formats ISO string into YYYY-MM-DDTHH:mm for <input type="datetime-local" /> */
+export const toDatetimeLocalValue = (iso?: string | null) => {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+/** Converts YYYY-MM-DDTHH:mm back to ISO 8601 string or null */
+export const fromDatetimeLocalValue = (localStr?: string | null): string | null => {
+  if (!localStr || !localStr.trim()) return null
+  const d = new Date(localStr)
+  return Number.isNaN(d.getTime()) ? null : d.toISOString()
 }
 
 export const formatMoney = (
@@ -216,6 +266,7 @@ export const buildFilterRequest = (
   f: CVFilterFormState,
   page: number,
   pageSize: number,
+  recruitmentSessionId?: string,
 ): CVFilterRequest => {
   const toMonths = (v: string) => {
     const n = num(v)
@@ -240,6 +291,7 @@ export const buildFilterRequest = (
       : f.sortField
 
   return {
+    recruitment_session_id: recruitmentSessionId,
     page,
     page_size: pageSize,
     expand: 'full',
@@ -288,17 +340,33 @@ export const countAdvancedFilters = (f: CVFilterFormState) =>
   f.certificates.length +
   f.languages.length
 
-/** Resolves a CV file's path into a browser-viewable URL (normalizing Windows backslashes). */
+/** Resolves a CV file's path into a browser-viewable URL (never leaks raw private S3 URLs). */
 export const resolveCvFileUrl = (
   filePath: string | null | undefined,
+  cvId?: string | null,
 ): string => {
+  if (cvId) {
+    const baseUrl = (
+      (import.meta.env.VITE_APP_API_URL as string | undefined) ||
+      (import.meta.env.VITE_API_BASE_URL as string | undefined) ||
+      ''
+    ).replace(/\/+$/, '')
+    const path = `/api/v1/cvs/${encodeURIComponent(cvId)}/file`
+    return baseUrl ? `${baseUrl}${path}` : path
+  }
   if (!filePath) return ''
   if (
     filePath.startsWith('http://') ||
     filePath.startsWith('https://') ||
     filePath.startsWith('blob:')
   ) {
+    if (filePath.includes('.s3.') && filePath.includes('amazonaws.com')) {
+      return ''
+    }
     return filePath
+  }
+  if (filePath.startsWith('s3://')) {
+    return ''
   }
   const cleanPath = filePath.replace(/\\/g, '/').replace(/^\/+/, '')
   return `/${cleanPath}`

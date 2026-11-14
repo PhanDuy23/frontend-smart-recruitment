@@ -24,9 +24,27 @@ export const Endpoints = {
   },
   CV: {
     GET_ALL: `${Prefix}/cvs`,
-    GET_BY_ID: `${Prefix}/cvs`,
+    GET_BY_ID: (id: string) => `${Prefix}/cvs/${encodeURIComponent(id)}`,
     UPLOAD: `${Prefix}/cvs/upload`,
     FILTER: `${Prefix}/cvs/filter`,
+    UPDATE: (id: string) => `${Prefix}/cvs/${encodeURIComponent(id)}`,
+    UPDATE_NOTE: (id: string) => `${Prefix}/cvs/${encodeURIComponent(id)}/note`,
+    UPDATE_STATUS: (id: string) =>
+      `${Prefix}/cvs/${encodeURIComponent(id)}/status`,
+    UPDATE_INTERVIEW_SCHEDULE: (id: string) =>
+      `${Prefix}/cvs/${encodeURIComponent(id)}/interview-schedule`,
+    DOWNLOAD_FILE: (id: string) =>
+      `${Prefix}/cvs/${encodeURIComponent(id)}/file`,
+    EXTRACTION_STATUS: (fileId: string) =>
+      `${Prefix}/cvs/files/${encodeURIComponent(fileId)}/extraction`,
+    EXTRACTION_CONFIRM: (fileId: string) =>
+      `${Prefix}/cvs/files/${encodeURIComponent(fileId)}/extraction/confirm`,
+    EXTRACTION_ENQUEUE: (fileId: string) =>
+      `${Prefix}/cvs/files/${encodeURIComponent(fileId)}/extract`,
+  },
+  Candidates: {
+    ROOT: `${Prefix}/candidates`,
+    UPDATE: (id: string) => `${Prefix}/candidates/${encodeURIComponent(id)}`,
   },
   RecruitmentSessions: {
     ROOT: `${Prefix}/recruitment-sessions`,
@@ -43,5 +61,23 @@ export const Endpoints = {
     SYNC: `${Prefix}/email-cv/sync`,
     INTAKE: `${Prefix}/email-cv/intake`,
     INTAKE_SESSIONS: `${Prefix}/email-cv/intake/sessions`,
+  },
+  Applications: {
+    ROOT: `${Prefix}/applications`,
+    SCREENING: (id: string) => `${Prefix}/applications/${encodeURIComponent(id)}/screening-result`,
+    PREVIEW_PASSED_EMAIL: (id: string) =>
+      `${Prefix}/applications/${encodeURIComponent(id)}/emails/cv-passed/preview`,
+    SEND_PASSED_EMAIL: (id: string) =>
+      `${Prefix}/applications/${encodeURIComponent(id)}/emails/cv-passed`,
+    EMAILS: (id: string) => `${Prefix}/applications/${encodeURIComponent(id)}/emails`,
+    RETRY_EMAIL: (id: string, emailId: string) =>
+      `${Prefix}/applications/${encodeURIComponent(id)}/emails/${encodeURIComponent(emailId)}/retry`,
+  },
+  AvailabilitySchedules: {
+    ROOT: `${Prefix}/availability-schedules`,
+    BY_SESSION: (sessionId: string) =>
+      `${Prefix}/availability-schedules/by-recruitment-session/${encodeURIComponent(sessionId)}`,
+    DETAIL: (id: string) =>
+      `${Prefix}/availability-schedules/${encodeURIComponent(id)}`,
   },
 }

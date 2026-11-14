@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react'
 import { useDeleteUser } from '@/presentation/hooks/users/useUsersManagement'
 import type { User } from '@/domain/models/Users'
+import { toast } from 'sonner'
 
 interface DeleteUserModalProps {
   user: User | null
@@ -14,26 +14,22 @@ export default function DeleteUserModal({
   onClose,
 }: DeleteUserModalProps) {
   const { mutateAsync: deleteUser, isPending } = useDeleteUser()
-  const [errorMsg, setErrorMsg] = useState<string | null>(null)
-
-  useEffect(() => {
-    setErrorMsg(null)
-  }, [user, isOpen])
 
   if (!isOpen || !user) return null
 
   const handleDelete = async () => {
-    setErrorMsg(null)
     try {
       await deleteUser(user.id)
+      toast.success(`Đã xóa tài khoản "${user.fullname || user.username}" thành công!`)
       onClose()
     } catch (err: any) {
-      setErrorMsg(
+      const msg =
+        err?.response?.data?.message ||
+        err?.response?.data?.detail ||
         err?.error?.message ||
-          err?.response?.data?.detail ||
-          err?.message ||
-          'Không thể xóa tài khoản này.',
-      )
+        err?.message ||
+        'Không thể xóa tài khoản này.'
+      toast.error(msg)
     }
   }
 
@@ -65,12 +61,6 @@ export default function DeleteUserModal({
             </p>
           </div>
         </div>
-
-        {errorMsg && (
-          <div className="mt-4 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:text-rose-300">
-            {errorMsg}
-          </div>
-        )}
 
         <div className="mt-4 rounded-xl border border-slate-200/80 dark:border-[#222E42] bg-slate-50/80 dark:bg-[#0E1522] p-4">
           <p className="text-sm text-slate-600 dark:text-slate-300">

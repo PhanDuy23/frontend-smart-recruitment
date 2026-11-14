@@ -1,4 +1,4 @@
-﻿import { paraglideVitePlugin } from '@inlang/paraglide-js'
+import { paraglideVitePlugin } from '@inlang/paraglide-js'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
@@ -29,7 +29,13 @@ function ServeUploadsPlugin(): Plugin {
                   ? 'application/pdf'
                   : ext === '.docx'
                     ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-                    : 'application/octet-stream'
+                    : ext === '.png'
+                      ? 'image/png'
+                      : ext === '.jpg' || ext === '.jpeg'
+                        ? 'image/jpeg'
+                        : ext === '.webp'
+                          ? 'image/webp'
+                          : 'application/octet-stream'
               res.setHeader('Content-Type', contentType)
               res.setHeader('Content-Disposition', 'inline')
               fs.createReadStream(filePath).pipe(res)

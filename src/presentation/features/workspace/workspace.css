@@ -241,8 +241,7 @@
   box-shadow: none;
 }
 
-.ws-nav-item.active .ws-nav-icon,
-.ws-nav-item.active .ws-nav-indicator {
+.ws-nav-item.active .ws-nav-icon {
   color: #ffffff !important;
 }
 
@@ -262,12 +261,6 @@
   text-overflow: ellipsis;
 }
 
-.ws-nav-indicator {
-  display: flex;
-  align-items: center;
-  color: #64748b;
-  flex-shrink: 0;
-}
 
 /* Bottom area */
 .ws-sidebar-bottom {

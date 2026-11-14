@@ -774,6 +774,29 @@
   box-shadow: 0 2px 6px rgba(220, 38, 38, 0.25);
 }
 
+.rs-btn-cv-email {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 14px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  background: #eff6ff;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
+  transition: all 0.15s;
+}
+
+.rs-btn-cv-email:hover:not(:disabled) {
+  background: #2563eb;
+  color: white;
+  border-color: #2563eb;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+}
+
 .rs-table-footer {
   display: flex;
   align-items: center;
@@ -1229,6 +1252,18 @@
   background: #dc2626;
   color: #ffffff;
   border-color: #dc2626;
+}
+
+.dark .rs-btn-cv-email {
+  background: rgba(37, 99, 235, 0.15);
+  color: #60a5fa;
+  border-color: rgba(37, 99, 235, 0.3);
+}
+
+.dark .rs-btn-cv-email:hover:not(:disabled) {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
 }
 
 .dark .rs-table-footer {

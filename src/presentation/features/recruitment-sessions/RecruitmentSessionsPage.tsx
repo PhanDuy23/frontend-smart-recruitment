@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { keepPreviousData } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { useRepository } from '@/di/RepositoriesProvider'
 import {
@@ -8,11 +9,23 @@ import {
   type SessionFormOptions,
   type SessionJdDetail,
 } from '@/domain/models/RecruitmentSession'
+import { type ScreeningStatus } from '@/domain/models/CandidateEmail'
+import { type CVDetail, type CVFilterRequest } from '@/domain/models/CV'
+import CVFilterBar from '@/presentation/features/cv/components/CVFilterBar'
+import CVDetailModal from '@/presentation/features/cv/components/CVDetailModal'
+import { CvOcrReviewModal } from '@/presentation/features/cv/components/CvOcrReviewModal'
+import { toast } from 'sonner'
+import { ConfirmModal } from '@/presentation/components/modal/ConfirmModal'
+import {
+  DEFAULT_FILTER_STATE,
+  buildFilterRequest,
+  type CVFilterFormState,
+} from '@/presentation/features/cv/cvHelpers'
 import UploadCvModal from '@/presentation/components/UploadCvModal'
 import {
   CreateSessionModal,
+  CvDecisionModal,
   SessionCardList,
-  SessionCvModal,
   SessionCvTable,
   SessionDetailBanner,
   SessionDetailModal,
@@ -23,7 +36,7 @@ import './sessions.css'
 
 export default function RecruitmentSessionsPage() {
   const { user } = useAuth()
-  const { recruitmentSessionRepository } = useRepository()
+  const { recruitmentSessionRepository, cvRepository } = useRepository()
 
   const roleName = (
     typeof user?.role === 'string' ? user.role : user?.role?.name || ''
@@ -34,7 +47,6 @@ export default function RecruitmentSessionsPage() {
   // Sessions state
   const [sessions, setSessions] = useState<RecruitmentSession[]>([])
   const [loadingSessions, setLoadingSessions] = useState(true)
-  const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   // Session Filters
   const [sessionSearch, setSessionSearch] = useState('')
@@ -54,12 +66,104 @@ export default function RecruitmentSessionsPage() {
     [sessions, activeSessionId],
   )
 
-  // CVs in Active Session
-  const [sessionCvs, setSessionCvs] = useState<SessionCvItem[]>([])
-  const [loadingCvs, setLoadingCvs] = useState(false)
-  const [cvSearch, setCvSearch] = useState('')
-  const [cvStatusFilter, setCvStatusFilter] = useState('ALL')
-  const [submittingCvId, setSubmittingCvId] = useState<string | null>(null)
+  // CV Filter state & query
+  const [cvFilters, setCvFilters] =
+    useState<CVFilterFormState>(DEFAULT_FILTER_STATE)
+  const [cvPage, setCvPage] = useState(1)
+  const [cvPageSize, setCvPageSize] = useState(10)
+  const [selectedCv, setSelectedCv] = useState<CVDetail | null>(null)
+
+  const cvFilterRequestBody: CVFilterRequest = useMemo(
+    () =>
+      activeSessionId
+        ? buildFilterRequest(cvFilters, cvPage, cvPageSize, activeSessionId)
+        : { page: 1, page_size: 10, expand: 'full' },
+    [cvFilters, cvPage, cvPageSize, activeSessionId],
+  )
+
+  const {
+    data: cvFilterResponse,
+    isLoading: loadingCvs,
+    isFetching: isFetchingCvs,
+    isError: isCvFilterError,
+    error: cvFilterError,
+    refetch: refetchSessionCvs,
+  } = cvRepository.filter(cvFilterRequestBody, {
+    enabled: Boolean(activeSessionId),
+    retry: 1,
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  })
+
+  const sessionCvs = useMemo(() => {
+    const raw = cvFilterResponse?.data ?? []
+    const seen = new Set<string>()
+    return raw.filter((cv) => {
+      if (seen.has(cv.id)) return false
+      seen.add(cv.id)
+      return true
+    })
+  }, [cvFilterResponse])
+  const totalCvs = cvFilterResponse?.pagination?.total ?? 0
+
+  // Session CVs metadata (to get import_id and screening_result from /recruitment-sessions/{id}/cvs)
+  const [sessionCvsMeta, setSessionCvsMeta] = useState<SessionCvItem[]>([])
+
+  const fetchSessionCvsMeta = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!activeSessionId) {
+        setSessionCvsMeta([])
+        return
+      }
+      try {
+        const res = await recruitmentSessionRepository.listCvs(
+          activeSessionId,
+          {},
+          signal,
+        )
+        if (!signal?.aborted) {
+          setSessionCvsMeta(res.items || [])
+        }
+      } catch {
+        // non-fatal
+      }
+    },
+    [activeSessionId, recruitmentSessionRepository],
+  )
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchSessionCvsMeta(controller.signal)
+    return () => controller.abort()
+  }, [fetchSessionCvsMeta])
+
+  // Lookup Maps
+  const applicationIdMap = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const item of sessionCvsMeta) {
+      if (item.cv_id && item.id) {
+        map.set(item.cv_id, item.id)
+      }
+    }
+    return map
+  }, [sessionCvsMeta])
+
+  const screeningResultMap = useMemo(() => {
+    const map = new Map<string, ScreeningStatus>()
+    for (const item of sessionCvsMeta) {
+      if (item.cv_id) {
+        const scr = (item.screening_result || 'PENDING') as ScreeningStatus
+        map.set(item.cv_id, scr)
+      }
+    }
+    return map
+  }, [sessionCvsMeta])
+
+  const handleCvFiltersChange = useCallback((next: CVFilterFormState) => {
+    setCvFilters(next)
+    setCvPage(1)
+  }, [])
 
   // Modals state
   const [detailModalSession, setDetailModalSession] =
@@ -72,29 +176,45 @@ export default function RecruitmentSessionsPage() {
   const [jdPdfUrl, setJdPdfUrl] = useState<string | null>(null)
   const [loadingJdPdf, setLoadingJdPdf] = useState(false)
 
-  const [cvModalItem, setCvModalItem] = useState<SessionCvItem | null>(null)
-  const [cvModalView, setCvModalView] = useState<'info' | 'file'>('info')
-  const [cvFileUrl, setCvFileUrl] = useState<string | null>(null)
-  const [loadingCvFile, setLoadingCvFile] = useState(false)
-  const [cvFileError, setCvFileError] = useState<string | null>(null)
-
   const [createModalOpen, setCreateModalOpen] = useState(false)
   const [uploadCvModalOpen, setUploadCvModalOpen] = useState(false)
+  const [reviewingOcrCv, setReviewingOcrCv] = useState<CVDetail | null>(null)
 
-  // Toast
-  const [toastMessage, setToastMessage] = useState<string | null>(null)
-  const showToast = useCallback((msg: string) => {
-    setToastMessage(msg)
-    setTimeout(() => {
-      setToastMessage((prev) => (prev === msg ? null : prev))
-    }, 3000)
+  // Decision Modal State (Approve / Reject / Send Email into Interview stage)
+  const [decisionModal, setDecisionModal] = useState<{
+    type: 'approve' | 'reject' | 'send_email'
+    cvs: CVDetail[]
+  } | null>(null)
+
+  const handleApproveCv = useCallback((cv: CVDetail) => {
+    setDecisionModal({ type: 'approve', cvs: [cv] })
   }, [])
+
+  const handleRejectCv = useCallback((cv: CVDetail) => {
+    setDecisionModal({ type: 'reject', cvs: [cv] })
+  }, [])
+
+  const handleSendEmailCv = useCallback((cv: CVDetail) => {
+    setDecisionModal({ type: 'send_email', cvs: [cv] })
+  }, [])
+
+  const handleBatchApprove = useCallback((cvs: CVDetail[]) => {
+    setDecisionModal({ type: 'approve', cvs })
+  }, [])
+
+  const handleBatchReject = useCallback((cvs: CVDetail[]) => {
+    setDecisionModal({ type: 'reject', cvs })
+  }, [])
+
+  // Confirm close session modal state
+  const [closingSession, setClosingSession] =
+    useState<RecruitmentSession | null>(null)
+  const [isClosingSession, setIsClosingSession] = useState(false)
 
   // Fetch Sessions & Options
   const fetchSessions = useCallback(
     async (signal?: AbortSignal) => {
       setLoadingSessions(true)
-      setErrorMsg(null)
       try {
         const res = await recruitmentSessionRepository.list(
           { page: 1, page_size: 100 },
@@ -102,7 +222,6 @@ export default function RecruitmentSessionsPage() {
         )
         if (signal?.aborted) return
         setSessions(res.items || [])
-        setErrorMsg(null)
       } catch (err: any) {
         if (
           signal?.aborted ||
@@ -112,11 +231,13 @@ export default function RecruitmentSessionsPage() {
         ) {
           return
         }
-        setErrorMsg(
+        const msg =
+          err?.response?.data?.detail ||
+          err?.response?.data?.message ||
           err?.error?.message ||
-            err?.message ||
-            'Không thể tải danh sách phiên tuyển dụng.',
-        )
+          err?.message ||
+          'Không thể tải danh sách phiên tuyển dụng.'
+        toast.error(msg)
       } finally {
         if (!signal?.aborted) {
           setLoadingSessions(false)
@@ -125,6 +246,12 @@ export default function RecruitmentSessionsPage() {
     },
     [recruitmentSessionRepository],
   )
+
+  const handleDecisionSuccess = useCallback(() => {
+    refetchSessionCvs()
+    fetchSessionCvsMeta()
+    fetchSessions()
+  }, [refetchSessionCvs, fetchSessionCvsMeta, fetchSessions])
 
   const fetchOptions = useCallback(
     async (signal?: AbortSignal) => {
@@ -147,53 +274,11 @@ export default function RecruitmentSessionsPage() {
     return () => controller.abort()
   }, [fetchSessions, fetchOptions])
 
-  // Fetch CVs when viewing a specific session
-  const fetchSessionCvs = useCallback(
-    async (sessionId: string, signal?: AbortSignal) => {
-      setLoadingCvs(true)
-      try {
-        const res = await recruitmentSessionRepository.listCvs(
-          sessionId,
-          {},
-          signal,
-        )
-        if (signal?.aborted) return
-        setSessionCvs(res.items || [])
-      } catch (err: any) {
-        if (
-          signal?.aborted ||
-          err?.name === 'CanceledError' ||
-          err?.code === 'ERR_CANCELED' ||
-          String(err?.error?.message || '').includes('ERR_CANCELED')
-        ) {
-          return
-        }
-        showToast(
-          err?.error?.message ||
-            'Không thể tải danh sách hồ sơ của phiên tuyển dụng này.',
-        )
-      } finally {
-        if (!signal?.aborted) {
-          setLoadingCvs(false)
-        }
-      }
-    },
-    [recruitmentSessionRepository, showToast],
-  )
-
-  useEffect(() => {
-    if (!activeSessionId) return
-    const controller = new AbortController()
-    fetchSessionCvs(activeSessionId, controller.signal)
-    return () => controller.abort()
-  }, [activeSessionId, fetchSessionCvs])
-
   useEffect(() => {
     return () => {
       if (jdPdfUrl) URL.revokeObjectURL(jdPdfUrl)
-      if (cvFileUrl) URL.revokeObjectURL(cvFileUrl)
     }
-  }, [jdPdfUrl, cvFileUrl])
+  }, [jdPdfUrl])
 
   // Filtered Sessions
   const filteredSessions = useMemo(() => {
@@ -237,29 +322,10 @@ export default function RecruitmentSessionsPage() {
     return Array.from(map.entries()).map(([id, name]) => ({ id, name }))
   }, [options.hrs, sessions])
 
-  // Filtered CVs in Active Session
-  const filteredCvs = useMemo(() => {
-    const q = cvSearch.trim().toLowerCase()
-    return sessionCvs.filter((cv) => {
-      if (q) {
-        const matchName = cv.full_name.toLowerCase().includes(q)
-        const matchEmail = (cv.email || '').toLowerCase().includes(q)
-        const matchSkill = (cv.skills || []).some((sk) =>
-          sk.toLowerCase().includes(q),
-        )
-        if (!matchName && !matchEmail && !matchSkill) return false
-      }
-      if (cvStatusFilter !== 'ALL' && cv.status !== cvStatusFilter) {
-        return false
-      }
-      return true
-    })
-  }, [sessionCvs, cvSearch, cvStatusFilter])
-
   // Handlers
   const handleOpenSessionCvs = (sessionId: string) => {
-    setCvSearch('')
-    setCvStatusFilter('ALL')
+    setCvFilters(DEFAULT_FILTER_STATE)
+    setCvPage(1)
     setActiveSessionId(sessionId)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -269,136 +335,36 @@ export default function RecruitmentSessionsPage() {
   }
 
   const handleRefresh = () => {
-    showToast('Đang làm mới danh sách dữ liệu...')
+    toast.info('Đang làm mới danh sách dữ liệu...')
     if (activeSessionId) {
-      fetchSessionCvs(activeSessionId)
+      refetchSessionCvs()
+      fetchSessionCvsMeta()
       fetchSessions()
     } else {
       fetchSessions()
     }
   }
 
-  const handleCloseSession = async (session: RecruitmentSession) => {
-    if (
-      !window.confirm(
-        `Bạn có chắc chắn muốn kết thúc phiên tuyển dụng "${session.jd_role || session.intake_code}"?`,
-      )
-    ) {
-      return
-    }
-    try {
-      const updated = await recruitmentSessionRepository.close(session.id)
-      setSessions((prev) =>
-        prev.map((item) => (item.id === session.id ? updated : item)),
-      )
-      showToast(
-        `Đã kết thúc phiên tuyển dụng ${session.intake_code || session.jd_role}.`,
-      )
-    } catch (err: any) {
-      showToast(err?.error?.message || 'Không thể kết thúc phiên tuyển dụng.')
-    }
+  const handleCloseSession = (session: RecruitmentSession) => {
+    setClosingSession(session)
   }
 
-  const handleApproveCv = async (cv: SessionCvItem) => {
-    if (!activeSessionId) return
-    setSubmittingCvId(cv.id)
+  const confirmCloseSession = async () => {
+    if (!closingSession) return
+    setIsClosingSession(true)
     try {
-      const res = await recruitmentSessionRepository.decideCv(
-        activeSessionId,
-        cv.id,
-        {
-          action: 'approve',
-          reason: 'Duyệt hồ sơ ứng viên trong phiên tuyển dụng',
-        },
-      )
-      setSessionCvs((prev) =>
-        prev.map((item) =>
-          item.id === cv.id
-            ? {
-                ...item,
-                status: res.status,
-                status_label: res.status_label,
-              }
-            : item,
-        ),
-      )
+      const updated = await recruitmentSessionRepository.close(closingSession.id)
       setSessions((prev) =>
-        prev.map((s) =>
-          s.id === activeSessionId
-            ? {
-                ...s,
-                hired_count: res.hired_count,
-                pending_cv_count: res.pending_cv_count,
-                total_cv_count: res.total_cv_count,
-              }
-            : s,
-        ),
+        prev.map((item) => (item.id === closingSession.id ? updated : item)),
       )
-      setCvModalItem((prev) =>
-        prev && prev.id === cv.id
-          ? { ...prev, status: res.status, status_label: res.status_label }
-          : prev,
+      toast.success(
+        `Đã kết thúc phiên tuyển dụng #${closingSession.intake_code || closingSession.jd_role} thành công!`,
       )
-      showToast(`Đã duyệt hồ sơ: ${cv.full_name}`)
+      setClosingSession(null)
     } catch (err: any) {
-      showToast(err?.error?.message || 'Không thể duyệt hồ sơ này.')
+      toast.error(err?.error?.message || 'Không thể kết thúc phiên tuyển dụng.')
     } finally {
-      setSubmittingCvId(null)
-    }
-  }
-
-  const handleRejectCv = async (cv: SessionCvItem) => {
-    if (!activeSessionId) return
-    if (
-      !window.confirm(
-        `Bạn có chắc chắn muốn từ chối hồ sơ của ứng viên "${cv.full_name}"?`,
-      )
-    ) {
-      return
-    }
-    setSubmittingCvId(cv.id)
-    try {
-      const res = await recruitmentSessionRepository.decideCv(
-        activeSessionId,
-        cv.id,
-        {
-          action: 'reject',
-          reason: 'Từ chối hồ sơ ứng viên trong phiên tuyển dụng',
-        },
-      )
-      setSessionCvs((prev) =>
-        prev.map((item) =>
-          item.id === cv.id
-            ? {
-                ...item,
-                status: res.status,
-                status_label: res.status_label,
-              }
-            : item,
-        ),
-      )
-      setSessions((prev) =>
-        prev.map((s) =>
-          s.id === activeSessionId
-            ? {
-                ...s,
-                hired_count: res.hired_count,
-                pending_cv_count: res.pending_cv_count,
-                total_cv_count: res.total_cv_count,
-              }
-            : s,
-        ),
-      )
-      setCvModalItem((prev) =>
-        prev && prev.id === cv.id
-          ? { ...prev, status: res.status, status_label: res.status_label }
-          : prev,
-      )
-      showToast(`Đã từ chối hồ sơ: ${cv.full_name}`)
-    } catch (err: any) {
-      showToast(err?.error?.message || 'Không thể từ chối hồ sơ này.')
-    } finally {
-      setSubmittingCvId(null)
+      setIsClosingSession(false)
     }
   }
 
@@ -426,7 +392,7 @@ export default function RecruitmentSessionsPage() {
         setJdModalData(detail.job_description)
       }
     } catch (err: any) {
-      showToast(
+      toast.error(
         err?.error?.message || 'Không thể tải chi tiết JD của phiên tuyển dụng.',
       )
     } finally {
@@ -457,7 +423,7 @@ export default function RecruitmentSessionsPage() {
         } else if (err?.error?.message) {
           msg = err.error.message
         }
-        showToast(msg)
+        toast.error(msg)
       } finally {
         setLoadingJdPdf(false)
       }
@@ -505,109 +471,7 @@ export default function RecruitmentSessionsPage() {
       } else if (err?.error?.message) {
         msg = err.error.message
       }
-      showToast(msg)
-    }
-  }
-
-  // CV Modal handlers
-  const handleCloseCvModal = () => {
-    setCvModalItem(null)
-    if (cvFileUrl) {
-      URL.revokeObjectURL(cvFileUrl)
-      setCvFileUrl(null)
-    }
-    setCvModalView('info')
-    setCvFileError(null)
-  }
-
-  const handleOpenCvModal = (cv: SessionCvItem) => {
-    if (cvFileUrl) {
-      URL.revokeObjectURL(cvFileUrl)
-      setCvFileUrl(null)
-    }
-    setCvModalView('info')
-    setCvFileError(null)
-    setCvModalItem(cv)
-  }
-
-  const loadSessionCvFile = async (sessionId: string, importId: string) => {
-    if (cvFileUrl || loadingCvFile) return
-    setLoadingCvFile(true)
-    setCvFileError(null)
-    try {
-      const blob = await recruitmentSessionRepository.downloadCvFile(
-        sessionId,
-        importId,
-      )
-      const url = URL.createObjectURL(blob)
-      setCvFileUrl(url)
-    } catch (err: any) {
-      let msg = 'Không thể tải file CV từ lưu trữ S3.'
-      if (err?.response?.data instanceof Blob) {
-        try {
-          const text = await err.response.data.text()
-          const json = JSON.parse(text)
-          if (json?.error?.message) {
-            msg = json.error.message
-          }
-        } catch {
-          // ignore
-        }
-      } else if (err?.response?.data?.error?.message) {
-        msg = err.response.data.error.message
-      } else if (err?.error?.message) {
-        msg = err.error.message
-      } else if (err?.message) {
-        msg = err.message
-      }
-      setCvFileError(msg)
-    } finally {
-      setLoadingCvFile(false)
-    }
-  }
-
-  const handleSelectCvView = (nextView: 'info' | 'file') => {
-    setCvModalView(nextView)
-    if (nextView === 'file' && activeSession && cvModalItem && !cvFileUrl) {
-      void loadSessionCvFile(activeSession.id, cvModalItem.id)
-    }
-  }
-
-  const handleDownloadCv = async () => {
-    if (!activeSession || !cvModalItem) return
-    try {
-      let url = cvFileUrl
-      if (!url) {
-        setLoadingCvFile(true)
-        const blob = await recruitmentSessionRepository.downloadCvFile(
-          activeSession.id,
-          cvModalItem.id,
-        )
-        url = URL.createObjectURL(blob)
-        setCvFileUrl(url)
-        setLoadingCvFile(false)
-      }
-      const link = document.createElement('a')
-      link.href = url
-      link.download = cvModalItem.file_name || 'CV_Candidate.pdf'
-      document.body.append(link)
-      link.click()
-      link.remove()
-    } catch (err: any) {
-      setLoadingCvFile(false)
-      let msg = 'Không thể tải xuống file CV.'
-      if (err?.response?.data instanceof Blob) {
-        try {
-          const text = await err.response.data.text()
-          const json = JSON.parse(text)
-          if (json?.error?.message) msg = json.error.message
-        } catch {
-          // ignore
-        }
-      } else if (err?.response?.data?.error?.message) {
-        msg = err.response.data.error.message
-      }
-      showToast(msg)
+      toast.error(msg)
     }
   }
 
@@ -615,11 +479,11 @@ export default function RecruitmentSessionsPage() {
     try {
       const created = await recruitmentSessionRepository.create(payload)
       setSessions((prev) => [created, ...prev])
-      showToast(
-        `Đã mở phiên tuyển dụng mới #${created.intake_code || created.jd_role}!`,
+      toast.success(
+        `Đã mở phiên tuyển dụng mới #${created.intake_code || created.jd_role} thành công!`,
       )
     } catch (err: any) {
-      showToast(err?.error?.message || 'Không thể tạo phiên tuyển dụng mới.')
+      toast.error(err?.error?.message || 'Không thể tạo phiên tuyển dụng mới.')
       throw err
     }
   }
@@ -627,38 +491,12 @@ export default function RecruitmentSessionsPage() {
   const copyText = (txt: string) => {
     navigator.clipboard
       .writeText(txt)
-      .then(() => showToast(`Đã sao chép mã "${txt}" vào bộ nhớ tạm!`))
-      .catch(() => showToast(`Mã tiếp nhận: ${txt}`))
+      .then(() => toast.success(`Đã sao chép mã "${txt}" vào bộ nhớ tạm!`))
+      .catch(() => toast.info(`Mã tiếp nhận: ${txt}`))
   }
 
   return (
     <div className="rs-page">
-      {errorMsg && (
-        <div
-          style={{
-            background: '#fef2f2',
-            border: '1px solid #fecaca',
-            color: '#991b1b',
-            borderRadius: '10px',
-            padding: '12px 16px',
-            marginBottom: '16px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <span>⚠️ {errorMsg}</span>
-          <button
-            type="button"
-            className="rs-btn rs-btn-secondary"
-            style={{ fontSize: '12px', padding: '4px 10px' }}
-            onClick={handleRefresh}
-          >
-            Thử lại
-          </button>
-        </div>
-      )}
-
       {/* VIEW 1: SESSION LIST */}
       {!activeSession && (
         <section>
@@ -689,45 +527,151 @@ export default function RecruitmentSessionsPage() {
 
       {/* VIEW 2: ACTIVE SESSION CV LIST */}
       {activeSession && (
-        <section>
+        <section className="space-y-4">
           <SessionDetailBanner
             activeSession={activeSession}
             onOpenJdModal={handleOpenJdModal}
             onBackToSessions={handleBackToSessions}
           />
 
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">
+                Hồ sơ ứng tuyển trong phiên
+              </h3>
+              <span className="inline-flex items-center rounded-full bg-emerald-100 dark:bg-emerald-950/50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                {totalCvs} hồ sơ
+              </span>
+            </div>
+            <button
+              type="button"
+              className="rs-btn rs-btn-primary"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontSize: '12px',
+                padding: '8px 14px',
+                whiteSpace: 'nowrap',
+              }}
+              onClick={() => setUploadCvModalOpen(true)}
+            >
+              <svg
+                style={{ width: '14px', height: '14px' }}
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 4v16m8-8H4"
+                />
+              </svg>
+              Tải lên CV
+            </button>
+          </div>
+
+          <CVFilterBar
+            value={cvFilters}
+            onChange={handleCvFiltersChange}
+            onRefresh={() => refetchSessionCvs()}
+            isFetching={isFetchingCvs}
+          />
+
+          {isCvFilterError && (
+            <div className="flex items-center justify-between rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/40 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-300">
+              <span>
+                ⚠️ Lỗi khi lọc hồ sơ ứng tuyển:{' '}
+                {(cvFilterError as any)?.error?.message ||
+                  (cvFilterError as any)?.message ||
+                  'Không thể tải dữ liệu'}
+              </span>
+              <button
+                type="button"
+                onClick={() => refetchSessionCvs()}
+                className="font-semibold underline hover:no-underline cursor-pointer"
+              >
+                Thử lại
+              </button>
+            </div>
+          )}
+
           <SessionCvTable
             sessionLevel={activeSession.jd_level}
-            cvSearch={cvSearch}
-            setCvSearch={setCvSearch}
-            cvStatusFilter={cvStatusFilter}
-            setCvStatusFilter={setCvStatusFilter}
-            filteredCvs={filteredCvs}
-            totalCvs={sessionCvs.length}
-            loadingCvs={loadingCvs}
-            submittingCvId={submittingCvId}
-            onOpenUploadModal={() => setUploadCvModalOpen(true)}
-            onOpenCvModal={handleOpenCvModal}
+            cvs={sessionCvs}
+            totalCvs={totalCvs}
+            loadingCvs={loadingCvs || isFetchingCvs}
+            page={cvPage}
+            pageSize={cvPageSize}
+            onPageChange={setCvPage}
+            onPageSizeChange={(newSize) => {
+              setCvPageSize(newSize)
+              setCvPage(1)
+            }}
+            sortField={cvFilters.sortField}
+            sortOrder={cvFilters.sortOrder}
+            onSort={(field) => {
+              setCvFilters((prev) => ({
+                ...prev,
+                sortField: field,
+                sortOrder:
+                  prev.sortField === field && prev.sortOrder === 'desc'
+                    ? 'asc'
+                    : 'desc',
+              }))
+            }}
+            onOpenCvModal={(cv) => setSelectedCv(cv)}
+            onOpenOcrReview={(cv) => setReviewingOcrCv(cv)}
             onApproveCv={handleApproveCv}
             onRejectCv={handleRejectCv}
+            onSendEmail={handleSendEmailCv}
+            onBatchApprove={handleBatchApprove}
+            onBatchReject={handleBatchReject}
+            screeningResultMap={screeningResultMap}
           />
         </section>
       )}
 
       {/* MODALS */}
-      <SessionCvModal
-        cvModalItem={cvModalItem}
-        activeSession={activeSession}
-        cvModalView={cvModalView}
-        loadingCvFile={loadingCvFile}
-        cvFileUrl={cvFileUrl}
-        cvFileError={cvFileError}
-        onClose={handleCloseCvModal}
-        onSelectCvView={handleSelectCvView}
-        onDownloadCv={handleDownloadCv}
-        onLoadSessionCvFile={loadSessionCvFile}
-        onApproveCv={handleApproveCv}
-        onRejectCv={handleRejectCv}
+      <CVDetailModal
+        cv={selectedCv}
+        isOpen={Boolean(selectedCv)}
+        onClose={() => setSelectedCv(null)}
+        onApprove={handleApproveCv}
+        onReject={handleRejectCv}
+        onSendEmail={handleSendEmailCv}
+        screeningResult={
+          selectedCv ? screeningResultMap.get(selectedCv.id) : undefined
+        }
+        onUpdateCv={(updated) => {
+          setSelectedCv(updated)
+          refetchSessionCvs()
+          fetchSessionCvsMeta()
+        }}
+      />
+
+      <CvDecisionModal
+        isOpen={Boolean(decisionModal)}
+        type={decisionModal?.type || 'approve'}
+        cvs={decisionModal?.cvs || []}
+        applicationIdMap={applicationIdMap}
+        screeningResultMap={screeningResultMap}
+        onClose={() => setDecisionModal(null)}
+        onSuccess={handleDecisionSuccess}
+        onViewCv={(cv) => setSelectedCv(cv)}
+      />
+
+      <CvOcrReviewModal
+        cv={reviewingOcrCv}
+        isOpen={Boolean(reviewingOcrCv)}
+        onClose={() => setReviewingOcrCv(null)}
+        onSuccess={() => {
+          setReviewingOcrCv(null)
+          refetchSessionCvs()
+          fetchSessionCvsMeta()
+        }}
       />
 
       <SessionJdModal
@@ -761,18 +705,36 @@ export default function RecruitmentSessionsPage() {
           sessionId={activeSessionId}
           onClose={() => setUploadCvModalOpen(false)}
           onSuccess={() => {
-            fetchSessionCvs(activeSessionId)
+            refetchSessionCvs()
+            fetchSessions()
           }}
         />
       )}
 
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="rs-toast">
-          <span>✅</span>
-          <span>{toastMessage}</span>
-        </div>
-      )}
+      {/* Confirm Close Session Modal */}
+      <ConfirmModal
+        isOpen={Boolean(closingSession)}
+        title="Xác nhận kết thúc phiên tuyển dụng"
+        description={
+          closingSession ? (
+            <span>
+              Bạn có chắc chắn muốn kết thúc phiên tuyển dụng{' '}
+              <strong>
+                #{closingSession.intake_code || closingSession.jd_role}
+              </strong>
+              ? Sau khi kết thúc, trạng thái phiên sẽ chuyển sang CLOSED.
+            </span>
+          ) : (
+            ''
+          )
+        }
+        confirmText="Kết thúc phiên"
+        cancelText="Hủy bỏ"
+        variant="warning"
+        isLoading={isClosingSession}
+        onConfirm={confirmCloseSession}
+        onClose={() => setClosingSession(null)}
+      />
     </div>
   )
 }

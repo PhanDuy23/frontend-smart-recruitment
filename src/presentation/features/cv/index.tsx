@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { keepPreviousData } from '@tanstack/react-query'
 import Sidebar from '@/presentation/components/Sidebar'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
@@ -18,6 +18,7 @@ import {
   toNumber,
   type CVFilterFormState,
 } from './cvHelpers'
+import { toast } from 'sonner'
 
 const PAGE_SIZE_OPTIONS = [12, 20, 40, 60, 100] as const
 
@@ -30,6 +31,8 @@ const toCardData = (cv: CVDetail): CandidateCardData => {
       ? Math.round((cv.total_months_of_experience / 12) * 10) / 10
       : toNumber(cv.total_years_of_experience)
 
+  const primaryFile = cv.files?.find((f) => f.is_primary) ?? cv.files?.[0]
+
   return {
     id: cv.id,
     fullName: cv.candidate?.full_name || 'Chưa có tên',
@@ -40,6 +43,8 @@ const toCardData = (cv: CVDetail): CandidateCardData => {
     status: cv.status,
     processingStatus: cv.processing_status,
     email: cv.candidate?.email,
+    interviewSchedule: cv.interview_schedule,
+    fileName: primaryFile?.file_name ?? null,
     currentWork: current
       ? [current.position, current.company_name].filter(Boolean).join(' @ ')
       : null,
@@ -53,7 +58,13 @@ export default function CVHubPage() {
     user?.role?.id === Roles.ADMIN ||
     user?.role?.name?.toLowerCase() === 'admin'
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false)
-  const [selectedCvId, setSelectedCvId] = useState<string | null>(null)
+  const [selectedCvId, setSelectedCvId] = useState<string | null>(() => {
+    if (typeof window !== 'undefined') {
+      return new URLSearchParams(window.location.search).get('cvId')
+    }
+    return null
+  })
+  const [deepLinkedCv, setDeepLinkedCv] = useState<CVDetail | null>(null)
   const [filters, setFilters] =
     useState<CVFilterFormState>(DEFAULT_FILTER_STATE)
   const [page, setPage] = useState(1)
@@ -79,9 +90,64 @@ export default function CVHubPage() {
   const pagination = data?.pagination
   const total = pagination?.total ?? 0
   const candidates = useMemo(() => cvs.map(toCardData), [cvs])
+
+  const handleSelectCv = useCallback((id: string | null) => {
+    setSelectedCvId(id)
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href)
+      if (id) {
+        url.searchParams.set('cvId', id)
+      } else {
+        url.searchParams.delete('cvId')
+      }
+      window.history.replaceState({}, '', url.toString())
+    }
+  }, [])
+
+  // Deep linking: fetch detail if selectedCvId is not in currently loaded cvs
+  useEffect(() => {
+    if (!selectedCvId) {
+      setDeepLinkedCv(null)
+      return
+    }
+    const found = cvs.find((c) => c.id === selectedCvId)
+    if (found) {
+      setDeepLinkedCv(null)
+      return
+    }
+    let active = true
+    cvRepository
+      .getCvDetail(selectedCvId)
+      .then((detail) => {
+        if (active) setDeepLinkedCv(detail)
+      })
+      .catch(() => {
+        if (active) {
+          toast.error('Không tìm thấy thông tin hồ sơ từ liên kết.')
+          handleSelectCv(null)
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [selectedCvId, cvs, cvRepository, handleSelectCv])
+
   const selectedCv = useMemo(
-    () => cvs.find((c) => c.id === selectedCvId) ?? null,
-    [cvs, selectedCvId],
+    () =>
+      selectedCvId
+        ? (cvs.find((c) => c.id === selectedCvId) ?? deepLinkedCv)
+        : null,
+    [cvs, selectedCvId, deepLinkedCv],
+  )
+
+  const handleCvUpdated = useCallback(
+    (updatedCv: CVDetail) => {
+      if (deepLinkedCv && deepLinkedCv.id === updatedCv.id) {
+        setDeepLinkedCv(updatedCv)
+      }
+      refetch()
+    },
+    [deepLinkedCv, refetch],
   )
 
   const handleFiltersChange = useCallback((next: CVFilterFormState) => {
@@ -171,7 +237,7 @@ export default function CVHubPage() {
                     <CandidateCard
                       key={candidate.id}
                       candidate={candidate}
-                      onClick={setSelectedCvId}
+                      onClick={handleSelectCv}
                     />
                   ))
                 ) : (
@@ -234,7 +300,8 @@ export default function CVHubPage() {
       <CVDetailModal
         cv={selectedCv}
         isOpen={!!selectedCv}
-        onClose={() => setSelectedCvId(null)}
+        onClose={() => handleSelectCv(null)}
+        onUpdateCv={handleCvUpdated}
       />
     </div>
   )

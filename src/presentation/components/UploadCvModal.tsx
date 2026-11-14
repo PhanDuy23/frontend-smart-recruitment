@@ -69,10 +69,16 @@ export default function UploadCvModal({
           'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
         file.type === 'application/msword' ||
         lowerName.endsWith('.docx')
+      const isImage =
+        file.type.startsWith('image/') ||
+        lowerName.endsWith('.png') ||
+        lowerName.endsWith('.jpg') ||
+        lowerName.endsWith('.jpeg') ||
+        lowerName.endsWith('.webp')
 
-      if (!isPdf && !isDocx) {
+      if (!isPdf && !isDocx && !isImage) {
         toast.error(
-          `"${file.name}" không hợp lệ. Chỉ hỗ trợ định dạng PDF và DOCX!`,
+          `"${file.name}" không hợp lệ. Chỉ hỗ trợ định dạng PDF, DOCX và ảnh (PNG, JPG, WEBP)!`,
         )
         return
       }
@@ -135,8 +141,8 @@ export default function UploadCvModal({
     // Đẩy danh sách file vào hàng đợi nền cùng mã phiên tuyển dụng
     enqueueFiles(selectedFiles, targetSessionId)
 
-    toast.info(
-      `Đã thêm ${selectedFiles.length} tệp vào tiến trình xử lý nền. Bạn có thể tiếp tục sử dụng ứng dụng!`,
+    toast.success(
+      `Đã thêm ${selectedFiles.length} tệp vào tiến trình xử lý nền thành công!`,
     )
 
     setSelectedFiles([])
@@ -250,7 +256,7 @@ export default function UploadCvModal({
             <input
               type="file"
               multiple
-              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              accept=".pdf,.docx,.png,.jpg,.jpeg,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg,image/webp"
               onChange={handleFileSelect}
               className="absolute inset-0 cursor-pointer opacity-0"
               id="cv-file-input"
@@ -271,18 +277,18 @@ export default function UploadCvModal({
                 />
               </svg>
             </div>
-            <p className="text-sm font-semibold text-slate-800">
+            <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
               Kéo thả các file CV vào đây, hoặc{' '}
               <span className="text-blue-600 underline underline-offset-2">
                 chọn file từ máy tính
               </span>
             </p>
             <div className="mt-2 flex items-center gap-2">
-              <span className="inline-flex items-center rounded-md bg-blue-100/70 px-2 py-0.5 text-xs font-semibold text-blue-700">
-                Định dạng PDF, DOCX
+              <span className="inline-flex items-center rounded-md bg-blue-100/70 dark:bg-blue-950/60 px-2 py-0.5 text-xs font-semibold text-blue-700 dark:text-blue-300">
+                Định dạng PDF, DOCX, Ảnh
               </span>
               <span className="text-xs text-slate-400">
-                Tối đa 10MB/tệp · Chọn được nhiều file
+                Tối đa 10MB/tệp · Hỗ trợ OCR
               </span>
             </div>
           </div>
@@ -291,19 +297,19 @@ export default function UploadCvModal({
           {selectedFiles.length > 0 && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-700">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
                   Tệp đã chọn ({selectedFiles.length})
                 </span>
                 <button
                   type="button"
                   onClick={() => setSelectedFiles([])}
-                  className="text-xs text-rose-600 hover:underline"
+                  className="text-xs text-rose-600 dark:text-rose-400 hover:underline"
                 >
                   Xóa tất cả
                 </button>
               </div>
 
-              <div className="max-h-[180px] overflow-y-auto space-y-1.5 divide-y divide-slate-100 border border-slate-200 rounded-xl p-2 bg-slate-50/50">
+              <div className="max-h-[180px] overflow-y-auto space-y-1.5 divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-[#222E42] rounded-xl p-2 bg-slate-50/50 dark:bg-[#131926]">
                 {selectedFiles.map((file, idx) => {
                   const isDocx = file.name.toLowerCase().endsWith('.docx')
                   return (
@@ -315,15 +321,15 @@ export default function UploadCvModal({
                         <span
                           className={`flex h-7 w-7 shrink-0 items-center justify-center rounded text-[10px] font-bold ${
                             isDocx
-                              ? 'bg-blue-100 text-blue-700'
-                              : 'bg-rose-100 text-rose-700'
+                              ? 'bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
+                              : 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
                           }`}
                         >
                           {isDocx ? 'DOCX' : 'PDF'}
                         </span>
                         <div className="min-w-0">
                           <p
-                            className="truncate text-xs font-semibold text-slate-800"
+                            className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200"
                             title={file.name}
                           >
                             {file.name}

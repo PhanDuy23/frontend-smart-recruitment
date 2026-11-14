@@ -102,6 +102,7 @@ export default function LoginPage() {
                 autoComplete="email"
                 required
                 value={email}
+                placeholder="name@company.com"
                 onChange={(e) => {
                   setEmail(e.target.value)
                   if (loginError) clearLoginError()

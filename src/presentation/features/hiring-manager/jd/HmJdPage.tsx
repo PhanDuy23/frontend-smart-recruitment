@@ -4,8 +4,16 @@ import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { hmJdApi, hmJdError } from '@/infrastructure/services/hmJdApi'
 import type { HmJd, HmJdInput, HmJdStatus } from '@/domain/models/HmJd'
 import { DataTablePagination, SortableTh } from '@/presentation/components/table'
-import JdDocument, { JD_LEVELS, JdRecruitmentInfo } from './JdDocument'
+import {
+  formatExperienceYears,
+  monthsToYearsInput,
+  yearsToMonths,
+  roundToHalfYear,
+} from '@/shared/experience'
+import JdDocument, { JD_LEVELS } from './JdDocument'
 import ExportJdPdfButton from './ExportJdPdfButton'
+import { toast } from 'sonner'
+import { ConfirmModal } from '@/presentation/components/modal/ConfirmModal'
 import './jd.css'
 
 export const jdLabels: Record<HmJdStatus, string> = {
@@ -34,7 +42,7 @@ export default function HmJdPage() {
         <div className="ws-page-heading">
           <div>
             <p className="ws-eyebrow">MÔ TẢ CÔNG VIỆC</p>
-            <h1>Yêu cầu & JD</h1>
+            <h1>Yêu cầu tuyển dụng</h1>
           </div>
         </div>
         <div className="ws-panel ws-empty">
@@ -55,7 +63,12 @@ function HmJdWorkspace() {
   const [dialog, setDialog] = useState<{ id?: string } | null>(null)
 
   // Sorting state
-  type SortField = 'role' | 'min_experience_months' | 'status' | 'updated_at'
+  type SortField =
+    | 'role'
+    | 'level'
+    | 'min_experience_months'
+    | 'status'
+    | 'updated_at'
   const [sortField, setSortField] = useState<SortField | null>(null)
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
 
@@ -148,7 +161,6 @@ function HmJdWorkspace() {
               </option>
             ))}
           </select>
-          <span>{list.data?.total ?? '—'} JD</span>
           <button
             className="ws-text-link"
             disabled={list.isFetching}
@@ -161,7 +173,7 @@ function HmJdWorkspace() {
             style={{ marginLeft: 'auto' }}
             onClick={() => setDialog({})}
           >
-            ＋ Tạo JD mới
+            ＋ Tạo yêu cầu tuyển dụng
           </button>
         </div>
         {list.isLoading ? (
@@ -222,7 +234,22 @@ function HmJdWorkspace() {
                     >
                       Vị trí tuyển dụng
                     </SortableTh>
-                    <SortableTh>Kỹ năng chính</SortableTh>
+                    <SortableTh
+                      field="level"
+                      currentSortField={sortField}
+                      sortDirection={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Cấp bậc
+                    </SortableTh>
+                    <SortableTh
+                      field="min_experience_months"
+                      currentSortField={sortField}
+                      sortDirection={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Kinh nghiệm
+                    </SortableTh>
                     <SortableTh
                       field="status"
                       currentSortField={sortField}
@@ -252,25 +279,20 @@ function HmJdWorkspace() {
                         >
                           {jd.role}
                         </button>
-                        <small>
-                          {jd.level || 'Chưa có cấp bậc'} ·{' '}
-                          {jd.min_experience_months == null
-                            ? 'Chưa đặt kinh nghiệm tối thiểu'
-                            : `${jd.min_experience_months} tháng kinh nghiệm`}
-                        </small>
                       </td>
                       <td>
-                        <div className="jd-skill-tags">
-                          {jd.skills.slice(0, 3).map((s) => (
-                            <span key={s}>{s}</span>
-                          ))}
-                          {jd.skills.length > 3 && (
-                            <span>+{jd.skills.length - 3}</span>
-                          )}
-                          {!jd.skills.length && (
-                            <small>Chưa thêm kỹ năng</small>
-                          )}
-                        </div>
+                        <span className="jd-level-badge">
+                          {jd.level || 'Chưa phân cấp'}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="text-slate-700 dark:text-slate-300 font-medium">
+                          {jd.min_experience_months == null
+                            ? 'Chưa yêu cầu'
+                            : jd.min_experience_months === 0
+                              ? 'Không yêu cầu'
+                              : formatExperienceYears(jd.min_experience_months)}
+                        </span>
                       </td>
                       <td>
                         <span
@@ -286,12 +308,13 @@ function HmJdWorkspace() {
                         </span>
                       </td>
                       <td>{formatDate(jd.updated_at)}</td>
-                      <td>
+                      <td className="text-right">
                         <button
-                          className="ws-text-link"
+                          type="button"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-semibold shadow-xs transition cursor-pointer"
                           onClick={() => setDialog({ id: jd.id })}
                         >
-                          {jd.status === 'DRAFT' ? 'Mở bản nháp ↗' : 'Xem JD ↗'}
+                          Chi tiết ↗
                         </button>
                       </td>
                     </tr>
@@ -331,6 +354,7 @@ export function HmJdDialog({
   onSaved?: (jd: HmJd) => void
 }) {
   const { user } = useAuth()
+  const [saveCount, setSaveCount] = useState(0)
   const detail = useQuery({
     queryKey: ['hm-jd', id],
     queryFn: ({ signal }) => hmJdApi.detail(id!, signal),
@@ -344,12 +368,12 @@ export function HmJdDialog({
         <section
           role="dialog"
           aria-modal="true"
-          aria-label="Chi tiết JD"
+          aria-label="Chi tiết yêu cầu tuyển dụng"
           className="jd-dialog"
         >
           <header>
-            <h2>Chi tiết JD</h2>
-            <button autoFocus aria-label="Đóng JD" onClick={onClose}>
+            <h2>Chi tiết yêu cầu tuyển dụng</h2>
+            <button autoFocus aria-label="Đóng" onClick={onClose}>
               ✕
             </button>
           </header>
@@ -375,12 +399,15 @@ export function HmJdDialog({
     <JdForm
       key={
         detail.data
-          ? `${detail.data.id}:${detail.data.updated_at}:${detail.data.status}`
+          ? `${detail.data.id}:${saveCount}:${detail.data.updated_at}:${detail.data.status}`
           : 'new'
       }
       initial={detail.data}
       onClose={onClose}
-      onSaved={onSaved}
+      onSaved={(jd) => {
+        setSaveCount((c) => c + 1)
+        onSaved?.(jd)
+      }}
     />
   )
 }
@@ -407,7 +434,7 @@ type FormState = {
   skills: string
   description: string
   required_experience: string
-  months: string
+  years: string
 }
 function JdForm({
   initial,
@@ -425,11 +452,12 @@ function JdForm({
     skills: initial?.skills.join('\n') || '',
     description: initial?.description || '',
     required_experience: initial?.required_experience || '',
-    months: initial?.min_experience_months?.toString() || '',
+    years: monthsToYearsInput(initial?.min_experience_months),
   }
   const [form, setForm] = useState<FormState>(baseline)
   const [localError, setLocalError] = useState('')
   const [confirmSend, setConfirmSend] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const [view, setView] = useState<'form' | 'document'>(
     initial && initial.status !== 'DRAFT' && initial.status !== 'REQUESTED_CHANGES'
       ? 'document'
@@ -449,13 +477,13 @@ function JdForm({
   const buildInput = (): HmJdInput | null => {
     setLocalError('')
     const skills = parseSkillText(form.skills)
-    const months = form.months.trim() === '' ? null : Number(form.months)
+    const months = yearsToMonths(form.years)
     if (!form.role.trim()) {
       setLocalError('Nhập tên vị trí tuyển dụng.')
       return null
     }
-    if (months !== null && (!Number.isSafeInteger(months) || months < 0)) {
-      setLocalError('Kinh nghiệm tối thiểu phải là số tháng nguyên không âm.')
+    if (form.years.trim() !== '' && months === null) {
+      setLocalError('Kinh nghiệm tối thiểu phải là số năm hợp lệ (không âm).')
       return null
     }
     if (skills.length > 100 || skills.some((s) => s.length > 100)) {
@@ -475,18 +503,26 @@ function JdForm({
     mutationFn: (body: HmJdInput) =>
       initial ? hmJdApi.update(initial.id, body) : hmJdApi.create(body),
     retry: false,
-    onSuccess: invalidate,
+    onSuccess: (jd) => {
+      invalidate(jd)
+      toast.success(
+        initial
+          ? 'Đã lưu thay đổi JD thành công!'
+          : 'Đã tạo bản nháp JD thành công!',
+      )
+    },
+    onError: (err: any) => {
+      toast.error(hmJdError(err) || 'Không thể lưu JD. Vui lòng thử lại.')
+    },
   })
   const send = useMutation({
     mutationFn: async () => {
-      const payload = buildInput()
-      if (!payload) throw new Error('Dữ liệu JD chưa hợp lệ.')
       let targetId = initial?.id
       if (!initial) {
+        const payload = buildInput()
+        if (!payload) throw new Error('Dữ liệu JD chưa hợp lệ.')
         const created = await hmJdApi.create(payload)
         targetId = created.id
-      } else if (dirty) {
-        await hmJdApi.update(initial.id, payload)
       }
       return hmJdApi.submit(targetId!)
     },
@@ -494,16 +530,27 @@ function JdForm({
     onSuccess: (jd) => {
       setConfirmSend(false)
       invalidate(jd)
+      onClose()
+      toast.success('Đã gửi JD cho HR Manager thành công!')
     },
-    onError: () => setConfirmSend(false),
+    onError: (err: any) => {
+      setConfirmSend(false)
+      toast.error(hmJdError(err) || 'Không thể gửi JD cho HR Manager.')
+    },
   })
   const remove = useMutation({
     mutationFn: () => hmJdApi.deleteDraft(initial!.id),
     retry: false,
     onSuccess: () => {
+      setConfirmDelete(false)
       onClose()
       cache.removeQueries({ queryKey: ['hm-jd', initial!.id], exact: true })
       void cache.invalidateQueries({ queryKey: ['hm-jds'] })
+      toast.success('Đã xóa bản nháp JD thành công!')
+    },
+    onError: (err: any) => {
+      setConfirmDelete(false)
+      toast.error(hmJdError(err) || 'Không thể xóa bản nháp JD.')
     },
   })
   const busy = save.isPending || send.isPending || remove.isPending
@@ -587,15 +634,15 @@ function JdForm({
           <div>
             <h2 id="jd-dialog-title">
               {!initial
-                ? 'Tạo JD mới'
+                ? 'Tạo yêu cầu tuyển dụng'
                 : editable
                   ? 'Hoàn thiện bản nháp'
-                  : 'Chi tiết JD'}
+                  : 'Chi tiết yêu cầu tuyển dụng'}
             </h2>
           </div>
           <button
             type="button"
-            aria-label="Đóng JD"
+            aria-label="Đóng"
             disabled={busy}
             onClick={close}
           >
@@ -632,13 +679,6 @@ function JdForm({
                     <p className="hrm-rejected-text">{initial.reason}</p>
                   </div>
                 )}
-              </div>
-            )}
-            {!editable && initial?.status !== 'REJECTED' && (
-              <div className="jd-info">
-                {initial?.status === 'PENDING_COMPLETION'
-                  ? 'JD đã gửi HR Manager bổ sung thông tin tuyển dụng. Bạn có thể xem lại nội dung, không thể chỉnh sửa.'
-                  : 'JD ở chế độ chỉ đọc.'}
               </div>
             )}
             <div
@@ -752,20 +792,27 @@ function JdForm({
                       />
                     </label>
                     <label className="jd-months">
-                      Kinh nghiệm tối thiểu (tháng)
+                      Kinh nghiệm tối thiểu (năm)
                       <input
-                        inputMode="numeric"
+                        inputMode="decimal"
                         type="number"
                         min="0"
-                        step="1"
-                        value={form.months}
+                        step="0.5"
+                        value={form.years}
                         disabled={!editable || busy}
-                        onChange={(e) => set('months', e.target.value)}
-                        placeholder="Không bắt buộc"
+                        onChange={(e) => set('years', e.target.value)}
+                        onBlur={() => {
+                          if (form.years.trim() !== '') {
+                            const num = Number(form.years)
+                            if (!Number.isNaN(num) && num >= 0) {
+                              set('years', roundToHalfYear(num).toString())
+                            }
+                          }
+                        }}
+                        placeholder="Ví dụ: 1 hoặc 2.5 (Không bắt buộc)"
                       />
                     </label>
                   </section>
-                  <JdRecruitmentInfo jd={initial} />
                 </div>
               </div>
             )}
@@ -780,34 +827,6 @@ function JdForm({
                 hmJdError(save.error || send.error || remove.error)}
             </div>
           )}
-          {confirmSend && (
-            <div
-              className="jd-confirm"
-              role="alert"
-              style={{ margin: '10px 30px 0' }}
-            >
-              <strong>Gửi JD cho HR Manager?</strong>
-              <p>Nội dung chuyên môn sẽ không thể chỉnh sửa sau khi gửi.</p>
-              <div>
-                <button
-                  type="button"
-                  className="ws-button secondary"
-                  disabled={busy}
-                  onClick={() => setConfirmSend(false)}
-                >
-                  Quay lại
-                </button>
-                <button
-                  type="button"
-                  className="ws-button"
-                  disabled={busy}
-                  onClick={() => send.mutate()}
-                >
-                  {send.isPending ? 'Đang gửi...' : 'Xác nhận gửi'}
-                </button>
-              </div>
-            </div>
-          )}
           <footer className="jd-dialog-footer">
             <ExportJdPdfButton jd={initial} />
             {initial && editable && (
@@ -815,14 +834,7 @@ function JdForm({
                 type="button"
                 className="jd-delete-button"
                 disabled={busy}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      'Xóa bản nháp JD này? Nội dung đã lưu và thay đổi chưa lưu sẽ bị xóa. Không thể hoàn tác.',
-                    )
-                  )
-                    remove.mutate()
-                }}
+                onClick={() => setConfirmDelete(true)}
               >
                 {remove.isPending ? 'Đang xóa...' : 'Xóa bản nháp'}
               </button>
@@ -830,11 +842,13 @@ function JdForm({
             <span>
               {editable
                 ? dirty
-                  ? 'Có thay đổi chưa lưu'
+                  ? initial
+                    ? 'Có thay đổi chưa lưu (vui lòng lưu trước khi gửi)'
+                    : 'Chưa lưu bản nháp'
                   : initial
                     ? 'Đã lưu bản nháp'
                     : ''
-                : 'Nội dung chuyên môn được lưu trong hệ thống'}
+                : ''}
             </span>
             <div>
               <button
@@ -861,20 +875,19 @@ function JdForm({
                   <button
                     type="button"
                     className="ws-button"
-                    disabled={busy || !complete}
+                    title={
+                      dirty && !!initial
+                        ? 'Vui lòng bấm Lưu thay đổi trước khi gửi HR Manager'
+                        : undefined
+                    }
+                    disabled={busy || !complete || (dirty && !!initial)}
                     onClick={() => {
-                      if (confirmSend) {
-                        send.mutate()
-                      } else {
-                        setConfirmSend(true)
-                      }
+                      const payload = buildInput()
+                      if (!payload) return
+                      setConfirmSend(true)
                     }}
                   >
-                    {send.isPending
-                      ? 'Đang gửi...'
-                      : confirmSend
-                        ? 'Xác nhận gửi ↗'
-                        : 'Gửi HR Manager ↗'}
+                    {send.isPending ? 'Đang gửi...' : 'Gửi HR Manager ↗'}
                   </button>
                 </>
               )}
@@ -882,6 +895,31 @@ function JdForm({
           </footer>
         </form>
       </section>
+
+      {/* Confirmation Modals */}
+      <ConfirmModal
+        isOpen={confirmSend}
+        title="Xác nhận gửi JD cho HR Manager"
+        description="Nội dung chuyên môn sẽ không thể chỉnh sửa sau khi gửi. Bạn có chắc chắn muốn gửi bản JD này cho HR Manager tiếp tục xử lý?"
+        confirmText="Xác nhận gửi ↗"
+        cancelText="Quay lại"
+        variant="primary"
+        isLoading={send.isPending}
+        onConfirm={() => send.mutate()}
+        onClose={() => setConfirmSend(false)}
+      />
+
+      <ConfirmModal
+        isOpen={confirmDelete}
+        title="Xác nhận xóa bản nháp JD"
+        description="Nội dung đã lưu và các thay đổi chưa lưu sẽ bị xóa vĩnh viễn và không thể hoàn tác. Bạn có chắc chắn muốn xóa bản nháp này?"
+        confirmText="Xác nhận xóa"
+        cancelText="Hủy bỏ"
+        variant="danger"
+        isLoading={remove.isPending}
+        onConfirm={() => remove.mutate()}
+        onClose={() => setConfirmDelete(false)}
+      />
     </div>
   )
 }

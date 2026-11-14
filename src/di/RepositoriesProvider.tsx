@@ -4,6 +4,8 @@ import { UsersRepositoryImpl } from '@/infrastructure/repositories/UsersReposito
 import { CVRepositoryImpl } from '@/infrastructure/repositories/CVRepositoryImpl'
 import { RecruitmentSessionRepositoryImpl } from '@/infrastructure/repositories/RecruitmentSessionRepositoryImpl'
 import { EmailCvRepositoryImpl } from '@/infrastructure/repositories/EmailCvRepositoryImpl'
+import { CandidateEmailRepositoryImpl } from '@/infrastructure/repositories/CandidateEmailRepositoryImpl'
+import { AvailabilityRepositoryImpl } from '@/infrastructure/repositories/AvailabilityRepositoryImpl'
 
 // 1. Define interface for repositories
 export interface RepositoryContainer {
@@ -12,6 +14,8 @@ export interface RepositoryContainer {
   cvRepository: ReturnType<typeof CVRepositoryImpl>
   recruitmentSessionRepository: ReturnType<typeof RecruitmentSessionRepositoryImpl>
   emailCvRepository: ReturnType<typeof EmailCvRepositoryImpl>
+  candidateEmailRepository: ReturnType<typeof CandidateEmailRepositoryImpl>
+  availabilityRepository: ReturnType<typeof AvailabilityRepositoryImpl>
 }
 
 // 2. Create context with explicit type
@@ -33,6 +37,8 @@ export const RepositoryProvider = ({ children }: RepositoryProviderProps) => {
       cvRepository: CVRepositoryImpl(),
       recruitmentSessionRepository: RecruitmentSessionRepositoryImpl(),
       emailCvRepository: EmailCvRepositoryImpl(),
+      candidateEmailRepository: CandidateEmailRepositoryImpl(),
+      availabilityRepository: AvailabilityRepositoryImpl(),
     }),
     [],
   )

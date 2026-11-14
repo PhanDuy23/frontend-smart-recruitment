@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useCreateUser } from '@/presentation/hooks/users/useUsersManagement'
 import type { UserGender, UserRole } from '@/domain/models/Users'
+import { toast } from 'sonner'
 
 interface CreateUserModalProps {
   isOpen: boolean
@@ -19,17 +20,15 @@ export default function CreateUserModal({
   const [gender, setGender] = useState<UserGender>('male')
   const [role, setRole] = useState<UserRole>('hr')
   const [phoneNumber, setPhoneNumber] = useState('')
-  const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   if (!isOpen) return null
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    setErrorMsg(null)
     const cleanUsername = username.trim()
     const cleanFullname = fullname.trim()
     if (!/^[A-Za-z0-9_.-]+$/.test(cleanUsername)) {
-      setErrorMsg(
+      toast.error(
         'Tên đăng nhập chỉ được chứa chữ cái không dấu, số và ký tự _ . -',
       )
       return
@@ -43,19 +42,20 @@ export default function CreateUserModal({
         role,
         phone_number: phoneNumber.trim() || null,
       })
+      toast.success(`Đã tạo tài khoản "${cleanUsername}" thành công!`)
       onClose()
       setUsername('')
       setFullname('')
       setEmail('')
       setPhoneNumber('')
-      setErrorMsg(null)
     } catch (err: any) {
-      setErrorMsg(
+      const msg =
+        err?.response?.data?.message ||
+        err?.response?.data?.detail ||
         err?.error?.message ||
-          err?.response?.data?.detail ||
-          err?.message ||
-          'Không thể tạo tài khoản. Vui lòng kiểm tra lại thông tin.',
-      )
+        err?.message ||
+        'Không thể tạo tài khoản. Vui lòng kiểm tra lại thông tin.'
+      toast.error(msg)
     }
   }
 
@@ -99,28 +99,20 @@ export default function CreateUserModal({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          {errorMsg && (
-            <div className="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:text-rose-300">
-              {errorMsg}
-            </div>
-          )}
-
           {/* Username */}
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label htmlFor="create-user-username" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               Tên đăng nhập (Username, 3–15 ký tự){' '}
               <span className="text-rose-500">*</span>
             </label>
             <input
+              id="create-user-username"
               type="text"
               required
               minLength={3}
               maxLength={15}
               value={username}
-              onChange={(e) => {
-                setUsername(e.target.value)
-                setErrorMsg(null)
-              }}
+              onChange={(e) => setUsername(e.target.value)}
               placeholder="VD: hrstaff01, hm_tech..."
               className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3.5 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 focus:ring-2 focus:ring-emerald-600/15 shadow-xs"
             />
@@ -134,19 +126,17 @@ export default function CreateUserModal({
 
           {/* Fullname */}
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label htmlFor="create-user-fullname" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               Họ và tên <span className="text-rose-500">*</span>
             </label>
             <input
+              id="create-user-fullname"
               type="text"
               required
               minLength={2}
               maxLength={50}
               value={fullname}
-              onChange={(e) => {
-                setFullname(e.target.value)
-                setErrorMsg(null)
-              }}
+              onChange={(e) => setFullname(e.target.value)}
               placeholder="VD: Nguyễn Văn A"
               className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3.5 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 focus:ring-2 focus:ring-emerald-600/15 shadow-xs"
             />
@@ -154,17 +144,15 @@ export default function CreateUserModal({
 
           {/* Email */}
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label htmlFor="create-user-email" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               Email công việc <span className="text-rose-500">*</span>
             </label>
             <input
+              id="create-user-email"
               type="email"
               required
               value={email}
-              onChange={(e) => {
-                setEmail(e.target.value)
-                setErrorMsg(null)
-              }}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="VD: a.nguyen@company.com"
               className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3.5 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 focus:ring-2 focus:ring-emerald-600/15 shadow-xs"
             />
@@ -173,10 +161,11 @@ export default function CreateUserModal({
           {/* Gender & Role */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label htmlFor="create-user-gender" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Giới tính
               </label>
               <select
+                id="create-user-gender"
                 value={gender}
                 onChange={(e) => setGender(e.target.value as UserGender)}
                 className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-xs text-slate-900 dark:text-slate-100 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 shadow-xs"
@@ -188,10 +177,11 @@ export default function CreateUserModal({
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label htmlFor="create-user-role" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Vai trò (Role) <span className="text-rose-500">*</span>
               </label>
               <select
+                id="create-user-role"
                 value={role}
                 onChange={(e) => setRole(e.target.value as UserRole)}
                 className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-xs text-slate-900 dark:text-slate-100 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 shadow-xs"
@@ -209,17 +199,17 @@ export default function CreateUserModal({
 
           {/* Phone Number */}
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label htmlFor="create-user-phone" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               Số điện thoại
             </label>
             <input
+              id="create-user-phone"
               type="tel"
               maxLength={15}
               value={phoneNumber}
-              onChange={(e) => {
-                setPhoneNumber(e.target.value)
-                setErrorMsg(null)
-              }}
+              onChange={(e) =>
+                setPhoneNumber(e.target.value.replace(/[^0-9+\s\-]/g, ''))
+              }
               placeholder="VD: 0912345678"
               className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3.5 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 focus:ring-2 focus:ring-emerald-600/15 shadow-xs"
             />

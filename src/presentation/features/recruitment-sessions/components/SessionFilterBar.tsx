@@ -42,6 +42,8 @@ export const SessionFilterBar: FC<SessionFilterBarProps> = ({
             />
           </svg>
           <input
+            id="rs-search-input"
+            aria-label="Tìm kiếm phiên tuyển dụng"
             type="text"
             className="rs-search-input"
             placeholder="Tìm kiếm theo vị trí hoặc mã intake..."
@@ -51,6 +53,8 @@ export const SessionFilterBar: FC<SessionFilterBarProps> = ({
         </div>
 
         <select
+          id="rs-status-filter-select"
+          aria-label="Lọc theo trạng thái phiên"
           className="rs-filter-select"
           value={sessionStatusFilter}
           onChange={(e) => setSessionStatusFilter(e.target.value)}
@@ -62,6 +66,8 @@ export const SessionFilterBar: FC<SessionFilterBarProps> = ({
 
         {!isHr && (
           <select
+            id="rs-hr-filter-select"
+            aria-label="Lọc theo HR phụ trách"
             className="rs-filter-select"
             value={sessionHrFilter}
             onChange={(e) => setSessionHrFilter(e.target.value)}

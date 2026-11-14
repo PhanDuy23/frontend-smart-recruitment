@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
-import ChangePasswordModal from '@/presentation/features/dashboard/components/ChangePasswordModal'
+import ChangePasswordModal from '@/presentation/features/auth/components/ChangePasswordModal'
 
 interface SidebarProps {
   onOpenUploadModal: () => void
@@ -67,6 +67,25 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
             strokeLinejoin="round"
             strokeWidth={2}
             d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+          />
+        </svg>
+      ),
+    },
+    {
+      name: 'Lịch phỏng vấn',
+      path: '/dashboard?section=interviews',
+      icon: (
+        <svg
+          className="h-5 w-5"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
           />
         </svg>
       ),
@@ -143,14 +162,24 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
                 d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
               />
             </svg>
-            <span>Upload CV</span>
+            <span>Tải CV lên</span>
           </button>
         </div>
 
         {/* Navigation Menu */}
         <nav className="space-y-1 pt-2">
           {navItems.map((item) => {
-            const isActive = location.pathname.startsWith(item.path)
+            const isInterviews = item.path.includes('section=interviews')
+            const currentSection =
+              location.search && typeof location.search === 'object'
+                ? (location.search as { section?: string }).section
+                : undefined
+
+            const isActive = isInterviews
+              ? location.pathname === '/dashboard' && currentSection === 'interviews'
+              : item.path === '/dashboard'
+                ? location.pathname === '/dashboard' && (!currentSection || currentSection === 'overview')
+                : location.pathname.startsWith(item.path)
 
             return (
               <Link

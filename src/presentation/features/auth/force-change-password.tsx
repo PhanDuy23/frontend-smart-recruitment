@@ -146,6 +146,7 @@ export default function ForceChangePasswordPage() {
                 id="currentPassword"
                 name="currentPassword"
                 type={showCurrentPassword ? 'text' : 'password'}
+                autoComplete="current-password"
                 required
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
@@ -156,7 +157,7 @@ export default function ForceChangePasswordPage() {
                 type="button"
                 onClick={() => setShowCurrentPassword(!showCurrentPassword)}
                 className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
-                aria-label="Toggle password visibility"
+                aria-label={showCurrentPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
               >
                 {showCurrentPassword ? (
                   <svg
@@ -210,6 +211,7 @@ export default function ForceChangePasswordPage() {
                 id="newPassword"
                 name="newPassword"
                 type={showNewPassword ? 'text' : 'password'}
+                autoComplete="new-password"
                 required
                 minLength={8}
                 value={newPassword}
@@ -221,7 +223,7 @@ export default function ForceChangePasswordPage() {
                 type="button"
                 onClick={() => setShowNewPassword(!showNewPassword)}
                 className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
-                aria-label="Toggle password visibility"
+                aria-label={showNewPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
               >
                 {showNewPassword ? (
                   <svg
@@ -275,6 +277,7 @@ export default function ForceChangePasswordPage() {
                 id="confirmPassword"
                 name="confirmPassword"
                 type={showConfirmPassword ? 'text' : 'password'}
+                autoComplete="new-password"
                 required
                 minLength={8}
                 value={confirmPassword}
@@ -286,7 +289,7 @@ export default function ForceChangePasswordPage() {
                 type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
-                aria-label="Toggle password visibility"
+                aria-label={showConfirmPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
               >
                 {showConfirmPassword ? (
                   <svg

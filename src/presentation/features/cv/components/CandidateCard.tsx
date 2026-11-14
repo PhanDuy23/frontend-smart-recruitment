@@ -1,3 +1,8 @@
+import { useState, type MouseEvent } from 'react'
+import { useRepository } from '@/di/RepositoriesProvider'
+import { formatDateTime } from '../cvHelpers'
+import { toast } from 'sonner'
+
 export interface CandidateCardData {
   id: string
   code?: string
@@ -12,6 +17,8 @@ export interface CandidateCardData {
   processingStatus?: string | null
   currentWork?: string | null
   email?: string | null
+  interviewSchedule?: string | null
+  fileName?: string | null
 }
 
 const PROCESSING_BADGE: Record<string, { label: string; cls: string }> = {
@@ -60,6 +67,34 @@ const getStatusBadge = (status?: string | null) => {
           'bg-amber-500/10 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/20',
         dotClass: 'bg-amber-500',
       }
+    case 'cv_passed':
+      return {
+        label: 'Đạt vòng CV',
+        badgeClass:
+          'bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20',
+        dotClass: 'bg-emerald-500',
+      }
+    case 'cv_failed':
+      return {
+        label: 'Không đạt CV',
+        badgeClass:
+          'bg-rose-500/10 dark:bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/20',
+        dotClass: 'bg-rose-500',
+      }
+    case 'interview_passed':
+      return {
+        label: 'Đạt phỏng vấn',
+        badgeClass:
+          'bg-teal-500/10 dark:bg-teal-500/15 text-teal-700 dark:text-teal-400 border border-teal-500/20',
+        dotClass: 'bg-teal-500',
+      }
+    case 'interview_failed':
+      return {
+        label: 'Trượt phỏng vấn',
+        badgeClass:
+          'bg-rose-500/10 dark:bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/20',
+        dotClass: 'bg-rose-500',
+      }
     case 'rejected':
       return {
         label: 'Từ chối',
@@ -88,7 +123,37 @@ export default function CandidateCard({
   candidate,
   onClick,
 }: CandidateCardProps) {
+  const { cvRepository } = useRepository()
+  const [isDownloading, setIsDownloading] = useState(false)
   const statusBadge = getStatusBadge(candidate.status)
+
+  const handleDownload = async (e: MouseEvent) => {
+    e.stopPropagation()
+    setIsDownloading(true)
+    try {
+      const blob = await cvRepository.downloadCvFile(candidate.id)
+      const downloadName =
+        candidate.fileName ||
+        `${candidate.fullName.replace(/\s+/g, '_')}_CV.pdf`
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = downloadName
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+      toast.success('Đã tải tệp CV thành công!')
+    } catch (err: any) {
+      toast.error(
+        err?.response?.data?.detail ||
+          err?.error?.message ||
+          'Không thể tải tệp CV.',
+      )
+    } finally {
+      setIsDownloading(false)
+    }
+  }
 
   return (
     <div
@@ -96,7 +161,7 @@ export default function CandidateCard({
       className="group relative flex flex-col justify-between rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] p-5 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.05)] dark:shadow-none transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500/40 dark:hover:border-emerald-500/40 hover:shadow-[0_8px_20px_-4px_rgba(0,0,0,0.1)] dark:hover:shadow-[0_8px_20px_-4px_rgba(0,0,0,0.4)] cursor-pointer select-none"
     >
       <div className="space-y-3">
-        {/* Top Header: Candidate Name & Status Badge */}
+        {/* Top Header: Candidate Name & Status Badge & Download Button */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight truncate transition-colors group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
@@ -113,20 +178,45 @@ export default function CandidateCard({
             )}
           </div>
 
-          {/* Status Badge */}
-          {statusBadge && (
-            <span
-              className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider ${statusBadge.badgeClass}`}
-            >
+          <div className="flex items-center gap-1.5 shrink-0">
+            {/* Status Badge */}
+            {statusBadge && (
               <span
-                className={`h-1.5 w-1.5 rounded-full ${statusBadge.dotClass}`}
-              />
-              {statusBadge.label}
-            </span>
-          )}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider ${statusBadge.badgeClass}`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${statusBadge.dotClass}`}
+                />
+                {statusBadge.label}
+              </span>
+            )}
+
+            {/* Quick Download Button */}
+            <button
+              type="button"
+              onClick={handleDownload}
+              disabled={isDownloading}
+              title="Tải tệp CV về máy tính"
+              className="p-1 rounded-lg text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-[#1C2638] transition cursor-pointer disabled:opacity-50"
+            >
+              <svg
+                className={`w-4 h-4 ${isDownloading ? 'animate-bounce text-emerald-500' : ''}`}
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                />
+              </svg>
+            </button>
+          </div>
         </div>
 
-        {/* Experience & Level Row */}
+        {/* Experience, Level & Interview Schedule Row */}
         <div className="flex flex-wrap items-center gap-2 pt-0.5">
           {candidate.yearsOfExperience !== undefined &&
             candidate.yearsOfExperience !== null && (
@@ -155,6 +245,12 @@ export default function CandidateCard({
           ) : (
             <span className="inline-flex items-center rounded-md bg-slate-50 dark:bg-[#0E1522] border border-slate-200/60 dark:border-[#222E42] px-2 py-0.5 text-[11px] font-medium text-slate-400">
               Chưa phân cấp
+            </span>
+          )}
+
+          {candidate.interviewSchedule && (
+            <span className="inline-flex items-center gap-1 rounded-md bg-teal-500/10 dark:bg-teal-500/15 border border-teal-500/20 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-teal-700 dark:text-teal-300">
+              📅 {formatDateTime(candidate.interviewSchedule)}
             </span>
           )}
 

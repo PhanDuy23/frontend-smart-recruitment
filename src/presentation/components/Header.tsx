@@ -3,7 +3,7 @@ import { useLogout } from '@/presentation/hooks/auth/useLogout'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { Roles } from '@/shared/enums/Roles'
 import { Link, useRouter, useLocation } from '@tanstack/react-router'
-import ChangePasswordModal from '@/presentation/features/dashboard/components/ChangePasswordModal'
+import ChangePasswordModal from '@/presentation/features/auth/components/ChangePasswordModal'
 
 export default function Header() {
   const router = useRouter()
