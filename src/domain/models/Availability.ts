@@ -11,6 +11,8 @@ export interface AvailabilitySlot {
 export interface AvailabilitySchedule {
   id: string
   user_id: string
+  user_fullname?: string | null
+  user_email?: string | null
   recruitment_session_id?: string | null
   name: string
   description?: string | null

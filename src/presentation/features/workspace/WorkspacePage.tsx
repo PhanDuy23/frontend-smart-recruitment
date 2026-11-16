@@ -11,6 +11,8 @@ import HrDashboard from './components/HrDashboard'
 import HiringManagerDashboard from './components/HiringManagerDashboard'
 import AdminDashboard from '@/presentation/features/admin/components/AdminDashboard'
 import AdminPage from '@/presentation/features/admin'
+import { InterviewerDashboard } from './components/InterviewerDashboard'
+import { InterviewerAvailabilityView } from '@/presentation/features/interviews/components/InterviewerAvailabilityView'
 import { Roles } from '@/shared/enums/Roles'
 import {
   workspaceSections,
@@ -50,6 +52,11 @@ export default function WorkspacePage({
     roleName.includes('chuyên viên hr') ||
     roleName.includes('chuyên viên tuyển dụng') ||
     roleName.includes('recruiter')
+  const isInterviewer =
+    roleName === 'technical_interviewer' ||
+    roleName === 'interviewer' ||
+    roleName.includes('interviewer') ||
+    roleName.includes('phỏng vấn')
 
   const disabled = sectionDisabledReason(section, role)
   if (disabled)
@@ -77,6 +84,13 @@ export default function WorkspacePage({
   if (section === 'requests') return <JdWorkspacePage />
   if (section === 'positions') return <RecruitmentSessionsPage />
   if (section === 'interviews') return <InterviewSchedulePage />
+  if (section === 'availability') {
+    return (
+      <div className="rs-page">
+        <InterviewerAvailabilityView />
+      </div>
+    )
+  }
   if (section === 'email') return <GmailIntakePage />
   if (section === 'admin' && isAdmin) return <AdminPage />
 
@@ -94,6 +108,10 @@ export default function WorkspacePage({
 
   if (isHr) {
     return <HrDashboard />
+  }
+
+  if (isInterviewer) {
+    return <InterviewerDashboard />
   }
 
   return (

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
+import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { useRepository } from '@/di/RepositoriesProvider'
 import HttpClient from '@/infrastructure/http/HttpClient'
 import { Endpoints } from '@/shared/endpoints'
@@ -8,25 +9,37 @@ import {
   type CvStatus,
 } from '@/domain/models/CV'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
+import { type AvailabilitySchedule } from '@/domain/models/Availability'
 import CVDetailModal from '@/presentation/features/cv/components/CVDetailModal'
 import { WeeklyScheduleCalendarModal } from './components/WeeklyScheduleCalendarModal'
+import { InterviewerScheduleView } from './components/InterviewerScheduleView'
 import { toast } from 'sonner'
+import { Roles } from '@/shared/enums/Roles'
 import '@/presentation/features/recruitment-sessions/sessions.css'
 
 // ── Types & Helpers ──────────────────────────────────────────────────────────
 
 type StatusTab =
   | 'ALL'
-  | 'UNSCHEDULED'
+  | 'PENDING_APPROVAL'
+  | 'WAITING_SCHEDULE'
   | 'SCHEDULED'
-  | 'INTERVIEW_PASSED'
-  | 'INTERVIEW_FAILED'
+  | 'INTERVIEWED'
 
-function getInitials(name?: string | null): string {
-  if (!name || !name.trim()) return 'UV'
-  const parts = name.trim().split(/\s+/)
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+export function getCandidateInterviewCategory(
+  cv: CVDetail,
+): 'PENDING_APPROVAL' | 'WAITING_SCHEDULE' | 'SCHEDULED' | 'INTERVIEWED' {
+  const s = (cv.status || '').toLowerCase()
+  if (s === 'interview_passed' || s === 'interview_failed') {
+    return 'INTERVIEWED'
+  }
+  if (cv.interview_schedule) {
+    return 'SCHEDULED'
+  }
+  if (s === 'cv_passed') {
+    return 'WAITING_SCHEDULE'
+  }
+  return 'PENDING_APPROVAL'
 }
 
 function formatScheduleFull(isoDate: string): string {
@@ -54,40 +67,27 @@ function formatScheduleFull(isoDate: string): string {
   return `${timeStr} - ${dayName}, ${dateStr}`
 }
 
-function getScheduleRelative(isoDate: string): {
-  label: string
-  tone: 'today' | 'tomorrow' | 'upcoming' | 'past'
-} {
-  const target = new Date(isoDate)
-  const now = new Date()
-  const diffMs = target.getTime() - now.getTime()
-  const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24))
-
-  const isToday =
-    target.getDate() === now.getDate() &&
-    target.getMonth() === now.getMonth() &&
-    target.getFullYear() === now.getFullYear()
-
-  if (isToday) return { label: 'Hôm nay', tone: 'today' }
-
-  const tomorrow = new Date(now)
-  tomorrow.setDate(now.getDate() + 1)
-  const isTomorrow =
-    target.getDate() === tomorrow.getDate() &&
-    target.getMonth() === tomorrow.getMonth() &&
-    target.getFullYear() === tomorrow.getFullYear()
-
-  if (isTomorrow) return { label: 'Ngày mai', tone: 'tomorrow' }
-
-  if (diffMs < 0) return { label: 'Đã diễn ra', tone: 'past' }
-  if (diffDays <= 7) return { label: `${diffDays} ngày tới`, tone: 'upcoming' }
-  return { label: target.toLocaleDateString('vi-VN'), tone: 'upcoming' }
-}
-
 // ── Main Page Component ──────────────────────────────────────────────────────
 
 export default function InterviewSchedulePage() {
-  const { recruitmentSessionRepository, cvRepository } = useRepository()
+  const { recruitmentSessionRepository, cvRepository, availabilityRepository } = useRepository()
+  const { user } = useAuth()
+
+  const roleName = (
+    typeof user?.role === 'string' ? user.role : user?.role?.name || ''
+  ).toLowerCase()
+  const isAdmin =
+    roleName === 'admin' ||
+    user?.role?.id === Roles.ADMIN ||
+    roleName.includes('admin') ||
+    roleName.includes('quản trị')
+  const isInterviewer =
+    roleName === 'technical_interviewer' ||
+    roleName === 'interviewer' ||
+    roleName.includes('interviewer') ||
+    roleName.includes('phỏng vấn')
+
+  const [mySchedules, setMySchedules] = useState<AvailabilitySchedule[]>([])
 
   // State
   const [sessions, setSessions] = useState<RecruitmentSession[]>([])
@@ -101,7 +101,6 @@ export default function InterviewSchedulePage() {
   const [selectedCv, setSelectedCv] = useState<CVDetail | null>(null)
   const [schedulingCv, setSchedulingCv] = useState<CVDetail | null>(null)
   const [isUpdatingStatus, setIsUpdatingStatus] = useState<string | null>(null)
-  const [downloadingCvId, setDownloadingCvId] = useState<string | null>(null)
 
   // Fast map of session id -> session
   const sessionMap = useMemo(() => {
@@ -115,6 +114,10 @@ export default function InterviewSchedulePage() {
   // Fetch data
   const fetchData = useCallback(
     async (signal?: AbortSignal) => {
+      if (isAdmin) {
+        setLoading(false)
+        return
+      }
       setLoading(true)
       try {
         // 1. Fetch recruitment sessions
@@ -185,21 +188,30 @@ export default function InterviewSchedulePage() {
           }),
         )
 
-        // Candidates eligible for interview stage
-        const approved = allLoadedCvs.filter((c) => {
-          if (
-            c.status === 'cv_passed' ||
-            c.status === 'interview_passed' ||
-            c.status === 'interview_failed' ||
-            Boolean(c.interview_schedule) ||
-            passedCvIds.has(c.id)
-          ) {
-            return true
+        // Deduplicate CVs by id to avoid duplicates across multiple sessions
+        const uniqueCvsMap = new Map<string, CVDetail>()
+        for (const c of allLoadedCvs) {
+          if (!uniqueCvsMap.has(c.id)) {
+            uniqueCvsMap.set(c.id, c)
           }
-          return false
-        })
+        }
 
-        setCvs(approved)
+        // Candidates for the interview coordination pipeline
+        const validCvs = Array.from(uniqueCvsMap.values()).filter(
+          (c) => (c.status as string) !== 'archived',
+        )
+
+        setCvs(validCvs)
+
+        // Load availability schedules for the logged in user
+        try {
+          const availRes = await availabilityRepository.listMine(1, 100, signal)
+          if (!signal?.aborted) {
+            setMySchedules(availRes || [])
+          }
+        } catch {
+          // ignore
+        }
       } catch (err: any) {
         if (signal?.aborted) return
         const msg =
@@ -215,7 +227,7 @@ export default function InterviewSchedulePage() {
         }
       }
     },
-    [selectedSessionId, recruitmentSessionRepository],
+    [selectedSessionId, recruitmentSessionRepository, availabilityRepository],
   )
 
   useEffect(() => {
@@ -241,10 +253,31 @@ export default function InterviewSchedulePage() {
           ? {
               ...item,
               interview_schedule: isoString,
+              status:
+                isoString &&
+                item.status !== 'interview_passed' &&
+                item.status !== 'interview_failed'
+                  ? 'cv_passed'
+                  : item.status,
               note: note !== undefined ? note : item.note,
             }
           : item,
       ),
+    )
+    setSelectedCv((prev) =>
+      prev && prev.id === cvId
+        ? {
+            ...prev,
+            interview_schedule: isoString,
+            status:
+              isoString &&
+              prev.status !== 'interview_passed' &&
+              prev.status !== 'interview_failed'
+                ? 'cv_passed'
+                : prev.status,
+            note: note !== undefined ? note : prev.note,
+          }
+        : prev,
     )
     setSchedulingCv(null)
   }
@@ -256,12 +289,19 @@ export default function InterviewSchedulePage() {
       setCvs((prev) =>
         prev.map((item) => (item.id === cvId ? { ...item, status } : item)),
       )
+      setSelectedCv((prev) =>
+        prev && prev.id === cvId ? { ...prev, status } : prev,
+      )
       if (status === 'interview_passed') {
-        toast.success('Đã đánh dấu ứng viên ĐẠT vòng phỏng vấn!')
+        toast.success('Đã duyệt: Ứng viên đạt vòng phỏng vấn!')
       } else if (status === 'interview_failed') {
-        toast.info('Đã đánh dấu ứng viên KHÔNG ĐẠT phỏng vấn.')
+        toast.info('Đã từ chối: Ứng viên không đạt phỏng vấn.')
+      } else if (status === 'cv_passed') {
+        toast.success('Đã duyệt: Ứng viên sẵn sàng đặt lịch phỏng vấn.')
+      } else if (status === 'cv_failed') {
+        toast.info('Đã từ chối hồ sơ ứng viên.')
       } else {
-        toast.success('Đã hoàn tác trạng thái hồ sơ về "Đạt vòng CV".')
+        toast.success('Đã cập nhật trạng thái ứng viên.')
       }
     } catch (err: any) {
       toast.error(err?.error?.message || 'Không thể cập nhật trạng thái.')
@@ -271,7 +311,6 @@ export default function InterviewSchedulePage() {
   }
 
   const handleDownloadCv = async (cv: CVDetail) => {
-    setDownloadingCvId(cv.id)
     try {
       const blob = await cvRepository.downloadCvFile(cv.id)
       const url = URL.createObjectURL(blob)
@@ -290,8 +329,6 @@ export default function InterviewSchedulePage() {
       )
     } catch (err: any) {
       toast.error(err?.error?.message || 'Không thể tải tệp CV.')
-    } finally {
-      setDownloadingCvId(null)
     }
   }
 
@@ -322,166 +359,135 @@ export default function InterviewSchedulePage() {
         }
       }
 
-      // Status Tab
-      if (statusFilter === 'UNSCHEDULED') {
-        return !cv.interview_schedule && cv.status === 'cv_passed'
-      }
-      if (statusFilter === 'SCHEDULED') {
-        return Boolean(cv.interview_schedule) && cv.status === 'cv_passed'
-      }
-      if (statusFilter === 'INTERVIEW_PASSED') {
-        return cv.status === 'interview_passed'
-      }
-      if (statusFilter === 'INTERVIEW_FAILED') {
-        return cv.status === 'interview_failed'
-      }
-
-      return true
+      // Status Tab filter: Chờ duyệt, chờ đặt lịch, đã đặt lịch, đã phỏng vấn
+      if (statusFilter === 'ALL') return true
+      const cat = getCandidateInterviewCategory(cv)
+      return cat === statusFilter
     })
-  }, [cvs, searchTerm, statusFilter])
+  }, [cvs, searchTerm, statusFilter, sessionMap])
 
-  // Metrics
+  // Metrics based on the 4 pipeline stages
   const metrics = useMemo(() => {
-    let unscheduled = 0
+    let pendingApproval = 0
+    let waitingSchedule = 0
     let scheduled = 0
-    let passed = 0
-    let failed = 0
+    let interviewed = 0
 
     for (const c of cvs) {
-      if (c.status === 'interview_passed') passed++
-      else if (c.status === 'interview_failed') failed++
-      else if (c.interview_schedule) scheduled++
-      else unscheduled++
+      const cat = getCandidateInterviewCategory(c)
+      if (cat === 'PENDING_APPROVAL') pendingApproval++
+      else if (cat === 'WAITING_SCHEDULE') waitingSchedule++
+      else if (cat === 'SCHEDULED') scheduled++
+      else if (cat === 'INTERVIEWED') interviewed++
     }
 
     return {
       total: cvs.length,
-      unscheduled,
+      pendingApproval,
+      waitingSchedule,
       scheduled,
-      passed,
-      failed,
+      interviewed,
     }
   }, [cvs])
 
+  // ── Render for Admin: Không có quyền truy cập lịch phỏng vấn ──
+  if (isAdmin) {
+    return (
+      <div className="rs-page">
+        <div className="rounded-2xl border border-stone-200 bg-white p-8 text-center shadow-xs dark:border-[#222E42] dark:bg-[#131926]">
+          <h2 className="text-lg font-bold text-stone-800 dark:text-slate-100">
+            Không có quyền truy cập
+          </h2>
+          <p className="mt-2 text-sm text-stone-500 dark:text-slate-400">
+            Quản trị viên không có quyền truy cập chức năng lịch phỏng vấn.
+          </p>
+          <div className="mt-4">
+            <Link
+              to="/dashboard"
+              search={{ section: 'overview' }}
+              className="inline-flex items-center px-4 py-2 text-sm font-medium rounded-xl text-white bg-emerald-600 hover:bg-emerald-700 transition"
+            >
+              Về bảng điều khiển
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Render for Interviewer (Technical Interviewer) ──
+  if (isInterviewer) {
+    return (
+      <div className="rs-page">
+        <InterviewerScheduleView
+          cvs={cvs}
+          sessions={sessions}
+          mySchedules={mySchedules}
+          loading={loading}
+          showAvailabilitySection={false}
+          onRefresh={handleRefresh}
+          onUpdateStatus={handleUpdateStatus}
+          onDownloadCv={handleDownloadCv}
+        />
+      </div>
+    )
+  }
+
+  // ── Render for HR / HR Manager (Candidate Coordination View) ──
   return (
     <div className="rs-page">
-      {/* ── Heading ── */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <div>
-          <p className="rs-eyebrow">SMART RECRUITMENT / LỊCH PHỎNG VẤN</p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Quản lý lịch phỏng vấn
-          </h1>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 max-w-2xl">
-            Theo dõi, sắp xếp lịch hẹn và ghi nhận kết quả phỏng vấn các ứng
-            viên đã được duyệt từ vòng hồ sơ.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={handleRefresh}
-            className="rs-btn rs-btn-secondary"
-            title="Tải lại danh sách"
-          >
-            <svg
-              className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`}
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-              />
-            </svg>
-            <span>Làm mới</span>
-          </button>
-
-          <Link
-            to="/recruitment-sessions"
-            className="rs-btn rs-btn-primary"
-            style={{ fontSize: '12px', padding: '8px 14px' }}
-          >
-            <span>Duyệt CV theo phiên</span>
-            <span className="text-sm">→</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* ── Metrics Cards ── */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 mb-6">
-        <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-xs dark:border-[#222E42] dark:bg-[#131926]">
-          <p className="text-[11px] font-semibold text-stone-500 uppercase tracking-wide dark:text-slate-400">
-            Tổng ứng viên duyệt
-          </p>
-          <p className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-white">
-            {metrics.total}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 shadow-xs dark:border-amber-900/40 dark:bg-amber-950/20">
-          <p className="text-[11px] font-semibold text-amber-700 uppercase tracking-wide dark:text-amber-400">
-            Chưa xếp lịch
-          </p>
-          <p className="mt-1.5 text-2xl font-bold text-amber-800 dark:text-amber-300">
-            {metrics.unscheduled}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-sky-200 bg-sky-50/50 p-4 shadow-xs dark:border-sky-900/40 dark:bg-sky-950/20">
-          <p className="text-[11px] font-semibold text-sky-700 uppercase tracking-wide dark:text-sky-400">
-            Đã lên lịch PV
-          </p>
-          <p className="mt-1.5 text-2xl font-bold text-sky-800 dark:text-sky-300">
-            {metrics.scheduled}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 shadow-xs dark:border-emerald-900/40 dark:bg-emerald-950/20">
-          <p className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wide dark:text-emerald-400">
-            Đạt phỏng vấn
-          </p>
-          <p className="mt-1.5 text-2xl font-bold text-emerald-800 dark:text-emerald-300">
-            {metrics.passed}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-rose-200 bg-rose-50/50 p-4 shadow-xs dark:border-rose-900/40 dark:bg-rose-950/20">
-          <p className="text-[11px] font-semibold text-rose-700 uppercase tracking-wide dark:text-rose-400">
-            Không đạt
-          </p>
-          <p className="mt-1.5 text-2xl font-bold text-rose-800 dark:text-rose-300">
-            {metrics.failed}
-          </p>
-        </div>
-      </div>
-
       {/* ── Filter Controls Bar ── */}
-      <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-xs mb-6 space-y-3 dark:border-[#222E42] dark:bg-[#131926]">
+      <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-xs mb-6 dark:border-[#222E42] dark:bg-[#131926]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Session Selector */}
-          <div className="flex items-center gap-2 min-w-[260px] flex-1 max-w-md">
+          <div className="flex items-center gap-2 min-w-[240px] flex-1 max-w-sm">
             <span className="text-xs font-semibold text-stone-600 dark:text-slate-300 shrink-0">
               Phiên:
             </span>
             <select
               value={selectedSessionId}
               onChange={(e) => setSelectedSessionId(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 py-2 pl-3 pr-8 text-xs font-semibold text-stone-800 shadow-xs transition hover:border-stone-300 focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
+              style={{ colorScheme: 'dark' }}
+              className="w-full rounded-xl border border-stone-200 bg-white py-2 pl-3 pr-8 text-xs font-semibold text-stone-800 shadow-xs transition hover:border-stone-300 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:[color-scheme:dark] cursor-pointer"
             >
-              <option value="ALL">
+              <option value="ALL" className="bg-white text-stone-900 dark:bg-[#131926] dark:text-slate-100">
                 Tất cả phiên tuyển dụng ({sessions.length})
               </option>
               {sessions.map((s) => (
-                <option key={s.id} value={s.id}>
+                <option key={s.id} value={s.id} className="bg-white text-stone-900 dark:bg-[#131926] dark:text-slate-100">
                   #{s.intake_code || s.jd_role} - {s.jd_role || 'Vị trí'} (
                   {s.status === 'OPEN' ? 'Mở' : 'Đóng'})
                 </option>
               ))}
+            </select>
+          </div>
+
+          {/* Status Select Filter (như phiên) */}
+          <div className="flex items-center gap-2 min-w-[200px] flex-1 max-w-xs">
+            <span className="text-xs font-semibold text-stone-600 dark:text-slate-300 shrink-0">
+              Trạng thái:
+            </span>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as StatusTab)}
+              style={{ colorScheme: 'dark' }}
+              className="w-full rounded-xl border border-stone-200 bg-white py-2 pl-3 pr-8 text-xs font-semibold text-stone-800 shadow-xs transition hover:border-stone-300 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:[color-scheme:dark] cursor-pointer"
+            >
+              <option value="ALL" className="bg-white text-stone-900 dark:bg-[#131926] dark:text-slate-100">
+                Tất cả trạng thái ({metrics.total})
+              </option>
+              <option value="PENDING_APPROVAL" className="bg-white text-stone-900 dark:bg-[#131926] dark:text-slate-100">
+                Chờ duyệt ({metrics.pendingApproval})
+              </option>
+              <option value="WAITING_SCHEDULE" className="bg-white text-stone-900 dark:bg-[#131926] dark:text-slate-100">
+                Chờ đặt lịch ({metrics.waitingSchedule})
+              </option>
+              <option value="SCHEDULED" className="bg-white text-stone-900 dark:bg-[#131926] dark:text-slate-100">
+                Đã đặt lịch ({metrics.scheduled})
+              </option>
+              <option value="INTERVIEWED" className="bg-white text-stone-900 dark:bg-[#131926] dark:text-slate-100">
+                Đã phỏng vấn ({metrics.interviewed})
+              </option>
             </select>
           </div>
 
@@ -492,7 +498,7 @@ export default function InterviewSchedulePage() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Tìm theo tên, email, SĐT, vị trí..."
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 py-2 pl-9 pr-3 text-xs font-medium text-stone-800 placeholder-stone-400 transition focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              className="w-full rounded-xl border border-stone-200 bg-white py-2 pl-9 pr-3 text-xs font-medium text-stone-800 placeholder-stone-400 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:placeholder-slate-500"
             />
             <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 dark:text-slate-500">
               <svg
@@ -519,64 +525,28 @@ export default function InterviewSchedulePage() {
               </button>
             )}
           </div>
-        </div>
 
-        {/* Status Filter Tabs */}
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-stone-100 pt-3 dark:border-slate-800">
+          {/* Refresh Action */}
           <button
             type="button"
-            onClick={() => setStatusFilter('ALL')}
-            className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-              statusFilter === 'ALL'
-                ? 'bg-stone-900 text-white dark:bg-emerald-600'
-                : 'text-stone-600 hover:bg-stone-100 dark:text-slate-400 dark:hover:bg-slate-800'
-            }`}
+            onClick={handleRefresh}
+            className="rs-btn rs-btn-secondary shrink-0"
+            title="Tải lại danh sách"
           >
-            Tất cả ({metrics.total})
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter('UNSCHEDULED')}
-            className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-              statusFilter === 'UNSCHEDULED'
-                ? 'bg-amber-600 text-white'
-                : 'text-stone-600 hover:bg-stone-100 dark:text-slate-400 dark:hover:bg-slate-800'
-            }`}
-          >
-            Chưa xếp lịch ({metrics.unscheduled})
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter('SCHEDULED')}
-            className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-              statusFilter === 'SCHEDULED'
-                ? 'bg-sky-600 text-white'
-                : 'text-stone-600 hover:bg-stone-100 dark:text-slate-400 dark:hover:bg-slate-800'
-            }`}
-          >
-            Đã lên lịch ({metrics.scheduled})
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter('INTERVIEW_PASSED')}
-            className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-              statusFilter === 'INTERVIEW_PASSED'
-                ? 'bg-emerald-600 text-white'
-                : 'text-stone-600 hover:bg-stone-100 dark:text-slate-400 dark:hover:bg-slate-800'
-            }`}
-          >
-            Đạt phỏng vấn ({metrics.passed})
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter('INTERVIEW_FAILED')}
-            className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-              statusFilter === 'INTERVIEW_FAILED'
-                ? 'bg-rose-600 text-white'
-                : 'text-stone-600 hover:bg-stone-100 dark:text-slate-400 dark:hover:bg-slate-800'
-            }`}
-          >
-            Không đạt ({metrics.failed})
+            <svg
+              className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`}
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              />
+            </svg>
+            <span>Làm mới</span>
           </button>
         </div>
       </div>
@@ -649,48 +619,44 @@ export default function InterviewSchedulePage() {
                     ? `#${session.intake_code || session.jd_role || 'Phiên'}`
                     : null
 
-                  const isPassed = cv.status === 'interview_passed'
-                  const isFailed = cv.status === 'interview_failed'
-                  const hasSchedule = Boolean(cv.interview_schedule)
+                  const statusLower = (cv.status || '').toLowerCase()
+                  const isPassed = statusLower === 'interview_passed'
+                  const isFailed = statusLower === 'interview_failed'
 
-                  const rel = cv.interview_schedule
-                    ? getScheduleRelative(cv.interview_schedule)
-                    : null
+                  const category = getCandidateInterviewCategory(cv)
 
                   return (
                     <tr
                       key={cv.id}
                       className="transition-colors hover:bg-stone-50/80 dark:hover:bg-slate-800/30"
                     >
-                      {/* 1. Candidate Info */}
-                      <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-stone-800 to-stone-950 text-xs font-bold text-white shadow-xs dark:ring-1 dark:ring-slate-700">
-                            {getInitials(candidate?.full_name)}
-                          </div>
-                          <div className="min-w-0">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedCv(cv)}
-                              className="font-bold text-stone-900 hover:text-emerald-600 dark:text-white dark:hover:text-emerald-400 text-left truncate block cursor-pointer"
-                              title="Xem chi tiết hồ sơ CV"
-                            >
-                              {candidate?.full_name || 'Ứng viên'}
-                            </button>
-                            <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-stone-500 dark:text-slate-400">
-                              {candidate?.email && <span>{candidate.email}</span>}
-                              {candidate?.phone_number && (
-                                <span>• {candidate.phone_number}</span>
-                              )}
-                            </div>
+                      {/* 1. Candidate Info (Click to view candidate info and CV) */}
+                      <td
+                        className="py-3.5 px-4 cursor-pointer group/cand"
+                        onClick={() => setSelectedCv(cv)}
+                        title="Nhấp để xem chi tiết thông tin ứng viên và hồ sơ CV"
+                      >
+                        <div className="min-w-0">
+                          <span className="font-bold text-stone-900 group-hover/cand:text-emerald-600 dark:text-white dark:group-hover/cand:text-emerald-400 text-left truncate block transition-colors">
+                            {candidate?.full_name || 'Ứng viên'}
+                          </span>
+                          <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-stone-500 group-hover/cand:text-stone-700 dark:text-slate-400 dark:group-hover/cand:text-slate-300 transition-colors">
+                            {candidate?.email && <span>{candidate.email}</span>}
+                            {candidate?.phone_number && (
+                              <span>• {candidate.phone_number}</span>
+                            )}
                           </div>
                         </div>
                       </td>
 
-                      {/* 2. Position & Session */}
-                      <td className="py-3.5 px-4">
+                      {/* 2. Position & Session (Click to view candidate info and CV) */}
+                      <td
+                        className="py-3.5 px-4 cursor-pointer group/pos"
+                        onClick={() => setSelectedCv(cv)}
+                        title="Nhấp để xem chi tiết thông tin ứng viên và hồ sơ CV"
+                      >
                         <div className="space-y-1">
-                          <p className="font-semibold text-stone-800 dark:text-slate-200">
+                          <p className="font-semibold text-stone-800 group-hover/pos:text-emerald-600 dark:text-slate-200 dark:group-hover/pos:text-emerald-400 transition-colors">
                             {cv.title || 'Vị trí chưa cập nhật'}
                           </p>
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -711,57 +677,44 @@ export default function InterviewSchedulePage() {
                         </div>
                       </td>
 
-                      {/* 3. Status Badge */}
+                      {/* 3. Status Badge (Chờ duyệt, Chờ đặt lịch, Đã đặt lịch, Đã phỏng vấn) */}
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        {isPassed ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                            ✓ Đạt phỏng vấn
-                          </span>
-                        ) : isFailed ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
-                            <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
-                            ✕ Không đạt
-                          </span>
-                        ) : hasSchedule ? (
+                        {category === 'INTERVIEWED' ? (
+                          isPassed ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                              Đạt phỏng vấn
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+                              <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                              Không đạt
+                            </span>
+                          )
+                        ) : category === 'SCHEDULED' ? (
                           <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-700 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-300">
                             <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
-                            Đã lên lịch PV
+                            Đã đặt lịch
                           </span>
-                        ) : (
+                        ) : category === 'WAITING_SCHEDULE' ? (
                           <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
                             <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                            Chưa xếp lịch
+                            Chờ đặt lịch
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-200 bg-purple-50 px-2.5 py-1 text-[11px] font-bold text-purple-700 dark:border-purple-900/60 dark:bg-purple-950/40 dark:text-purple-300">
+                            <span className="h-1.5 w-1.5 rounded-full bg-purple-500" />
+                            Chờ duyệt
                           </span>
                         )}
                       </td>
 
-                      {/* 4. Scheduled Time */}
-                      <td className="py-3.5 px-4">
+                      {/* 4. Scheduled Time (Only date/time, no icon, no relative badge) */}
+                      <td className="py-3.5 px-4 whitespace-nowrap">
                         {cv.interview_schedule ? (
-                          <div className="space-y-0.5">
-                            <div className="flex items-center gap-1.5 font-bold text-stone-900 dark:text-white">
-                              <span>📅</span>
-                              <span>
-                                {formatScheduleFull(cv.interview_schedule)}
-                              </span>
-                            </div>
-                            {rel && (
-                              <span
-                                className={`inline-block text-[10px] font-bold uppercase tracking-wider rounded-md px-1.5 py-0.5 ${
-                                  rel.tone === 'today'
-                                    ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
-                                    : rel.tone === 'tomorrow'
-                                      ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
-                                      : rel.tone === 'past'
-                                        ? 'bg-stone-100 text-stone-500 dark:bg-slate-800 dark:text-slate-400'
-                                        : 'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300'
-                                }`}
-                              >
-                                {rel.label}
-                              </span>
-                            )}
-                          </div>
+                          <span className="text-xs font-semibold text-stone-900 dark:text-white">
+                            {formatScheduleFull(cv.interview_schedule)}
+                          </span>
                         ) : (
                           <span className="text-[11px] italic text-stone-400 dark:text-slate-500">
                             Chưa có lịch hẹn
@@ -776,7 +729,7 @@ export default function InterviewSchedulePage() {
                             className="truncate text-[11px] text-stone-600 dark:text-slate-300"
                             title={cv.note}
                           >
-                            📝 {cv.note}
+                            {cv.note}
                           </p>
                         ) : (
                           <span className="text-[11px] text-stone-400 dark:text-slate-500 italic">
@@ -785,93 +738,67 @@ export default function InterviewSchedulePage() {
                         )}
                       </td>
 
-                      {/* 6. Quick Actions */}
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                      {/* 6. Quick Actions: 3 buttons only (Đặt lịch, Duyệt, Từ chối), no icons */}
+                      <td
+                        className="py-3.5 px-4 text-right whitespace-nowrap"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <div className="flex items-center justify-end gap-1.5">
-                          {/* Schedule Button */}
+                          {/* 1. Đặt lịch / Đổi lịch */}
                           <button
                             type="button"
-                            onClick={() => setSchedulingCv(cv)}
-                            className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700 shadow-xs hover:border-emerald-600 hover:text-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500 dark:hover:text-emerald-400 transition cursor-pointer"
-                            title="Đặt hoặc đổi lịch phỏng vấn"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setSchedulingCv(cv)
+                            }}
+                            className="inline-flex items-center justify-center rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-xs hover:border-emerald-600 hover:text-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500 dark:hover:text-emerald-400 transition cursor-pointer"
+                            title={cv.interview_schedule ? 'Đổi lịch phỏng vấn' : 'Đặt lịch phỏng vấn'}
                           >
-                            <span>📅</span>
-                            <span>
-                              {cv.interview_schedule ? 'Đổi lịch' : 'Đặt lịch'}
-                            </span>
+                            {cv.interview_schedule ? 'Đổi lịch' : 'Đặt lịch'}
                           </button>
 
-                          {/* Fast Evaluation: Pass / Fail Buttons */}
-                          {!isPassed && !isFailed ? (
-                            <>
-                              <button
-                                type="button"
-                                disabled={isUpdatingStatus === cv.id}
-                                onClick={() =>
-                                  handleUpdateStatus(cv.id, 'interview_passed')
-                                }
-                                className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-900/40 transition cursor-pointer disabled:opacity-50"
-                                title="Đánh dấu ứng viên đạt phỏng vấn"
-                              >
-                                ✓ Đạt PV
-                              </button>
-                              <button
-                                type="button"
-                                disabled={isUpdatingStatus === cv.id}
-                                onClick={() =>
-                                  handleUpdateStatus(cv.id, 'interview_failed')
-                                }
-                                className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/40 transition cursor-pointer disabled:opacity-50"
-                                title="Đánh dấu ứng viên không đạt phỏng vấn"
-                              >
-                                ✕ Trượt PV
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={isUpdatingStatus === cv.id}
-                              onClick={() =>
+                          {/* 2. Duyệt */}
+                          <button
+                            type="button"
+                            disabled={isUpdatingStatus === cv.id}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              if (category === 'PENDING_APPROVAL') {
                                 handleUpdateStatus(cv.id, 'cv_passed')
+                              } else {
+                                handleUpdateStatus(cv.id, 'interview_passed')
                               }
-                              className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-stone-100 px-2.5 py-1.5 text-xs font-semibold text-stone-600 hover:bg-stone-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 transition cursor-pointer disabled:opacity-50"
-                              title="Hoàn tác kết quả về chờ phỏng vấn"
-                            >
-                              ↩ Đặt lại
-                            </button>
-                          )}
-
-                          {/* View CV Details */}
-                          <button
-                            type="button"
-                            onClick={() => setSelectedCv(cv)}
-                            className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700 shadow-xs hover:bg-stone-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
-                            title="Xem chi tiết hồ sơ CV"
+                            }}
+                            className={`inline-flex items-center justify-center rounded-xl px-3 py-1.5 text-xs font-semibold transition cursor-pointer disabled:opacity-50 ${
+                              isPassed
+                                ? 'bg-emerald-600 text-white shadow-xs hover:bg-emerald-500'
+                                : 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-900/40'
+                            }`}
+                            title="Duyệt ứng viên"
                           >
-                            👁 Xem CV
+                            Duyệt
                           </button>
 
-                          {/* Quick Download CV */}
+                          {/* 3. Từ chối */}
                           <button
                             type="button"
-                            disabled={downloadingCvId === cv.id}
-                            onClick={() => handleDownloadCv(cv)}
-                            className="inline-flex items-center justify-center rounded-xl border border-stone-200 bg-white p-1.5 text-stone-600 shadow-xs hover:bg-stone-50 hover:text-stone-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 transition cursor-pointer disabled:opacity-50"
-                            title="Tải tệp CV về máy"
+                            disabled={isUpdatingStatus === cv.id}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              if (category === 'PENDING_APPROVAL') {
+                                handleUpdateStatus(cv.id, 'cv_failed')
+                              } else {
+                                handleUpdateStatus(cv.id, 'interview_failed')
+                              }
+                            }}
+                            className={`inline-flex items-center justify-center rounded-xl px-3 py-1.5 text-xs font-semibold transition cursor-pointer disabled:opacity-50 ${
+                              isFailed
+                                ? 'bg-rose-600 text-white shadow-xs hover:bg-rose-500'
+                                : 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/40'
+                            }`}
+                            title="Từ chối ứng viên"
                           >
-                            <svg
-                              className="w-3.5 h-3.5"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                              />
-                            </svg>
+                            Từ chối
                           </button>
                         </div>
                       </td>
@@ -903,12 +830,72 @@ export default function InterviewSchedulePage() {
         cv={selectedCv}
         isOpen={Boolean(selectedCv)}
         onClose={() => setSelectedCv(null)}
+        headerActions={
+          selectedCv ? (
+            <div className="flex items-center gap-1.5">
+              {/* 1. Đặt lịch / Đổi lịch */}
+              <button
+                type="button"
+                onClick={() => setSchedulingCv(selectedCv)}
+                className="inline-flex items-center justify-center rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-xs hover:border-emerald-600 hover:text-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500 dark:hover:text-emerald-400 transition cursor-pointer"
+                title={selectedCv.interview_schedule ? 'Đổi lịch phỏng vấn' : 'Đặt lịch phỏng vấn'}
+              >
+                {selectedCv.interview_schedule ? 'Đổi lịch' : 'Đặt lịch'}
+              </button>
+
+              {/* 2. Duyệt */}
+              <button
+                type="button"
+                disabled={isUpdatingStatus === selectedCv.id}
+                onClick={() => {
+                  const category = getCandidateInterviewCategory(selectedCv)
+                  if (category === 'PENDING_APPROVAL') {
+                    handleUpdateStatus(selectedCv.id, 'cv_passed')
+                  } else {
+                    handleUpdateStatus(selectedCv.id, 'interview_passed')
+                  }
+                }}
+                className={`inline-flex items-center justify-center rounded-xl px-3 py-1.5 text-xs font-semibold transition cursor-pointer disabled:opacity-50 ${
+                  (selectedCv.status || '').toLowerCase() === 'interview_passed'
+                    ? 'bg-emerald-600 text-white shadow-xs hover:bg-emerald-500'
+                    : 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-900/40'
+                }`}
+                title="Duyệt ứng viên"
+              >
+                Duyệt
+              </button>
+
+              {/* 3. Từ chối */}
+              <button
+                type="button"
+                disabled={isUpdatingStatus === selectedCv.id}
+                onClick={() => {
+                  const category = getCandidateInterviewCategory(selectedCv)
+                  if (category === 'PENDING_APPROVAL') {
+                    handleUpdateStatus(selectedCv.id, 'cv_failed')
+                  } else {
+                    handleUpdateStatus(selectedCv.id, 'interview_failed')
+                  }
+                }}
+                className={`inline-flex items-center justify-center rounded-xl px-3 py-1.5 text-xs font-semibold transition cursor-pointer disabled:opacity-50 ${
+                  (selectedCv.status || '').toLowerCase() === 'interview_failed'
+                    ? 'bg-rose-600 text-white shadow-xs hover:bg-rose-500'
+                    : 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/40'
+                }`}
+                title="Từ chối ứng viên"
+              >
+                Từ chối
+              </button>
+            </div>
+          ) : undefined
+        }
         onUpdateCv={(updated) => {
           setSelectedCv(updated)
           setCvs((prev) =>
             prev.map((item) => (item.id === updated.id ? updated : item)),
           )
         }}
+        onOpenScheduleModal={(cv) => setSchedulingCv(cv)}
       />
     </div>
   )

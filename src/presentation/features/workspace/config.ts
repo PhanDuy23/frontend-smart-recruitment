@@ -48,6 +48,12 @@ export const workspaceSections = [
     group: 'PHỐI HỢP & XÉT DUYỆT',
   },
   {
+    id: 'availability',
+    label: 'Thiết lập thời gian',
+    icon: '⏰',
+    group: 'PHỐI HỢP & XÉT DUYỆT',
+  },
+  {
     id: 'evaluations',
     label: 'Phiếu đánh giá',
     icon: '✎',
@@ -98,6 +104,7 @@ const implementedSections: readonly WorkspaceSection[] = [
   'positions',
   'cv',
   'interviews',
+  'availability',
   'email',
   'admin',
 ]
@@ -111,7 +118,7 @@ export function isSectionVisibleForRole(
 
   const roleName = (typeof role === 'string' ? role : role?.name || '').toLowerCase()
   if (roleName === 'admin') {
-    return id === 'overview' || id === 'admin' || id === 'interviews'
+    return id === 'overview' || id === 'admin'
   }
   if (id === 'admin') return false
 
@@ -144,10 +151,17 @@ export function sectionDisabledReason(
       'hr_manager',
       'technical_interviewer',
       'interviewer',
-      'admin',
     ].includes(lowerRole)
   )
     return 'Dành cho HR, Hiring Manager hoặc Interviewer'
+  if (
+    id === 'availability' &&
+    ![
+      'technical_interviewer',
+      'interviewer',
+    ].includes(lowerRole)
+  )
+    return 'Dành riêng cho Phỏng vấn viên'
   if (id === 'email' && !['hr_manager', 'admin'].includes(lowerRole))
     return 'Dành cho HR Manager'
   if (id === 'admin' && lowerRole !== 'admin')

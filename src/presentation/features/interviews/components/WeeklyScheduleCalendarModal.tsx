@@ -2,7 +2,11 @@ import { useEffect, useMemo, useState, type FC } from 'react'
 import { useRepository } from '@/di/RepositoriesProvider'
 import { type CVDetail } from '@/domain/models/CV'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
-import { type AvailabilitySlot } from '@/domain/models/Availability'
+import {
+  type AvailabilitySchedule,
+  type AvailabilitySlot,
+} from '@/domain/models/Availability'
+import { recruitmentSessionsApi } from '@/infrastructure/services/recruitmentSessionsApi'
 import { toast } from 'sonner'
 
 // ── Types & Constants ────────────────────────────────────────────────────────
@@ -24,13 +28,6 @@ const HOURS = [
   '20:00',
   '21:00',
   '22:00',
-]
-
-const DURATION_OPTIONS = [
-  { label: '30 phút', minutes: 30 },
-  { label: '45 phút', minutes: 45 },
-  { label: '60 phút (1 giờ)', minutes: 60 },
-  { label: '90 phút (1.5 giờ)', minutes: 90 },
 ]
 
 export interface WeeklyScheduleCalendarModalProps {
@@ -86,15 +83,16 @@ export const WeeklyScheduleCalendarModal: FC<
   // Selected Slot State
   const [selectedDate, setSelectedDate] = useState<string>('') // YYYY-MM-DD
   const [selectedHour, setSelectedHour] = useState<string>('09:00') // HH:mm
-  const [durationMinutes, setDurationMinutes] = useState<number>(60)
-  const [meetingMode, setMeetingMode] = useState<'online' | 'offline'>('online')
-  const [meetingLocation, setMeetingLocation] = useState<string>('')
   const [internalNote, setInternalNote] = useState<string>('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  // Availability Slots loaded from API
-  const [availSlots, setAvailSlots] = useState<AvailabilitySlot[]>([])
-  const [loadingAvail, setLoadingAvail] = useState(false)
+  // Interviewer Selection State
+  const [selectedInterviewerId, setSelectedInterviewerId] = useState<string>('')
+  const [sessionSchedules, setSessionSchedules] = useState<AvailabilitySchedule[]>([])
+  const [optionInterviewers, setOptionInterviewers] = useState<
+    Array<{ id: string; fullname: string; email: string }>
+  >([])
+  const [loadingSchedules, setLoadingSchedules] = useState(false)
 
   // 7 Days of the currently viewed week
   const weekDays = useMemo(() => getWeekDays(currentWeekRef), [currentWeekRef])
@@ -122,65 +120,51 @@ export const WeeklyScheduleCalendarModal: FC<
     }
 
     setInternalNote(cv.note || '')
-    setMeetingLocation('')
-    setMeetingMode('online')
+    setSelectedInterviewerId('')
   }, [isOpen, cv])
 
-  // Load availability schedules from API
+  // Load schedules and interviewers from API (strictly session-specific, never logged-in HR's own)
   useEffect(() => {
     if (!isOpen) return
 
     const controller = new AbortController()
-    const fetchAvail = async () => {
-      setLoadingAvail(true)
+    const fetchSchedulesAndInterviewers = async () => {
+      setLoadingSchedules(true)
       try {
-        const slots: AvailabilitySlot[] = []
+        // 1. Load session form options to get all interviewers registered in the system
+        try {
+          const opts = await recruitmentSessionsApi.options(controller.signal)
+          if (!controller.signal.aborted && opts?.interviewers) {
+            setOptionInterviewers(opts.interviewers)
+          }
+        } catch {
+          // non-fatal if options fails
+        }
 
-        // 1. If session has an id, load session availability
+        // 2. If session has an id, load session availability schedules
         if (session?.id) {
           try {
-            const sessionSchedules =
-              await availabilityRepository.listBySession(
-                session.id,
-                controller.signal,
-              )
-            for (const sch of sessionSchedules || []) {
-              if (sch.slots) slots.push(...sch.slots)
+            const schedules = await availabilityRepository.listBySession(
+              session.id,
+              controller.signal,
+            )
+            if (!controller.signal.aborted) {
+              setSessionSchedules(schedules || [])
             }
           } catch {
             // non-fatal if session has no availability
           }
         }
-
-        // 2. Also load current user's availability
-        try {
-          const mySchedules = await availabilityRepository.listMine(
-            1,
-            50,
-            controller.signal,
-          )
-          for (const sch of mySchedules || []) {
-            if (sch.slots) slots.push(...sch.slots)
-          }
-        } catch {
-          // non-fatal
-        }
-
-        if (!controller.signal.aborted) {
-          setAvailSlots(slots)
-        }
       } finally {
         if (!controller.signal.aborted) {
-          setLoadingAvail(false)
+          setLoadingSchedules(false)
         }
       }
     }
 
-    fetchAvail()
+    fetchSchedulesAndInterviewers()
     return () => controller.abort()
   }, [isOpen, session?.id, availabilityRepository])
-
-  if (!isOpen || !cv) return null
 
   // Today marker
   const todayIso = formatDateToIso(new Date())
@@ -189,6 +173,7 @@ export const WeeklyScheduleCalendarModal: FC<
   // key: "YYYY-MM-DD_HH:00" -> Candidate Name
   const bookedSlotsMap = useMemo(() => {
     const map = new Map<string, string>()
+    if (!cv) return map
     for (const other of otherBookedCvs) {
       if (other.id !== cv.id && other.interview_schedule) {
         const d = new Date(other.interview_schedule)
@@ -201,16 +186,73 @@ export const WeeklyScheduleCalendarModal: FC<
       }
     }
     return map
-  }, [otherBookedCvs, cv.id])
+  }, [otherBookedCvs, cv])
 
-  // Fast set of availability slots
+  // Aggregate interviewers list ONLY from valid interviewers in optionInterviewers
+  const interviewersList = useMemo(() => {
+    const map = new Map<
+      string,
+      { id: string; name: string; email?: string; slotCount: number }
+    >()
+
+    // 1. Add all from optionInterviewers (chỉ những ai có role Interviewer)
+    for (const it of optionInterviewers) {
+      map.set(it.id, {
+        id: it.id,
+        name: it.fullname || it.email,
+        email: it.email,
+        slotCount: 0,
+      })
+    }
+
+    // 2. Only update slotCount for valid interviewers (loại bỏ hoàn toàn HR/Admin có lịch rảnh thử nghiệm)
+    for (const sch of sessionSchedules) {
+      const uid = sch.user_id
+      if (!uid) continue
+      const count = (sch.slots || []).length
+
+      if (map.has(uid)) {
+        const existing = map.get(uid)!
+        existing.slotCount += count
+        if (sch.user_fullname) existing.name = sch.user_fullname
+        if (sch.user_email) existing.email = sch.user_email
+      }
+    }
+
+    return Array.from(map.values())
+  }, [optionInterviewers, sessionSchedules])
+
+  // Selected interviewer object
+  const selectedInterviewer = useMemo(() => {
+    if (!selectedInterviewerId) return null
+    return (
+      interviewersList.find((i) => i.id === selectedInterviewerId) || null
+    )
+  }, [selectedInterviewerId, interviewersList])
+
+  // Availability Slots: ONLY parsed when an interviewer is explicitly selected!
+  // If no interviewer is selected, return empty array so NO free slots light up prematurely.
+  const availSlots = useMemo(() => {
+    if (!selectedInterviewerId) return []
+    const slots: AvailabilitySlot[] = []
+    for (const sch of sessionSchedules) {
+      if (sch.user_id === selectedInterviewerId && sch.slots) {
+        slots.push(...sch.slots)
+      }
+    }
+    return slots
+  }, [selectedInterviewerId, sessionSchedules])
+
+  // Fast set of availability slots for the selected interviewer
   // key: "YYYY-MM-DD_HH:00"
   const availSlotsSet = useMemo(() => {
     const set = new Set<string>()
     for (const s of availSlots) {
       if (!s.slot_date || !s.start_time) continue
-      const startH = parseInt(s.start_time.slice(0, 2), 10)
-      const endH = parseInt(s.end_time.slice(0, 2), 10) || startH + 1
+      const startH = parseInt(String(s.start_time).slice(0, 2), 10)
+      const endH = s.end_time
+        ? parseInt(String(s.end_time).slice(0, 2), 10)
+        : startH + 1
       const pad = (n: number) => String(n).padStart(2, '0')
       for (let h = startH; h < endH; h++) {
         set.add(`${s.slot_date}_${pad(h)}:00`)
@@ -220,10 +262,10 @@ export const WeeklyScheduleCalendarModal: FC<
   }, [availSlots])
 
   // Active existing schedule for this candidate
-  const currentCandidateScheduleIso = cv.interview_schedule
+  const currentCandidateScheduleIso = cv?.interview_schedule
     ? formatDateToIso(new Date(cv.interview_schedule))
     : null
-  const currentCandidateScheduleHour = cv.interview_schedule
+  const currentCandidateScheduleHour = cv?.interview_schedule
     ? `${String(new Date(cv.interview_schedule).getHours()).padStart(2, '0')}:00`
     : null
 
@@ -244,17 +286,7 @@ export const WeeklyScheduleCalendarModal: FC<
     setCurrentWeekRef(new Date())
   }
 
-  // Calculate start and end display
-  const calculatedEndTime = useMemo(() => {
-    const [hStr, mStr] = selectedHour.split(':')
-    const h = parseInt(hStr || '9', 10)
-    const m = parseInt(mStr || '0', 10)
-    const totalMinutes = h * 60 + m + durationMinutes
-    const endH = Math.floor(totalMinutes / 60)
-    const endM = totalMinutes % 60
-    const pad = (n: number) => String(n).padStart(2, '0')
-    return `${pad(endH)}:${pad(endM)}`
-  }, [selectedHour, durationMinutes])
+  if (!isOpen || !cv) return null
 
   // Submit booking
   const handleConfirmBooking = async () => {
@@ -273,30 +305,35 @@ export const WeeklyScheduleCalendarModal: FC<
       // 1. Update CV interview schedule
       await cvRepository.updateInterviewSchedule(cv.id, isoString)
 
-      // 2. Prepare comprehensive note including meeting mode / link
-      const notesParts: string[] = []
-      if (meetingMode === 'online') {
-        notesParts.push(
-          `[Phỏng vấn Online] ${meetingLocation ? `Link: ${meetingLocation}` : 'Google Meet'}`,
-        )
-      } else {
-        notesParts.push(
-          `[Phỏng vấn Trực tiếp] ${meetingLocation ? `Địa điểm: ${meetingLocation}` : 'Văn phòng công ty'}`,
-        )
+      // 2. If status was still draft or pending, auto upgrade to cv_passed
+      if (cv.status !== 'cv_passed' && cv.status !== 'interview_passed') {
+        try {
+          await cvRepository.updateCvStatus(cv.id, 'cv_passed')
+        } catch {
+          // non-fatal
+        }
       }
-      if (internalNote.trim()) {
-        notesParts.push(internalNote.trim())
-      }
-      const combinedNote = notesParts.join(' — ')
 
-      if (combinedNote) {
-        await cvRepository.updateCvNote(cv.id, combinedNote)
+      // 3. Update internal note if changed
+      let noteToSave = internalNote.trim()
+      if (selectedInterviewer && !noteToSave.includes(selectedInterviewer.name)) {
+        noteToSave = noteToSave
+          ? `${noteToSave} [Người phỏng vấn: ${selectedInterviewer.name}]`
+          : `[Người phỏng vấn: ${selectedInterviewer.name}]`
+      }
+
+      if (noteToSave !== (cv.note || '').trim()) {
+        try {
+          await cvRepository.updateCvNote(cv.id, noteToSave)
+        } catch {
+          // non-fatal
+        }
       }
 
       toast.success(
         `Đã đặt lịch phỏng vấn cho "${cv.candidate?.full_name || 'Ứng viên'}" vào lúc ${selectedHour} ngày ${selectedDate}!`,
       )
-      onSuccess(cv.id, isoString, combinedNote)
+      onSuccess(cv.id, isoString, noteToSave || undefined)
       onClose()
     } catch (err: any) {
       toast.error(err?.error?.message || 'Không thể đặt lịch phỏng vấn.')
@@ -326,7 +363,7 @@ export const WeeklyScheduleCalendarModal: FC<
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/70 p-2 sm:p-4 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-stone-900/70 p-2 sm:p-4 backdrop-blur-sm animate-in fade-in duration-200"
     >
       <div className="absolute inset-0" onClick={onClose} />
 
@@ -410,7 +447,9 @@ export const WeeklyScheduleCalendarModal: FC<
               <div className="flex flex-wrap items-center gap-3">
                 <span className="flex items-center gap-1.5 font-medium text-stone-600 dark:text-slate-300">
                   <span className="h-3 w-3 rounded border border-emerald-500 bg-emerald-500/20" />
-                  Khung giờ rảnh PV
+                  {selectedInterviewer
+                    ? `Lịch rảnh: ${selectedInterviewer.name} (${availSlots.length} ô)`
+                    : 'Lịch rảnh PV (chưa chọn PV viên)'}
                 </span>
                 <span className="flex items-center gap-1.5 font-medium text-stone-600 dark:text-slate-300">
                   <span className="h-3 w-3 rounded border border-indigo-400 bg-indigo-500/20" />
@@ -426,9 +465,9 @@ export const WeeklyScheduleCalendarModal: FC<
                 </span>
               </div>
 
-              {loadingAvail && (
+              {loadingSchedules && (
                 <span className="text-[11px] text-emerald-600 animate-pulse font-medium">
-                  Đang tải lịch rảnh người phỏng vấn...
+                  Đang tải danh sách lịch phỏng vấn...
                 </span>
               )}
             </div>
@@ -591,20 +630,32 @@ export const WeeklyScheduleCalendarModal: FC<
                 </div>
               </div>
 
-              {/* Booking Slot Information (Thông tin tương ứng cho API) */}
-              <div className="space-y-4">
-                <h4 className="text-xs font-bold text-stone-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  THÔNG TIN LỊCH HẸN CHO API
-                </h4>
+              {/* Interviewer Assignment Section */}
+              <div>
+                <select
+                  aria-label="Chọn người phỏng vấn"
+                  value={selectedInterviewerId}
+                  onChange={(e) => setSelectedInterviewerId(e.target.value)}
+                  className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-xs font-medium text-stone-800 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                >
+                  <option value="">-- Chọn Người phỏng vấn --</option>
+                  {interviewersList.map((it) => (
+                    <option key={it.id} value={it.id}>
+                      {it.name} {it.email ? `(${it.email})` : ''} — {it.slotCount > 0 ? `${it.slotCount} khung giờ rảnh` : 'Chưa có lịch rảnh'}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
+              {/* Booking Slot Information */}
+              <div className="space-y-4">
                 {/* Selected Date & Start Time */}
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 dark:border-emerald-900/60 dark:bg-emerald-950/40">
                   <p className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 uppercase">
                     Thời gian phỏng vấn đã chọn:
                   </p>
                   <p className="mt-1 text-base font-bold text-emerald-900 dark:text-emerald-200">
-                    {selectedHour} — {calculatedEndTime}
+                    {selectedHour}
                   </p>
                   <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
                     {selectedDate
@@ -621,89 +672,13 @@ export const WeeklyScheduleCalendarModal: FC<
                   </p>
                 </div>
 
-                {/* Duration selector */}
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1.5">
-                    Thời lượng phỏng vấn:
-                  </label>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {DURATION_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.minutes}
-                        type="button"
-                        onClick={() => setDurationMinutes(opt.minutes)}
-                        className={`rounded-xl px-3 py-2 text-xs font-semibold transition cursor-pointer border ${
-                          durationMinutes === opt.minutes
-                            ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
-                            : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Meeting Mode */}
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1.5">
-                    Hình thức phỏng vấn:
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setMeetingMode('online')}
-                      className={`flex items-center justify-center gap-1.5 rounded-xl border p-2 text-xs font-semibold transition cursor-pointer ${
-                        meetingMode === 'online'
-                          ? 'border-emerald-600 bg-emerald-50 text-emerald-700 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-300'
-                          : 'border-stone-200 bg-white text-stone-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                      }`}
-                    >
-                      <span>🌐</span>
-                      <span>Online (Meet/Zoom)</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMeetingMode('offline')}
-                      className={`flex items-center justify-center gap-1.5 rounded-xl border p-2 text-xs font-semibold transition cursor-pointer ${
-                        meetingMode === 'offline'
-                          ? 'border-emerald-600 bg-emerald-50 text-emerald-700 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-300'
-                          : 'border-stone-200 bg-white text-stone-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                      }`}
-                    >
-                      <span>🏢</span>
-                      <span>Trực tiếp</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Meeting Link or Location */}
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1.5">
-                    {meetingMode === 'online'
-                      ? 'Link họp Google Meet / Zoom / MS Teams:'
-                      : 'Địa điểm / Phòng họp:'}
-                  </label>
-                  <input
-                    type="text"
-                    value={meetingLocation}
-                    onChange={(e) => setMeetingLocation(e.target.value)}
-                    placeholder={
-                      meetingMode === 'online'
-                        ? 'https://meet.google.com/abc-defg-hij'
-                        : 'Phòng họp 301, Tầng 3, Tòa nhà Trụ sở...'
-                    }
-                    className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-800 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                  />
-                </div>
-
                 {/* Internal Notes */}
                 <div>
                   <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1.5">
                     Ghi chú nội bộ cho buổi phỏng vấn:
                   </label>
                   <textarea
-                    rows={2}
+                    rows={3}
                     value={internalNote}
                     onChange={(e) => setInternalNote(e.target.value)}
                     placeholder="VD: Phỏng vấn kỹ thuật vòng 1, chuẩn bị bài test thuật toán..."
@@ -717,14 +692,11 @@ export const WeeklyScheduleCalendarModal: FC<
                     type="button"
                     disabled={isSubmitting || !selectedDate || !selectedHour}
                     onClick={handleConfirmBooking}
-                    className="w-full rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white shadow-md hover:bg-emerald-500 transition cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
+                    className="w-full rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white shadow-md hover:bg-emerald-500 transition cursor-pointer disabled:opacity-50 text-center"
                   >
-                    <span>✓</span>
-                    <span>
-                      {isSubmitting
-                        ? 'Đang lưu lịch phỏng vấn...'
-                        : 'Xác nhận đặt lịch phỏng vấn'}
-                    </span>
+                    {isSubmitting
+                      ? 'Đang lưu lịch phỏng vấn...'
+                      : 'Xác nhận đặt lịch phỏng vấn'}
                   </button>
 
                   {cv.interview_schedule && (

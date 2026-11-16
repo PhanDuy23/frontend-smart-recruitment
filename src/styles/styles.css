@@ -105,3 +105,16 @@ pre {
 .type-pagination {
   font-size: 11px;
 }
+
+/* ==================== Form Controls & Dark Mode Native Overrides ==================== */
+.dark select,
+.dark input,
+.dark textarea {
+  color-scheme: dark;
+}
+
+.dark select option {
+  background-color: #131926;
+  color: #f1f5f9;
+}
+

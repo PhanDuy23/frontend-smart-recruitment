@@ -34,7 +34,10 @@ export const AvailabilityRepositoryImpl = (): AvailabilityRepository => {
         params: { page, page_size: pageSize },
         signal,
       })
-      return (res.data?.data as any)?.items || (res.data?.data as any) || []
+      const raw = res.data?.data as any
+      if (Array.isArray(raw)) return raw
+      if (raw?.items && Array.isArray(raw.items)) return raw.items
+      return []
     },
 
     async getById(

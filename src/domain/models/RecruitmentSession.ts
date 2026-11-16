@@ -98,6 +98,11 @@ export interface SessionFormOptions {
     fullname: string
     email: string
   }[]
+  interviewers?: {
+    id: string
+    fullname: string
+    email: string
+  }[]
 }
 
 export interface CreateSessionPayload {

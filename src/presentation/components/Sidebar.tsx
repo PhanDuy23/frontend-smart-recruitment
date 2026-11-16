@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import ChangePasswordModal from '@/presentation/features/auth/components/ChangePasswordModal'
+import { Roles } from '@/shared/enums/Roles'
 
 interface SidebarProps {
   onOpenUploadModal: () => void
@@ -13,103 +14,173 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false)
 
-  const navItems = [
-    {
-      name: 'Bảng điều khiển',
-      path: '/dashboard',
-      icon: (
-        <svg
-          className="h-5 w-5"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
-          />
-        </svg>
-      ),
-    },
-    {
-      name: 'CV Hub',
-      path: '/cv-hub',
-      icon: (
-        <svg
-          className="h-5 w-5"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
-          />
-        </svg>
-      ),
-    },
-    {
-      name: 'Mô tả công việc (JD)',
-      path: '/job-descriptions',
-      icon: (
-        <svg
-          className="h-5 w-5"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-          />
-        </svg>
-      ),
-    },
-    {
-      name: 'Lịch phỏng vấn',
-      path: '/dashboard?section=interviews',
-      icon: (
-        <svg
-          className="h-5 w-5"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-          />
-        </svg>
-      ),
-    },
-    {
-      name: 'Quản trị nhân sự',
-      path: '/admin',
-      icon: (
-        <svg
-          className="h-5 w-5"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
-          />
-        </svg>
-      ),
-    },
-  ]
+  const roleName = (
+    typeof user?.role === 'string' ? user.role : user?.role?.name || ''
+  ).toLowerCase()
+  const isAdmin =
+    roleName === 'admin' ||
+    user?.role?.id === Roles.ADMIN ||
+    roleName.includes('admin') ||
+    roleName.includes('quản trị')
+  const isInterviewer =
+    roleName === 'technical_interviewer' ||
+    roleName === 'interviewer' ||
+    roleName.includes('interviewer') ||
+    roleName.includes('phỏng vấn')
+
+  const navItems = useMemo(() => {
+    const items = [
+      {
+        name: 'Bảng điều khiển',
+        path: '/dashboard',
+        icon: (
+          <svg
+            className="h-5 w-5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+            />
+          </svg>
+        ),
+      },
+    ]
+
+    if (isAdmin) {
+      items.push({
+        name: 'Quản trị nhân sự',
+        path: '/admin',
+        icon: (
+          <svg
+            className="h-5 w-5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
+            />
+          </svg>
+        ),
+      })
+      return items
+    }
+
+    if (isInterviewer) {
+      items.push(
+        {
+          name: 'Lịch phỏng vấn',
+          path: '/dashboard?section=interviews',
+          icon: (
+            <svg
+              className="h-5 w-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+              />
+            </svg>
+          ),
+        },
+        {
+          name: 'Thiết lập thời gian',
+          path: '/dashboard?section=availability',
+          icon: (
+            <svg
+              className="h-5 w-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+          ),
+        },
+      )
+      return items
+    }
+
+    // Default for HR, HR Manager, Hiring Manager, etc.
+    items.push(
+      {
+        name: 'CV Hub',
+        path: '/cv-hub',
+        icon: (
+          <svg
+            className="h-5 w-5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
+            />
+          </svg>
+        ),
+      },
+      {
+        name: 'Mô tả công việc (JD)',
+        path: '/job-descriptions',
+        icon: (
+          <svg
+            className="h-5 w-5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+            />
+          </svg>
+        ),
+      },
+      {
+        name: 'Lịch phỏng vấn',
+        path: '/dashboard?section=interviews',
+        icon: (
+          <svg
+            className="h-5 w-5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+            />
+          </svg>
+        ),
+      },
+    )
+
+    return items
+  }, [isAdmin, isInterviewer])
 
   return (
     <aside className="flex h-screen w-64 flex-col justify-between border-r border-slate-800 bg-[#0b172a] p-4 text-white shadow-xl select-none shrink-0">
@@ -143,33 +214,36 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
         </Link>
 
         {/* Upload Button */}
-        <div className="pt-2">
-          <button
-            type="button"
-            onClick={onOpenUploadModal}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 px-4 py-2.5 text-[13px] font-semibold text-white shadow-lg shadow-emerald-600/30 hover:from-emerald-500 hover:to-emerald-400 active:scale-[0.98] transition-all"
-          >
-            <svg
-              className="h-5 w-5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
+        {!isAdmin && !isInterviewer && (
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={onOpenUploadModal}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 px-4 py-2.5 text-[13px] font-semibold text-white shadow-lg shadow-emerald-600/30 hover:from-emerald-500 hover:to-emerald-400 active:scale-[0.98] transition-all"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-              />
-            </svg>
-            <span>Tải CV lên</span>
-          </button>
-        </div>
+              <svg
+                className="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+                />
+              </svg>
+              <span>Tải CV lên</span>
+            </button>
+          </div>
+        )}
 
         {/* Navigation Menu */}
         <nav className="space-y-1 pt-2">
           {navItems.map((item) => {
             const isInterviews = item.path.includes('section=interviews')
+            const isAvailability = item.path.includes('section=availability')
             const currentSection =
               location.search && typeof location.search === 'object'
                 ? (location.search as { section?: string }).section
@@ -177,9 +251,11 @@ export default function Sidebar({ onOpenUploadModal }: SidebarProps) {
 
             const isActive = isInterviews
               ? location.pathname === '/dashboard' && currentSection === 'interviews'
-              : item.path === '/dashboard'
-                ? location.pathname === '/dashboard' && (!currentSection || currentSection === 'overview')
-                : location.pathname.startsWith(item.path)
+              : isAvailability
+                ? location.pathname === '/dashboard' && currentSection === 'availability'
+                : item.path === '/dashboard'
+                  ? location.pathname === '/dashboard' && (!currentSection || currentSection === 'overview')
+                  : location.pathname.startsWith(item.path)
 
             return (
               <Link

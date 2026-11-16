@@ -233,5 +233,39 @@ describe('CVRepositoryImpl update methods', () => {
     const url = repo.getCvFileDownloadUrl('cv-456')
     expect(url).toContain('/api/v1/cvs/cv-456/file')
   })
+
+  it('updates CV profile with technical and soft skills payload', async () => {
+    mockPatch.mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: {
+          id: 'cv-99',
+          title: 'Fullstack Tech Lead',
+          skills: [
+            { name: 'TypeScript', skill_type: 'TECHNICAL', months_of_experience: 48 },
+            { name: 'Leadership', skill_type: 'SOFT', months_of_experience: 24 },
+          ],
+        },
+      },
+    })
+
+    const repo = CVRepositoryImpl()
+    const res = await repo.updateCv('cv-99', {
+      title: 'Fullstack Tech Lead',
+      skills: [
+        { name: 'TypeScript', skill_type: 'TECHNICAL', months_of_experience: 48 },
+        { name: 'Leadership', skill_type: 'SOFT', months_of_experience: 24 },
+      ],
+    })
+
+    expect(mockPatch).toHaveBeenCalledWith('api/v1/cvs/cv-99', {
+      title: 'Fullstack Tech Lead',
+      skills: [
+        { name: 'TypeScript', skill_type: 'TECHNICAL', months_of_experience: 48 },
+        { name: 'Leadership', skill_type: 'SOFT', months_of_experience: 24 },
+      ],
+    })
+    expect(res.skills).toHaveLength(2)
+  })
 })
 

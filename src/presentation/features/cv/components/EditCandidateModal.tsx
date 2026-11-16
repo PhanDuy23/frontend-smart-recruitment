@@ -26,7 +26,7 @@ export const EditCandidateModal: FC<EditCandidateModalProps> = ({
   const [email, setEmail] = useState(candidate?.email || '')
   const [phoneNumber, setPhoneNumber] = useState(candidate?.phone_number || '')
   const [gender, setGender] = useState<Gender | ''>(
-    (candidate?.gender as Gender) || '',
+    candidate?.gender ? (candidate.gender.toLowerCase() as Gender) : '',
   )
   const [dob, setDob] = useState(
     candidate?.date_of_birth
@@ -47,7 +47,9 @@ export const EditCandidateModal: FC<EditCandidateModalProps> = ({
     setFullName(candidate.full_name || '')
     setEmail(candidate.email || '')
     setPhoneNumber(candidate.phone_number || '')
-    setGender((candidate.gender as Gender) || '')
+    setGender(
+      candidate.gender ? (candidate.gender.toLowerCase() as Gender) : '',
+    )
     setDob(candidate.date_of_birth ? candidate.date_of_birth.slice(0, 10) : '')
     setAddress(candidate.address || '')
     setLinkedInUrl(candidate.linked_in_url || '')
@@ -68,7 +70,7 @@ export const EditCandidateModal: FC<EditCandidateModalProps> = ({
       full_name: fullName.trim(),
       email: email.trim() || null,
       phone_number: phoneNumber.trim() || null,
-      gender: (gender || null) as Gender | null,
+      gender: gender ? (gender.toLowerCase() as Gender) : null,
       date_of_birth: dob ? `${dob}T00:00:00Z` : null,
       address: address.trim() || null,
       linked_in_url: linkedInUrl.trim() || null,

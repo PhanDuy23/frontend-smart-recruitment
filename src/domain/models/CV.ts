@@ -276,6 +276,24 @@ export interface PartialUpdateCandidatePayload {
   portfolio_url?: string | null
 }
 
+export interface SkillPatchItem {
+  cv_skill_id?: string | null
+  skill_id?: string | null
+  skill_type: 'TECHNICAL' | 'SOFT'
+  name: string
+  description?: string | null
+  months_of_experience?: number | null
+}
+
+export interface LanguagePatchItem {
+  cv_language_id?: string | null
+  language_id?: string | null
+  name: string
+  code?: string | null
+  proficiency?: string | null
+  certificate?: string | null
+}
+
 export interface PartialUpdateCvPayload {
   title?: string
   summary?: string | null
@@ -286,6 +304,8 @@ export interface PartialUpdateCvPayload {
   available_from?: string | null
   cv_level_id?: string | null
   candidate?: PartialUpdateCandidatePayload | null
+  skills?: SkillPatchItem[] | null
+  languages?: LanguagePatchItem[] | null
 }
 
 export interface UpdateCvNotePayload {

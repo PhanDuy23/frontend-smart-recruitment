@@ -43,6 +43,8 @@ interface CVDetailModalProps {
   onSendEmail?: (cv: CVDetail) => void
   screeningResult?: 'PENDING' | 'PASSED' | 'REJECTED' | null
   onUpdateCv?: (updatedCv: CVDetail) => void
+  headerActions?: ReactNode
+  onOpenScheduleModal?: (cv: CVDetail) => void
 }
 
 type TabKey =
@@ -168,6 +170,36 @@ const SkillPill = ({ skill }: { skill: SkillDetail }) => {
   )
 }
 
+const EditIconButton = ({
+  onClick,
+  title = 'Chỉnh sửa',
+}: {
+  onClick: () => void
+  title?: string
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    title={title}
+    aria-label={title}
+    className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/80 transition cursor-pointer"
+  >
+    <svg
+      className="w-3.5 h-3.5"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.75}
+        d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+      />
+    </svg>
+  </button>
+)
+
 // ── Component ────────────────────────────────────────────────────────────────
 export default function CVDetailModal({
   cv: initialCv,
@@ -178,6 +210,8 @@ export default function CVDetailModal({
   onSendEmail,
   screeningResult,
   onUpdateCv,
+  headerActions,
+  onOpenScheduleModal,
 }: CVDetailModalProps) {
   const { cvRepository } = useRepository()
   const [currentCv, setCurrentCv] = useState<CVDetail | null>(initialCv)
@@ -192,7 +226,9 @@ export default function CVDetailModal({
   // Edit Modals
   const [isEditCandidateOpen, setIsEditCandidateOpen] = useState(false)
   const [isEditCvOpen, setIsEditCvOpen] = useState(false)
+  const [defaultTabEditCv, setDefaultTabEditCv] = useState<'general' | 'skills' | 'languages'>('general')
   const [isOcrReviewOpen, setIsOcrReviewOpen] = useState(false)
+  const [isLoadingFresh, setIsLoadingFresh] = useState(false)
 
   // Note state
   const [isEditingNote, setIsEditingNote] = useState(false)
@@ -214,6 +250,31 @@ export default function CVDetailModal({
     setScheduleInput(toDatetimeLocalValue(initialCv?.interview_schedule))
     setIsEditingSchedule(false)
   }, [initialCv])
+
+  // Auto-fetch fresh full CV detail when modal is opened
+  useEffect(() => {
+    if (!isOpen || !initialCv?.id) return
+    let isMounted = true
+    setIsLoadingFresh(true)
+    cvRepository
+      .getCvDetail(initialCv.id)
+      .then((fresh) => {
+        if (isMounted && fresh) {
+          setCurrentCv(fresh)
+          setNoteText(fresh.note || '')
+          setScheduleInput(toDatetimeLocalValue(fresh.interview_schedule))
+        }
+      })
+      .catch(() => {
+        // Fall back to initialCv
+      })
+      .finally(() => {
+        if (isMounted) setIsLoadingFresh(false)
+      })
+    return () => {
+      isMounted = false
+    }
+  }, [isOpen, initialCv?.id, cvRepository])
 
   useEffect(() => {
     if (isOpen) setActiveTab('overview')
@@ -390,6 +451,14 @@ export default function CVDetailModal({
                   >
                     {candidate.full_name || 'Ứng viên'}
                   </h2>
+                  {isLoadingFresh && (
+                    <span className="inline-flex items-center gap-1 text-[11px] text-stone-400 dark:text-slate-500 animate-pulse">
+                      <svg className="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                      </svg>
+                      Đang đồng bộ...
+                    </span>
+                  )}
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${statusStyle.badge}`}
                   >
@@ -457,161 +526,194 @@ export default function CVDetailModal({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {/* If in session screening context: show session decision buttons */}
-              {isSessionScreening ? (
-                <>
-                  {screeningResult === 'PASSED' ? (
-                    <>
-                      <span className="inline-flex h-9 items-center gap-1 px-3 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
-                        ✓ Đã duyệt vào phỏng vấn
-                      </span>
-                      {onSendEmail && (
-                        <button
-                          type="button"
-                          onClick={() => onSendEmail(cv)}
-                          className="rs-btn-cv-email px-3.5 py-1.5 rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
-                          title="Gửi thư mời phỏng vấn cho ứng viên"
-                        >
-                          ✉ Mời phỏng vấn
-                        </button>
-                      )}
-                    </>
-                  ) : screeningResult === 'REJECTED' ? (
-                    <span className="inline-flex h-9 items-center gap-1 px-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800">
-                      ✕ Đã từ chối
-                    </span>
-                  ) : (
-                    <>
-                      {onReject && (
-                        <button
-                          type="button"
-                          onClick={() => onReject(cv)}
-                          className="rs-btn-cv-reject px-3.5 py-1.5 rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
-                          title="Từ chối hồ sơ ứng viên"
-                        >
-                          ✕ Từ chối
-                        </button>
-                      )}
-                      {onApprove && (
-                        <button
-                          type="button"
-                          onClick={() => onApprove(cv)}
-                          className="rs-btn-cv-approve px-3.5 py-1.5 rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
-                          title="Phê duyệt hồ sơ vào vòng tạo phỏng vấn"
-                        >
-                          ✓ Phê duyệt vào phỏng vấn
-                        </button>
-                      )}
-                    </>
-                  )}
-                </>
+              {headerActions ? (
+                headerActions
               ) : (
-                /* Independent CV Hub / Interview Pipeline controls */
                 <>
-                  {/* Quick Pipeline Status Actions */}
-                  {(cv.status === 'draft' || cv.status === 'active') && (
+                  {/* Quick Profile Edit Actions */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDefaultTabEditCv('general')
+                      setIsEditCvOpen(true)
+                    }}
+                    className="inline-flex h-9 items-center gap-1.5 px-3 rounded-xl text-xs font-semibold bg-white border border-stone-200 hover:bg-stone-50 dark:bg-[#131926] dark:border-[#222E42] dark:hover:bg-[#1B2436] text-stone-700 dark:text-slate-200 shadow-xs transition cursor-pointer"
+                    title="Chỉnh sửa thông tin hồ sơ CV (vị trí, tóm tắt, kinh nghiệm, mức lương, kỹ năng, ngoại ngữ)"
+                  >
+                    <svg className="w-3.5 h-3.5 text-stone-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                    </svg>
+                    Sửa hồ sơ
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditCandidateOpen(true)}
+                    className="inline-flex h-9 items-center gap-1.5 px-3 rounded-xl text-xs font-semibold bg-white border border-stone-200 hover:bg-stone-50 dark:bg-[#131926] dark:border-[#222E42] dark:hover:bg-[#1B2436] text-stone-700 dark:text-slate-200 shadow-xs transition cursor-pointer"
+                    title="Chỉnh sửa thông tin ứng viên (họ tên, email, số điện thoại, ngày sinh, địa chỉ)"
+                  >
+                    <svg className="w-3.5 h-3.5 text-stone-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                    Sửa ứng viên
+                  </button>
+
+                  {/* If in session screening context: show session decision buttons */}
+                  {isSessionScreening ? (
                     <>
-                      <button
-                        type="button"
-                        disabled={isUpdatingStatus}
-                        onClick={() => handleStatusChange('cv_passed')}
-                        className="inline-flex h-9 items-center gap-1 px-3 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 transition cursor-pointer shadow-xs disabled:opacity-50"
-                        title="Đánh dấu ứng viên đạt vòng hồ sơ CV"
-                      >
-                        ✓ Đạt vòng CV
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isUpdatingStatus}
-                        onClick={() => handleStatusChange('cv_failed')}
-                        className="inline-flex h-9 items-center gap-1 px-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800 transition cursor-pointer shadow-xs disabled:opacity-50"
-                        title="Đánh dấu ứng viên không đạt vòng CV"
-                      >
-                        ✕ Loại CV
-                      </button>
+                      {screeningResult === 'PASSED' ? (
+                        <>
+                          <span className="inline-flex h-9 items-center gap-1 px-3 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
+                            ✓ Đã duyệt vào phỏng vấn
+                          </span>
+                          {onSendEmail && (
+                            <button
+                              type="button"
+                              onClick={() => onSendEmail(cv)}
+                              className="rs-btn-cv-email px-3.5 py-1.5 rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
+                              title="Gửi thư mời phỏng vấn cho ứng viên"
+                            >
+                              ✉ Mời phỏng vấn
+                            </button>
+                          )}
+                        </>
+                      ) : screeningResult === 'REJECTED' ? (
+                        <span className="inline-flex h-9 items-center gap-1 px-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800">
+                          ✕ Đã từ chối
+                        </span>
+                      ) : (
+                        <>
+                          {onReject && (
+                            <button
+                              type="button"
+                              onClick={() => onReject(cv)}
+                              className="rs-btn-cv-reject px-3.5 py-1.5 rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
+                              title="Từ chối hồ sơ ứng viên"
+                            >
+                              ✕ Từ chối
+                            </button>
+                          )}
+                          {onApprove && (
+                            <button
+                              type="button"
+                              onClick={() => onApprove(cv)}
+                              className="rs-btn-cv-approve px-3.5 py-1.5 rounded-xl text-xs font-semibold shadow-xs transition cursor-pointer"
+                              title="Phê duyệt hồ sơ vào vòng tạo phỏng vấn"
+                            >
+                              ✓ Phê duyệt vào phỏng vấn
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    /* Independent CV Hub / Interview Pipeline controls */
+                    <>
+                      {/* Quick Pipeline Status Actions */}
+                      {(cv.status === 'draft' || cv.status === 'active') && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={isUpdatingStatus}
+                            onClick={() => handleStatusChange('cv_passed')}
+                            className="inline-flex h-9 items-center gap-1 px-3 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 transition cursor-pointer shadow-xs disabled:opacity-50"
+                            title="Đánh dấu ứng viên đạt vòng hồ sơ CV"
+                          >
+                            ✓ Đạt vòng CV
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isUpdatingStatus}
+                            onClick={() => handleStatusChange('cv_failed')}
+                            className="inline-flex h-9 items-center gap-1 px-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800 transition cursor-pointer shadow-xs disabled:opacity-50"
+                            title="Đánh dấu ứng viên không đạt vòng CV"
+                          >
+                            ✕ Loại CV
+                          </button>
+                        </>
+                      )}
+
+                      {cv.status === 'cv_passed' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveTab('overview')
+                              setIsEditingSchedule(true)
+                            }}
+                            className="inline-flex h-9 items-center gap-1 px-3 rounded-xl text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200 hover:bg-teal-100 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800 transition cursor-pointer shadow-xs"
+                            title="Lên lịch phỏng vấn cho ứng viên"
+                          >
+                            📅 {cv.interview_schedule ? 'Đổi lịch PV' : 'Đặt lịch PV'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isUpdatingStatus}
+                            onClick={() => handleStatusChange('interview_passed')}
+                            className="inline-flex h-9 items-center gap-1 px-3 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 transition cursor-pointer shadow-xs disabled:opacity-50"
+                            title="Đánh dấu ứng viên đạt phỏng vấn"
+                          >
+                            ✓ Đạt phỏng vấn
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isUpdatingStatus}
+                            onClick={() => handleStatusChange('interview_failed')}
+                            className="inline-flex h-9 items-center gap-1 px-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800 transition cursor-pointer shadow-xs disabled:opacity-50"
+                            title="Đánh dấu ứng viên không đạt phỏng vấn"
+                          >
+                            ✕ Trượt phỏng vấn
+                          </button>
+                        </>
+                      )}
+
+                      {(cv.status === 'cv_failed' ||
+                        cv.status === 'interview_failed') && (
+                        <button
+                          type="button"
+                          disabled={isUpdatingStatus}
+                          onClick={() => handleStatusChange('active')}
+                          className="inline-flex h-9 items-center gap-1 px-3 rounded-xl text-xs font-semibold bg-stone-100 text-stone-700 border border-stone-200 hover:bg-stone-200 dark:bg-slate-800 dark:text-slate-300 dark:border-[#2E3C54] transition cursor-pointer shadow-xs disabled:opacity-50"
+                          title="Khôi phục trạng thái hồ sơ về hoạt động"
+                        >
+                          ↩ Khôi phục hồ sơ
+                        </button>
+                      )}
+
+                      {/* Status manual dropdown selector */}
+                      <div className="relative">
+                        <select
+                          value={cv.status}
+                          disabled={isUpdatingStatus}
+                          onChange={(e) =>
+                            handleStatusChange(e.target.value as CvStatus)
+                          }
+                          aria-label="Cập nhật trạng thái hồ sơ"
+                          className="h-9 appearance-none rounded-xl border border-stone-200 bg-white py-1 pl-3 pr-8 text-xs font-semibold text-stone-700 shadow-xs transition hover:border-stone-300 focus:border-emerald-600 focus:outline-none dark:border-[#222E42] dark:bg-[#131926] dark:text-slate-200 cursor-pointer disabled:opacity-50"
+                        >
+                          {CV_STATUSES.map((st) => (
+                            <option key={st} value={st}>
+                              Trạng thái: {STATUS_LABELS[st]}
+                            </option>
+                          ))}
+                        </select>
+                        <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">
+                          <svg
+                            className="h-3.5 w-3.5 text-stone-400"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M19 9l-7 7-7-7"
+                            />
+                          </svg>
+                        </div>
+                      </div>
                     </>
                   )}
-
-                  {cv.status === 'cv_passed' && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveTab('overview')
-                          setIsEditingSchedule(true)
-                        }}
-                        className="inline-flex h-9 items-center gap-1 px-3 rounded-xl text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200 hover:bg-teal-100 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800 transition cursor-pointer shadow-xs"
-                        title="Lên lịch phỏng vấn cho ứng viên"
-                      >
-                        📅 {cv.interview_schedule ? 'Đổi lịch PV' : 'Đặt lịch PV'}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isUpdatingStatus}
-                        onClick={() => handleStatusChange('interview_passed')}
-                        className="inline-flex h-9 items-center gap-1 px-3 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 transition cursor-pointer shadow-xs disabled:opacity-50"
-                        title="Đánh dấu ứng viên đạt phỏng vấn"
-                      >
-                        ✓ Đạt phỏng vấn
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isUpdatingStatus}
-                        onClick={() => handleStatusChange('interview_failed')}
-                        className="inline-flex h-9 items-center gap-1 px-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800 transition cursor-pointer shadow-xs disabled:opacity-50"
-                        title="Đánh dấu ứng viên không đạt phỏng vấn"
-                      >
-                        ✕ Trượt phỏng vấn
-                      </button>
-                    </>
-                  )}
-
-                  {(cv.status === 'cv_failed' ||
-                    cv.status === 'interview_failed') && (
-                    <button
-                      type="button"
-                      disabled={isUpdatingStatus}
-                      onClick={() => handleStatusChange('active')}
-                      className="inline-flex h-9 items-center gap-1 px-3 rounded-xl text-xs font-semibold bg-stone-100 text-stone-700 border border-stone-200 hover:bg-stone-200 dark:bg-slate-800 dark:text-slate-300 dark:border-[#2E3C54] transition cursor-pointer shadow-xs disabled:opacity-50"
-                      title="Khôi phục trạng thái hồ sơ về hoạt động"
-                    >
-                      ↩ Khôi phục hồ sơ
-                    </button>
-                  )}
-
-                  {/* Status manual dropdown selector */}
-                  <div className="relative">
-                    <select
-                      value={cv.status}
-                      disabled={isUpdatingStatus}
-                      onChange={(e) =>
-                        handleStatusChange(e.target.value as CvStatus)
-                      }
-                      aria-label="Cập nhật trạng thái hồ sơ"
-                      className="h-9 appearance-none rounded-xl border border-stone-200 bg-white py-1 pl-3 pr-8 text-xs font-semibold text-stone-700 shadow-xs transition hover:border-stone-300 focus:border-emerald-600 focus:outline-none dark:border-[#222E42] dark:bg-[#131926] dark:text-slate-200 cursor-pointer disabled:opacity-50"
-                    >
-                      {CV_STATUSES.map((st) => (
-                        <option key={st} value={st}>
-                          Trạng thái: {STATUS_LABELS[st]}
-                        </option>
-                      ))}
-                    </select>
-                    <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">
-                      <svg
-                        className="h-3.5 w-3.5 text-stone-400"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M19 9l-7 7-7-7"
-                        />
-                      </svg>
-                    </div>
-                  </div>
                 </>
               )}
 
@@ -695,7 +797,16 @@ export default function CVDetailModal({
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
               <div className="space-y-6 lg:col-span-2">
                 <Card>
-                  <CardTitle>Tóm tắt hồ sơ</CardTitle>
+                  <div className="flex items-center justify-between mb-2">
+                    <CardTitle>Tóm tắt hồ sơ</CardTitle>
+                    <EditIconButton
+                      onClick={() => {
+                        setDefaultTabEditCv('general')
+                        setIsEditCvOpen(true)
+                      }}
+                      title="Chỉnh sửa tóm tắt hồ sơ"
+                    />
+                  </div>
                   <p className="whitespace-pre-line text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                     {cv.summary ||
                       'Chưa có thông tin tóm tắt cho ứng viên này.'}
@@ -703,9 +814,18 @@ export default function CVDetailModal({
                 </Card>
 
                 <Card>
-                  <CardTitle>
-                    Kỹ năng chuyên môn ({technicalSkills.length})
-                  </CardTitle>
+                  <div className="flex items-center justify-between mb-3">
+                    <CardTitle>
+                      Kỹ năng chuyên môn ({technicalSkills.length})
+                    </CardTitle>
+                    <EditIconButton
+                      onClick={() => {
+                        setDefaultTabEditCv('skills')
+                        setIsEditCvOpen(true)
+                      }}
+                      title="Chỉnh sửa kỹ năng chuyên môn"
+                    />
+                  </div>
                   {technicalSkills.length ? (
                     <div className="flex flex-wrap gap-2">
                       {technicalSkills.map((s) => (
@@ -720,9 +840,18 @@ export default function CVDetailModal({
                 </Card>
 
                 <Card>
-                  <CardTitle dot="bg-amber-500">
-                    Kỹ năng mềm ({softSkills.length})
-                  </CardTitle>
+                  <div className="flex items-center justify-between mb-3">
+                    <CardTitle dot="bg-amber-500">
+                      Kỹ năng mềm ({softSkills.length})
+                    </CardTitle>
+                    <EditIconButton
+                      onClick={() => {
+                        setDefaultTabEditCv('skills')
+                        setIsEditCvOpen(true)
+                      }}
+                      title="Chỉnh sửa kỹ năng mềm"
+                    />
+                  </div>
                   {softSkills.length ? (
                     <div className="flex flex-wrap gap-2">
                       {softSkills.map((s) => (
@@ -737,9 +866,18 @@ export default function CVDetailModal({
                 </Card>
 
                 <Card>
-                  <CardTitle dot="bg-sky-500">
-                    Ngoại ngữ ({cv.languages.length})
-                  </CardTitle>
+                  <div className="flex items-center justify-between mb-3">
+                    <CardTitle dot="bg-sky-500">
+                      Ngoại ngữ ({cv.languages.length})
+                    </CardTitle>
+                    <EditIconButton
+                      onClick={() => {
+                        setDefaultTabEditCv('languages')
+                        setIsEditCvOpen(true)
+                      }}
+                      title="Chỉnh sửa ngoại ngữ"
+                    />
+                  </div>
                   {cv.languages.length ? (
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                       {cv.languages.map((l) => (
@@ -783,8 +921,8 @@ export default function CVDetailModal({
                 {!isSessionScreening && (
                   <Card className="border-teal-200/80 bg-teal-50/30 dark:border-teal-900/40 dark:bg-teal-950/20">
                     <div className="flex items-center justify-between mb-2">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300 flex items-center gap-1.5">
-                        <span>📅</span> Lịch hẹn phỏng vấn
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
+                        Lịch hẹn phỏng vấn
                       </h4>
                       {!isEditingSchedule && (
                         <div className="flex items-center gap-2">
@@ -798,19 +936,19 @@ export default function CVDetailModal({
                               Hủy lịch
                             </button>
                           )}
-                          <button
-                            type="button"
+                          <EditIconButton
                             onClick={() => {
-                              setScheduleInput(
-                                toDatetimeLocalValue(cv.interview_schedule),
-                              )
-                              setIsEditingSchedule(true)
+                              if (onOpenScheduleModal && cv) {
+                                onOpenScheduleModal(cv)
+                              } else {
+                                setScheduleInput(
+                                  toDatetimeLocalValue(cv.interview_schedule),
+                                )
+                                setIsEditingSchedule(true)
+                              }
                             }}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:text-teal-800 dark:text-teal-400 dark:hover:text-teal-300 hover:underline cursor-pointer"
-                          >
-                            <span>✏️</span>{' '}
-                            {cv.interview_schedule ? 'Đổi lịch' : 'Đặt lịch'}
-                          </button>
+                            title={cv.interview_schedule ? 'Đổi lịch phỏng vấn' : 'Đặt lịch phỏng vấn'}
+                          />
                         </div>
                       )}
                     </div>
@@ -903,10 +1041,14 @@ export default function CVDetailModal({
                         <button
                           type="button"
                           onClick={() => {
-                            setScheduleInput(
-                              toDatetimeLocalValue(cv.interview_schedule),
-                            )
-                            setIsEditingSchedule(true)
+                            if (onOpenScheduleModal && cv) {
+                              onOpenScheduleModal(cv)
+                            } else {
+                              setScheduleInput(
+                                toDatetimeLocalValue(cv.interview_schedule),
+                              )
+                              setIsEditingSchedule(true)
+                            }
                           }}
                           className="text-xs font-semibold text-teal-600 hover:text-teal-700 dark:text-teal-400 cursor-pointer hover:underline"
                         >
@@ -918,19 +1060,16 @@ export default function CVDetailModal({
                 )}
 
                 {/* Note Card */}
-                <Card className="border-amber-200/80 bg-amber-50/30 dark:border-amber-900/40 dark:bg-amber-950/20">
+                <Card>
                   <div className="flex items-center justify-between mb-2">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
-                      <span>📝</span> Ghi chú nội bộ HR
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                      Ghi chú
                     </h4>
                     {!isEditingNote && (
-                      <button
-                        type="button"
+                      <EditIconButton
                         onClick={() => setIsEditingNote(true)}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-300 hover:underline cursor-pointer"
-                      >
-                        <span>✏️</span> {cv.note ? 'Sửa' : 'Thêm'}
-                      </button>
+                        title="Chỉnh sửa ghi chú"
+                      />
                     )}
                   </div>
 
@@ -940,8 +1079,8 @@ export default function CVDetailModal({
                         rows={3}
                         value={noteText}
                         onChange={(e) => setNoteText(e.target.value)}
-                        placeholder="Nhập ghi chú đánh giá hoặc lưu ý nội bộ về ứng viên..."
-                        className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] p-2.5 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition leading-relaxed"
+                        placeholder="Nhập ghi chú đánh giá hoặc lưu ý về ứng viên..."
+                        className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] p-2.5 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition leading-relaxed"
                       />
                       <div className="flex items-center justify-between gap-2 pt-1">
                         {cv.note ? (
@@ -972,7 +1111,7 @@ export default function CVDetailModal({
                             type="button"
                             onClick={handleSaveNote}
                             disabled={isSavingNote}
-                            className="px-3 py-1 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-xs transition cursor-pointer"
+                            className="px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer"
                           >
                             {isSavingNote ? 'Đang lưu...' : 'Lưu'}
                           </button>
@@ -983,7 +1122,7 @@ export default function CVDetailModal({
                     <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300 whitespace-pre-line mt-1">
                       {cv.note || (
                         <span className="italic text-slate-400 dark:text-slate-500">
-                          Chưa có ghi chú nội bộ từ HR cho hồ sơ này.
+                          Chưa có ghi chú cho hồ sơ này.
                         </span>
                       )}
                     </p>
@@ -995,13 +1134,13 @@ export default function CVDetailModal({
                     <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                       Thông tin hồ sơ
                     </h4>
-                    <button
-                      type="button"
-                      onClick={() => setIsEditCvOpen(true)}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 hover:underline cursor-pointer"
-                    >
-                      <span>✏️</span> Sửa hồ sơ
-                    </button>
+                    <EditIconButton
+                      onClick={() => {
+                        setDefaultTabEditCv('general')
+                        setIsEditCvOpen(true)
+                      }}
+                      title="Chỉnh sửa thông tin hồ sơ"
+                    />
                   </div>
                   <div className="divide-y divide-slate-100 dark:divide-[#222E42]">
                     <InfoRow
@@ -1037,13 +1176,10 @@ export default function CVDetailModal({
                     <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                       Thông tin ứng viên
                     </h4>
-                    <button
-                      type="button"
+                    <EditIconButton
                       onClick={() => setIsEditCandidateOpen(true)}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 hover:underline cursor-pointer"
-                    >
-                      <span>✏️</span> Sửa thông tin
-                    </button>
+                      title="Chỉnh sửa thông tin ứng viên"
+                    />
                   </div>
                   <div className="divide-y divide-slate-100 dark:divide-[#222E42]">
                     <InfoRow label="Họ tên" value={candidate.full_name} />
@@ -1484,6 +1620,7 @@ export default function CVDetailModal({
       <EditCvModal
         isOpen={isEditCvOpen}
         cv={cv}
+        defaultTab={defaultTabEditCv}
         onClose={() => setIsEditCvOpen(false)}
         onSuccess={handleCvUpdated}
       />

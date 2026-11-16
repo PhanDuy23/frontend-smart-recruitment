@@ -186,6 +186,9 @@ function getRoleLabel(role?: string | { name?: string } | null): string {
       return 'Hiring Manager'
     case 'hr':
       return 'Chuyên viên HR'
+    case 'technical_interviewer':
+    case 'interviewer':
+      return 'Phỏng vấn viên'
     default:
       return name ? name.toUpperCase() : 'Thành viên'
   }
@@ -206,6 +209,11 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
     typeof user?.role === 'string' ? user.role : user?.role?.name || ''
   ).toLowerCase()
   const isAdmin = roleName === 'admin'
+  const isInterviewer =
+    roleName === 'technical_interviewer' ||
+    roleName === 'interviewer' ||
+    roleName.includes('interviewer') ||
+    roleName.includes('phỏng vấn')
   const visibleSections = workspaceSections.filter((item) =>
     isSectionVisibleForRole(item.id, user?.role),
   )
@@ -277,8 +285,8 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        {/* Upload CV action button (Non-admin) */}
-        {!isAdmin && (
+        {/* Upload CV action button (HR/Recruiter only, not admin or interviewer) */}
+        {!isAdmin && !isInterviewer && (
           <div className="ws-sidebar-top-action">
             <button
               type="button"
