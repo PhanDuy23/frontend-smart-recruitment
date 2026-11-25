@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, useRef, useEffect, type ReactNode } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { useTheme } from '@/presentation/provider/theme/ThemeProvider'
@@ -118,24 +118,6 @@ function LogoutIcon() {
   )
 }
 
-function CollapseIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="m11 17-5-5 5-5" />
-      <path d="m18 17-5-5 5-5" />
-    </svg>
-  )
-}
-
-function ExpandIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="m13 17 5-5-5-5" />
-      <path d="m6 17 5-5-5-5" />
-    </svg>
-  )
-}
-
 function UploadIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -167,6 +149,7 @@ function renderSectionIcon(id: string) {
     case 'interviews':
       return <CalendarIcon />
     case 'email':
+    case 'email_templates':
       return <MailIcon />
     case 'admin':
       return <SettingsIcon />
@@ -201,9 +184,35 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   const { theme, setTheme } = useTheme()
   const location = useLocation()
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [collapsed, setCollapsed] = useState(false)
+  const [isHovered, setIsHovered] = useState(false)
   const [uploadOpen, setUploadOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
+  const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const handleMouseEnter = () => {
+    if (hoverTimeoutRef.current) {
+      clearTimeout(hoverTimeoutRef.current)
+      hoverTimeoutRef.current = null
+    }
+    setIsHovered(true)
+  }
+
+  const handleMouseLeave = () => {
+    hoverTimeoutRef.current = setTimeout(() => {
+      setIsHovered(false)
+    }, 150)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (hoverTimeoutRef.current) {
+        clearTimeout(hoverTimeoutRef.current)
+      }
+    }
+  }, [])
+
+  // Collapsed by default; expands (upsizes) only when hovered (or always expanded on mobile drawer)
+  const collapsed = !mobileOpen && !isHovered
 
   const roleName = (
     typeof user?.role === 'string' ? user.role : user?.role?.name || ''
@@ -265,7 +274,11 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
       </button>
 
       {/* Sidebar matching the design */}
-      <aside className={`ws-sidebar ${mobileOpen ? 'is-open' : ''} ${collapsed ? 'is-collapsed' : ''}`}>
+      <aside
+        className={`ws-sidebar ${mobileOpen ? 'is-open' : ''} ${collapsed ? 'is-collapsed' : ''}`}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+      >
         {/* Brand header */}
         <div className="ws-brand-container">
           <Link to="/dashboard" className="ws-brand" onClick={() => setMobileOpen(false)}>
@@ -274,15 +287,6 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
             </div>
             {!collapsed && <span className="ws-brand-title">SmartRecruitment</span>}
           </Link>
-          <button
-            type="button"
-            className="ws-collapse-btn"
-            title={collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
-            aria-label={collapsed ? 'Mở rộng' : 'Thu gọn'}
-            onClick={() => setCollapsed(!collapsed)}
-          >
-            {collapsed ? <ExpandIcon /> : <CollapseIcon />}
-          </button>
         </div>
 
         {/* Upload CV action button (HR/Recruiter only, not admin or interviewer) */}

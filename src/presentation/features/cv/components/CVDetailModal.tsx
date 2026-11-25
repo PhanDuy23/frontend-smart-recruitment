@@ -31,6 +31,7 @@ import CVFileViewerModal from './CVFileViewerModal'
 import { EditCandidateModal } from './EditCandidateModal'
 import { EditCvModal } from './EditCvModal'
 import { CvOcrReviewModal } from './CvOcrReviewModal'
+import { SendInterviewInvitationModal } from '@/presentation/features/interviews/components/SendInterviewInvitationModal'
 import { useRepository } from '@/di/RepositoriesProvider'
 import { toast } from 'sonner'
 
@@ -239,6 +240,7 @@ export default function CVDetailModal({
   const [isEditingSchedule, setIsEditingSchedule] = useState(false)
   const [scheduleInput, setScheduleInput] = useState('')
   const [isSavingSchedule, setIsSavingSchedule] = useState(false)
+  const [isInvitationModalOpen, setIsInvitationModalOpen] = useState(false)
 
   // Status transition state
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false)
@@ -353,6 +355,9 @@ export default function CVDetailModal({
           ? 'Đã cập nhật lịch hẹn phỏng vấn!'
           : 'Đã hủy lịch hẹn phỏng vấn.',
       )
+      if (isoOrNull) {
+        setIsInvitationModalOpen(true)
+      }
       onUpdateCv?.(nextCv)
     } catch (err: any) {
       toast.error(
@@ -927,14 +932,24 @@ export default function CVDetailModal({
                       {!isEditingSchedule && (
                         <div className="flex items-center gap-2">
                           {cv.interview_schedule && (
-                            <button
-                              type="button"
-                              onClick={() => handleSaveSchedule(null)}
-                              disabled={isSavingSchedule}
-                              className="text-[11px] font-medium text-rose-600 hover:text-rose-700 dark:text-rose-400 hover:underline cursor-pointer disabled:opacity-50"
-                            >
-                              Hủy lịch
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => setIsInvitationModalOpen(true)}
+                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                                title="Gửi thư mời phỏng vấn qua Gmail"
+                              >
+                                ✉ Gửi thư mời
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleSaveSchedule(null)}
+                                disabled={isSavingSchedule}
+                                className="text-[11px] font-medium text-rose-600 hover:text-rose-700 dark:text-rose-400 hover:underline cursor-pointer disabled:opacity-50"
+                              >
+                                Hủy lịch
+                              </button>
+                            </>
                           )}
                           <EditIconButton
                             onClick={() => {
@@ -1637,6 +1652,17 @@ export default function CVDetailModal({
           setCurrentCv(updated)
           onUpdateCv?.(updated)
           setIsOcrReviewOpen(false)
+        }}
+      />
+
+      <SendInterviewInvitationModal
+        isOpen={isInvitationModalOpen}
+        cv={currentCv}
+        onClose={() => setIsInvitationModalOpen(false)}
+        onSuccess={() => {
+          if (currentCv) {
+            onUpdateCv?.(currentCv)
+          }
         }}
       />
     </div>

@@ -426,16 +426,16 @@ export default function CVFilterBar({
   return (
     <div className="space-y-3">
       {/* ── Row 1: search + quick filters ── */}
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 max-w-full">
         <form
           onSubmit={(e) => {
             e.preventDefault()
             handleSearchSubmit()
           }}
-          className="relative min-w-[280px] flex-1 flex items-center"
+          className="relative min-w-[190px] max-w-[280px] flex-1 flex items-center shrink-0"
         >
           <svg
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500 z-10"
+            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500 z-10"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -453,10 +453,10 @@ export default function CVFilterBar({
             aria-label="Tìm kiếm hồ sơ CV theo tên, email hoặc số điện thoại"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            placeholder="Tìm theo tên, email hoặc số điện thoại ứng viên"
-            className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] py-2 pl-10 pr-24 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-xs focus:border-emerald-600 dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/15 transition"
+            placeholder="Tìm tên, email, SĐT..."
+            className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] py-2 pl-8.5 pr-20 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-xs focus:border-emerald-600 dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/15 transition"
           />
-          <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+          <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-1">
             {searchText && (
               <button
                 type="button"
@@ -485,7 +485,7 @@ export default function CVFilterBar({
             <button
               id="cv-search-submit"
               type="submit"
-              className="inline-flex items-center rounded-lg bg-slate-900 dark:bg-[#1C2638] px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800 dark:hover:bg-[#253248] border border-transparent dark:border-[#2E3C54] shadow-xs active:scale-95 transition cursor-pointer"
+              className="inline-flex items-center rounded-lg bg-slate-900 dark:bg-[#1C2638] px-2 py-1 text-xs font-medium text-white hover:bg-slate-800 dark:hover:bg-[#253248] border border-transparent dark:border-[#2E3C54] shadow-xs active:scale-95 transition cursor-pointer"
             >
               Tìm kiếm
             </button>
@@ -500,7 +500,7 @@ export default function CVFilterBar({
           options={CV_STATUSES}
           labels={STATUS_LABELS}
           placeholder="Tất cả trạng thái"
-          className="w-[150px]"
+          className="w-[145px] shrink-0"
         />
 
         <Select<CvProcessingStatus>
@@ -511,12 +511,12 @@ export default function CVFilterBar({
           options={CV_PROCESSING_STATUSES}
           labels={PROCESSING_STATUS_LABELS}
           placeholder="Mọi trạng thái xử lý"
-          className="w-[170px]"
+          className="w-[160px] shrink-0"
         />
 
         {/* Sort field + order */}
-        <div className="flex items-center rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] shadow-xs">
-          <div className="relative">
+        <div className="flex items-center rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] shadow-xs shrink-0">
+          <div className="relative min-w-[105px]">
             <select
               id="cv-sort-field-select"
               aria-label="Sắp xếp theo trường"
@@ -524,7 +524,7 @@ export default function CVFilterBar({
               onChange={(e) =>
                 patch({ sortField: e.target.value as CvSortField })
               }
-              className="appearance-none rounded-l-xl bg-transparent py-2 pl-3 pr-8 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer"
+              className="w-full appearance-none rounded-l-xl bg-transparent py-2 pl-3 pr-7 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer"
             >
               {CV_SORT_FIELDS.map((f) => (
                 <option
@@ -545,7 +545,7 @@ export default function CVFilterBar({
               patch({ sortOrder: value.sortOrder === 'asc' ? 'desc' : 'asc' })
             }
             title={value.sortOrder === 'asc' ? 'Tăng dần' : 'Giảm dần'}
-            className="flex items-center gap-1 border-l border-slate-200 dark:border-[#222E42] px-2.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1A2333] hover:text-slate-900 dark:hover:text-white transition rounded-r-xl cursor-pointer"
+            className="flex items-center gap-1 border-l border-slate-200 dark:border-[#222E42] px-2 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1A2333] hover:text-slate-900 dark:hover:text-white transition rounded-r-xl cursor-pointer"
           >
             <svg
               className={`h-3.5 w-3.5 transition-transform ${value.sortOrder === 'asc' ? 'rotate-180' : ''}`}
@@ -568,7 +568,7 @@ export default function CVFilterBar({
           id="cv-advanced-filter-toggle"
           type="button"
           onClick={() => setIsAdvancedOpen((o) => !o)}
-          className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold shadow-xs transition cursor-pointer ${
+          className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold shadow-xs transition cursor-pointer shrink-0 ${
             isAdvancedOpen || advancedCount
               ? 'border-emerald-600 dark:border-emerald-500 bg-emerald-600 text-white hover:bg-emerald-700'
               : 'border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#1A2333]'
@@ -600,7 +600,7 @@ export default function CVFilterBar({
           type="button"
           onClick={onRefresh}
           title="Tải lại danh sách"
-          className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] p-2 text-slate-500 dark:text-slate-400 shadow-xs transition hover:bg-slate-50 dark:hover:bg-[#1A2333] hover:text-slate-900 dark:hover:text-white cursor-pointer"
+          className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] p-2 text-slate-500 dark:text-slate-400 shadow-xs transition hover:bg-slate-50 dark:hover:bg-[#1A2333] hover:text-slate-900 dark:hover:text-white cursor-pointer shrink-0"
         >
           <svg
             className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`}

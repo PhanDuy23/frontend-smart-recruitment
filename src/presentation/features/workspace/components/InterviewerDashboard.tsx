@@ -1,14 +1,11 @@
 import { useEffect, useState, useMemo, type FC } from 'react'
 import { Link } from '@tanstack/react-router'
-import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { useRepository } from '@/di/RepositoriesProvider'
 import { type CVDetail } from '@/domain/models/CV'
-import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import { type AvailabilitySchedule } from '@/domain/models/Availability'
 import HttpClient from '@/infrastructure/http/HttpClient'
 import { Endpoints } from '@/shared/endpoints'
 import CVDetailModal from '@/presentation/features/cv/components/CVDetailModal'
-import { CreateAvailabilityModal } from '@/presentation/features/interviews/components/CreateAvailabilityModal'
 
 function formatLocalDate(d: Date | string | null | undefined): string {
   if (!d) return ''
@@ -21,64 +18,38 @@ function formatLocalDate(d: Date | string | null | undefined): string {
 }
 
 export const InterviewerDashboard: FC = () => {
-  const { user } = useAuth()
-  const { recruitmentSessionRepository, availabilityRepository } = useRepository()
+  const { availabilityRepository } = useRepository()
 
-  const [sessions, setSessions] = useState<RecruitmentSession[]>([])
   const [cvs, setCvs] = useState<CVDetail[]>([])
   const [mySchedules, setMySchedules] = useState<AvailabilitySchedule[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedCv, setSelectedCv] = useState<CVDetail | null>(null)
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
 
   // Fetch data
   const fetchData = async () => {
     setLoading(true)
     try {
-      // 1. Fetch sessions
-      const sessRes = await recruitmentSessionRepository.list({ page: 1, page_size: 50 }).catch(() => null)
-      const sessionList = sessRes?.items || []
-      setSessions(sessionList)
+      const client = HttpClient.getAxiosInstance()
 
-      // 2. Fetch schedules/slots
+      // 1. Fetch schedules/slots
       const schedules = await availabilityRepository.listMine(1, 50).catch(() => [])
       setMySchedules(schedules)
 
-      // 3. Fetch scheduled CVs across sessions
-      if (sessionList.length > 0) {
-        const client = HttpClient.getAxiosInstance()
-        const allCvs: CVDetail[] = []
-        await Promise.all(
-          sessionList.slice(0, 5).map(async (sess) => {
-            try {
-              const res = await client.post<{ success: boolean; data: CVDetail[] }>(
-                Endpoints.CV.FILTER,
-                {
-                  recruitment_session_id: sess.id,
-                  page: 1,
-                  page_size: 50,
-                  expand: 'full',
-                },
-              )
-              const list = res.data?.data || []
-              for (const c of list) {
-                if (!c.recruitment_session_id) c.recruitment_session_id = sess.id
-                if (c.interview_schedule) allCvs.push(c)
-              }
-            } catch {
-              // ignore
-            }
-          }),
+      // 2. Fetch scheduled CVs directly without calling recruitment-sessions endpoint
+      const cvRes = await client
+        .post<{ success: boolean; data: CVDetail[] }>(
+          Endpoints.CV.FILTER,
+          {
+            page: 1,
+            page_size: 100,
+            expand: 'full',
+            sort: { field: 'created_at', order: 'desc' },
+          },
         )
-        // Deduplicate CVs by id
-        const cvsMap = new Map<string, CVDetail>()
-        for (const c of allCvs) {
-          if (!cvsMap.has(c.id)) {
-            cvsMap.set(c.id, c)
-          }
-        }
-        setCvs(Array.from(cvsMap.values()))
-      }
+        .catch(() => null)
+
+      const list = cvRes?.data?.data || []
+      setCvs(list.filter((c) => c.interview_schedule))
     } finally {
       setLoading(false)
     }
@@ -129,41 +100,6 @@ export const InterviewerDashboard: FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* ── Welcome Banner ── */}
-      <div className="rounded-3xl border border-stone-200 bg-gradient-to-br from-emerald-950 via-slate-900 to-stone-900 p-8 text-white shadow-xl dark:border-[#222E42]">
-        <div className="flex flex-wrap items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-300 backdrop-blur-md border border-emerald-500/30">
-              <span>Không gian làm việc Phỏng vấn viên</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Xin chào, {user?.fullname || user?.username || 'Phỏng vấn viên'}
-            </h1>
-            <p className="max-w-2xl text-xs sm:text-sm text-slate-300">
-              Chào mừng bạn đến với hệ thống quản lý phỏng vấn. Bạn có thể cập nhật các khung giờ rảnh để HR xếp lịch, đồng thời theo dõi các buổi phỏng vấn sắp diễn ra.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              to="/dashboard"
-              search={{ section: 'interviews' }}
-              className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-stone-900 shadow-md hover:bg-stone-100 transition cursor-pointer"
-            >
-              <span>Xem lịch phỏng vấn</span>
-            </Link>
-
-            <Link
-              to="/dashboard"
-              search={{ section: 'availability' }}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 px-4 py-2.5 text-xs font-bold text-white shadow-md transition cursor-pointer"
-            >
-              <span>Thiết lập thời gian</span>
-            </Link>
-          </div>
-        </div>
-      </div>
-
       {/* ── Key Metrics Cards ── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs dark:border-[#222E42] dark:bg-[#131926]">
@@ -280,13 +216,13 @@ export const InterviewerDashboard: FC = () => {
               <span>⏰</span>
               <span>Khung giờ rảnh của bạn</span>
             </h2>
-            <button
-              type="button"
-              onClick={() => setIsCreateModalOpen(true)}
+            <Link
+              to="/dashboard"
+              search={{ section: 'availability' }}
               className="text-xs font-bold text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 cursor-pointer"
             >
-              + Thêm giờ
-            </button>
+              + Thiết lập lịch rảnh
+            </Link>
           </div>
 
           <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs dark:border-[#222E42] dark:bg-[#131926] space-y-4">
@@ -295,14 +231,14 @@ export const InterviewerDashboard: FC = () => {
                 <p className="text-xs text-stone-500 dark:text-slate-400">
                   Bạn chưa thiết lập khung giờ rảnh nào.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setIsCreateModalOpen(true)}
+                <Link
+                  to="/dashboard"
+                  search={{ section: 'availability' }}
                   className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 transition cursor-pointer"
                 >
                   <span>+</span>
                   <span>Đăng ký khung giờ rảnh</span>
-                </button>
+                </Link>
               </div>
             ) : (
               <div className="space-y-3">
@@ -330,7 +266,7 @@ export const InterviewerDashboard: FC = () => {
 
                 <Link
                   to="/dashboard"
-                  search={{ section: 'interviews' }}
+                  search={{ section: 'availability' }}
                   className="block text-center text-xs font-bold text-emerald-600 hover:underline pt-2 dark:text-emerald-400"
                 >
                   Quản lý toàn bộ khung giờ rảnh →
@@ -350,13 +286,6 @@ export const InterviewerDashboard: FC = () => {
           onUpdateCv={() => fetchData()}
         />
       )}
-
-      <CreateAvailabilityModal
-        isOpen={isCreateModalOpen}
-        sessions={sessions}
-        onClose={() => setIsCreateModalOpen(false)}
-        onSuccess={() => fetchData()}
-      />
     </div>
   )
 }

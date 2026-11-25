@@ -99,13 +99,26 @@
   padding: 20px 16px 16px;
   overflow-y: auto;
   overflow-x: hidden;
-  transition: width 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+  transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1), padding 0.2s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.22s ease;
   z-index: 40;
+}
+
+.ws-sidebar:not(.is-collapsed) {
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.06);
 }
 
 .ws-sidebar.is-collapsed {
   width: 78px;
   padding: 20px 10px 16px;
+}
+
+.ws-sidebar.is-collapsed .ws-brand-container {
+  justify-content: center;
+  padding: 4px 0 20px 0;
+}
+
+.ws-sidebar.is-collapsed .ws-brand {
+  justify-content: center;
 }
 
 /* Brand header */

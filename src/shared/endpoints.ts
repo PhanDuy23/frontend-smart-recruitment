@@ -80,4 +80,29 @@ export const Endpoints = {
     DETAIL: (id: string) =>
       `${Prefix}/availability-schedules/${encodeURIComponent(id)}`,
   },
+  EmailTemplates: {
+    ROOT: `${Prefix}/email-templates`,
+    VARIABLES: `${Prefix}/email-templates/variables`,
+    DETAIL: (id: string) => `${Prefix}/email-templates/${encodeURIComponent(id)}`,
+    DEFAULT: (id: string) =>
+      `${Prefix}/email-templates/${encodeURIComponent(id)}/default`,
+  },
+  InterviewInvitations: {
+    PREVIEW: (cvId: string) =>
+      `${Prefix}/cvs/${encodeURIComponent(cvId)}/emails/interview-invitation/preview`,
+    SEND: (cvId: string) => `${Prefix}/cvs/${encodeURIComponent(cvId)}/emails`,
+    DRAFTS: (cvId: string) =>
+      `${Prefix}/cvs/${encodeURIComponent(cvId)}/emails/drafts`,
+    EMAILS: (cvId: string) => `${Prefix}/cvs/${encodeURIComponent(cvId)}/emails`,
+    DETAIL: (cvId: string, emailId: string) =>
+      `${Prefix}/cvs/${encodeURIComponent(cvId)}/emails/${encodeURIComponent(emailId)}`,
+    DRAFT_ACTION: (cvId: string, emailId: string) =>
+      `${Prefix}/cvs/${encodeURIComponent(cvId)}/emails/${encodeURIComponent(emailId)}/draft`,
+    SEND_DRAFT: (cvId: string, emailId: string) =>
+      `${Prefix}/cvs/${encodeURIComponent(cvId)}/emails/${encodeURIComponent(emailId)}/send`,
+    CANCEL: (cvId: string, emailId: string) =>
+      `${Prefix}/cvs/${encodeURIComponent(cvId)}/emails/${encodeURIComponent(emailId)}/cancel`,
+    RETRY: (cvId: string, emailId: string) =>
+      `${Prefix}/cvs/${encodeURIComponent(cvId)}/emails/${encodeURIComponent(emailId)}/retry`,
+  },
 }

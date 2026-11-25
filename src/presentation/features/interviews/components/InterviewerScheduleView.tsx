@@ -1,22 +1,20 @@
-import { useCallback, useMemo, useState, type FC } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FC } from 'react'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
-import { useRepository } from '@/di/RepositoriesProvider'
 import { type CVDetail, type CvStatus } from '@/domain/models/CV'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import { type AvailabilitySchedule } from '@/domain/models/Availability'
 import CVDetailModal from '@/presentation/features/cv/components/CVDetailModal'
-import { CreateAvailabilityModal } from './CreateAvailabilityModal'
-import { toast } from 'sonner'
+import { DataTablePagination } from '@/presentation/components/table'
+import { ChangeCvStatusModal } from '@/presentation/components/modal/ChangeCvStatusModal'
 
 export interface InterviewerScheduleViewProps {
   cvs: CVDetail[]
   sessions: RecruitmentSession[]
   mySchedules?: AvailabilitySchedule[]
   loading?: boolean
-  showAvailabilitySection?: boolean
   onRefresh: () => void
   onUpdateStatus: (cvId: string, status: CvStatus) => Promise<void>
-  onDownloadCv: (cv: CVDetail) => Promise<void>
+  onDownloadCv?: (cv: CVDetail) => Promise<void>
 }
 
 type FilterTab = 'ALL' | 'TODAY' | 'UPCOMING' | 'COMPLETED'
@@ -25,26 +23,12 @@ type ViewMode = 'LIST' | 'CALENDAR'
 function formatScheduleFull(isoDate: string): string {
   const d = new Date(isoDate)
   if (Number.isNaN(d.getTime())) return 'Thời gian không hợp lệ'
-  const days = [
-    'Chủ Nhật',
-    'Thứ Hai',
-    'Thứ Ba',
-    'Thứ Tư',
-    'Thứ Năm',
-    'Thứ Sáu',
-    'Thứ Bảy',
-  ]
-  const dayName = days[d.getDay()]
-  const timeStr = d.toLocaleTimeString('vi-VN', {
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-  const dateStr = d.toLocaleDateString('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  })
-  return `${timeStr} - ${dayName}, ${dateStr}`
+  const hours = String(d.getHours()).padStart(2, '0')
+  const minutes = String(d.getMinutes()).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const year = d.getFullYear()
+  return `${hours}:${minutes} - ${day}/${month}/${year}`
 }
 
 function formatLocalDate(d: Date | string | null | undefined): string {
@@ -74,19 +58,6 @@ function getWeekDays(refDate: Date): Date[] {
   return days
 }
 
-function formatAvailDate(isoDate: string): string {
-  const d = new Date(isoDate)
-  if (Number.isNaN(d.getTime())) return isoDate
-  const dayNames = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy']
-  const dayName = dayNames[d.getDay()]
-  const dateStr = d.toLocaleDateString('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  })
-  return `${dayName}, ${dateStr}`
-}
-
 const DAY_LABELS = [
   'Thứ Hai',
   'Thứ Ba',
@@ -102,51 +73,22 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
   sessions,
   mySchedules = [],
   loading = false,
-  showAvailabilitySection = false,
   onRefresh,
   onUpdateStatus,
-  onDownloadCv,
+  onDownloadCv: _onDownloadCv,
 }) => {
-  const { availabilityRepository } = useRepository()
-
   // UI states
   const [viewMode, setViewMode] = useState<ViewMode>('LIST')
   const [filterTab, setFilterTab] = useState<FilterTab>('ALL')
   const [selectedSessionId, setSelectedSessionId] = useState<string>('ALL')
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedCv, setSelectedCv] = useState<CVDetail | null>(null)
-  const [isUpdatingStatus, setIsUpdatingStatus] = useState<string | null>(null)
-  const [isDownloading, setIsDownloading] = useState<string | null>(null)
-  const [isCreateAvailModalOpen, setIsCreateAvailModalOpen] = useState(false)
-  const [isAvailabilityCollapsed, setIsAvailabilityCollapsed] = useState(false)
-  const [deletingScheduleId, setDeletingScheduleId] = useState<string | null>(null)
+  const [statusModalCv, setStatusModalCv] = useState<CVDetail | null>(null)
   const [weekRef, setWeekRef] = useState<Date>(new Date())
 
-  // Delete schedule handler
-  const handleDeleteSchedule = async (id: string, name: string) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa gói lịch rảnh "${name}"?`)) {
-      return
-    }
-    setDeletingScheduleId(id)
-    try {
-      await availabilityRepository.delete(id)
-      toast.success('Đã xóa khung giờ rảnh thành công!')
-      onRefresh()
-    } catch (err: any) {
-      toast.error(err?.error?.message || 'Không thể xóa khung giờ rảnh.')
-    } finally {
-      setDeletingScheduleId(null)
-    }
-  }
-
-  // Total slots count
-  const totalSlotsCount = useMemo(() => {
-    let count = 0
-    for (const s of mySchedules) {
-      count += (s.slots || []).length
-    }
-    return count
-  }, [mySchedules])
+  // Pagination
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
 
   // Fast session map
   const sessionMap = useMemo(() => {
@@ -246,6 +188,16 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
     })
   }, [displayedCvs, selectedSessionId, searchTerm, filterTab])
 
+  // Reset page when filters change
+  useEffect(() => {
+    setPage(1)
+  }, [searchTerm, filterTab, selectedSessionId, onlyMyAssigned])
+
+  // Paginated CVs for list view
+  const paginatedCvs = useMemo(() => {
+    return filteredCvs.slice((page - 1) * pageSize, page * pageSize)
+  }, [filteredCvs, page, pageSize])
+
   // Metrics
   const metrics = useMemo(() => {
     const now = new Date()
@@ -280,156 +232,13 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
     }
   }, [displayedCvs])
 
-  // Handle status update
-  const handleUpdate = async (cvId: string, status: CvStatus) => {
-    setIsUpdatingStatus(cvId)
-    try {
-      await onUpdateStatus(cvId, status)
-    } finally {
-      setIsUpdatingStatus(null)
-    }
-  }
-
-  // Handle download
-  const handleDownload = async (cv: CVDetail) => {
-    setIsDownloading(cv.id)
-    try {
-      await onDownloadCv(cv)
-    } finally {
-      setIsDownloading(null)
-    }
-  }
 
   // Calendar week days
   const weekDays = useMemo(() => getWeekDays(weekRef), [weekRef])
 
   return (
     <div className="space-y-6">
-      {/* ── Section 1: Khung giờ rảnh (Availability) ── */}
-      {showAvailabilitySection && (
-        <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs dark:border-[#222E42] dark:bg-[#131926]">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-stone-100 dark:border-slate-800">
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-stone-900 dark:text-white">
-                Khung giờ rảnh của tôi (Availability)
-              </h3>
-              <span className="rounded-full bg-purple-100 px-2.5 py-0.5 text-[11px] font-bold text-purple-700 dark:bg-purple-950 dark:text-purple-300">
-                {mySchedules.length} gói ({totalSlotsCount} slot)
-              </span>
-            </div>
-            <p className="mt-1 text-xs text-stone-500 dark:text-slate-400">
-              HR sẽ căn cứ vào các khung giờ này để ghép ứng viên và sắp ca phỏng vấn phù hợp.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setIsCreateAvailModalOpen(true)}
-              className="inline-flex items-center justify-center rounded-xl border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-bold text-purple-700 hover:bg-purple-100 dark:border-purple-800/50 dark:bg-purple-950/40 dark:text-purple-300 dark:hover:bg-purple-900/50 transition cursor-pointer"
-            >
-              Thêm ca rảnh (Preset)
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsAvailabilityCollapsed(!isAvailabilityCollapsed)}
-              className="rounded-lg p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-slate-800 dark:hover:text-stone-200 transition cursor-pointer"
-              title={isAvailabilityCollapsed ? 'Mở rộng khung giờ rảnh' : 'Thu gọn'}
-            >
-              <svg
-                className={`h-4 w-4 transform transition-transform ${isAvailabilityCollapsed ? '-rotate-90' : 'rotate-0'}`}
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        {!isAvailabilityCollapsed && (
-          <div className="mt-4">
-            {mySchedules.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-stone-200 py-8 px-4 text-center dark:border-slate-800">
-                <p className="text-sm font-semibold text-stone-700 dark:text-slate-200">
-                  Bạn chưa đăng ký khung giờ rảnh nào
-                </p>
-                <p className="text-xs text-stone-500 dark:text-slate-400 max-w-md mt-1 mb-3">
-                  Đăng ký ca rảnh nhanh theo preset (Sáng 8-12h, Chiều 13:30-17:30, Tối hoặc cả tuần) để HR căn cứ xếp lịch phỏng vấn tối ưu.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setIsCreateAvailModalOpen(true)}
-                  className="inline-flex items-center justify-center rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-purple-500 transition cursor-pointer"
-                >
-                  Đăng ký giờ rảnh ngay
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {mySchedules.map((schedule) => (
-                  <div
-                    key={schedule.id}
-                    className="flex flex-col justify-between rounded-xl border border-stone-200 bg-stone-50/50 p-3.5 hover:border-purple-200 hover:bg-purple-50/10 transition dark:border-slate-800 dark:bg-slate-800/40 dark:hover:border-purple-800"
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <h4 className="text-xs font-bold text-stone-900 dark:text-white">
-                            {schedule.name}
-                          </h4>
-                          <p className="text-[11px] text-stone-500 dark:text-slate-400">
-                            {schedule.description || `${(schedule.slots || []).length} khung giờ khả dụng`}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteSchedule(schedule.id, schedule.name)}
-                          disabled={deletingScheduleId === schedule.id}
-                          className="rounded-lg p-1 text-stone-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 transition cursor-pointer"
-                          title="Xóa gói lịch rảnh"
-                        >
-                          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
-                      </div>
-
-                      {/* Slots list */}
-                      <div className="mt-2.5 flex flex-wrap gap-1.5">
-                        {schedule.slots.map((slot, idx) => (
-                          <span
-                            key={idx}
-                            className="inline-flex items-center gap-1 rounded-md border border-purple-200/70 bg-purple-50 px-2 py-0.5 text-[11px] font-medium text-purple-700 dark:border-purple-800/50 dark:bg-purple-950/30 dark:text-purple-300"
-                          >
-                            <span>
-                              {formatAvailDate(slot.slot_date)}:
-                            </span>
-                            <span className="font-bold">
-                              {slot.start_time.slice(0, 5)} - {slot.end_time.slice(0, 5)}
-                            </span>
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    {schedule.description && (
-                      <p className="mt-2 text-[11px] text-stone-500 italic dark:text-slate-400 truncate">
-                        Ghi chú: {schedule.description}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-      )}
-
-      {/* ── Section 2: Lịch phỏng vấn được giao ── */}
+      {/* ── Lịch phỏng vấn được giao ── */}
       <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-xs dark:border-[#222E42] dark:bg-[#131926] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -542,17 +351,6 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
               </svg>
               Làm mới
             </button>
-
-            {/* Quick Register Availability Button */}
-            {showAvailabilitySection && (
-              <button
-                type="button"
-                onClick={() => setIsCreateAvailModalOpen(true)}
-                className="inline-flex items-center justify-center rounded-xl bg-purple-600 px-3 py-2 text-xs font-bold text-white shadow-xs hover:bg-purple-500 transition cursor-pointer shrink-0"
-              >
-                Đăng ký giờ rảnh
-              </button>
-            )}
           </div>
         </div>
 
@@ -658,7 +456,7 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
                     </td>
                   </tr>
                 ) : (
-                  filteredCvs.map((cv) => {
+                  paginatedCvs.map((cv) => {
                     const candidate = cv.candidate
                     const session = cv.recruitment_session_id
                       ? sessionMap.get(cv.recruitment_session_id)
@@ -671,19 +469,17 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
                     return (
                       <tr
                         key={cv.id}
-                        className="hover:bg-stone-50/80 dark:hover:bg-slate-800/40 transition group"
+                        onClick={() => setSelectedCv(cv)}
+                        className="hover:bg-stone-50/80 dark:hover:bg-slate-800/40 transition group cursor-pointer"
+                        title="Nhấp để xem chi tiết thông tin ứng viên và hồ sơ CV"
                       >
-                        {/* 1. Candidate Info (Clickable, NO avatar) */}
-                        <td
-                          className="py-3.5 px-4 cursor-pointer group/cand"
-                          onClick={() => setSelectedCv(cv)}
-                          title="Nhấp để xem chi tiết thông tin ứng viên và hồ sơ CV"
-                        >
+                        {/* 1. Candidate Info */}
+                        <td className="py-3.5 px-4">
                           <div className="space-y-0.5">
-                            <p className="font-bold text-stone-900 group-hover/cand:text-emerald-600 dark:text-white dark:group-hover/cand:text-emerald-400 transition-colors">
+                            <p className="font-bold text-stone-900 group-hover:text-emerald-600 dark:text-white dark:group-hover:text-emerald-400 transition-colors">
                               {candidate?.full_name || 'Ứng viên chưa đặt tên'}
                             </p>
-                            <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-stone-500 group-hover/cand:text-stone-700 dark:text-slate-400 dark:group-hover/cand:text-slate-300 transition-colors">
+                            <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-stone-500 group-hover:text-stone-700 dark:text-slate-400 dark:group-hover:text-slate-300 transition-colors">
                               {candidate?.email && <span>{candidate.email}</span>}
                               {candidate?.phone_number && (
                                 <span>• {candidate.phone_number}</span>
@@ -692,14 +488,10 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
                           </div>
                         </td>
 
-                        {/* 2. Position & Session (Clickable) */}
-                        <td
-                          className="py-3.5 px-4 cursor-pointer group/pos"
-                          onClick={() => setSelectedCv(cv)}
-                          title="Nhấp để xem chi tiết thông tin ứng viên và hồ sơ CV"
-                        >
+                        {/* 2. Position & Session */}
+                        <td className="py-3.5 px-4">
                           <div className="space-y-1">
-                            <p className="font-semibold text-stone-800 group-hover/pos:text-emerald-600 dark:text-slate-200 dark:group-hover/pos:text-emerald-400 transition-colors">
+                            <p className="font-semibold text-stone-800 group-hover:text-emerald-600 dark:text-slate-200 dark:group-hover:text-emerald-400 transition-colors">
                               {cv.title || session?.jd_role || 'Vị trí phỏng vấn'}
                             </p>
                             {session && (
@@ -759,56 +551,22 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
                           )}
                         </td>
 
-                        {/* 6. Action buttons (Duyệt, Từ chối, Tải CV - NO Xem CV, NO icons) */}
+                        {/* 6. Action button (Chuyển trạng thái) */}
                         <td
                           className="py-3.5 px-4 text-right whitespace-nowrap"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <div className="flex items-center justify-end gap-1.5">
-                            {!isPassed && !isFailed ? (
-                              <>
-                                <button
-                                  type="button"
-                                  disabled={isUpdatingStatus === cv.id}
-                                  onClick={() => handleUpdate(cv.id, 'interview_passed')}
-                                  className="inline-flex items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-900/40 transition cursor-pointer disabled:opacity-50"
-                                  title="Đánh dấu đạt phỏng vấn"
-                                >
-                                  Duyệt
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={isUpdatingStatus === cv.id}
-                                  onClick={() => handleUpdate(cv.id, 'interview_failed')}
-                                  className="inline-flex items-center justify-center rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/40 transition cursor-pointer disabled:opacity-50"
-                                  title="Đánh dấu không đạt phỏng vấn"
-                                >
-                                  Từ chối
-                                </button>
-                              </>
-                            ) : (
-                              <button
-                                type="button"
-                                disabled={isUpdatingStatus === cv.id}
-                                onClick={() => handleUpdate(cv.id, 'cv_passed')}
-                                className="inline-flex items-center justify-center rounded-xl border border-stone-200 bg-stone-100 px-3 py-1.5 text-xs font-semibold text-stone-600 hover:bg-stone-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 transition cursor-pointer disabled:opacity-50"
-                                title="Đặt lại trạng thái về chờ phỏng vấn"
-                              >
-                                Đặt lại
-                              </button>
-                            )}
-
-                            {/* Download CV */}
-                            <button
-                              type="button"
-                              disabled={isDownloading === cv.id}
-                              onClick={() => handleDownload(cv)}
-                              className="inline-flex items-center justify-center rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-xs hover:bg-stone-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition cursor-pointer disabled:opacity-50"
-                              title="Tải tệp CV PDF"
-                            >
-                              Tải CV
-                            </button>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setStatusModalCv(cv)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 dark:hover:bg-emerald-900/50 transition cursor-pointer shadow-xs"
+                            title="Chuyển trạng thái"
+                          >
+                            <svg className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-12L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+                            </svg>
+                            Chuyển trạng thái
+                          </button>
                         </td>
                       </tr>
                     )
@@ -817,6 +575,15 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
               </tbody>
             </table>
           </div>
+
+          <DataTablePagination
+            page={page}
+            pageSize={pageSize}
+            total={filteredCvs.length}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+            label="buổi phỏng vấn"
+          />
         </div>
       )}
 
@@ -971,6 +738,29 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
           isOpen={true}
           cv={selectedCv}
           onClose={() => setSelectedCv(null)}
+          headerActions={
+            <button
+              type="button"
+              onClick={() => setStatusModalCv(selectedCv)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 dark:hover:bg-emerald-900/50 transition cursor-pointer shadow-xs"
+              title="Chuyển trạng thái hồ sơ"
+            >
+              <svg
+                className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.2}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-12L21 7.5m0 0L16.5 12M21 7.5H7.5"
+                />
+              </svg>
+              Chuyển trạng thái
+            </button>
+          }
           onUpdateCv={(updated) => {
             if (updated.status && updated.status !== selectedCv.status) {
               onUpdateStatus(selectedCv.id, updated.status as CvStatus)
@@ -980,12 +770,13 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
         />
       )}
 
-      {/* ── Create Availability Modal ── */}
-      <CreateAvailabilityModal
-        isOpen={isCreateAvailModalOpen}
-        sessions={sessions}
-        onClose={() => setIsCreateAvailModalOpen(false)}
-        onSuccess={() => onRefresh()}
+      {/* ── Change CV Status Modal ── */}
+      <ChangeCvStatusModal
+        isOpen={Boolean(statusModalCv)}
+        cvs={statusModalCv ? [statusModalCv] : []}
+        onClose={() => setStatusModalCv(null)}
+        onSuccess={onRefresh}
+        onCustomUpdate={onUpdateStatus}
       />
     </div>
   )

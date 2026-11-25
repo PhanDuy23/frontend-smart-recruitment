@@ -5,7 +5,6 @@ import {
   type MutationOptions,
   type UseQueryOptions,
   useMutation,
-  useQueries,
   useQuery,
 } from '@tanstack/react-query'
 import { type AxiosRequestConfig } from 'axios'
@@ -81,35 +80,6 @@ export const usePostQueryApi = <TResponse, TBody = unknown>({
       return response.data
     },
     ...options,
-  })
-}
-
-export const useQueriesApi = <TResponse>({
-  requests,
-}: {
-  requests: Array<{
-    endpoint: string
-    urlParams?: Record<string, string | number>
-    queryParams?: Record<string, string | number | boolean | undefined>
-    options?: Omit<UseQueryOptions<TResponse, ApiError>, 'queryKey' | 'queryFn'>
-  }>
-}) => {
-  const { axiosInstance, newAbortSignal } = useAxios()
-
-  return useQueries({
-    queries: requests.map(
-      ({ endpoint, urlParams = {}, queryParams = {}, options = {} }) => ({
-        queryKey: [endpoint, urlParams, queryParams],
-        queryFn: async () => {
-          const response = await axiosInstance.get<TResponse>(
-            buildUrl(endpoint, urlParams, queryParams),
-            { signal: newAbortSignal() },
-          )
-          return response.data
-        },
-        ...options,
-      }),
-    ),
   })
 }
 
@@ -245,31 +215,3 @@ export const useDeleteApi = <TRequest = void, TResponse = unknown>(props: {
   >
 }) => useMutationApi<TRequest, TResponse>('delete', props)
 
-export const usePostFormApi = <TResponse = unknown>(props: {
-  endpoint: string
-  urlParams?: Record<string, string | number>
-  queryParams?: Record<string, string | number | boolean | undefined>
-  options?: MutationOptions<
-    TResponse,
-    ApiError,
-    FormData,
-    ApiConfig<TResponse, FormData>
-  >
-}) => {
-  const defaultHeaders = {
-    'Content-Type': 'multipart/form-data',
-  }
-  return useMutationApi<FormData, TResponse>('post', {
-    ...props,
-    options: {
-      ...props.options,
-      meta: {
-        ...props.options?.meta,
-        headers: {
-          ...defaultHeaders,
-          ...(props.options?.meta?.headers || {}),
-        },
-      },
-    },
-  })
-}

@@ -3,8 +3,10 @@ import { Link } from '@tanstack/react-router'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import JdWorkspacePage from '@/presentation/features/hiring-manager'
 import GmailIntakePage from '@/presentation/features/email-cv/GmailIntakePage'
+import EmailTemplateManagementPage from '@/presentation/features/email-templates/EmailTemplateManagementPage'
 import RecruitmentSessionsPage from '@/presentation/features/recruitment-sessions/RecruitmentSessionsPage'
 import InterviewSchedulePage from '@/presentation/features/interviews/InterviewSchedulePage'
+import OfferManagementPage from '@/presentation/features/offers/OfferManagementPage'
 import CreateJdModal from '@/presentation/features/hiring-manager/jd/CreateJdModal'
 import HrManagerDashboard from './components/HrManagerDashboard'
 import HrDashboard from './components/HrDashboard'
@@ -84,6 +86,7 @@ export default function WorkspacePage({
   if (section === 'requests') return <JdWorkspacePage />
   if (section === 'positions') return <RecruitmentSessionsPage />
   if (section === 'interviews') return <InterviewSchedulePage />
+  if (section === 'offers') return <OfferManagementPage />
   if (section === 'availability') {
     return (
       <div className="rs-page">
@@ -92,6 +95,7 @@ export default function WorkspacePage({
     )
   }
   if (section === 'email') return <GmailIntakePage />
+  if (section === 'email_templates') return <EmailTemplateManagementPage />
   if (section === 'admin' && isAdmin) return <AdminPage />
 
   if (isHrManager) {

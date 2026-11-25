@@ -1,10 +1,9 @@
-import { useState, type FC, type MouseEvent } from 'react'
+import { useState, type FC } from 'react'
 import {
   type CVDetail,
   type CvSortField,
   type SortOrder,
 } from '@/domain/models/CV'
-import { type ScreeningStatus } from '@/domain/models/CandidateEmail'
 import { DataTablePagination, SortableTh } from '@/presentation/components/table'
 import { formatExperienceYears } from '@/shared/experience'
 import {
@@ -12,8 +11,6 @@ import {
   PROCESSING_STYLES,
   formatDateTime,
 } from '@/presentation/features/cv/cvHelpers'
-import { useRepository } from '@/di/RepositoriesProvider'
-import { toast } from 'sonner'
 
 interface SessionCvTableProps {
   sessionLevel?: string | null
@@ -29,12 +26,65 @@ interface SessionCvTableProps {
   onSort: (field: CvSortField) => void
   onOpenCvModal: (cv: CVDetail) => void
   onOpenOcrReview?: (cv: CVDetail) => void
+  onOpenStatusModal: (cvs: CVDetail[]) => void
   onApproveCv?: (cv: CVDetail) => void
   onRejectCv?: (cv: CVDetail) => void
   onSendEmail?: (cv: CVDetail) => void
   onBatchApprove?: (cvs: CVDetail[]) => void
   onBatchReject?: (cvs: CVDetail[]) => void
-  screeningResultMap?: Map<string, ScreeningStatus>
+}
+
+export const renderCvStatusBadge = (status?: string) => {
+  switch (status) {
+    case 'cv_passed':
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
+          ✓ Đạt vòng CV
+        </span>
+      )
+    case 'cv_failed':
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800">
+          ✕ Không đạt vòng CV
+        </span>
+      )
+    case 'interview_passed':
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 text-teal-700 border border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800">
+          ★ Đạt phỏng vấn
+        </span>
+      )
+    case 'interview_failed':
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800">
+          ✕ Không đạt phỏng vấn
+        </span>
+      )
+    case 'active':
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800">
+          ● Đang xử lý
+        </span>
+      )
+    case 'archived':
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
+          Lưu trữ
+        </span>
+      )
+    case 'draft':
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+          Bản nháp
+        </span>
+      )
+    default:
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
+          Chờ xử lý
+        </span>
+      )
+  }
 }
 
 export const SessionCvTable: FC<SessionCvTableProps> = ({
@@ -50,41 +100,9 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
   onSort,
   onOpenCvModal,
   onOpenOcrReview,
-  onApproveCv,
-  onRejectCv,
-  onSendEmail,
-  onBatchApprove,
-  onBatchReject,
-  screeningResultMap,
+  onOpenStatusModal,
 }) => {
-  const { cvRepository } = useRepository()
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
-  const [downloadingId, setDownloadingId] = useState<string | null>(null)
-
-  const handleDownloadCv = async (cv: CVDetail, e: MouseEvent) => {
-    e.stopPropagation()
-    setDownloadingId(cv.id)
-    try {
-      const blob = await cvRepository.downloadCvFile(cv.id)
-      const primaryFile = cv.files?.find((f) => f.is_primary) ?? cv.files?.[0]
-      const ext = primaryFile?.file_type?.toLowerCase() || 'pdf'
-      const fallbackName = `${(cv.candidate?.full_name || 'CV').replace(/\s+/g, '_')}_${cv.id.slice(0, 8)}.${ext}`
-      const downloadName = primaryFile?.file_name || fallbackName
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = downloadName
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(url)
-      toast.success('Đã tải tệp CV về máy!')
-    } catch (err: any) {
-      toast.error('Không thể tải tệp CV.')
-    } finally {
-      setDownloadingId(null)
-    }
-  }
 
   const isAllSelected =
     cvs.length > 0 && cvs.every((c) => selectedIds.has(c.id))
@@ -111,60 +129,29 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
 
   const selectedCvs = cvs.filter((c) => selectedIds.has(c.id))
 
-  const handleBatchApprove = () => {
-    if (selectedCvs.length > 0 && onBatchApprove) {
-      onBatchApprove(selectedCvs)
-    }
-  }
-
-  const handleBatchReject = () => {
-    if (selectedCvs.length > 0 && onBatchReject) {
-      onBatchReject(selectedCvs)
-    }
-  }
-
   return (
     <div className="rs-panel rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] shadow-xs">
-      {/* Table Toolbar / Counter */}
-      <div className="rs-table-toolbar border-b border-slate-100 dark:border-[#222E42] bg-white dark:bg-[#131926] px-5 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="rs-table-counter text-xs text-slate-500 dark:text-slate-400">
-          Hiển thị{' '}
-          <strong className="font-semibold text-slate-800 dark:text-slate-100">
-            {cvs.length}
-          </strong>{' '}
-          /{' '}
-          <strong className="font-semibold text-slate-800 dark:text-slate-100">
-            {totalCvs}
-          </strong>{' '}
-          hồ sơ ứng tuyển
-        </div>
-
-        {selectedIds.size > 0 && (
+      {/* Batch Actions Bar (only when CVs are selected) */}
+      {selectedIds.size > 0 && (
+        <div className="rs-table-toolbar border-b border-slate-100 dark:border-[#222E42] bg-emerald-50/40 dark:bg-emerald-950/20 px-5 py-2.5 flex items-center justify-between gap-3 animate-fadeIn">
           <div className="flex items-center gap-2">
             <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">
               Đã chọn <strong className="text-emerald-600 dark:text-emerald-400">{selectedIds.size}</strong> hồ sơ:
             </span>
             <button
               type="button"
-              onClick={handleBatchApprove}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer"
-              title="Phê duyệt các hồ sơ đã chọn vào vòng phỏng vấn"
+              onClick={() => {
+                if (selectedCvs.length > 0) {
+                  onOpenStatusModal(selectedCvs)
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white shadow-xs transition cursor-pointer"
+              title="Chuyển trạng thái cho các hồ sơ đã chọn"
             >
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-12L21 7.5m0 0L16.5 12M21 7.5H7.5" />
               </svg>
-              Duyệt phỏng vấn ({selectedIds.size})
-            </button>
-            <button
-              type="button"
-              onClick={handleBatchReject}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/50 transition cursor-pointer"
-              title="Từ chối các hồ sơ đã chọn"
-            >
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-              Từ chối ({selectedIds.size})
+              Chuyển trạng thái ({selectedIds.size})
             </button>
             <button
               type="button"
@@ -174,8 +161,8 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
               Bỏ chọn
             </button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* CV Data Table */}
       <div className="rs-table-container overflow-x-auto">
@@ -199,7 +186,6 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
               >
                 Họ và tên ứng viên
               </SortableTh>
-              <SortableTh>Cấp bậc</SortableTh>
               <SortableTh
                 field="total_months_of_experience"
                 currentSortField={sortField}
@@ -222,16 +208,16 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                 currentSortField={sortField}
                 sortDirection={sortOrder}
                 onSort={(f) => onSort(f as CvSortField)}
-                style={{ minWidth: '130px', whiteSpace: 'nowrap' }}
+                style={{ minWidth: '145px', whiteSpace: 'nowrap' }}
               >
                 Trạng thái xử lý
               </SortableTh>
-              <SortableTh style={{ minWidth: '130px', whiteSpace: 'nowrap' }}>
-                Sàng lọc vòng CV
+              <SortableTh style={{ minWidth: '155px', whiteSpace: 'nowrap' }}>
+                Trạng thái hồ sơ
               </SortableTh>
               <SortableTh
                 align="center"
-                style={{ textAlign: 'center', whiteSpace: 'nowrap' }}
+                style={{ minWidth: '140px', textAlign: 'center', whiteSpace: 'nowrap' }}
               >
                 Thao tác
               </SortableTh>
@@ -240,7 +226,7 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
           <tbody>
             {loadingCvs ? (
               <tr>
-                <td colSpan={9}>
+                <td colSpan={8}>
                   <div className="rs-empty-state py-12 text-center">
                     <div className="rs-empty-state-icon text-3xl mb-2">⏳</div>
                     <h3 className="font-semibold text-slate-700 dark:text-slate-200">
@@ -251,7 +237,7 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
               </tr>
             ) : cvs.length === 0 ? (
               <tr>
-                <td colSpan={9}>
+                <td colSpan={8}>
                   <div className="rs-empty-state py-12 text-center">
                     <div className="rs-empty-state-icon text-3xl mb-2">📄</div>
                     <h3 className="font-semibold text-slate-700 dark:text-slate-200">
@@ -387,11 +373,6 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                       )}
                     </td>
                     <td>
-                      <span className="jd-level-badge">
-                        {cv.cv_level?.name || 'Chưa phân cấp'}
-                      </span>
-                    </td>
-                    <td>
                       <span className="text-slate-700 dark:text-slate-300 font-medium text-xs">
                         {expText}
                       </span>
@@ -469,155 +450,33 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                       )}
                     </td>
                     <td style={{ whiteSpace: 'nowrap' }}>
-                      {(() => {
-                        const scr = screeningResultMap?.get(cv.id)
-                        if (scr === 'PASSED') {
-                          return (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
-                              ✓ Đạt vòng CV
-                            </span>
-                          )
-                        }
-                        if (scr === 'REJECTED') {
-                          return (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800">
-                              ✕ Đã từ chối
-                            </span>
-                          )
-                        }
-                        return (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
-                            ⏳ Chờ duyệt
-                          </span>
-                        )
-                      })()}
+                      {renderCvStatusBadge(cv.status)}
                     </td>
                     <td
                       style={{ textAlign: 'center', whiteSpace: 'nowrap' }}
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="inline-flex items-center gap-1.5 justify-center">
-                        {(() => {
-                          const scr = screeningResultMap?.get(cv.id)
-                          if (scr === 'PASSED') {
-                            return onSendEmail ? (
-                              <button
-                                type="button"
-                                className="rs-btn-cv-email"
-                                onClick={() => onSendEmail(cv)}
-                                title="Gửi thư mời phỏng vấn cho ứng viên"
-                              >
-                                <svg
-                                  className="w-3.5 h-3.5"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                  strokeWidth={2}
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                                  />
-                                </svg>
-                                Mời phỏng vấn
-                              </button>
-                            ) : null
-                          }
-                          if (scr === 'REJECTED') {
-                            return null
-                          }
-                          return (
-                            <>
-                              {onApproveCv && (
-                                <button
-                                  type="button"
-                                  className="rs-btn-cv-approve"
-                                  onClick={() => onApproveCv(cv)}
-                                  title="Phê duyệt hồ sơ vào vòng tạo phỏng vấn"
-                                >
-                                  <svg
-                                    className="w-3.5 h-3.5"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                    strokeWidth={2.5}
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      d="M5 13l4 4L19 7"
-                                    />
-                                  </svg>
-                                  Phê duyệt
-                                </button>
-                              )}
-                              {onRejectCv && (
-                                <button
-                                  type="button"
-                                  className="rs-btn-cv-reject"
-                                  onClick={() => onRejectCv(cv)}
-                                  title="Từ chối hồ sơ ứng viên"
-                                >
-                                  <svg
-                                    className="w-3.5 h-3.5"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                    strokeWidth={2.5}
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      d="M6 18L18 6M6 6l12 12"
-                                    />
-                                  </svg>
-                                  Từ chối
-                                </button>
-                              )}
-                            </>
-                          )
-                        })()}
-                        {isReviewRequired && onOpenOcrReview && (
-                          <button
-                            type="button"
-                            onClick={() => onOpenOcrReview(cv)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white shadow-xs transition cursor-pointer"
-                            title="Duyệt văn bản OCR cho hồ sơ này"
-                          >
-                            🔍 Duyệt OCR
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={(e) => handleDownloadCv(cv, e)}
-                          disabled={downloadingId === cv.id}
-                          className="p-1.5 rounded-lg border border-slate-200 dark:border-[#222E42] text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-50 dark:hover:bg-[#1E2638] transition cursor-pointer disabled:opacity-50"
-                          title="Tải tệp CV về máy"
+                      <button
+                        type="button"
+                        onClick={() => onOpenStatusModal([cv])}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 dark:hover:bg-emerald-900/50 transition cursor-pointer shadow-xs"
+                        title="Chuyển trạng thái hồ sơ"
+                      >
+                        <svg
+                          className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth={2.2}
                         >
-                          <svg
-                            className={`w-3.5 h-3.5 ${downloadingId === cv.id ? 'animate-bounce text-emerald-500' : ''}`}
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                            />
-                          </svg>
-                        </button>
-                        <button
-                          type="button"
-                          className="rs-btn-cv-view"
-                          onClick={() => onOpenCvModal(cv)}
-                          title="Xem chi tiết hồ sơ ứng viên"
-                        >
-                          Chi tiết
-                        </button>
-                      </div>
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-12L21 7.5m0 0L16.5 12M21 7.5H7.5"
+                          />
+                        </svg>
+                        Chuyển trạng thái
+                      </button>
                     </td>
                   </tr>
                 )

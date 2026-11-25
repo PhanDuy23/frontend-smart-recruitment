@@ -7,6 +7,7 @@ import {
   type AvailabilitySlot,
 } from '@/domain/models/Availability'
 import { recruitmentSessionsApi } from '@/infrastructure/services/recruitmentSessionsApi'
+import HttpClient from '@/infrastructure/http/HttpClient'
 import { toast } from 'sonner'
 
 // ── Types & Constants ────────────────────────────────────────────────────────
@@ -37,6 +38,7 @@ export interface WeeklyScheduleCalendarModalProps {
   otherBookedCvs?: CVDetail[]
   onClose: () => void
   onSuccess: (cvId: string, isoString: string | null, note?: string) => void
+  onOpenInvitationEmail?: (cv: CVDetail, isoString: string) => void
 }
 
 function formatDateToIso(d: Date): string {
@@ -74,7 +76,15 @@ const DAY_LABELS = [
 
 export const WeeklyScheduleCalendarModal: FC<
   WeeklyScheduleCalendarModalProps
-> = ({ isOpen, cv, session, otherBookedCvs = [], onClose, onSuccess }) => {
+> = ({
+  isOpen,
+  cv,
+  session,
+  otherBookedCvs = [],
+  onClose,
+  onSuccess,
+  onOpenInvitationEmail,
+}) => {
   const { availabilityRepository, cvRepository } = useRepository()
 
   // Week navigation
@@ -131,11 +141,29 @@ export const WeeklyScheduleCalendarModal: FC<
     const fetchSchedulesAndInterviewers = async () => {
       setLoadingSchedules(true)
       try {
-        // 1. Load session form options to get all interviewers registered in the system
+        // 1. Load session form options or fallback to users endpoint to get interviewers
         try {
           const opts = await recruitmentSessionsApi.options(controller.signal)
-          if (!controller.signal.aborted && opts?.interviewers) {
+          if (!controller.signal.aborted && opts?.interviewers && opts.interviewers.length > 0) {
             setOptionInterviewers(opts.interviewers)
+          } else {
+            // Fallback to standard users endpoint if backend options doesn't include interviewers
+            const client = HttpClient.getAxiosInstance()
+            const usersRes = await client.get<any>('/api/v1/users/', { signal: controller.signal })
+            const allUsers = usersRes.data?.data?.items || (Array.isArray(usersRes.data?.data) ? usersRes.data.data : [])
+            const itUsers = allUsers.filter((u: any) => {
+              const r = String(u.role?.name || u.role?.value || u.role || '').toLowerCase()
+              return r.includes('interviewer') || r.includes('phỏng vấn')
+            })
+            if (!controller.signal.aborted && itUsers.length > 0) {
+              setOptionInterviewers(
+                itUsers.map((u: any) => ({
+                  id: u.id,
+                  fullname: u.fullname || u.email,
+                  email: u.email,
+                })),
+              )
+            }
           }
         } catch {
           // non-fatal if options fails
@@ -333,8 +361,18 @@ export const WeeklyScheduleCalendarModal: FC<
       toast.success(
         `Đã đặt lịch phỏng vấn cho "${cv.candidate?.full_name || 'Ứng viên'}" vào lúc ${selectedHour} ngày ${selectedDate}!`,
       )
+      const updatedCv: CVDetail = {
+        ...cv,
+        interview_schedule: isoString,
+        status:
+          cv.status !== 'cv_passed' && cv.status !== 'interview_passed'
+            ? 'cv_passed'
+            : cv.status,
+        note: noteToSave || cv.note,
+      }
       onSuccess(cv.id, isoString, noteToSave || undefined)
       onClose()
+      onOpenInvitationEmail?.(updatedCv, isoString)
     } catch (err: any) {
       toast.error(err?.error?.message || 'Không thể đặt lịch phỏng vấn.')
     } finally {

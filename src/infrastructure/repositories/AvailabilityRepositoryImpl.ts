@@ -35,9 +35,27 @@ export const AvailabilityRepositoryImpl = (): AvailabilityRepository => {
         signal,
       })
       const raw = res.data?.data as any
-      if (Array.isArray(raw)) return raw
-      if (raw?.items && Array.isArray(raw.items)) return raw.items
-      return []
+      let items: AvailabilitySchedule[] = []
+      if (Array.isArray(raw)) items = raw
+      else if (raw?.items && Array.isArray(raw.items)) items = raw.items
+
+      // If backend returns list items without slots (original backend behavior), fetch full details with slots
+      const detailed = await Promise.all(
+        items.map(async (item) => {
+          if (item.slots && item.slots.length > 0) return item
+          try {
+            const detailRes = await client.get<Envelope<AvailabilitySchedule>>(
+              Endpoints.AvailabilitySchedules.DETAIL(item.id),
+              { signal },
+            )
+            return detailRes.data?.data || item
+          } catch {
+            return item
+          }
+        }),
+      )
+
+      return detailed
     },
 
     async getById(

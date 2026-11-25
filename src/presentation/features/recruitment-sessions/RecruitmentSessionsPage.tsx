@@ -5,17 +5,16 @@ import { useRepository } from '@/di/RepositoriesProvider'
 import {
   type CreateSessionPayload,
   type RecruitmentSession,
-  type SessionCvItem,
   type SessionFormOptions,
   type SessionJdDetail,
 } from '@/domain/models/RecruitmentSession'
-import { type ScreeningStatus } from '@/domain/models/CandidateEmail'
 import { type CVDetail, type CVFilterRequest } from '@/domain/models/CV'
 import CVFilterBar from '@/presentation/features/cv/components/CVFilterBar'
 import CVDetailModal from '@/presentation/features/cv/components/CVDetailModal'
 import { CvOcrReviewModal } from '@/presentation/features/cv/components/CvOcrReviewModal'
 import { toast } from 'sonner'
 import { ConfirmModal } from '@/presentation/components/modal/ConfirmModal'
+import { ChangeCvStatusModal } from '@/presentation/components/modal/ChangeCvStatusModal'
 import {
   DEFAULT_FILTER_STATE,
   buildFilterRequest,
@@ -24,7 +23,6 @@ import {
 import UploadCvModal from '@/presentation/components/UploadCvModal'
 import {
   CreateSessionModal,
-  CvDecisionModal,
   SessionCardList,
   SessionCvTable,
   SessionDetailBanner,
@@ -107,59 +105,6 @@ export default function RecruitmentSessionsPage() {
   }, [cvFilterResponse])
   const totalCvs = cvFilterResponse?.pagination?.total ?? 0
 
-  // Session CVs metadata (to get import_id and screening_result from /recruitment-sessions/{id}/cvs)
-  const [sessionCvsMeta, setSessionCvsMeta] = useState<SessionCvItem[]>([])
-
-  const fetchSessionCvsMeta = useCallback(
-    async (signal?: AbortSignal) => {
-      if (!activeSessionId) {
-        setSessionCvsMeta([])
-        return
-      }
-      try {
-        const res = await recruitmentSessionRepository.listCvs(
-          activeSessionId,
-          {},
-          signal,
-        )
-        if (!signal?.aborted) {
-          setSessionCvsMeta(res.items || [])
-        }
-      } catch {
-        // non-fatal
-      }
-    },
-    [activeSessionId, recruitmentSessionRepository],
-  )
-
-  useEffect(() => {
-    const controller = new AbortController()
-    fetchSessionCvsMeta(controller.signal)
-    return () => controller.abort()
-  }, [fetchSessionCvsMeta])
-
-  // Lookup Maps
-  const applicationIdMap = useMemo(() => {
-    const map = new Map<string, string>()
-    for (const item of sessionCvsMeta) {
-      if (item.cv_id && item.id) {
-        map.set(item.cv_id, item.id)
-      }
-    }
-    return map
-  }, [sessionCvsMeta])
-
-  const screeningResultMap = useMemo(() => {
-    const map = new Map<string, ScreeningStatus>()
-    for (const item of sessionCvsMeta) {
-      if (item.cv_id) {
-        const scr = (item.screening_result || 'PENDING') as ScreeningStatus
-        map.set(item.cv_id, scr)
-      }
-    }
-    return map
-  }, [sessionCvsMeta])
-
   const handleCvFiltersChange = useCallback((next: CVFilterFormState) => {
     setCvFilters(next)
     setCvPage(1)
@@ -180,31 +125,8 @@ export default function RecruitmentSessionsPage() {
   const [uploadCvModalOpen, setUploadCvModalOpen] = useState(false)
   const [reviewingOcrCv, setReviewingOcrCv] = useState<CVDetail | null>(null)
 
-  // Decision Modal State (Approve / Reject / Send Email into Interview stage)
-  const [decisionModal, setDecisionModal] = useState<{
-    type: 'approve' | 'reject' | 'send_email'
-    cvs: CVDetail[]
-  } | null>(null)
-
-  const handleApproveCv = useCallback((cv: CVDetail) => {
-    setDecisionModal({ type: 'approve', cvs: [cv] })
-  }, [])
-
-  const handleRejectCv = useCallback((cv: CVDetail) => {
-    setDecisionModal({ type: 'reject', cvs: [cv] })
-  }, [])
-
-  const handleSendEmailCv = useCallback((cv: CVDetail) => {
-    setDecisionModal({ type: 'send_email', cvs: [cv] })
-  }, [])
-
-  const handleBatchApprove = useCallback((cvs: CVDetail[]) => {
-    setDecisionModal({ type: 'approve', cvs })
-  }, [])
-
-  const handleBatchReject = useCallback((cvs: CVDetail[]) => {
-    setDecisionModal({ type: 'reject', cvs })
-  }, [])
+  // Status Change Modal State
+  const [statusModalCvs, setStatusModalCvs] = useState<CVDetail[] | null>(null)
 
   // Confirm close session modal state
   const [closingSession, setClosingSession] =
@@ -247,11 +169,6 @@ export default function RecruitmentSessionsPage() {
     [recruitmentSessionRepository],
   )
 
-  const handleDecisionSuccess = useCallback(() => {
-    refetchSessionCvs()
-    fetchSessionCvsMeta()
-    fetchSessions()
-  }, [refetchSessionCvs, fetchSessionCvsMeta, fetchSessions])
 
   const fetchOptions = useCallback(
     async (signal?: AbortSignal) => {
@@ -338,7 +255,6 @@ export default function RecruitmentSessionsPage() {
     toast.info('Đang làm mới danh sách dữ liệu...')
     if (activeSessionId) {
       refetchSessionCvs()
-      fetchSessionCvsMeta()
       fetchSessions()
     } else {
       fetchSessions()
@@ -624,12 +540,7 @@ export default function RecruitmentSessionsPage() {
             }}
             onOpenCvModal={(cv) => setSelectedCv(cv)}
             onOpenOcrReview={(cv) => setReviewingOcrCv(cv)}
-            onApproveCv={handleApproveCv}
-            onRejectCv={handleRejectCv}
-            onSendEmail={handleSendEmailCv}
-            onBatchApprove={handleBatchApprove}
-            onBatchReject={handleBatchReject}
-            screeningResultMap={screeningResultMap}
+            onOpenStatusModal={(cvs) => setStatusModalCvs(cvs)}
           />
         </section>
       )}
@@ -639,28 +550,20 @@ export default function RecruitmentSessionsPage() {
         cv={selectedCv}
         isOpen={Boolean(selectedCv)}
         onClose={() => setSelectedCv(null)}
-        onApprove={handleApproveCv}
-        onReject={handleRejectCv}
-        onSendEmail={handleSendEmailCv}
-        screeningResult={
-          selectedCv ? screeningResultMap.get(selectedCv.id) : undefined
-        }
         onUpdateCv={(updated) => {
           setSelectedCv(updated)
           refetchSessionCvs()
-          fetchSessionCvsMeta()
         }}
       />
 
-      <CvDecisionModal
-        isOpen={Boolean(decisionModal)}
-        type={decisionModal?.type || 'approve'}
-        cvs={decisionModal?.cvs || []}
-        applicationIdMap={applicationIdMap}
-        screeningResultMap={screeningResultMap}
-        onClose={() => setDecisionModal(null)}
-        onSuccess={handleDecisionSuccess}
-        onViewCv={(cv) => setSelectedCv(cv)}
+      <ChangeCvStatusModal
+        isOpen={Boolean(statusModalCvs)}
+        cvs={statusModalCvs || []}
+        onClose={() => setStatusModalCvs(null)}
+        onSuccess={() => {
+          refetchSessionCvs()
+          fetchSessions()
+        }}
       />
 
       <CvOcrReviewModal
@@ -670,7 +573,6 @@ export default function RecruitmentSessionsPage() {
         onSuccess={() => {
           setReviewingOcrCv(null)
           refetchSessionCvs()
-          fetchSessionCvsMeta()
         }}
       />
 

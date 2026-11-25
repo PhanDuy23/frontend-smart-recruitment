@@ -84,6 +84,12 @@ export const workspaceSections = [
     group: 'QUẢN LÝ',
   },
   {
+    id: 'email_templates',
+    label: 'Mẫu email',
+    icon: '✉',
+    group: 'QUẢN LÝ',
+  },
+  {
     id: 'reports',
     label: 'Báo cáo',
     icon: '▥',
@@ -105,7 +111,9 @@ const implementedSections: readonly WorkspaceSection[] = [
   'cv',
   'interviews',
   'availability',
+  'offers',
   'email',
+  'email_templates',
   'admin',
 ]
 
@@ -162,7 +170,14 @@ export function sectionDisabledReason(
     ].includes(lowerRole)
   )
     return 'Dành riêng cho Phỏng vấn viên'
+  if (
+    id === 'offers' &&
+    !['hr', 'recruiter', 'hr_manager', 'admin'].includes(lowerRole)
+  )
+    return 'Dành cho HR hoặc HR Manager'
   if (id === 'email' && !['hr_manager', 'admin'].includes(lowerRole))
+    return 'Dành cho HR Manager'
+  if (id === 'email_templates' && !['hr_manager', 'admin'].includes(lowerRole))
     return 'Dành cho HR Manager'
   if (id === 'admin' && lowerRole !== 'admin')
     return 'Dành cho Quản trị viên'

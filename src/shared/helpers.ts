@@ -53,17 +53,3 @@ export const handleSessionExpired = (
     }, 2000)
   }
 }
-
-export const convertListForInputSelect = (
-  list: Array<Record<string, unknown>>,
-  key: string,
-  label: string,
-) => {
-  if (!list) return []
-
-  return list.map((item) => ({
-    ...item,
-    label: item[label],
-    value: item[key],
-  }))
-}

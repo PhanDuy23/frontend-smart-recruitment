@@ -59,10 +59,6 @@ export const clearAuthStorage = () => {
   removeStorageItem(Constants.API_USER_STORAGE)
 }
 
-export const clearStoredAccessToken = () => {
-  removeStorageItem(Constants.API_TOKEN_STORAGE)
-}
-
 export const getStoredAccessToken = () => {
   return getStorageItem<string>(Constants.API_TOKEN_STORAGE)
 }
