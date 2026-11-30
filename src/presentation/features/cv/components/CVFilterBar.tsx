@@ -598,6 +598,7 @@ export default function CVFilterBar({
         <button
           id="cv-refresh-button"
           type="button"
+          disabled={isFetching}
           onClick={onRefresh}
           title="Tải lại danh sách"
           className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] p-2 text-slate-500 dark:text-slate-400 shadow-xs transition hover:bg-slate-50 dark:hover:bg-[#1A2333] hover:text-slate-900 dark:hover:text-white cursor-pointer shrink-0"

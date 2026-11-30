@@ -62,6 +62,8 @@ Service: [`src/infrastructure/services/recruitmentSessionsApi.ts`](../../src/inf
 | `recruitmentSessionsApi.listCvs` | `GET /api/v1/recruitment-sessions/{id}/cvs` | Danh sách CV thuộc phiên tuyển dụng |
 | `recruitmentSessionsApi.decideCv` | `POST /api/v1/recruitment-sessions/{id}/cvs/{import_id}/decision` | Duyệt hoặc từ chối CV trong phiên |
 
+HR phụ trách phiên xử lý CV ngay tại đây. Khi bắt đầu sàng lọc, FE gọi `decideCv(action=approve)` để ghi nhận CV hợp lệ (`ACCEPTED`), sau đó mới ghi kết quả sàng lọc PASSED/REJECTED và mở luồng email nếu đạt. Đây không phải thao tác điều phối của HR Manager; CV `INVALID` không được sàng lọc.
+
 ---
 
 ## 4. Cấu trúc mã nguồn

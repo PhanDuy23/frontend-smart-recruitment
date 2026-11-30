@@ -9,8 +9,16 @@ import {
   type IntakeStatus,
   type IntakeView,
 } from '@/infrastructure/services/gmailApi'
-import { DataTablePagination, SortableTh } from '@/presentation/components/table'
+import {
+  DataTablePagination,
+  SortableTh,
+} from '@/presentation/components/table'
 import './intake.css'
+import { refreshGmailIntake } from '@/infrastructure/services/refreshGmailIntake'
+import { toast } from 'sonner'
+import GmailConnectionNotice, {
+  useGmailConnection,
+} from '@/presentation/components/GmailConnectionNotice'
 
 const labels: Record<IntakeStatus, string> = {
   UNCLASSIFIED: 'Chưa thuộc phiên',
@@ -74,6 +82,8 @@ export default function GmailIntakePage() {
 }
 
 function ManagerIntake() {
+  const gmailConnection = useGmailConnection()
+  const [syncing, setSyncing] = useState(false)
   const cache = useQueryClient()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
@@ -150,9 +160,22 @@ function ManagerIntake() {
     retry: false,
   })
 
-  const refresh = () => {
-    void cache.invalidateQueries({ queryKey: ['gmail-intake'] })
-    void sessions.refetch()
+  const refresh = async () => {
+    if (syncing) return
+    setSyncing(true)
+    try {
+      await refreshGmailIntake()
+      toast.success('Đã quét Gmail và cập nhật danh sách CV.')
+    } catch (error) {
+      toast.error(gmailError(error))
+      void gmailConnection.refetch()
+    } finally {
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: ['gmail-intake'] }),
+        sessions.refetch(),
+      ])
+      setSyncing(false)
+    }
   }
 
   useEffect(() => {
@@ -165,6 +188,7 @@ function ManagerIntake() {
 
   return (
     <main className="ws-page intake-page">
+      <GmailConnectionNotice />
       <section className="ws-panel intake-list">
         <div className="ws-table-toolbar intake-toolbar">
           <label className="ws-search intake-search">
@@ -210,7 +234,12 @@ function ManagerIntake() {
               type="button"
               className="ws-button secondary"
               onClick={refresh}
-              disabled={queue.isFetching}
+              disabled={
+                queue.isFetching ||
+                syncing ||
+                !gmailConnection.data?.connected ||
+                gmailConnection.isError
+              }
             >
               ↻ Làm mới
             </button>
@@ -631,7 +660,9 @@ function IntakeDetail({
                         disabled={mutation.isPending}
                         onChange={(e) => setChosen(e.target.value)}
                       >
-                        <option value="">Chọn phiên tuyển dụng đang mở...</option>
+                        <option value="">
+                          Chọn phiên tuyển dụng đang mở...
+                        </option>
                         {sessions.map((s) => (
                           <option key={s.id} value={s.id}>
                             {s.position} ·{' '}
@@ -667,7 +698,8 @@ function IntakeDetail({
                         disabled={!chosen || mutation.isPending}
                         onClick={() => submit('assign')}
                       >
-                        {mutation.isPending && mutation.variables?.action === 'assign'
+                        {mutation.isPending &&
+                        mutation.variables?.action === 'assign'
                           ? 'Đang chuyển phiên...'
                           : 'Chuyển vào phiên tuyển dụng'}
                       </button>
@@ -677,7 +709,8 @@ function IntakeDetail({
                         disabled={!reason.trim() || mutation.isPending}
                         onClick={() => submit('reject')}
                       >
-                        {mutation.isPending && mutation.variables?.action === 'reject'
+                        {mutation.isPending &&
+                        mutation.variables?.action === 'reject'
                           ? 'Đang xử lý...'
                           : 'Đánh dấu không hợp lệ'}
                       </button>
@@ -726,7 +759,8 @@ function IntakeDetail({
                       <strong>
                         {event.action === 'assign'
                           ? 'Gán phiên tuyển dụng'
-                          : event.action === 'accept' || event.action === 'approve'
+                          : event.action === 'accept' ||
+                              event.action === 'approve'
                             ? 'Tiếp nhận CV'
                             : 'Đánh dấu không hợp lệ'}
                       </strong>

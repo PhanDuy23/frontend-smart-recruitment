@@ -5,9 +5,11 @@ import { useRepository } from '@/di/RepositoriesProvider'
 import {
   type CreateSessionPayload,
   type RecruitmentSession,
+  type SessionCvItem,
   type SessionFormOptions,
   type SessionJdDetail,
 } from '@/domain/models/RecruitmentSession'
+import { type ScreeningStatus } from '@/domain/models/CandidateEmail'
 import { type CVDetail, type CVFilterRequest } from '@/domain/models/CV'
 import CVFilterBar from '@/presentation/features/cv/components/CVFilterBar'
 import CVDetailModal from '@/presentation/features/cv/components/CVDetailModal'
@@ -29,10 +31,18 @@ import {
   SessionDetailModal,
   SessionFilterBar,
   SessionJdModal,
+  CvDecisionModal,
 } from './components'
 import './sessions.css'
+import { refreshGmailIntake } from '@/infrastructure/services/refreshGmailIntake'
+import { gmailError } from '@/infrastructure/services/gmailApi'
+import GmailConnectionNotice, {
+  useGmailConnection,
+} from '@/presentation/components/GmailConnectionNotice'
 
 export default function RecruitmentSessionsPage() {
+  const gmailConnection = useGmailConnection()
+  const [syncingGmail, setSyncingGmail] = useState(false)
   const { user } = useAuth()
   const { recruitmentSessionRepository, cvRepository } = useRepository()
 
@@ -94,6 +104,28 @@ export default function RecruitmentSessionsPage() {
     refetchOnReconnect: false,
   })
 
+  const refreshSessionInbox = async () => {
+    if (syncingGmail) return
+    if (!gmailConnection.data?.connected || gmailConnection.isError) {
+      toast.error(
+        'Gmail chưa sẵn sàng. Kiểm tra kết nối Gmail tuyển dụng phía trên.',
+      )
+      await refetchSessionCvs()
+      return
+    }
+    setSyncingGmail(true)
+    try {
+      await refreshGmailIntake()
+      toast.success('Đã quét Gmail. CV được phân vào phiên theo email nhận.')
+    } catch (error) {
+      toast.error(gmailError(error))
+      void gmailConnection.refetch()
+    } finally {
+      await refetchSessionCvs()
+      setSyncingGmail(false)
+    }
+  }
+
   const sessionCvs = useMemo(() => {
     const raw = cvFilterResponse?.data ?? []
     const seen = new Set<string>()
@@ -127,11 +159,50 @@ export default function RecruitmentSessionsPage() {
 
   // Status Change Modal State
   const [statusModalCvs, setStatusModalCvs] = useState<CVDetail[] | null>(null)
+  const [passEmailCvs, setPassEmailCvs] = useState<CVDetail[] | null>(null)
+  const [applicationIdMap, setApplicationIdMap] = useState<Map<string, string>>(
+    new Map(),
+  )
+  const [screeningResultMap, setScreeningResultMap] = useState<
+    Map<string, ScreeningStatus>
+  >(new Map())
 
   // Confirm close session modal state
   const [closingSession, setClosingSession] =
     useState<RecruitmentSession | null>(null)
   const [isClosingSession, setIsClosingSession] = useState(false)
+
+  const openPassEmailFlow = async (cv: CVDetail): Promise<boolean> => {
+    if (!activeSessionId) return false
+    try {
+      const { items } =
+        await recruitmentSessionRepository.listCvs(activeSessionId)
+      const application = items.find(
+        (item: SessionCvItem) => item.cv_id === cv.id,
+      )
+      if (!application) {
+        toast.error('Không tìm thấy hồ sơ Gmail tương ứng để gửi thư.')
+        return false
+      }
+      if (application.status === 'REJECTED') {
+        toast.error('CV này đã bị loại khi tiếp nhận nên không thể sàng lọc.')
+        return false
+      }
+      setApplicationIdMap(new Map([[cv.id, application.id]]))
+      setScreeningResultMap(
+        new Map([[cv.id, application.screening_result ?? 'PENDING']]),
+      )
+      setPassEmailCvs([cv])
+      return true
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.detail ||
+          error?.message ||
+          'Không tải được thông tin ứng tuyển để gửi thư.',
+      )
+      return false
+    }
+  }
 
   // Fetch Sessions & Options
   const fetchSessions = useCallback(
@@ -168,7 +239,6 @@ export default function RecruitmentSessionsPage() {
     },
     [recruitmentSessionRepository],
   )
-
 
   const fetchOptions = useCallback(
     async (signal?: AbortSignal) => {
@@ -269,7 +339,9 @@ export default function RecruitmentSessionsPage() {
     if (!closingSession) return
     setIsClosingSession(true)
     try {
-      const updated = await recruitmentSessionRepository.close(closingSession.id)
+      const updated = await recruitmentSessionRepository.close(
+        closingSession.id,
+      )
       setSessions((prev) =>
         prev.map((item) => (item.id === closingSession.id ? updated : item)),
       )
@@ -309,7 +381,8 @@ export default function RecruitmentSessionsPage() {
       }
     } catch (err: any) {
       toast.error(
-        err?.error?.message || 'Không thể tải chi tiết JD của phiên tuyển dụng.',
+        err?.error?.message ||
+          'Không thể tải chi tiết JD của phiên tuyển dụng.',
       )
     } finally {
       setLoadingJdModal(false)
@@ -413,6 +486,7 @@ export default function RecruitmentSessionsPage() {
 
   return (
     <div className="rs-page">
+      {(isHr || isHrManager) && <GmailConnectionNotice />}
       {/* VIEW 1: SESSION LIST */}
       {!activeSession && (
         <section>
@@ -492,8 +566,8 @@ export default function RecruitmentSessionsPage() {
           <CVFilterBar
             value={cvFilters}
             onChange={handleCvFiltersChange}
-            onRefresh={() => refetchSessionCvs()}
-            isFetching={isFetchingCvs}
+            onRefresh={() => void refreshSessionInbox()}
+            isFetching={isFetchingCvs || syncingGmail}
           />
 
           {isCvFilterError && (
@@ -559,7 +633,22 @@ export default function RecruitmentSessionsPage() {
       <ChangeCvStatusModal
         isOpen={Boolean(statusModalCvs)}
         cvs={statusModalCvs || []}
+        onPassCv={openPassEmailFlow}
         onClose={() => setStatusModalCvs(null)}
+        onSuccess={() => {
+          refetchSessionCvs()
+          fetchSessions()
+        }}
+      />
+
+      <CvDecisionModal
+        isOpen={Boolean(passEmailCvs)}
+        type="approve"
+        sessionId={activeSessionId || undefined}
+        cvs={passEmailCvs || []}
+        applicationIdMap={applicationIdMap}
+        screeningResultMap={screeningResultMap}
+        onClose={() => setPassEmailCvs(null)}
         onSuccess={() => {
           refetchSessionCvs()
           fetchSessions()

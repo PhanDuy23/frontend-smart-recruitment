@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 interface CvDecisionModalProps {
   isOpen: boolean
   type: 'approve' | 'reject' | 'send_email'
+  sessionId?: string
   cvs: CVDetail[]
   applicationIdMap?: Map<string, string>
   screeningResultMap?: Map<string, ScreeningStatus>
@@ -19,7 +20,10 @@ interface CvDecisionModalProps {
 }
 
 function generateUUID(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+  if (
+    typeof crypto !== 'undefined' &&
+    typeof crypto.randomUUID === 'function'
+  ) {
     return crypto.randomUUID()
   }
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -32,6 +36,7 @@ function generateUUID(): string {
 export const CvDecisionModal: FC<CvDecisionModalProps> = ({
   isOpen,
   type,
+  sessionId,
   cvs,
   applicationIdMap,
   screeningResultMap,
@@ -39,12 +44,16 @@ export const CvDecisionModal: FC<CvDecisionModalProps> = ({
   onSuccess,
   onViewCv,
 }) => {
-  const { candidateEmailRepository, cvRepository } = useRepository()
+  const {
+    candidateEmailRepository,
+    cvRepository,
+    recruitmentSessionRepository,
+  } = useRepository()
 
   // Steps: 'confirm_reject' | 'confirm_approve' | 'preview_email'
-  const [step, setStep] = useState<'confirm_reject' | 'confirm_approve' | 'preview_email'>(
-    'confirm_approve',
-  )
+  const [step, setStep] = useState<
+    'confirm_reject' | 'confirm_approve' | 'preview_email'
+  >('confirm_approve')
 
   // Rejection note
   const [reason, setReason] = useState('')
@@ -67,9 +76,12 @@ export const CvDecisionModal: FC<CvDecisionModalProps> = ({
 
   const isMultiple = cvs.length > 1
   const firstCv = cvs[0]
-  const applicationId = firstCv && applicationIdMap ? applicationIdMap.get(firstCv.id) : null
+  const applicationId =
+    firstCv && applicationIdMap ? applicationIdMap.get(firstCv.id) : null
   const currentScreening =
-    firstCv && screeningResultMap ? screeningResultMap.get(firstCv.id) : undefined
+    firstCv && screeningResultMap
+      ? screeningResultMap.get(firstCv.id)
+      : undefined
 
   // Reset or setup initial step on open
   useEffect(() => {
@@ -126,6 +138,15 @@ export const CvDecisionModal: FC<CvDecisionModalProps> = ({
   const candidateName =
     firstCv?.candidate?.full_name?.trim() || firstCv?.title || 'Ứng viên'
 
+  const acceptInSession = async (importId: string) => {
+    if (!sessionId) {
+      throw new Error('Không xác định được phiên tuyển dụng của CV.')
+    }
+    await recruitmentSessionRepository.decideCv(sessionId, importId, {
+      action: 'approve',
+    })
+  }
+
   // ── Handlers ───────────────────────────────────────────────────────────────
 
   // 1. Confirm Reject
@@ -137,6 +158,7 @@ export const CvDecisionModal: FC<CvDecisionModalProps> = ({
         for (const c of cvs) {
           const appId = applicationIdMap?.get(c.id)
           if (appId) {
+            await acceptInSession(appId)
             await candidateEmailRepository.decideScreening(appId, {
               result: 'REJECTED',
               note: reason.trim() || undefined,
@@ -156,6 +178,7 @@ export const CvDecisionModal: FC<CvDecisionModalProps> = ({
         )
       } else {
         if (applicationId) {
+          await acceptInSession(applicationId)
           await candidateEmailRepository.decideScreening(applicationId, {
             result: 'REJECTED',
             note: reason.trim() || undefined,
@@ -193,6 +216,9 @@ export const CvDecisionModal: FC<CvDecisionModalProps> = ({
     if (sendEmailAfterApprove && applicationId && !isMultiple) {
       setIsSubmitting(true)
       try {
+        // Intake and screening are separate states. The assigned HR accepts the
+        // routed application in this session before recording the screening result.
+        await acceptInSession(applicationId)
         // Step 1: Mark as PASSED in backend DB
         await candidateEmailRepository.decideScreening(applicationId, {
           result: 'PASSED',
@@ -228,6 +254,7 @@ export const CvDecisionModal: FC<CvDecisionModalProps> = ({
         for (const c of cvs) {
           const appId = applicationIdMap?.get(c.id)
           if (appId) {
+            await acceptInSession(appId)
             await candidateEmailRepository.decideScreening(appId, {
               result: 'PASSED',
               note: 'Phê duyệt đạt vòng CV (duyệt hàng loạt)',
@@ -245,6 +272,7 @@ export const CvDecisionModal: FC<CvDecisionModalProps> = ({
         )
       } else {
         if (applicationId) {
+          await acceptInSession(applicationId)
           await candidateEmailRepository.decideScreening(applicationId, {
             result: 'PASSED',
             note: 'Phê duyệt đạt vòng CV',
@@ -425,7 +453,10 @@ export const CvDecisionModal: FC<CvDecisionModalProps> = ({
                     )}
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {[firstCv?.candidate?.email, firstCv?.candidate?.phone_number]
+                    {[
+                      firstCv?.candidate?.email,
+                      firstCv?.candidate?.phone_number,
+                    ]
                       .filter(Boolean)
                       .join(' • ') || 'Chưa cập nhật liên hệ'}
                   </div>
@@ -578,7 +609,10 @@ export const CvDecisionModal: FC<CvDecisionModalProps> = ({
                     )}
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {[firstCv?.candidate?.email, firstCv?.candidate?.phone_number]
+                    {[
+                      firstCv?.candidate?.email,
+                      firstCv?.candidate?.phone_number,
+                    ]
                       .filter(Boolean)
                       .join(' • ') || 'Chưa cập nhật liên hệ'}
                   </div>
@@ -601,7 +635,8 @@ export const CvDecisionModal: FC<CvDecisionModalProps> = ({
                       📧 Soạn và gửi email mời phỏng vấn cho ứng viên
                     </div>
                     <p className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80 mt-0.5 leading-relaxed">
-                      Chuyển sang màn hình xem trước và chỉnh sửa nội dung thư mời trước khi gửi qua hệ thống Gmail công ty.
+                      Chuyển sang màn hình xem trước và chỉnh sửa nội dung thư
+                      mời trước khi gửi qua hệ thống Gmail công ty.
                     </p>
                   </div>
                 </label>
@@ -610,7 +645,9 @@ export const CvDecisionModal: FC<CvDecisionModalProps> = ({
 
             {!isMultiple && !applicationId && (
               <div className="mb-4 rounded-xl border border-amber-200 dark:border-amber-900/40 bg-amber-50 dark:bg-amber-950/20 p-3 text-[11px] text-amber-800 dark:text-amber-300">
-                ℹ️ Hồ sơ này được tải lên thủ công (không thông qua luồng email của phiên tiếp nhận). Hệ thống sẽ chỉ ghi nhận kết quả phê duyệt nội bộ.
+                ℹ️ Hồ sơ này được tải lên thủ công (không thông qua luồng email
+                của phiên tiếp nhận). Hệ thống sẽ chỉ ghi nhận kết quả phê duyệt
+                nội bộ.
               </div>
             )}
 
@@ -698,7 +735,10 @@ export const CvDecisionModal: FC<CvDecisionModalProps> = ({
                     Gửi thư mời phỏng vấn
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Ứng viên: <strong className="text-slate-800 dark:text-slate-200">{candidateName}</strong>
+                    Ứng viên:{' '}
+                    <strong className="text-slate-800 dark:text-slate-200">
+                      {candidateName}
+                    </strong>
                   </p>
                 </div>
               </div>
@@ -718,12 +758,16 @@ export const CvDecisionModal: FC<CvDecisionModalProps> = ({
               </div>
             ) : previewError ? (
               <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-xs text-rose-700 dark:text-rose-300 space-y-2">
-                <div className="font-semibold">⚠️ Không thể tạo bản xem trước email</div>
+                <div className="font-semibold">
+                  ⚠️ Không thể tạo bản xem trước email
+                </div>
                 <p>{previewError}</p>
                 <div className="pt-2 flex justify-end">
                   <button
                     type="button"
-                    onClick={() => applicationId && fetchEmailPreview(applicationId)}
+                    onClick={() =>
+                      applicationId && fetchEmailPreview(applicationId)
+                    }
                     className="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-medium hover:bg-rose-700 transition cursor-pointer"
                   >
                     Thử lại
@@ -751,7 +795,10 @@ export const CvDecisionModal: FC<CvDecisionModalProps> = ({
                     </label>
                     {previewData?.recipient_source && (
                       <span className="text-[10px] px-2 py-0.5 rounded-md font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                        Nguồn: {previewData.recipient_source === 'CV' ? 'Trích xuất từ CV' : 'Người gửi thư gốc'}
+                        Nguồn:{' '}
+                        {previewData.recipient_source === 'CV'
+                          ? 'Trích xuất từ CV'
+                          : 'Người gửi thư gốc'}
                       </span>
                     )}
                   </div>
@@ -768,9 +815,19 @@ export const CvDecisionModal: FC<CvDecisionModalProps> = ({
                 {/* Sender info */}
                 {previewData?.from_email && (
                   <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2">
-                    <span>Gửi từ: <code className="font-mono text-slate-700 dark:text-slate-300">{previewData.from_email}</code></span>
+                    <span>
+                      Gửi từ:{' '}
+                      <code className="font-mono text-slate-700 dark:text-slate-300">
+                        {previewData.from_email}
+                      </code>
+                    </span>
                     <span>•</span>
-                    <span>Phản hồi về: <code className="font-mono text-slate-700 dark:text-slate-300">{previewData.reply_to}</code></span>
+                    <span>
+                      Phản hồi về:{' '}
+                      <code className="font-mono text-slate-700 dark:text-slate-300">
+                        {previewData.reply_to}
+                      </code>
+                    </span>
                   </div>
                 )}
 
@@ -820,7 +877,8 @@ export const CvDecisionModal: FC<CvDecisionModalProps> = ({
                     className="w-full text-xs font-mono leading-relaxed rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] p-3 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
                   />
                   <p className="text-[10px] text-slate-400 mt-1">
-                    💡 HR có thể tùy chỉnh lời chào và bổ sung các khung giờ phỏng vấn dự kiến trước khi gửi.
+                    💡 HR có thể tùy chỉnh lời chào và bổ sung các khung giờ
+                    phỏng vấn dự kiến trước khi gửi.
                   </p>
                 </div>
 

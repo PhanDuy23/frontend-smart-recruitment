@@ -9,6 +9,7 @@ export interface ChangeCvStatusModalProps {
   cvs: CVDetail[]
   onSuccess?: () => void
   onCustomUpdate?: (cvId: string, status: CvStatus) => Promise<void>
+  onPassCv?: (cv: CVDetail) => boolean | void | Promise<boolean | void>
 }
 
 export const CV_STATUS_OPTIONS: {
@@ -31,6 +32,7 @@ export const ChangeCvStatusModal: FC<ChangeCvStatusModalProps> = ({
   cvs,
   onSuccess,
   onCustomUpdate,
+  onPassCv,
 }) => {
   const { cvRepository } = useRepository()
   const [selectedStatus, setSelectedStatus] = useState<CvStatus>('active')
@@ -48,9 +50,25 @@ export const ChangeCvStatusModal: FC<ChangeCvStatusModalProps> = ({
 
   const isMultiple = cvs.length > 1
   const firstCv = cvs[0]
-  const candidateName = firstCv.candidate?.full_name || firstCv.title || 'Ứng viên'
+  const candidateName =
+    firstCv.candidate?.full_name || firstCv.title || 'Ứng viên'
 
   const handleSubmit = async () => {
+    // Gmail-imported applications need a screening decision and an email preview,
+    // not only a CV status update. Hand single-candidate pass actions to that flow.
+    if (selectedStatus === 'cv_passed' && cvs.length === 1 && onPassCv) {
+      setIsSubmitting(true)
+      try {
+        const opened = await onPassCv(cvs[0])
+        if (opened !== false) onClose()
+      } catch (err: any) {
+        toast.error(err?.message || 'Không thể mở luồng gửi thư pass CV.')
+      } finally {
+        setIsSubmitting(false)
+      }
+      return
+    }
+
     setIsSubmitting(true)
     try {
       if (onCustomUpdate) {
@@ -63,7 +81,9 @@ export const ChangeCvStatusModal: FC<ChangeCvStatusModalProps> = ({
         }
       }
 
-      const statusObj = CV_STATUS_OPTIONS.find((o) => o.value === selectedStatus)
+      const statusObj = CV_STATUS_OPTIONS.find(
+        (o) => o.value === selectedStatus,
+      )
       const statusLabel = statusObj?.label || selectedStatus
 
       if (isMultiple) {
@@ -184,6 +204,11 @@ export const ChangeCvStatusModal: FC<ChangeCvStatusModalProps> = ({
                 ))}
               </select>
             </div>
+            {selectedStatus === 'cv_passed' && cvs.length === 1 && onPassCv && (
+              <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                Tiếp tục để xác nhận kết quả và soạn thư thông báo cho ứng viên.
+              </p>
+            )}
           </div>
         </div>
 
@@ -224,7 +249,9 @@ export const ChangeCvStatusModal: FC<ChangeCvStatusModalProps> = ({
                 />
               </svg>
             )}
-            Đồng ý
+            {selectedStatus === 'cv_passed' && cvs.length === 1 && onPassCv
+              ? 'Tiếp tục soạn thư'
+              : 'Đồng ý'}
           </button>
         </div>
       </div>
