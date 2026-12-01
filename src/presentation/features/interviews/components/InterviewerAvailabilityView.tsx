@@ -624,7 +624,7 @@ export const InterviewerAvailabilityView: FC<
                       key={dayIso}
                       className="py-3 px-2 text-center border-r border-stone-200 dark:border-slate-700 transition"
                     >
-                      <p className="text-[11px] font-bold text-stone-500 dark:text-slate-400 uppercase tracking-wider">
+                      <p className="text-[11px] font-bold text-stone-900 dark:text-white uppercase tracking-wider">
                         {DAY_LABELS[i]}
                       </p>
                       <div className="mt-0.5 flex items-center justify-center gap-1">

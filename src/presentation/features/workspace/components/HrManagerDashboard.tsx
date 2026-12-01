@@ -459,7 +459,7 @@ function SessionsTable({
   return (
     <table className="w-full text-left text-xs border-collapse">
       <thead>
-        <tr className="border-b border-slate-200/80 dark:border-[#222E42] bg-slate-50/70 dark:bg-[#101725] text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
+        <tr className="border-b border-slate-200/80 dark:border-[#222E42] bg-slate-50/70 dark:bg-[#101725] text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
           <th className="px-5 py-3.5">Vị trí tuyển dụng</th>
           <th className="px-4 py-3.5">HR Phụ trách</th>
           <th className="px-4 py-3.5">Tiến độ chỉ tiêu</th>
@@ -593,7 +593,7 @@ function PendingJdsTable({
   return (
     <table className="w-full text-left text-xs border-collapse">
       <thead>
-        <tr className="border-b border-slate-200/80 dark:border-[#222E42] bg-slate-50/70 dark:bg-[#101725] text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
+        <tr className="border-b border-slate-200/80 dark:border-[#222E42] bg-slate-50/70 dark:bg-[#101725] text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
           <th className="px-5 py-3.5">Vị trí yêu cầu</th>
           <th className="px-4 py-3.5">Hiring Manager</th>
           <th className="px-4 py-3.5">Ngày gửi yêu cầu</th>

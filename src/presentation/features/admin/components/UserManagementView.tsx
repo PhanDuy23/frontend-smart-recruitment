@@ -266,7 +266,7 @@ export default function UserManagementView({
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-slate-200/80 dark:border-[#222E42] bg-slate-50/70 dark:bg-[#101725] text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <tr className="border-b border-slate-200/80 dark:border-[#222E42] bg-slate-50/70 dark:bg-[#101725] text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
                 <SortableTh
                   field="fullname"
                   currentSortField={sortField}

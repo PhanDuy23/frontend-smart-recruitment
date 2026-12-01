@@ -35,7 +35,7 @@ export function SortableTh({
     return (
       <th
         style={style}
-        className={`px-4 py-3.5 text-[12px] font-medium text-slate-500 dark:text-slate-400 tracking-wider ${align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'
+        className={`px-4 py-3.5 text-[12px] font-bold text-slate-900 dark:text-white tracking-wider ${align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'
           } ${className}`}
       >
         {children}
@@ -47,7 +47,7 @@ export function SortableTh({
     <th
       style={style}
       onClick={() => field && onSort && onSort(field)}
-      className={`group/th px-4 py-3.5 text-[12px] font-medium text-slate-500 dark:text-slate-400 tracking-wider cursor-pointer select-none transition hover:text-slate-700 dark:hover:text-slate-200 ${align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'
+      className={`group/th px-4 py-3.5 text-[12px] font-bold text-slate-900 dark:text-white tracking-wider cursor-pointer select-none transition hover:text-emerald-600 dark:hover:text-emerald-400 ${align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'
         } ${className}`}
     >
       <div className={`inline-flex items-center gap-1.5 ${alignClass}`}>

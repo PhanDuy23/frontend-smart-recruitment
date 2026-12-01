@@ -639,7 +639,7 @@ export default function InterviewSchedulePage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-stone-200 bg-stone-50/70 text-[11px] font-bold uppercase tracking-wider text-stone-600 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-300">
+                <tr className="border-b border-stone-200 bg-stone-50/70 text-[11px] font-bold uppercase tracking-wider text-stone-900 dark:border-slate-800 dark:bg-slate-800/40 dark:text-white">
                   <th className="py-3 px-4">Ứng viên</th>
                   <th className="py-3 px-4">Vị trí & Phiên tuyển dụng</th>
                   <th className="py-3 px-4">Trạng thái</th>
@@ -781,40 +781,42 @@ export default function InterviewSchedulePage() {
                         className="py-3.5 px-4 text-right whitespace-nowrap"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <div className="inline-flex items-center justify-end gap-2">
+                        <div className="inline-flex items-center justify-end gap-1.5">
                           {canManageSchedule && (
                             <button
                               type="button"
                               onClick={() => setSchedulingCv(cv)}
-                              className="inline-flex items-center justify-center rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-xs hover:border-emerald-600 hover:text-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500 dark:hover:text-emerald-400 transition cursor-pointer"
-                              title={cv.interview_schedule ? 'Đổi lịch phỏng vấn' : 'Đặt lịch phỏng vấn'}
+                              className="w-8 h-8 inline-flex items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-700 shadow-xs hover:border-emerald-600 hover:text-emerald-600 hover:bg-emerald-50/50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500 dark:hover:text-emerald-400 transition cursor-pointer"
+                              title={
+                                cv.interview_schedule
+                                  ? 'Đổi lịch phỏng vấn'
+                                  : 'Đặt lịch phỏng vấn'
+                              }
                             >
-                              {cv.interview_schedule ? 'Đổi lịch' : 'Đặt lịch'}
-                            </button>
-                          )}
-
-                          {canManageSchedule && cv.interview_schedule && (
-                            <button
-                              type="button"
-                              onClick={() => setInvitationModalCv(cv)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 transition cursor-pointer shadow-xs"
-                              title="Gửi thư mời phỏng vấn qua Gmail"
-                            >
-                              <svg className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                              <svg
+                                className="w-4 h-4"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                                strokeWidth={2}
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                />
                               </svg>
-                              Gửi thư mời
                             </button>
                           )}
 
                           <button
                             type="button"
                             onClick={() => setStatusModalCv(cv)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 dark:hover:bg-emerald-900/50 transition cursor-pointer shadow-xs"
+                            className="w-8 h-8 inline-flex items-center justify-center rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 dark:hover:bg-emerald-900/50 transition cursor-pointer shadow-xs"
                             title="Chuyển trạng thái hồ sơ"
                           >
                             <svg
-                              className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"
+                              className="w-4 h-4 text-emerald-600 dark:text-emerald-400"
                               viewBox="0 0 24 24"
                               fill="none"
                               stroke="currentColor"
@@ -826,7 +828,6 @@ export default function InterviewSchedulePage() {
                                 d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-12L21 7.5m0 0L16.5 12M21 7.5H7.5"
                               />
                             </svg>
-                            Chuyển trạng thái
                           </button>
                         </div>
                       </td>

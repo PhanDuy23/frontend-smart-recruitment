@@ -6,12 +6,14 @@ interface SessionDetailBannerProps {
   activeSession: RecruitmentSession
   onOpenJdModal: (session: RecruitmentSession) => void
   onBackToSessions: () => void
+  onUploadCv?: () => void
 }
 
 export const SessionDetailBanner: FC<SessionDetailBannerProps> = ({
   activeSession,
   onOpenJdModal,
   onBackToSessions,
+  onUploadCv,
 }) => {
   return (
     <div className="rs-session-banner rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] shadow-xs">
@@ -65,6 +67,36 @@ export const SessionDetailBanner: FC<SessionDetailBannerProps> = ({
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        {onUploadCv && (
+          <button
+            type="button"
+            className="rs-btn rs-btn-primary"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '12px',
+              padding: '8px 14px',
+              whiteSpace: 'nowrap',
+            }}
+            onClick={onUploadCv}
+          >
+            <svg
+              style={{ width: '14px', height: '14px' }}
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 4v16m8-8H4"
+              />
+            </svg>
+            Tải lên CV
+          </button>
+        )}
         <button
           type="button"
           className="rs-btn rs-btn-secondary"

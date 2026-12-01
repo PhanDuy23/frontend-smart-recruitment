@@ -404,7 +404,11 @@ export default function CVFileViewerModal({
               )}
               {effectiveUrl && (
                 <iframe
-                  src={effectiveUrl}
+                  src={
+                    effectiveUrl.includes('#')
+                      ? effectiveUrl
+                      : `${effectiveUrl}#toolbar=0&navpanes=0&scrollbar=1&view=FitH`
+                  }
                   title={fileName}
                   onLoad={() => setIsLoading(false)}
                   className="h-full w-full border-0 bg-slate-100 dark:bg-[#0E1522]"

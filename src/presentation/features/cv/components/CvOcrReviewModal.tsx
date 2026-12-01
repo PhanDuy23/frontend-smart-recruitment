@@ -332,7 +332,7 @@ export const CvOcrReviewModal: FC<CvOcrReviewModalProps> = ({
                   </div>
                 ) : (
                   <iframe
-                    src={`${effectiveFileUrl}#toolbar=0`}
+                    src={`${effectiveFileUrl}#toolbar=0&navpanes=0&scrollbar=1&view=FitH`}
                     className="w-full h-full min-h-[480px] rounded-xl border border-slate-200 dark:border-[#222E42] bg-white"
                     title={`CV gốc ${activeFile.file_name}`}
                   />

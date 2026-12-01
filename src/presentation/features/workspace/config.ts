@@ -124,6 +124,9 @@ export function isSectionVisibleForRole(
   // Ẩn CV Hub theo yêu cầu
   if (id === 'cv') return false
 
+  // Ẩn CV tiếp nhận (CV ngoài phiên) khỏi sidebar
+  if (id === 'email') return false
+
   const roleName = (typeof role === 'string' ? role : role?.name || '').toLowerCase()
   if (roleName === 'admin') {
     return id === 'overview' || id === 'admin'

@@ -6,6 +6,9 @@ import { RecruitmentSessionRepositoryImpl } from '@/infrastructure/repositories/
 import { EmailCvRepositoryImpl } from '@/infrastructure/repositories/EmailCvRepositoryImpl'
 import { CandidateEmailRepositoryImpl } from '@/infrastructure/repositories/CandidateEmailRepositoryImpl'
 import { AvailabilityRepositoryImpl } from '@/infrastructure/repositories/AvailabilityRepositoryImpl'
+import { EmailTemplateRepositoryImpl } from '@/infrastructure/repositories/EmailTemplateRepositoryImpl'
+import { InterviewInvitationRepositoryImpl } from '@/infrastructure/repositories/InterviewInvitationRepositoryImpl'
+import { OfferRepositoryImpl } from '@/infrastructure/repositories/OfferRepositoryImpl'
 
 // 1. Define interface for repositories
 export interface RepositoryContainer {
@@ -16,6 +19,9 @@ export interface RepositoryContainer {
   emailCvRepository: ReturnType<typeof EmailCvRepositoryImpl>
   candidateEmailRepository: ReturnType<typeof CandidateEmailRepositoryImpl>
   availabilityRepository: ReturnType<typeof AvailabilityRepositoryImpl>
+  emailTemplateRepository: ReturnType<typeof EmailTemplateRepositoryImpl>
+  interviewInvitationRepository: ReturnType<typeof InterviewInvitationRepositoryImpl>
+  offerRepository: ReturnType<typeof OfferRepositoryImpl>
 }
 
 // 2. Create context with explicit type
@@ -39,6 +45,9 @@ export const RepositoryProvider = ({ children }: RepositoryProviderProps) => {
       emailCvRepository: EmailCvRepositoryImpl(),
       candidateEmailRepository: CandidateEmailRepositoryImpl(),
       availabilityRepository: AvailabilityRepositoryImpl(),
+      emailTemplateRepository: EmailTemplateRepositoryImpl(),
+      interviewInvitationRepository: InterviewInvitationRepositoryImpl(),
+      offerRepository: OfferRepositoryImpl(),
     }),
     [],
   )

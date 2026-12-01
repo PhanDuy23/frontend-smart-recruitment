@@ -150,52 +150,23 @@ function ManagerWorkspace() {
           </label>
 
           <div className="hrm-toolbar-right">
-            <div
-              className="hrm-filter-pills"
-              role="group"
+            <select
+              id="hrm-status-filter-select"
               aria-label="Lọc trạng thái JD"
+              value={status}
+              onChange={(e) => {
+                setStatus(
+                  e.target.value as '' | 'PENDING_COMPLETION' | 'COMPLETED' | 'REJECTED',
+                )
+                setPage(1)
+              }}
+              className="hrm-filter-select"
             >
-              <button
-                type="button"
-                className={status === '' ? 'active' : ''}
-                onClick={() => {
-                  setStatus('')
-                  setPage(1)
-                }}
-              >
-                Tất cả
-              </button>
-              <button
-                type="button"
-                className={status === 'PENDING_COMPLETION' ? 'active' : ''}
-                onClick={() => {
-                  setStatus('PENDING_COMPLETION')
-                  setPage(1)
-                }}
-              >
-                Chờ bổ sung
-              </button>
-              <button
-                type="button"
-                className={status === 'COMPLETED' ? 'active' : ''}
-                onClick={() => {
-                  setStatus('COMPLETED')
-                  setPage(1)
-                }}
-              >
-                Đã hoàn thiện
-              </button>
-              <button
-                type="button"
-                className={status === 'REJECTED' ? 'active' : ''}
-                onClick={() => {
-                  setStatus('REJECTED')
-                  setPage(1)
-                }}
-              >
-                Đã từ chối
-              </button>
-            </div>
+              <option value="">Tất cả trạng thái</option>
+              <option value="PENDING_COMPLETION">Chờ bổ sung</option>
+              <option value="COMPLETED">Đã hoàn thiện</option>
+              <option value="REJECTED">Đã từ chối</option>
+            </select>
 
             <span className="hrm-count-badge">
               Hiển thị <strong>{list.data?.total ?? '—'}</strong> JD

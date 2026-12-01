@@ -1,5 +1,4 @@
-import HttpClient from '@/infrastructure/http/HttpClient'
-import { Endpoints } from '@/shared/endpoints'
+import { emailTemplateRepository } from '@/infrastructure/repositories/EmailTemplateRepositoryImpl'
 import {
   type EmailTemplate,
   type EmailTemplateListResponse,
@@ -7,94 +6,33 @@ import {
   type TemplateVariable,
 } from '@/domain/models/EmailTemplate'
 
-type Envelope<T> = { success: boolean; data: T }
-
 export const emailTemplateApi = {
-  async getVariables(signal?: AbortSignal): Promise<TemplateVariable[]> {
-    const client = HttpClient.getAxiosInstance()
-    const res = await client.get<Envelope<TemplateVariable[]>>(
-      Endpoints.EmailTemplates.VARIABLES,
-      { signal },
-    )
-    return res.data?.data || []
-  },
+  getVariables: (signal?: AbortSignal): Promise<TemplateVariable[]> =>
+    emailTemplateRepository.getVariables(signal),
 
-  async list(
+  list: (
     params?: {
       page?: number
       page_size?: number
       include_inactive?: boolean
     },
     signal?: AbortSignal,
-  ): Promise<EmailTemplateListResponse> {
-    const client = HttpClient.getAxiosInstance()
-    const res = await client.get<Envelope<EmailTemplateListResponse>>(
-      Endpoints.EmailTemplates.ROOT,
-      {
-        params: {
-          page: params?.page ?? 1,
-          page_size: params?.page_size ?? 20,
-          include_inactive: params?.include_inactive ?? false,
-        },
-        signal,
-      },
-    )
-    return (
-      res.data?.data || {
-        items: [],
-        page: 1,
-        page_size: 20,
-        has_next: false,
-      }
-    )
-  },
+  ): Promise<EmailTemplateListResponse> =>
+    emailTemplateRepository.list(params, signal),
 
-  async create(
+  create: (
     payload: SaveEmailTemplatePayload,
     signal?: AbortSignal,
-  ): Promise<EmailTemplate> {
-    const client = HttpClient.getAxiosInstance()
-    const res = await client.post<Envelope<EmailTemplate>>(
-      Endpoints.EmailTemplates.ROOT,
-      {
-        name: payload.name,
-        kind: payload.kind || 'INTERVIEW_INVITATION',
-        subject: payload.subject,
-        body: payload.body,
-        is_active: payload.is_active ?? true,
-      },
-      { signal },
-    )
-    return res.data?.data
-  },
+  ): Promise<EmailTemplate> =>
+    emailTemplateRepository.create(payload, signal),
 
-  async update(
+  update: (
     id: string,
     payload: SaveEmailTemplatePayload,
     signal?: AbortSignal,
-  ): Promise<EmailTemplate> {
-    const client = HttpClient.getAxiosInstance()
-    const res = await client.put<Envelope<EmailTemplate>>(
-      Endpoints.EmailTemplates.DETAIL(id),
-      {
-        name: payload.name,
-        kind: payload.kind || 'INTERVIEW_INVITATION',
-        subject: payload.subject,
-        body: payload.body,
-        is_active: payload.is_active ?? true,
-      },
-      { signal },
-    )
-    return res.data?.data
-  },
+  ): Promise<EmailTemplate> =>
+    emailTemplateRepository.update(id, payload, signal),
 
-  async setDefault(id: string, signal?: AbortSignal): Promise<EmailTemplate> {
-    const client = HttpClient.getAxiosInstance()
-    const res = await client.post<Envelope<EmailTemplate>>(
-      Endpoints.EmailTemplates.DEFAULT(id),
-      {},
-      { signal },
-    )
-    return res.data?.data
-  },
+  setDefault: (id: string, signal?: AbortSignal): Promise<EmailTemplate> =>
+    emailTemplateRepository.setDefault(id, signal),
 }

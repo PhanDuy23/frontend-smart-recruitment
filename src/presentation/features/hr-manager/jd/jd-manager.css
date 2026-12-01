@@ -600,34 +600,33 @@
   flex-wrap: wrap;
 }
 
-.hrm-filter-pills {
-  display: inline-flex;
-  background: #f1f5f9;
-  padding: 3px;
-  border-radius: 9px;
-  gap: 2px;
-}
-
-.hrm-filter-pills button {
-  border: none;
-  background: transparent;
-  padding: 6px 12px;
-  border-radius: 7px;
-  font-size: 12px;
+.hrm-filter-select {
+  height: 36px;
+  padding: 0 32px 0 12px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #334155;
+  font-size: 12.5px;
   font-weight: 600;
-  color: #64748b;
   cursor: pointer;
-  transition: all 0.15s;
+  outline: none;
+  transition: all 0.15s ease;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 14px;
 }
 
-.hrm-filter-pills button:hover {
-  color: #0f172a;
+.hrm-filter-select:hover {
+  border-color: #cbd5e1;
+  background-color: #f8fafc;
 }
 
-.hrm-filter-pills button.active {
-  background: #ffffff;
-  color: #0f172a;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+.hrm-filter-select:focus {
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
 }
 
 .hrm-count-badge {
@@ -860,6 +859,26 @@
 .dark .jd-status.completed {
   background: rgba(5, 150, 105, 0.15);
   color: #34d399;
+}
+
+.dark .hrm-filter-select {
+  background-color: #0e1522;
+  border-color: #222e42;
+  color: #cbd5e1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+}
+
+.dark .hrm-filter-select:hover {
+  border-color: #334155;
+}
+
+.dark .hrm-filter-select:focus {
+  border-color: #059669;
+}
+
+.dark .hrm-filter-select option {
+  background-color: #0e1522;
+  color: #f1f5f9;
 }
 
 .dark .hrm-assign-hr-select {

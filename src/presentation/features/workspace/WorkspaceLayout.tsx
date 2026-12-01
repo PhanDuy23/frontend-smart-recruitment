@@ -73,6 +73,16 @@ function CalendarIcon({ size = 18 }: { size?: number }) {
   )
 }
 
+function OfferIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <polyline points="16 11 18 13 22 9" />
+    </svg>
+  )
+}
+
 
 function SunIcon() {
   return (
@@ -148,6 +158,8 @@ function renderSectionIcon(id: string) {
       return <BriefcaseIcon />
     case 'interviews':
       return <CalendarIcon />
+    case 'offers':
+      return <OfferIcon />
     case 'email':
     case 'email_templates':
       return <MailIcon />
@@ -367,9 +379,9 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
               role="radio"
               aria-checked={theme === 'light'}
               title="Chế độ sáng"
+              aria-label="Chế độ sáng"
             >
               <SunIcon />
-              {!collapsed && <span>Light</span>}
             </button>
             <button
               type="button"
@@ -378,9 +390,9 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
               role="radio"
               aria-checked={theme === 'dark'}
               title="Chế độ tối"
+              aria-label="Chế độ tối"
             >
               <MoonIcon />
-              {!collapsed && <span>Dark</span>}
             </button>
           </div>
 

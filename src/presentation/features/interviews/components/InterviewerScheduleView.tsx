@@ -439,7 +439,7 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-stone-200 bg-stone-50/75 text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
+                <tr className="border-b border-stone-200 bg-stone-50/75 text-[11px] font-bold uppercase tracking-wider text-stone-900 dark:border-slate-800 dark:bg-slate-900/60 dark:text-white">
                   <th className="py-3.5 px-4">Ứng viên</th>
                   <th className="py-3.5 px-4">Vị trí & Phiên tuyển dụng</th>
                   <th className="py-3.5 px-4">Trạng thái</th>
@@ -559,13 +559,12 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setStatusModalCv(cv)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 dark:hover:bg-emerald-900/50 transition cursor-pointer shadow-xs"
-                            title="Chuyển trạng thái"
+                            className="w-8 h-8 inline-flex items-center justify-center rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 dark:hover:bg-emerald-900/50 transition cursor-pointer shadow-xs"
+                            title="Chuyển trạng thái hồ sơ"
                           >
-                            <svg className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2}>
+                            <svg className="w-4 h-4 text-emerald-600 dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2}>
                               <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-12L21 7.5m0 0L16.5 12M21 7.5H7.5" />
                             </svg>
-                            Chuyển trạng thái
                           </button>
                         </td>
                       </tr>

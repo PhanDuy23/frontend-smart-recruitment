@@ -590,8 +590,8 @@
 
 .rs-data-table th {
   background: #f8fafc;
-  color: #64748b;
-  font-weight: 500;
+  color: #0f172a;
+  font-weight: 700;
   font-size: 12px;
   letter-spacing: 0.02em;
   padding: 13px 20px;
@@ -1190,7 +1190,8 @@
 .dark .rs-table th,
 .dark .rs-data-table th {
   background: #101725 !important;
-  color: #94a3b8 !important;
+  color: #f8fafc !important;
+  font-weight: 700 !important;
   border-bottom-color: #222e42 !important;
 }
 

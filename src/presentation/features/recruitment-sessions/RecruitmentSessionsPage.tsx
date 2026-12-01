@@ -448,46 +448,8 @@ export default function RecruitmentSessionsPage() {
             activeSession={activeSession}
             onOpenJdModal={handleOpenJdModal}
             onBackToSessions={handleBackToSessions}
+            onUploadCv={() => setUploadCvModalOpen(true)}
           />
-
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">
-                Hồ sơ ứng tuyển trong phiên
-              </h3>
-              <span className="inline-flex items-center rounded-full bg-emerald-100 dark:bg-emerald-950/50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                {totalCvs} hồ sơ
-              </span>
-            </div>
-            <button
-              type="button"
-              className="rs-btn rs-btn-primary"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                fontSize: '12px',
-                padding: '8px 14px',
-                whiteSpace: 'nowrap',
-              }}
-              onClick={() => setUploadCvModalOpen(true)}
-            >
-              <svg
-                style={{ width: '14px', height: '14px' }}
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-              Tải lên CV
-            </button>
-          </div>
 
           <CVFilterBar
             value={cvFilters}
