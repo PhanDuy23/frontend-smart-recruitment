@@ -1,4 +1,4 @@
-﻿export type HmJdStatus =
+export type HmJdStatus =
   | 'DRAFT'
   | 'PENDING_COMPLETION'
   | 'COMPLETED'
@@ -14,6 +14,9 @@ export interface HmJdInput {
   description: string
   required_experience: string
   min_experience_months: number | null
+  employment_type?: string | null
+  work_mode?: string | null
+  work_location?: string | null
 }
 export interface HmJd extends HmJdInput {
   id: string

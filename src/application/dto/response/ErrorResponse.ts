@@ -1,5 +1,3 @@
-import { m } from '@/paraglide/messages'
-
 export interface FormattedErrorDetail {
   message: string
   status?: number
@@ -13,7 +11,7 @@ export interface FormattedError {
 
 export const getFormattedErrorMessage = (
   formattedError: unknown,
-  fallback = m.common_error_generic(),
+  fallback = 'Đã xảy ra lỗi. Vui lòng thử lại.',
 ) => {
   const error = formattedError as Partial<FormattedError>
 

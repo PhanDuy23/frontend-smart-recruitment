@@ -140,7 +140,21 @@ function ManagerWorkspace() {
       <section className="ws-panel jd-list">
         <div className="ws-table-toolbar hrm-toolbar">
           <label className="ws-search">
-            ⌕
+            <svg
+              className="hrm-search-icon"
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
             <input
               aria-label="Tìm JD đã gửi"
               value={draftSearch}
@@ -163,7 +177,7 @@ function ManagerWorkspace() {
               className="hrm-filter-select"
             >
               <option value="">Tất cả trạng thái</option>
-              <option value="PENDING_COMPLETION">Chờ bổ sung</option>
+              <option value="PENDING_COMPLETION">Chờ hoàn thiện</option>
               <option value="COMPLETED">Đã hoàn thiện</option>
               <option value="REJECTED">Đã từ chối</option>
             </select>
@@ -180,7 +194,22 @@ function ManagerWorkspace() {
                 void list.refetch()
               }}
             >
-              ↻ Làm mới
+              <svg
+                className={list.isFetching ? 'hrm-spin' : undefined}
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <polyline points="23 4 23 10 17 10" />
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+              </svg>
+              Làm mới
             </button>
           </div>
         </div>
@@ -262,7 +291,7 @@ function ManagerWorkspace() {
                     const statusLabel = isRejected
                       ? 'Đã từ chối'
                       : isPending
-                        ? 'Chờ bổ sung'
+                        ? 'Chờ hoàn thiện'
                         : 'Đã hoàn thiện'
                     const empLabel = jd.employment_type
                       ? valueLabels[jd.employment_type] || jd.employment_type
@@ -297,16 +326,20 @@ function ManagerWorkspace() {
                               )}
                             </div>
                             <small className="hrm-exp-sub">
-                              {jd.min_experience_months != null
-                                ? `Tối thiểu ${formatExperienceYears(jd.min_experience_months)} kinh nghiệm`
-                                : 'Không giới hạn số tháng kinh nghiệm'}
+                              {jd.min_experience_months == null
+                                ? 'Không giới hạn số tháng kinh nghiệm'
+                                : jd.min_experience_months <= 0
+                                  ? 'Không yêu cầu kinh nghiệm'
+                                  : `Tối thiểu ${formatExperienceYears(jd.min_experience_months)} kinh nghiệm`}
                             </small>
                           </div>
                         </td>
                         <td>
                           <div className="jd-skill-tags">
                             {(jd.skills || []).slice(0, 3).map((s) => (
-                              <span key={s}>{s}</span>
+                              <span key={s} title={s}>
+                                {s}
+                              </span>
                             ))}
                             {(jd.skills || []).length > 3 && (
                               <span className="more">
@@ -448,9 +481,6 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
     `Ứng viên gửi email ứng tuyển đính kèm CV đến ${defaultMailbox} với tiêu đề chứa mã đợt tuyển dụng hoặc gửi trực tiếp tới email của phiên.`
   const initial = {
     benefits: jd.benefits || '',
-    employment_type: jd.employment_type || '',
-    work_mode: jd.work_mode || '',
-    work_location: jd.work_location || '',
     contact_email: jd.contact_email || defaultMailbox,
     contact_phone: jd.contact_phone || '',
     application_instructions: jd.application_instructions || defaultInstructions,
@@ -470,8 +500,9 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
   const [copiedSyntax, setCopiedSyntax] = useState(false)
   const [copiedEmail, setCopiedEmail] = useState(false)
 
-  // Rejection state
+  // Rejection / Request changes state
   const [rejecting, setRejecting] = useState(false)
+  const [rejectMode, setRejectMode] = useState<'REJECTED' | 'REQUESTED_CHANGES'>('REJECTED')
   const [rejectReason, setRejectReason] = useState('')
   const [rejectError, setRejectError] = useState('')
 
@@ -509,9 +540,9 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
     }
     return {
       benefits: form.benefits.trim() || null,
-      employment_type: form.employment_type || null,
-      work_mode: form.work_mode || null,
-      work_location: form.work_location.trim() || null,
+      employment_type: jd.employment_type || null,
+      work_mode: jd.work_mode || null,
+      work_location: jd.work_location || null,
       contact_email: form.contact_email.trim() || defaultMailbox,
       contact_phone: form.contact_phone.trim() || null,
       application_instructions:
@@ -519,11 +550,39 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
     } as RecruitmentInfo
   }
   const save = useMutation({
-    mutationFn: (body: RecruitmentInfo) => hrManagerJdApi.update(jd.id, body),
+    mutationFn: async (body: RecruitmentInfo) => {
+      const updated = await hrManagerJdApi.update(jd.id, body)
+      const isCompleteReady = Boolean(
+        updated.status === 'PENDING_COMPLETION' &&
+          updated.role?.trim() &&
+          updated.level?.trim() &&
+          updated.description?.trim() &&
+          (updated.skills?.length ?? 0) > 0 &&
+          updated.benefits?.trim() &&
+          updated.employment_type &&
+          updated.work_mode &&
+          (updated.work_mode === 'REMOTE' || updated.work_location?.trim()) &&
+          updated.contact_email?.trim() &&
+          updated.application_instructions?.trim(),
+      )
+      if (isCompleteReady) {
+        try {
+          const completed = await hrManagerJdApi.complete(jd.id)
+          return { jd: completed, autoCompleted: true }
+        } catch {
+          return { jd: updated, autoCompleted: false }
+        }
+      }
+      return { jd: updated, autoCompleted: false }
+    },
     retry: false,
-    onSuccess: (updated) => {
+    onSuccess: ({ jd: updated, autoCompleted }) => {
       saved(updated)
-      toast.success('Đã lưu thông tin tuyển dụng thành công!')
+      toast.success(
+        autoCompleted
+          ? 'Đã lưu và tự động chuyển JD sang trạng thái Đã hoàn thiện!'
+          : 'Đã lưu thông tin tuyển dụng thành công!',
+      )
     },
     onError: (err: any) => {
       toast.error(hmJdError(err) || 'Không thể lưu thông tin tuyển dụng.')
@@ -597,10 +656,16 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
     mutationFn: async (reason: string) => {
       const clean = reason.trim()
       if (!clean) {
-        setRejectError('Lý do từ chối không được để trống.')
-        throw new Error('Lý do từ chối không được để trống.')
+        setRejectError(
+          rejectMode === 'REQUESTED_CHANGES'
+            ? 'Nội dung yêu cầu chỉnh sửa không được để trống.'
+            : 'Lý do từ chối không được để trống.',
+        )
+        throw new Error('Vui lòng nhập lý do.')
       }
-      return hrManagerJdApi.reject(jd.id, clean)
+      return rejectMode === 'REQUESTED_CHANGES'
+        ? hrManagerJdApi.requestChanges(jd.id, clean)
+        : hrManagerJdApi.reject(jd.id, clean)
     },
     retry: false,
     onSuccess: (updated) => {
@@ -608,10 +673,19 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
       setRejecting(false)
       setRejectReason('')
       setRejectError('')
-      toast.success('Đã từ chối yêu cầu JD thành công!')
+      toast.success(
+        rejectMode === 'REQUESTED_CHANGES'
+          ? 'Đã gửi yêu cầu chỉnh sửa về Hiring Manager!'
+          : 'Đã từ chối yêu cầu JD thành công!',
+      )
     },
     onError: (err: any) => {
-      toast.error(hmJdError(err) || 'Không thể từ chối JD.')
+      toast.error(
+        hmJdError(err) ||
+          (rejectMode === 'REQUESTED_CHANGES'
+            ? 'Không thể gửi yêu cầu chỉnh sửa.'
+            : 'Không thể từ chối JD.'),
+      )
     },
   })
 
@@ -657,12 +731,12 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
     if (!body) return
     save.mutate(body)
   }
-  const ready = Boolean(
-    form.benefits.trim() &&
-    form.employment_type &&
-    form.work_mode &&
-    (form.work_mode === 'REMOTE' || form.work_location.trim()),
+  const hasWorkplace = Boolean(
+    jd.employment_type &&
+    jd.work_mode &&
+    (jd.work_mode === 'REMOTE' || jd.work_location?.trim()),
   )
+  const ready = Boolean(form.benefits.trim() && hasWorkplace)
   const preview = { ...jd, ...form }
   const hrsList = sessionOptions.data?.hrs || []
 
@@ -721,7 +795,7 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                 {isRejected
                   ? 'Đã từ chối'
                   : editable
-                    ? 'Chờ bổ sung'
+                    ? 'Chờ hoàn thiện'
                     : 'Đã hoàn thiện'}
               </span>
               <small>Cập nhật {date(jd.updated_at)}</small>
@@ -774,7 +848,7 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                 draft={{
                   role: jd.role,
                   level: jd.level,
-                  skills: jd.skills,
+                  skills: jd.skills || [],
                   description: jd.description,
                   required_experience: jd.required_experience,
                   months: jd.min_experience_months?.toString() || '',
@@ -783,7 +857,7 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                   isRejected
                     ? 'Đã từ chối'
                     : editable
-                      ? 'Chờ bổ sung'
+                      ? 'Chờ hoàn thiện'
                       : 'Đã hoàn thiện'
                 }
               />
@@ -894,60 +968,53 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                 <div className="jd-main-fields">
                   <section>
                     <h3>
-                      <span>01</span> Điều kiện làm việc
+                      <span>01</span> Điều kiện làm việc (từ Hiring Manager)
                     </h3>
+                    {!hasWorkplace && (
+                      <div
+                        role="alert"
+                        className="jd-error"
+                        style={{ marginBottom: '12px' }}
+                      >
+                        Hiring Manager chưa điền đủ điều kiện làm việc (Loại hình / Hình thức / Địa điểm). Hãy bấm <strong>Yêu cầu chỉnh sửa</strong> để Hiring Manager bổ sung trước khi đăng phiên.
+                      </div>
+                    )}
                     <div className="jd-two-fields">
                       <label>
-                        Loại hình công việc *
-                        <select
-                          value={form.employment_type}
-                          disabled={!editable || busy}
-                          onChange={(e) =>
-                            set('employment_type', e.target.value)
+                        Loại hình công việc
+                        <input
+                          type="text"
+                          readOnly
+                          disabled
+                          value={
+                            (jd.employment_type &&
+                              valueLabels[jd.employment_type]) ||
+                            jd.employment_type ||
+                            'Chưa thiết lập'
                           }
-                        >
-                          <option value="">Chọn loại hình...</option>
-                          {[
-                            'FULL_TIME',
-                            'PART_TIME',
-                            'INTERNSHIP',
-                            'CONTRACT',
-                            'FREELANCE',
-                          ].map((v) => (
-                            <option key={v} value={v}>
-                              {valueLabels[v]}
-                            </option>
-                          ))}
-                        </select>
+                        />
                       </label>
                       <label>
-                        Hình thức làm việc *
-                        <select
-                          value={form.work_mode}
-                          disabled={!editable || busy}
-                          onChange={(e) => set('work_mode', e.target.value)}
-                        >
-                          <option value="">Chọn hình thức...</option>
-                          {['ONSITE', 'HYBRID', 'REMOTE'].map((v) => (
-                            <option key={v} value={v}>
-                              {valueLabels[v]}
-                            </option>
-                          ))}
-                        </select>
+                        Hình thức làm việc
+                        <input
+                          type="text"
+                          readOnly
+                          disabled
+                          value={
+                            (jd.work_mode && valueLabels[jd.work_mode]) ||
+                            jd.work_mode ||
+                            'Chưa thiết lập'
+                          }
+                        />
                       </label>
                     </div>
                     <label>
                       Địa điểm làm việc
-                      {form.work_mode && form.work_mode !== 'REMOTE'
-                        ? ' *'
-                        : ''}
-                      <textarea
-                        rows={2}
-                        maxLength={2000}
-                        value={form.work_location}
-                        disabled={!editable || busy}
-                        onChange={(e) => set('work_location', e.target.value)}
-                        placeholder="Địa chỉ làm việc hoặc phạm vi làm việc từ xa"
+                      <input
+                        type="text"
+                        readOnly
+                        disabled
+                        value={jd.work_location || 'Chưa thiết lập'}
                       />
                     </label>
                   </section>
@@ -971,15 +1038,15 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                     <h3>
                       <span>03</span> Tiếp nhận hồ sơ & Liên hệ
                     </h3>
-                    <div className="hrm-auto-intake-card">
-                      <div className="hrm-auto-intake-header">
-                        <span className="hrm-auto-badge">⚡ Tự động cấu hình</span>
-                        <code className="hrm-auto-mailbox">{defaultMailbox}</code>
-                      </div>
-                      <p className="hrm-auto-intake-hint">
-                        Hòm thư tuyển dụng được thiết lập tự động từ hệ thống. Khi bạn bấm <strong>Đăng phiên</strong>, hệ thống sẽ tự động cấp <strong>mã phiên (intake code)</strong> và email tiếp nhận hồ sơ riêng để quét &amp; phân luồng CV.
-                      </p>
-                    </div>
+                    <label>
+                      Email tiếp nhận hồ sơ
+                      <input
+                        type="email"
+                        readOnly
+                        disabled
+                        value={defaultMailbox}
+                      />
+                    </label>
                     <label style={{ marginTop: '14px' }}>
                       Số điện thoại liên hệ (tuỳ chọn)
                       <input
@@ -1005,9 +1072,11 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                           <span className="hrm-badge level">{jd.level}</span>
                         )}
                         <span className="hrm-badge exp">
-                          {jd.min_experience_months != null
-                            ? `${formatExperienceYears(jd.min_experience_months)} KN tối thiểu`
-                            : 'Kinh nghiệm theo JD'}
+                          {jd.min_experience_months == null
+                            ? 'Kinh nghiệm theo JD'
+                            : jd.min_experience_months <= 0
+                              ? 'Không yêu cầu kinh nghiệm'
+                              : `${formatExperienceYears(jd.min_experience_months)} KN tối thiểu`}
                         </span>
                       </div>
                     </div>
@@ -1178,18 +1247,34 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
             <div className="hrm-footer-left">
               <ExportJdPdfButton jd={jd} />
               {canReject && (
-                <button
-                  type="button"
-                  className="jd-delete-button"
-                  disabled={busy}
-                  onClick={() => {
-                    setRejecting(true)
-                    setRejectReason('')
-                    setRejectError('')
-                  }}
-                >
-                  ✕ Từ chối JD
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="ws-button secondary"
+                    disabled={busy}
+                    onClick={() => {
+                      setRejectMode('REQUESTED_CHANGES')
+                      setRejecting(true)
+                      setRejectReason('')
+                      setRejectError('')
+                    }}
+                  >
+                    Yêu cầu chỉnh sửa
+                  </button>
+                  <button
+                    type="button"
+                    className="jd-delete-button"
+                    disabled={busy}
+                    onClick={() => {
+                      setRejectMode('REJECTED')
+                      setRejecting(true)
+                      setRejectReason('')
+                      setRejectError('')
+                    }}
+                  >
+                    ✕ Từ chối JD
+                  </button>
+                </>
               )}
             </div>
             <span>
@@ -1218,7 +1303,7 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                 <button
                   type="submit"
                   className="ws-button secondary"
-                  disabled={busy || !dirty || tab !== 'form'}
+                  disabled={busy || (!dirty && !ready) || tab !== 'form'}
                 >
                   {save.isPending ? 'Đang lưu...' : 'Lưu thông tin'}
                 </button>
@@ -1254,12 +1339,25 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
         </form>
       </section>
 
-      {/* Reject JD Confirmation Modal */}
+      {/* Reject / Request Changes JD Confirmation Modal */}
       <RejectJdModal
         isOpen={rejecting}
         isPending={reject.isPending}
+        title={
+          rejectMode === 'REQUESTED_CHANGES'
+            ? 'Yêu cầu Hiring Manager chỉnh sửa JD'
+            : undefined
+        }
+        description={
+          rejectMode === 'REQUESTED_CHANGES'
+            ? 'Nhập các nội dung cần Hiring Manager bổ sung hoặc chỉnh sửa lại trước khi gửi tiếp.'
+            : undefined
+        }
+        confirmText={
+          rejectMode === 'REQUESTED_CHANGES' ? 'Gửi yêu cầu chỉnh sửa' : undefined
+        }
         reason={rejectReason}
-        error={rejectError || hmJdError(reject.error)}
+        error={rejectError || (reject.error ? hmJdError(reject.error) : '')}
         onChangeReason={(val) => {
           setRejectReason(val)
           if (rejectError) setRejectError('')

@@ -321,7 +321,7 @@ export const EmailTemplateModal: FC<EmailTemplateModalProps> = ({
     const trimmedBody = editorRef.current ? domToText(editorRef.current).trim() : body.trim()
 
     if (!trimmedName) {
-      toast.error('Vui lòng nhập tên mẫu template.')
+      toast.error('Vui lòng nhập tên mẫu email.')
       return
     }
     if (!trimmedSubject) {

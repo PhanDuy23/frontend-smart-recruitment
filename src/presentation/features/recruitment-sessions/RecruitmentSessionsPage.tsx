@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { keepPreviousData } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { useRepository } from '@/di/RepositoriesProvider'
+import { hmJdApi } from '@/infrastructure/services/hmJdApi'
+import { hrManagerJdApi } from '@/infrastructure/services/hrManagerJdApi'
 import {
   type CreateSessionPayload,
   type RecruitmentSession,
@@ -23,11 +25,13 @@ import {
 import UploadCvModal from '@/presentation/components/UploadCvModal'
 import {
   CreateSessionModal,
+  GmailSyncBar,
   SessionCardList,
   SessionCvTable,
   SessionDetailBanner,
   SessionDetailModal,
   SessionFilterBar,
+  SessionGmailIntakeTab,
   SessionJdModal,
 } from './components'
 import './sessions.css'
@@ -41,6 +45,8 @@ export default function RecruitmentSessionsPage() {
   ).toLowerCase()
   const isHrManager = roleName === 'hr_manager'
   const isHr = roleName === 'hr'
+  const isHiringManager =
+    roleName === 'hiring_manager' || roleName.includes('hiring_manager')
 
   // Sessions state
   const [sessions, setSessions] = useState<RecruitmentSession[]>([])
@@ -59,6 +65,10 @@ export default function RecruitmentSessionsPage() {
 
   // Active Session for CV List View
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null)
+  const [sessionTab, setSessionTab] = useState<'gmail_intake' | 'cv_list'>(
+    'cv_list',
+  )
+  const [intakeRefreshKey, setIntakeRefreshKey] = useState(0)
   const activeSession = useMemo(
     () => sessions.find((s) => s.id === activeSessionId) || null,
     [sessions, activeSessionId],
@@ -303,9 +313,57 @@ export default function RecruitmentSessionsPage() {
     setJdModalData(null)
     setLoadingJdModal(true)
     try {
-      const detail = await recruitmentSessionRepository.detail(session.id)
-      if (detail.job_description) {
-        setJdModalData(detail.job_description)
+      const [detail, fullJd] = await Promise.all([
+        recruitmentSessionRepository.detail(session.id),
+        session.jd_id && isHrManager
+          ? hrManagerJdApi.detail(session.jd_id).catch(() => null)
+          : session.jd_id && isHiringManager
+            ? hmJdApi.detail(session.jd_id).catch(() => null)
+            : Promise.resolve(null),
+      ])
+
+      const mergedJd: SessionJdDetail | null = fullJd
+        ? {
+            id: fullJd.id,
+            role: fullJd.role,
+            level: fullJd.level,
+            skills: fullJd.skills,
+            description: fullJd.description,
+            required_experience: fullJd.required_experience,
+            min_experience_months: fullJd.min_experience_months,
+            benefits: fullJd.benefits,
+            employment_type: fullJd.employment_type,
+            work_mode: fullJd.work_mode,
+            work_location: fullJd.work_location,
+            contact_email: fullJd.contact_email,
+            contact_phone: fullJd.contact_phone,
+            application_instructions: fullJd.application_instructions,
+            status: fullJd.status,
+          }
+        : detail.job_description
+          ? { ...detail.job_description }
+          : null
+
+      if (mergedJd) {
+        setJdModalData(mergedJd)
+      }
+
+      // Role HR chỉ nhận SessionJdSummary từ API detail (không có description/benefits);
+      // tự động mở tab file PDF nơi backend xuất đầy đủ nội dung JD.
+      if (!fullJd && !mergedJd?.description) {
+        setJdModalView('file')
+        setLoadingJdPdf(true)
+        try {
+          const blob = await recruitmentSessionRepository.downloadJdPdf(
+            session.id,
+          )
+          setJdPdfUrl(URL.createObjectURL(blob))
+        } catch {
+          // fallback về tab info nếu PDF lỗi
+          setJdModalView('info')
+        } finally {
+          setLoadingJdPdf(false)
+        }
       }
     } catch (err: any) {
       toast.error(
@@ -416,6 +474,14 @@ export default function RecruitmentSessionsPage() {
       {/* VIEW 1: SESSION LIST */}
       {!activeSession && (
         <section>
+          {isHrManager && (
+            <GmailSyncBar
+              onSynced={() => {
+                handleRefresh()
+              }}
+            />
+          )}
+
           <SessionFilterBar
             sessionSearch={sessionSearch}
             setSessionSearch={setSessionSearch}
@@ -444,66 +510,162 @@ export default function RecruitmentSessionsPage() {
       {/* VIEW 2: ACTIVE SESSION CV LIST */}
       {activeSession && (
         <section className="space-y-4">
+          {isHrManager && (
+            <GmailSyncBar
+              onSynced={() => {
+                handleRefresh()
+                refetchSessionCvs()
+                setIntakeRefreshKey((k) => k + 1)
+              }}
+            />
+          )}
+
           <SessionDetailBanner
             activeSession={activeSession}
             onOpenJdModal={handleOpenJdModal}
             onBackToSessions={handleBackToSessions}
             onUploadCv={() => setUploadCvModalOpen(true)}
+            disableUploadCv={isHiringManager}
           />
 
-          <CVFilterBar
-            value={cvFilters}
-            onChange={handleCvFiltersChange}
-            onRefresh={() => refetchSessionCvs()}
-            isFetching={isFetchingCvs}
-          />
-
-          {isCvFilterError && (
-            <div className="flex items-center justify-between rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/40 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-300">
-              <span>
-                ⚠️ Lỗi khi lọc hồ sơ ứng tuyển:{' '}
-                {(cvFilterError as any)?.error?.message ||
-                  (cvFilterError as any)?.message ||
-                  'Không thể tải dữ liệu'}
-              </span>
-              <button
-                type="button"
-                onClick={() => refetchSessionCvs()}
-                className="font-semibold underline hover:no-underline cursor-pointer"
+          {/* Tab Switcher: CV chờ tiếp nhận (Gmail) vs Danh sách hồ sơ trong phiên */}
+          <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-[#222E42] pb-2">
+            <button
+              type="button"
+              onClick={() => setSessionTab('gmail_intake')}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                sessionTab === 'gmail_intake'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'bg-white dark:bg-[#131926] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-[#222E42] hover:bg-slate-50 dark:hover:bg-[#1A2234]'
+              }`}
+            >
+              <span>CV chờ tiếp nhận (từ Gmail)</span>
+              {(activeSession.pending_cv_count || 0) > 0 && (
+                <span
+                  className={`inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    sessionTab === 'gmail_intake'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                  }`}
+                >
+                  {activeSession.pending_cv_count}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSessionTab('cv_list')}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                sessionTab === 'cv_list'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'bg-white dark:bg-[#131926] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-[#222E42] hover:bg-slate-50 dark:hover:bg-[#1A2234]'
+              }`}
+            >
+              <span>Danh sách hồ sơ trong phiên</span>
+              <span
+                className={`inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                  sessionTab === 'cv_list'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                }`}
               >
-                Thử lại
-              </button>
-            </div>
-          )}
+                {totalCvs}
+              </span>
+            </button>
+          </div>
 
-          <SessionCvTable
-            sessionLevel={activeSession.jd_level}
-            cvs={sessionCvs}
-            totalCvs={totalCvs}
-            loadingCvs={loadingCvs || isFetchingCvs}
-            page={cvPage}
-            pageSize={cvPageSize}
-            onPageChange={setCvPage}
-            onPageSizeChange={(newSize) => {
-              setCvPageSize(newSize)
-              setCvPage(1)
-            }}
-            sortField={cvFilters.sortField}
-            sortOrder={cvFilters.sortOrder}
-            onSort={(field) => {
-              setCvFilters((prev) => ({
-                ...prev,
-                sortField: field,
-                sortOrder:
-                  prev.sortField === field && prev.sortOrder === 'desc'
-                    ? 'asc'
-                    : 'desc',
-              }))
-            }}
-            onOpenCvModal={(cv) => setSelectedCv(cv)}
-            onOpenOcrReview={(cv) => setReviewingOcrCv(cv)}
-            onOpenStatusModal={(cvs) => setStatusModalCvs(cvs)}
-          />
+          {sessionTab === 'gmail_intake' ? (
+            <SessionGmailIntakeTab
+              session={activeSession}
+              canDecide={Boolean(
+                isHr &&
+                  activeSession.status === 'OPEN' &&
+                  activeSession.assigned_hr_id === user?.id,
+              )}
+              disabledReason={
+                isHiringManager
+                  ? 'Hiring Manager chỉ có quyền xem hồ sơ'
+                  : activeSession.status !== 'OPEN'
+                    ? 'Phiên tuyển dụng đã đóng'
+                    : 'Chỉ HR được phân công phụ trách phiên này mới được tiếp nhận hoặc đánh dấu không hợp lệ'
+              }
+              refreshKey={intakeRefreshKey}
+              onDecisionSuccess={(counts) => {
+                if (counts) {
+                  setSessions((prev) =>
+                    prev.map((s) =>
+                      s.id === activeSession.id
+                        ? {
+                            ...s,
+                            hired_count: counts.hired_count,
+                            pending_cv_count: counts.pending_cv_count,
+                            total_cv_count: counts.total_cv_count,
+                          }
+                        : s,
+                    ),
+                  )
+                }
+                refetchSessionCvs()
+              }}
+            />
+          ) : (
+            <>
+              <CVFilterBar
+                value={cvFilters}
+                onChange={handleCvFiltersChange}
+                onRefresh={() => refetchSessionCvs()}
+                isFetching={isFetchingCvs}
+              />
+
+              {isCvFilterError && (
+                <div className="flex items-center justify-between rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/40 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-300">
+                  <span>
+                    ⚠️ Lỗi khi lọc hồ sơ ứng tuyển:{' '}
+                    {(cvFilterError as any)?.error?.message ||
+                      (cvFilterError as any)?.message ||
+                      'Không thể tải dữ liệu'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => refetchSessionCvs()}
+                    className="font-semibold underline hover:no-underline cursor-pointer"
+                  >
+                    Thử lại
+                  </button>
+                </div>
+              )}
+
+              <SessionCvTable
+                sessionLevel={activeSession.jd_level}
+                cvs={sessionCvs}
+                totalCvs={totalCvs}
+                loadingCvs={loadingCvs || isFetchingCvs}
+                page={cvPage}
+                pageSize={cvPageSize}
+                onPageChange={setCvPage}
+                onPageSizeChange={(newSize) => {
+                  setCvPageSize(newSize)
+                  setCvPage(1)
+                }}
+                sortField={cvFilters.sortField}
+                sortOrder={cvFilters.sortOrder}
+                onSort={(field) => {
+                  setCvFilters((prev) => ({
+                    ...prev,
+                    sortField: field,
+                    sortOrder:
+                      prev.sortField === field && prev.sortOrder === 'desc'
+                        ? 'asc'
+                        : 'desc',
+                  }))
+                }}
+                onOpenCvModal={(cv) => setSelectedCv(cv)}
+                onOpenOcrReview={(cv) => setReviewingOcrCv(cv)}
+                onOpenStatusModal={(cvs) => setStatusModalCvs(cvs)}
+                readOnly={isHiringManager}
+              />
+            </>
+          )}
         </section>
       )}
 

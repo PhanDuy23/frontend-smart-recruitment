@@ -1,4 +1,3 @@
-import { m } from '@/paraglide/messages'
 import { getLocale } from '@/paraglide/runtime.js'
 import type { FormattedError } from '@/application/dto/response/ErrorResponse'
 import type { RefreshTokenResponse } from '@/domain/models/Auth'
@@ -105,7 +104,8 @@ class HttpClient {
         error.config?.url,
       )
       throw this.formatError({
-        message: `Network Error: ${error.message} (${error.code || 'UNKNOWN'}). Kiểm tra kết nối tới ${error.config?.baseURL || ''}`,
+        message:
+          'Không thể kết nối tới máy chủ. Vui lòng kiểm tra kết nối mạng và thử lại.',
         status: undefined,
         path: error.config?.url,
       })
@@ -151,7 +151,9 @@ class HttpClient {
     this.isRefreshing = true
     const refreshToken = getStoredRefreshToken()
     if (!refreshToken) {
-      this.rejectRefreshQueue(new Error(m.missing_refresh_token()))
+      this.rejectRefreshQueue(
+        new Error('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.'),
+      )
       return this.handleLogout()
     }
     try {
@@ -222,20 +224,58 @@ class HttpClient {
               .join(', ')
           : undefined
 
+    const rawMessage =
+      message ||
+      detailMsg ||
+      Object.values(normalizedPayload?.errors || {}).join(', ') ||
+      normalizedPayload?.message ||
+      normalizedPayload?.error?.message ||
+      'Đã xảy ra lỗi. Vui lòng thử lại.'
+
     return {
       error: {
-        message:
-          message ||
-          detailMsg ||
-          Object.values(normalizedPayload?.errors || {}).join(', ') ||
-          normalizedPayload?.message ||
-          normalizedPayload?.error?.message ||
-          m.common_error_generic(),
+        message: this.normalizeVietnameseMessage(rawMessage),
         status: status ?? normalizedPayload?.status,
         timestamp: new Date().toISOString(),
         path: path ?? normalizedPayload?.path,
       },
     }
+  }
+
+  private normalizeVietnameseMessage(raw: string): string {
+    const msg = raw.trim()
+    const lower = msg.toLowerCase()
+    if (
+      lower === 'not authenticated' ||
+      lower === 'could not validate credentials'
+    ) {
+      return 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.'
+    }
+    if (lower.includes('invalid email or password')) {
+      return 'Email hoặc mật khẩu không chính xác.'
+    }
+    if (msg === 'HR or HR Manager permission required.') {
+      return 'Tài khoản hiện tại không có quyền thực hiện thao tác này (yêu cầu HR hoặc HR Manager).'
+    }
+    if (msg === 'HR Manager permission required.') {
+      return 'Chỉ tài khoản HR Manager mới có quyền thực hiện thao tác này.'
+    }
+    if (lower.includes('provide at least one field to update')) {
+      return 'Vui lòng cung cấp ít nhất một thông tin cần cập nhật.'
+    }
+    if (lower.includes('value is not a valid email address')) {
+      return 'Địa chỉ email không đúng định dạng.'
+    }
+    if (lower.includes('extra inputs are not permitted')) {
+      return 'Dữ liệu gửi lên chứa trường không hợp lệ. Vui lòng kiểm tra lại.'
+    }
+    if (lower.includes('network error')) {
+      return 'Không thể kết nối tới máy chủ. Vui lòng kiểm tra kết nối mạng.'
+    }
+    if (/timeout of \d+ms exceeded/i.test(msg)) {
+      return 'Yêu cầu quá thời gian chờ. Vui lòng thử lại.'
+    }
+    return msg
   }
 
   public createAbortSignal(): AbortSignal {

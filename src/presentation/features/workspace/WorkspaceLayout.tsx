@@ -4,6 +4,7 @@ import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { useTheme } from '@/presentation/provider/theme/ThemeProvider'
 import UploadCvModal from '@/presentation/components/UploadCvModal'
 import ChangePasswordModal from '@/presentation/features/auth/components/ChangePasswordModal'
+import { NotificationBell } from '@/presentation/features/notifications/components/NotificationBell'
 import {
   workspaceSections,
   isSectionVisibleForRole,
@@ -128,6 +129,39 @@ function LogoutIcon() {
   )
 }
 
+function PinSidebarIcon({ pinned }: { pinned: boolean }) {
+  return pinned ? (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m11 17-5-5 5-5" />
+      <path d="m18 17-5-5 5-5" />
+    </svg>
+  ) : (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <line x1="9" y1="3" x2="9" y2="21" />
+      <path d="m14 9 3 3-3 3" />
+    </svg>
+  )
+}
+
 function UploadIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -196,10 +230,37 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   const { theme, setTheme } = useTheme()
   const location = useLocation()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [pinnedExpanded, setPinnedExpanded] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('ws_sidebar_pinned') === 'true'
+    } catch {
+      return false
+    }
+  })
   const [isHovered, setIsHovered] = useState(false)
+  const [notificationOpen, setNotificationOpen] = useState(false)
   const [uploadOpen, setUploadOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
   const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const togglePinnedSidebar = () => {
+    setPinnedExpanded((prev) => {
+      const next = !prev
+      try {
+        localStorage.setItem('ws_sidebar_pinned', String(next))
+      } catch {
+        // ignore storage errors
+      }
+      if (!next) {
+        if (hoverTimeoutRef.current) {
+          clearTimeout(hoverTimeoutRef.current)
+          hoverTimeoutRef.current = null
+        }
+        setIsHovered(false)
+      }
+      return next
+    })
+  }
 
   const handleMouseEnter = () => {
     if (hoverTimeoutRef.current) {
@@ -210,6 +271,7 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   }
 
   const handleMouseLeave = () => {
+    if (pinnedExpanded || notificationOpen) return
     hoverTimeoutRef.current = setTimeout(() => {
       setIsHovered(false)
     }, 150)
@@ -223,8 +285,8 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  // Collapsed by default; expands (upsizes) only when hovered (or always expanded on mobile drawer)
-  const collapsed = !mobileOpen && !isHovered
+  // Stay expanded when pinned, hovered, notification popover is open, or on mobile drawer
+  const collapsed = !mobileOpen && !pinnedExpanded && !isHovered && !notificationOpen
 
   const roleName = (
     typeof user?.role === 'string' ? user.role : user?.role?.name || ''
@@ -299,6 +361,39 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
             </div>
             {!collapsed && <span className="ws-brand-title">SmartRecruitment</span>}
           </Link>
+          {!collapsed && (
+            <button
+              type="button"
+              className={`ws-collapse-btn ${pinnedExpanded ? 'is-pinned' : ''}`}
+              onClick={togglePinnedSidebar}
+              title={
+                pinnedExpanded
+                  ? 'Bỏ cố định (thu gọn thanh bên)'
+                  : 'Cố định mở rộng thanh bên'
+              }
+              aria-label={
+                pinnedExpanded
+                  ? 'Bỏ cố định mở rộng thanh bên'
+                  : 'Cố định mở rộng thanh bên'
+              }
+              aria-pressed={pinnedExpanded}
+            >
+              <PinSidebarIcon pinned={pinnedExpanded} />
+            </button>
+          )}
+        </div>
+
+        {/* Top Notification Bell */}
+        <div className="ws-sidebar-top-notification">
+          <NotificationBell
+            collapsed={collapsed}
+            onOpenChange={(open) => {
+              setNotificationOpen(open)
+              if (!open && !pinnedExpanded) {
+                setIsHovered(false)
+              }
+            }}
+          />
         </div>
 
         {/* Upload CV action button (HR/Recruiter only, not admin or interviewer) */}

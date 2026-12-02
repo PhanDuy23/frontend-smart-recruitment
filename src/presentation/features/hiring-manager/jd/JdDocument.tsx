@@ -120,9 +120,9 @@ export default function JdDocument({
         </section>
         <section>
           <h2>2. Kỹ năng cần có</h2>
-          {draft.skills.length ? (
+          {(draft.skills || []).length ? (
             <ul>
-              {draft.skills.map((skill) => (
+              {(draft.skills || []).map((skill) => (
                 <li key={skill}>{skill}</li>
               ))}
             </ul>

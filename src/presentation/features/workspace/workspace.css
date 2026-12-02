@@ -159,7 +159,7 @@
   display: grid;
   place-items: center;
   border-radius: 8px;
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   color: #64748b;
   flex-shrink: 0;
@@ -170,6 +170,22 @@
 .ws-collapse-btn:hover {
   background: var(--ws-sidebar-hover);
   color: var(--ws-sidebar-text-hover);
+}
+
+.ws-collapse-btn.is-pinned {
+  background: rgba(5, 150, 105, 0.12);
+  border-color: rgba(5, 150, 105, 0.28);
+  color: #059669;
+}
+
+.dark .ws-collapse-btn.is-pinned {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #34d399;
+}
+
+.ws-sidebar-top-notification {
+  padding: 0 0 8px;
 }
 
 /* Top Action (Upload CV) */
@@ -927,7 +943,7 @@
   border-radius: 7px;
   padding: 10px;
   color: var(--ws-text);
-  background: var(--ws-card-bg);
+  background-color: var(--ws-card-bg);
   font-size: 12.5px;
   font-weight: 400;
 }

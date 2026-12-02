@@ -105,4 +105,12 @@ export const Endpoints = {
     RETRY: (cvId: string, emailId: string) =>
       `${Prefix}/cvs/${encodeURIComponent(cvId)}/emails/${encodeURIComponent(emailId)}/retry`,
   },
+  Notifications: {
+    ROOT: `${Prefix}/notifications`,
+    UNREAD_COUNT: `${Prefix}/notifications/unread-count`,
+    READ_ALL: `${Prefix}/notifications/read-all`,
+    MARK_READ: (id: string) =>
+      `${Prefix}/notifications/${encodeURIComponent(id)}/read`,
+    WS_PATH: `/${Prefix}/notifications/ws`,
+  },
 }

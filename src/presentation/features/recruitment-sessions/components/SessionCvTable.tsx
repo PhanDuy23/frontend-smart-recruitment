@@ -32,6 +32,7 @@ interface SessionCvTableProps {
   onSendEmail?: (cv: CVDetail) => void
   onBatchApprove?: (cvs: CVDetail[]) => void
   onBatchReject?: (cvs: CVDetail[]) => void
+  readOnly?: boolean
 }
 
 export const renderCvStatusBadge = (status?: string) => {
@@ -101,6 +102,7 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
   onOpenCvModal,
   onOpenOcrReview,
   onOpenStatusModal,
+  readOnly = false,
 }) => {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
 
@@ -132,7 +134,7 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
   return (
     <div className="rs-panel rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] shadow-xs">
       {/* Batch Actions Bar (only when CVs are selected) */}
-      {selectedIds.size > 0 && (
+      {!readOnly && selectedIds.size > 0 && (
         <div className="rs-table-toolbar border-b border-slate-100 dark:border-[#222E42] bg-emerald-50/40 dark:bg-emerald-950/20 px-5 py-2.5 flex items-center justify-between gap-3 animate-fadeIn">
           <div className="flex items-center gap-2">
             <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">
@@ -169,15 +171,18 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
         <table className="rs-data-table w-full">
           <thead>
             <tr className="bg-slate-50/70 dark:bg-[#101725] border-b border-slate-200/80 dark:border-[#222E42]">
-              <th className="w-10 px-3 py-3 text-center">
-                <input
-                  type="checkbox"
-                  checked={isAllSelected}
-                  onChange={toggleSelectAll}
-                  aria-label="Chọn tất cả hồ sơ"
-                  className="rounded border-slate-300 dark:border-slate-600 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-                />
-              </th>
+              {!readOnly && (
+                <th className="w-10 px-3 py-3 text-center">
+                  <input
+                    type="checkbox"
+                    checked={isAllSelected}
+                    onChange={toggleSelectAll}
+                    aria-label="Chọn tất cả hồ sơ"
+                    title="Chọn tất cả hồ sơ"
+                    className="rounded border-slate-300 dark:border-slate-600 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                  />
+                </th>
+              )}
               <SortableTh
                 field="candidate_full_name"
                 currentSortField={sortField}
@@ -215,18 +220,20 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
               <SortableTh style={{ minWidth: '155px', whiteSpace: 'nowrap' }}>
                 Trạng thái hồ sơ
               </SortableTh>
-              <SortableTh
-                align="center"
-                style={{ minWidth: '140px', textAlign: 'center', whiteSpace: 'nowrap' }}
-              >
-                Thao tác
-              </SortableTh>
+              {!readOnly && (
+                <SortableTh
+                  align="center"
+                  style={{ minWidth: '140px', textAlign: 'center', whiteSpace: 'nowrap' }}
+                >
+                  Thao tác
+                </SortableTh>
+              )}
             </tr>
           </thead>
           <tbody>
             {loadingCvs ? (
               <tr>
-                <td colSpan={8}>
+                <td colSpan={readOnly ? 6 : 8}>
                   <div className="rs-empty-state py-12 text-center">
                     <div className="rs-empty-state-icon text-3xl mb-2">⏳</div>
                     <h3 className="font-semibold text-slate-700 dark:text-slate-200">
@@ -237,7 +244,7 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
               </tr>
             ) : cvs.length === 0 ? (
               <tr>
-                <td colSpan={8}>
+                <td colSpan={readOnly ? 6 : 8}>
                   <div className="rs-empty-state py-12 text-center">
                     <div className="rs-empty-state-icon text-3xl mb-2">📄</div>
                     <h3 className="font-semibold text-slate-700 dark:text-slate-200">
@@ -311,14 +318,14 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                   <tr
                     key={cv.id}
                     onClick={() => {
-                      if (isReviewRequired && onOpenOcrReview) {
+                      if (!readOnly && isReviewRequired && onOpenOcrReview) {
                         onOpenOcrReview(cv)
                       } else {
                         onOpenCvModal(cv)
                       }
                     }}
                     title={
-                      isReviewRequired
+                      !readOnly && isReviewRequired
                         ? 'Hồ sơ này cần kiểm tra văn bản OCR. Bấm để duyệt!'
                         : 'Bấm để xem chi tiết hồ sơ ứng viên'
                     }
@@ -330,18 +337,20 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                           : ''
                     }`}
                   >
-                    <td
-                      className="w-10 px-3 py-3 text-center"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => toggleSelectRow(cv.id)}
-                        aria-label={`Chọn hồ sơ ${fullName}`}
-                        className="rounded border-slate-300 dark:border-slate-600 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-                      />
-                    </td>
+                    {!readOnly && (
+                      <td
+                        className="w-10 px-3 py-3 text-center"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelectRow(cv.id)}
+                          aria-label={`Chọn hồ sơ ${fullName}`}
+                          className="rounded border-slate-300 dark:border-slate-600 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                        />
+                      </td>
+                    )}
                     <td>
                       <div className="font-semibold text-slate-800 dark:text-slate-100 text-xs group-hover:text-emerald-600 dark:group-hover:text-emerald-400 group-hover:underline transition-colors inline-flex items-center gap-1">
                         <span>{fullName}</span>
@@ -428,7 +437,7 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                       )}
                     </td>
                     <td style={{ whiteSpace: 'nowrap' }}>
-                      {isReviewRequired ? (
+                      {isReviewRequired && !readOnly ? (
                         <button
                           type="button"
                           onClick={(e) => {
@@ -452,31 +461,33 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                     <td style={{ whiteSpace: 'nowrap' }}>
                       {renderCvStatusBadge(cv.status)}
                     </td>
-                    <td
-                      style={{ textAlign: 'center', whiteSpace: 'nowrap' }}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onOpenStatusModal([cv])}
-                        className="w-8 h-8 inline-flex items-center justify-center rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 dark:hover:bg-emerald-900/50 transition cursor-pointer shadow-xs"
-                        title="Chuyển trạng thái hồ sơ"
+                    {!readOnly && (
+                      <td
+                        style={{ textAlign: 'center', whiteSpace: 'nowrap' }}
+                        onClick={(e) => e.stopPropagation()}
                       >
-                        <svg
-                          className="w-4 h-4 text-emerald-600 dark:text-emerald-400"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          strokeWidth={2.2}
+                        <button
+                          type="button"
+                          onClick={() => onOpenStatusModal([cv])}
+                          className="w-8 h-8 inline-flex items-center justify-center rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 dark:hover:bg-emerald-900/50 transition cursor-pointer shadow-xs"
+                          title="Chuyển trạng thái hồ sơ"
                         >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-12L21 7.5m0 0L16.5 12M21 7.5H7.5"
-                          />
-                        </svg>
-                      </button>
-                    </td>
+                          <svg
+                            className="w-4 h-4 text-emerald-600 dark:text-emerald-400"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            strokeWidth={2.2}
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-12L21 7.5m0 0L16.5 12M21 7.5H7.5"
+                            />
+                          </svg>
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 )
               })

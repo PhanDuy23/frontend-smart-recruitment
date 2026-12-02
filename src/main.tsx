@@ -73,9 +73,23 @@ export const InnerApp = () => {
   )
 }
 
+const DEFAULT_TOAST_DURATION = 4000
+
 function ThemedToaster() {
   const { theme } = useTheme()
-  return <Toaster position="top-right" richColors theme={theme} />
+  return (
+    <Toaster
+      position="top-right"
+      richColors
+      theme={theme}
+      duration={DEFAULT_TOAST_DURATION}
+      toastOptions={{
+        style: {
+          ['--toast-duration' as string]: `${DEFAULT_TOAST_DURATION}ms`,
+        },
+      }}
+    />
+  )
 }
 
 // Render the app

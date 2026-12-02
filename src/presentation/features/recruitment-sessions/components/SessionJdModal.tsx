@@ -39,19 +39,7 @@ export const SessionJdModal: FC<SessionJdModalProps> = ({
       >
         <div className="rs-modal-header">
           <div>
-            <div
-              style={{
-                fontSize: '11px',
-                fontWeight: 700,
-                letterSpacing: '0.06em',
-                color: '#059669',
-                textTransform: 'uppercase',
-                marginBottom: '4px',
-              }}
-            >
-              Mô tả công việc (Job Description)
-            </div>
-            <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h2 className="flex items-center gap-2">
               <span>
                 {jdModalData?.role ||
                   jdModalSession.jd_role ||
@@ -63,19 +51,14 @@ export const SessionJdModal: FC<SessionJdModalProps> = ({
                 </span>
               )}
             </h2>
-            <div
-              style={{
-                fontSize: '12px',
-                color: '#64748b',
-                marginTop: '4px',
-              }}
-            >
-              Phiên tuyển dụng:{' '}
+            <div className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 flex flex-wrap items-center gap-1.5">
+              <span>Phiên tuyển dụng:</span>
               <code className="rs-card-code">
                 #{jdModalSession.intake_code || 'no-code'}
-              </code>{' '}
-              • Quản lý chuyên môn:{' '}
-              <strong>
+              </code>
+              <span>•</span>
+              <span>Quản lý chuyên môn:</span>
+              <strong className="text-slate-700 dark:text-slate-200 font-semibold">
                 {jdModalSession.hiring_manager_name || '--'}
               </strong>
             </div>
@@ -95,58 +78,29 @@ export const SessionJdModal: FC<SessionJdModalProps> = ({
         >
           {/* 2-option View Switcher: Xem thông tin vs Xem file JD */}
           <div
-            style={{
-              display: 'inline-flex',
-              background: '#f1f5f9',
-              padding: '4px',
-              borderRadius: '10px',
-              marginBottom: '18px',
-              gap: '4px',
-            }}
+            className="inline-flex items-center gap-1 rounded-[10px] border border-slate-200/80 dark:border-[#222E42] bg-slate-100 dark:bg-[#0E1522] p-1 mb-[18px]"
             role="group"
             aria-label="Chế độ xem JD"
           >
             <button
               type="button"
               onClick={() => onSelectJdView('info')}
-              style={{
-                padding: '7px 16px',
-                borderRadius: '7px',
-                border: 'none',
-                fontSize: '13px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                background:
-                  jdModalView === 'info' ? '#ffffff' : 'transparent',
-                color: jdModalView === 'info' ? '#0f172a' : '#64748b',
-                boxShadow:
-                  jdModalView === 'info'
-                    ? '0 1px 2px rgba(15, 23, 42, 0.08)'
-                    : 'none',
-                transition: 'all 0.15s',
-              }}
+              className={`px-4 py-[7px] rounded-[7px] text-[13px] font-semibold transition cursor-pointer ${
+                jdModalView === 'info'
+                  ? 'bg-white dark:bg-[#1E293B] text-slate-900 dark:text-slate-100 shadow-xs'
+                  : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
             >
               Xem thông tin JD
             </button>
             <button
               type="button"
               onClick={() => onSelectJdView('file')}
-              style={{
-                padding: '7px 16px',
-                borderRadius: '7px',
-                border: 'none',
-                fontSize: '13px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                background:
-                  jdModalView === 'file' ? '#ffffff' : 'transparent',
-                color: jdModalView === 'file' ? '#0f172a' : '#64748b',
-                boxShadow:
-                  jdModalView === 'file'
-                    ? '0 1px 2px rgba(15, 23, 42, 0.08)'
-                    : 'none',
-                transition: 'all 0.15s',
-              }}
+              className={`px-4 py-[7px] rounded-[7px] text-[13px] font-semibold transition cursor-pointer ${
+                jdModalView === 'file'
+                  ? 'bg-white dark:bg-[#1E293B] text-slate-900 dark:text-slate-100 shadow-xs'
+                  : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
             >
               Xem file JD (PDF)
             </button>
@@ -154,53 +108,26 @@ export const SessionJdModal: FC<SessionJdModalProps> = ({
 
           {jdModalView === 'file' ? (
             loadingJdPdf ? (
-              <div
-                style={{
-                  padding: '48px 20px',
-                  textAlign: 'center',
-                  color: '#64748b',
-                  fontSize: '13.5px',
-                }}
-              >
-                ⏳ Đang tạo bản xem trước file PDF...
+              <div className="py-12 px-5 text-center text-slate-500 dark:text-slate-400 text-[13.5px]">
+                Đang tạo bản xem trước file PDF...
               </div>
             ) : jdPdfUrl ? (
               <div>
                 <iframe
                   title="Bản JD PDF hoàn thiện"
                   src={`${jdPdfUrl}#toolbar=0&navpanes=0&view=FitH`}
-                  style={{
-                    width: '100%',
-                    height: '62vh',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '10px',
-                    background: '#f8fafc',
-                  }}
+                  className="w-full h-[62vh] rounded-[10px] border border-slate-200 dark:border-[#222E42] bg-slate-50 dark:bg-[#0E1522]"
                 />
               </div>
             ) : (
-              <div
-                style={{
-                  padding: '36px 20px',
-                  textAlign: 'center',
-                  color: '#64748b',
-                  fontSize: '13.5px',
-                }}
-              >
+              <div className="py-9 px-5 text-center text-slate-500 dark:text-slate-400 text-[13.5px]">
                 Không thể hiển thị bản xem trước PDF. Bạn có thể chuyển sang
                 tab &ldquo;Xem thông tin JD&rdquo;.
               </div>
             )
           ) : loadingJdModal ? (
-            <div
-              style={{
-                padding: '36px 20px',
-                textAlign: 'center',
-                color: '#64748b',
-                fontSize: '13.5px',
-              }}
-            >
-              ⏳ Đang tải nội dung mô tả công việc (JD)...
+            <div className="py-9 px-5 text-center text-slate-500 dark:text-slate-400 text-[13.5px]">
+              Đang tải nội dung mô tả công việc (JD)...
             </div>
           ) : (
             <>
@@ -255,50 +182,40 @@ export const SessionJdModal: FC<SessionJdModalProps> = ({
               </div>
 
               {/* 1. Description */}
-              <div style={{ marginBottom: '18px' }}>
-                <div
-                  style={{
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    color: '#334155',
-                    textTransform: 'uppercase',
-                    marginBottom: '6px',
-                  }}
-                >
+              <div className="mb-[18px]">
+                <div className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1.5">
                   1. Nhiệm vụ & Trách nhiệm
                 </div>
                 <div
-                  style={{
-                    fontSize: '13.5px',
-                    color: '#1e293b',
-                    lineHeight: 1.65,
-                    whiteSpace: 'pre-line',
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '10px',
-                    padding: '12px 14px',
-                  }}
+                  className={`text-[13.5px] leading-relaxed whitespace-pre-line rounded-[10px] border border-slate-200 dark:border-[#222E42] bg-slate-50 dark:bg-[#0E1522] px-3.5 py-3 ${
+                    jdModalData?.description
+                      ? 'text-slate-800 dark:text-slate-200'
+                      : 'text-slate-400 dark:text-slate-500 italic'
+                  }`}
                 >
-                  {jdModalData?.description || 'Chưa cập nhật mô tả công việc.'}
+                  {jdModalData?.description ? (
+                    jdModalData.description
+                  ) : (
+                    <span>
+                      Nội dung chi tiết có trong bản PDF.{' '}
+                      <button
+                        type="button"
+                        onClick={() => onSelectJdView('file')}
+                        className="not-italic font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                      >
+                        Mở tab Xem file JD (PDF) ↗
+                      </button>
+                    </span>
+                  )}
                 </div>
               </div>
 
               {/* 2. Skills */}
-              <div style={{ marginBottom: '18px' }}>
-                <div
-                  style={{
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    color: '#334155',
-                    textTransform: 'uppercase',
-                    marginBottom: '8px',
-                  }}
-                >
+              <div className="mb-[18px]">
+                <div className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-2">
                   2. Kỹ năng chuyên môn cần có
                 </div>
-                <div
-                  style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}
-                >
+                <div className="flex flex-wrap gap-1.5">
                   {(
                     jdModalData?.skills ||
                     jdModalSession.jd_skills ||
@@ -316,61 +233,24 @@ export const SessionJdModal: FC<SessionJdModalProps> = ({
               </div>
 
               {/* 3. Required Experience */}
-              <div style={{ marginBottom: '18px' }}>
-                <div
-                  style={{
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    color: '#334155',
-                    textTransform: 'uppercase',
-                    marginBottom: '6px',
-                  }}
-                >
-                  3. Yêu cầu kinh nghiệm
+              {jdModalData?.required_experience && (
+                <div className="mb-[18px]">
+                  <div className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1.5">
+                    3. Yêu cầu kinh nghiệm
+                  </div>
+                  <div className="text-[13.5px] leading-relaxed whitespace-pre-line rounded-[10px] border border-slate-200 dark:border-[#222E42] bg-slate-50 dark:bg-[#0E1522] px-3.5 py-3 text-slate-800 dark:text-slate-200">
+                    {jdModalData.required_experience}
+                  </div>
                 </div>
-                <div
-                  style={{
-                    fontSize: '13.5px',
-                    color: '#1e293b',
-                    lineHeight: 1.65,
-                    whiteSpace: 'pre-line',
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '10px',
-                    padding: '12px 14px',
-                  }}
-                >
-                  {jdModalData?.required_experience ||
-                    'Chưa cập nhật yêu cầu kinh nghiệm.'}
-                </div>
-              </div>
+              )}
 
               {/* 4. Benefits */}
               {jdModalData?.benefits && (
-                <div style={{ marginBottom: '18px' }}>
-                  <div
-                    style={{
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      color: '#334155',
-                      textTransform: 'uppercase',
-                      marginBottom: '6px',
-                    }}
-                  >
+                <div className="mb-[18px]">
+                  <div className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1.5">
                     4. Quyền lợi & Đãi ngộ
                   </div>
-                  <div
-                    style={{
-                      fontSize: '13.5px',
-                      color: '#1e293b',
-                      lineHeight: 1.65,
-                      whiteSpace: 'pre-line',
-                      background: '#f8fafc',
-                      border: '1px solid #e2e8f0',
-                      borderRadius: '10px',
-                      padding: '12px 14px',
-                    }}
-                  >
+                  <div className="text-[13.5px] leading-relaxed whitespace-pre-line rounded-[10px] border border-slate-200 dark:border-[#222E42] bg-slate-50 dark:bg-[#0E1522] px-3.5 py-3 text-slate-800 dark:text-slate-200">
                     {jdModalData.benefits}
                   </div>
                 </div>
@@ -381,47 +261,28 @@ export const SessionJdModal: FC<SessionJdModalProps> = ({
                 jdModalData?.contact_phone ||
                 jdModalData?.application_instructions) && (
                 <div>
-                  <div
-                    style={{
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      color: '#334155',
-                      textTransform: 'uppercase',
-                      marginBottom: '6px',
-                    }}
-                  >
+                  <div className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1.5">
                     5. Liên hệ & Hướng dẫn ứng tuyển
                   </div>
-                  <div
-                    style={{
-                      fontSize: '13px',
-                      color: '#334155',
-                      lineHeight: 1.6,
-                      background: '#f8fafc',
-                      border: '1px solid #e2e8f0',
-                      borderRadius: '10px',
-                      padding: '12px 14px',
-                    }}
-                  >
+                  <div className="text-[13px] leading-relaxed rounded-[10px] border border-slate-200 dark:border-[#222E42] bg-slate-50 dark:bg-[#0E1522] px-3.5 py-3 text-slate-700 dark:text-slate-300 space-y-1">
                     {jdModalData.contact_email && (
                       <div>
-                        <strong>Email nhận hồ sơ:</strong>{' '}
+                        <strong className="text-slate-900 dark:text-slate-100 font-semibold">
+                          Email nhận hồ sơ:
+                        </strong>{' '}
                         {jdModalData.contact_email}
                       </div>
                     )}
                     {jdModalData.contact_phone && (
                       <div>
-                        <strong>Điện thoại liên hệ:</strong>{' '}
+                        <strong className="text-slate-900 dark:text-slate-100 font-semibold">
+                          Điện thoại liên hệ:
+                        </strong>{' '}
                         {jdModalData.contact_phone}
                       </div>
                     )}
                     {jdModalData.application_instructions && (
-                      <div
-                        style={{
-                          marginTop: '6px',
-                          whiteSpace: 'pre-line',
-                        }}
-                      >
+                      <div className="pt-1 whitespace-pre-line">
                         {jdModalData.application_instructions}
                       </div>
                     )}

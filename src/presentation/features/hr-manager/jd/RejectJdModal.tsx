@@ -5,6 +5,9 @@ export interface RejectJdModalProps {
   isPending: boolean
   reason: string
   error?: string
+  title?: string
+  description?: string
+  confirmText?: string
   onChangeReason: (value: string) => void
   onClose: () => void
   onConfirm: () => void
@@ -15,6 +18,9 @@ export const RejectJdModal: FC<RejectJdModalProps> = ({
   isPending,
   reason,
   error,
+  title = 'Từ chối yêu cầu JD',
+  description = 'Hiring Manager sẽ nhận được thông báo kèm lý do từ chối để cập nhật lại JD.',
+  confirmText = '✕ Xác nhận từ chối',
   onChangeReason,
   onClose,
   onConfirm,
@@ -42,10 +48,10 @@ export const RejectJdModal: FC<RejectJdModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Từ chối yêu cầu JD
+                {title}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Hiring Manager sẽ nhận được thông báo kèm lý do từ chối để cập nhật lại JD.
+                {description}
               </p>
             </div>
           </div>
@@ -104,7 +110,7 @@ export const RejectJdModal: FC<RejectJdModalProps> = ({
             {isPending && (
               <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
             )}
-            ✕ Xác nhận từ chối
+            {confirmText}
           </button>
         </div>
       </div>

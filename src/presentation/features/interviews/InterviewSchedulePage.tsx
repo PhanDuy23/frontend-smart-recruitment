@@ -79,11 +79,15 @@ export default function InterviewSchedulePage() {
     roleName === 'hr_manager' ||
     roleName.includes('hr_manager') ||
     roleName.includes('trưởng phòng')
+  const isHiringManager =
+    roleName === 'hiring_manager' || roleName.includes('hiring_manager')
   const isHr =
     roleName === 'hr' ||
     roleName.includes('hr') ||
     roleName.includes('nhân sự')
-  const canManageSchedule = isHr || isHrManager || isAdmin || !isInterviewer
+  const canManageSchedule =
+    (isHr || isHrManager || isAdmin) && !isHiringManager && !isInterviewer
+  const isReadOnlyCv = isHiringManager
 
   const [mySchedules, setMySchedules] = useState<AvailabilitySchedule[]>([])
 
@@ -782,15 +786,18 @@ export default function InterviewSchedulePage() {
                         onClick={(e) => e.stopPropagation()}
                       >
                         <div className="inline-flex items-center justify-end gap-1.5">
-                          {canManageSchedule && (
+                          {(canManageSchedule || isHiringManager) && (
                             <button
                               type="button"
+                              disabled={isReadOnlyCv}
                               onClick={() => setSchedulingCv(cv)}
-                              className="w-8 h-8 inline-flex items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-700 shadow-xs hover:border-emerald-600 hover:text-emerald-600 hover:bg-emerald-50/50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500 dark:hover:text-emerald-400 transition cursor-pointer"
+                              className="w-8 h-8 inline-flex items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-700 shadow-xs hover:border-emerald-600 hover:text-emerald-600 hover:bg-emerald-50/50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500 dark:hover:text-emerald-400 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-stone-200 disabled:hover:text-stone-700 disabled:hover:bg-white"
                               title={
-                                cv.interview_schedule
-                                  ? 'Đổi lịch phỏng vấn'
-                                  : 'Đặt lịch phỏng vấn'
+                                isReadOnlyCv
+                                  ? 'Hiring Manager chỉ có quyền xem, không được đặt lịch phỏng vấn'
+                                  : cv.interview_schedule
+                                    ? 'Đổi lịch phỏng vấn'
+                                    : 'Đặt lịch phỏng vấn'
                               }
                             >
                               <svg
@@ -811,9 +818,14 @@ export default function InterviewSchedulePage() {
 
                           <button
                             type="button"
+                            disabled={isReadOnlyCv}
                             onClick={() => setStatusModalCv(cv)}
-                            className="w-8 h-8 inline-flex items-center justify-center rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 dark:hover:bg-emerald-900/50 transition cursor-pointer shadow-xs"
-                            title="Chuyển trạng thái hồ sơ"
+                            className="w-8 h-8 inline-flex items-center justify-center rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 dark:hover:bg-emerald-900/50 transition cursor-pointer shadow-xs disabled:opacity-40 disabled:cursor-not-allowed"
+                            title={
+                              isReadOnlyCv
+                                ? 'Hiring Manager chỉ có quyền xem, không được chỉnh sửa trạng thái'
+                                : 'Chuyển trạng thái hồ sơ'
+                            }
                           >
                             <svg
                               className="w-4 h-4 text-emerald-600 dark:text-emerald-400"

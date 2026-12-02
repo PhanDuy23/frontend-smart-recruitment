@@ -126,7 +126,7 @@ const JD_STATUS_MAP: Record<string, { label: string; badgeCls: string }> = {
       'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20',
   },
   PENDING_COMPLETION: {
-    label: 'Chờ HR bổ sung',
+    label: 'Chờ hoàn thiện',
     badgeCls:
       'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20',
   },

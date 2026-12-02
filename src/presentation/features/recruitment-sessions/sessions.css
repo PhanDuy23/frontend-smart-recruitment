@@ -1125,6 +1125,14 @@
   color: #c7d2fe;
 }
 
+.dark .rs-progress-stat {
+  color: #cbd5e1;
+}
+
+.dark .rs-progress-stat strong {
+  color: #818cf8;
+}
+
 .dark .rs-session-banner,
 .dark .rs-detail-banner {
   background: #131926;

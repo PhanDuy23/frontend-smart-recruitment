@@ -19,7 +19,7 @@ import './jd.css'
 export const jdLabels: Record<HmJdStatus, string> = {
   DRAFT: 'Bản nháp',
   COMPLETED: 'Đã hoàn thiện',
-  PENDING_COMPLETION: 'Chờ HR Manager bổ sung',
+  PENDING_COMPLETION: 'Chờ hoàn thiện',
   PENDING_HR: 'Chờ HR · luồng cũ',
   PENDING: 'Chờ duyệt · luồng cũ',
   APPROVED: 'Đã duyệt',
@@ -428,6 +428,20 @@ function parseSkillText(text: string): string[] {
   ]
 }
 
+const EMPLOYMENT_TYPE_LABELS: Record<string, string> = {
+  FULL_TIME: 'Toàn thời gian',
+  PART_TIME: 'Bán thời gian',
+  INTERNSHIP: 'Thực tập',
+  CONTRACT: 'Hợp đồng',
+  FREELANCE: 'Tự do (Freelance)',
+}
+
+const WORK_MODE_LABELS: Record<string, string> = {
+  ONSITE: 'Làm việc tại văn phòng (Onsite)',
+  HYBRID: 'Kết hợp (Hybrid)',
+  REMOTE: 'Làm việc từ xa (Remote)',
+}
+
 type FormState = {
   role: string
   level: string
@@ -435,6 +449,9 @@ type FormState = {
   description: string
   required_experience: string
   years: string
+  employment_type: string
+  work_mode: string
+  work_location: string
 }
 function JdForm({
   initial,
@@ -449,10 +466,13 @@ function JdForm({
   const baseline: FormState = {
     role: initial?.role || '',
     level: initial?.level || '',
-    skills: initial?.skills.join('\n') || '',
+    skills: (initial?.skills ?? []).join('\n'),
     description: initial?.description || '',
     required_experience: initial?.required_experience || '',
     years: monthsToYearsInput(initial?.min_experience_months),
+    employment_type: initial?.employment_type || '',
+    work_mode: initial?.work_mode || '',
+    work_location: initial?.work_location || '',
   }
   const [form, setForm] = useState<FormState>(baseline)
   const [localError, setLocalError] = useState('')
@@ -497,6 +517,9 @@ function JdForm({
       description: form.description.trim(),
       required_experience: form.required_experience.trim(),
       min_experience_months: months,
+      employment_type: form.employment_type || null,
+      work_mode: form.work_mode || null,
+      work_location: form.work_location.trim() || null,
     }
   }
   const save = useMutation({
@@ -523,6 +546,10 @@ function JdForm({
         if (!payload) throw new Error('Dữ liệu JD chưa hợp lệ.')
         const created = await hmJdApi.create(payload)
         targetId = created.id
+      } else if (dirty) {
+        const payload = buildInput()
+        if (!payload) throw new Error('Dữ liệu JD chưa hợp lệ.')
+        await hmJdApi.update(initial.id, payload)
       }
       return hmJdApi.submit(targetId!)
     },
@@ -598,7 +625,9 @@ function JdForm({
     form.level.trim() &&
     parseSkillText(form.skills).length &&
     form.description.trim() &&
-    form.required_experience.trim(),
+    form.employment_type &&
+    form.work_mode &&
+    (form.work_mode === 'REMOTE' || form.work_location.trim()),
   )
   return (
     <div
@@ -703,7 +732,16 @@ function JdForm({
             </div>
             {view === 'document' ? (
               <JdDocument
-                jd={initial}
+                jd={
+                  initial
+                    ? {
+                        ...initial,
+                        employment_type: form.employment_type || null,
+                        work_mode: form.work_mode || null,
+                        work_location: form.work_location.trim() || null,
+                      }
+                    : undefined
+                }
                 draft={{ ...form, skills: parseSkillText(form.skills) }}
                 status={initial ? jdLabels[initial.status] : ''}
               />
@@ -769,26 +807,14 @@ function JdForm({
                       <span>03</span> Kỹ năng & kinh nghiệm
                     </h3>
                     <label>
-                      Kỹ năng cần có
+                      Kỹ năng cần có <em>*</em>
                       <textarea
                         rows={6}
                         maxLength={10000}
                         value={form.skills}
                         disabled={!editable || busy}
                         onChange={(e) => set('skills', e.target.value)}
-                      />
-                    </label>
-                    <label>
-                      Yêu cầu kinh nghiệm
-                      <textarea
-                        rows={4}
-                        maxLength={10000}
-                        value={form.required_experience}
-                        disabled={!editable || busy}
-                        onChange={(e) =>
-                          set('required_experience', e.target.value)
-                        }
-                        placeholder="Kinh nghiệm, kiến thức và năng lực cần có..."
+                        placeholder="Mỗi kỹ năng 1 dòng hoặc ngăn cách bằng dấu phẩy (VD: Python, FastAPI, PostgreSQL...)"
                       />
                     </label>
                     <label className="jd-months">
@@ -810,6 +836,66 @@ function JdForm({
                           }
                         }}
                         placeholder="Ví dụ: 1 hoặc 2.5 (Không bắt buộc)"
+                      />
+                    </label>
+                  </section>
+                  <section>
+                    <h3>
+                      <span>04</span> Điều kiện làm việc
+                    </h3>
+                    <div className="jd-two-fields">
+                      <label>
+                        Loại hình công việc <em>*</em>
+                        <select
+                          value={form.employment_type}
+                          disabled={!editable || busy}
+                          onChange={(e) =>
+                            set('employment_type', e.target.value)
+                          }
+                        >
+                          <option value="">Chọn loại hình...</option>
+                          {Object.entries(EMPLOYMENT_TYPE_LABELS).map(
+                            ([val, label]) => (
+                              <option key={val} value={val}>
+                                {label}
+                              </option>
+                            ),
+                          )}
+                        </select>
+                      </label>
+                      <label>
+                        Hình thức làm việc <em>*</em>
+                        <select
+                          value={form.work_mode}
+                          disabled={!editable || busy}
+                          onChange={(e) => set('work_mode', e.target.value)}
+                        >
+                          <option value="">Chọn hình thức...</option>
+                          {Object.entries(WORK_MODE_LABELS).map(
+                            ([val, label]) => (
+                              <option key={val} value={val}>
+                                {label}
+                              </option>
+                            ),
+                          )}
+                        </select>
+                      </label>
+                    </div>
+                    <label>
+                      Địa điểm làm việc
+                      {form.work_mode && form.work_mode !== 'REMOTE' ? (
+                        <>
+                          {' '}
+                          <em>*</em>
+                        </>
+                      ) : null}
+                      <textarea
+                        rows={2}
+                        maxLength={2000}
+                        value={form.work_location}
+                        disabled={!editable || busy}
+                        onChange={(e) => set('work_location', e.target.value)}
+                        placeholder="Ví dụ: Tầng 8, Tòa nhà Innovation, 123 Duy Tân, Cầu Giấy, Hà Nội"
                       />
                     </label>
                   </section>
@@ -876,11 +962,11 @@ function JdForm({
                     type="button"
                     className="ws-button"
                     title={
-                      dirty && !!initial
-                        ? 'Vui lòng bấm Lưu thay đổi trước khi gửi HR Manager'
+                      !complete
+                        ? 'Điền đầy đủ Vị trí, Cấp bậc, Mô tả, Kỹ năng và Điều kiện làm việc để gửi HR Manager'
                         : undefined
                     }
-                    disabled={busy || !complete || (dirty && !!initial)}
+                    disabled={busy || !complete}
                     onClick={() => {
                       const payload = buildInput()
                       if (!payload) return

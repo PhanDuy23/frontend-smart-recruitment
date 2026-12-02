@@ -148,3 +148,58 @@ table thead th {
   overflow-x: hidden;
 }
 
+/* ==================== Sonner Toast Countdown Bar ==================== */
+@keyframes sonner-toast-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+[data-sonner-toast][data-styled='true'] {
+  padding-bottom: 18px !important;
+}
+
+[data-sonner-toast][data-mounted='true'][data-removed='false'][data-swiping='false']:not(
+    [data-type='loading']
+  )::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background-color: var(--toast-progress-color, currentColor);
+  opacity: 0.55;
+  transform-origin: left center;
+  pointer-events: none;
+  animation: sonner-toast-countdown var(--toast-duration, 4000ms) linear forwards;
+}
+
+[data-sonner-toast][data-type='success'] {
+  --toast-progress-color: #10b981;
+}
+
+[data-sonner-toast][data-type='error'] {
+  --toast-progress-color: #ef4444;
+}
+
+[data-sonner-toast][data-type='warning'] {
+  --toast-progress-color: #f59e0b;
+}
+
+[data-sonner-toast][data-type='info'] {
+  --toast-progress-color: #3b82f6;
+}
+
+[data-sonner-toaster]:hover
+  [data-sonner-toast][data-mounted='true'][data-removed='false'][data-swiping='false']:not(
+    [data-type='loading']
+  )::before {
+  animation-play-state: paused;
+}
+
+
