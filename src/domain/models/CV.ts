@@ -9,13 +9,14 @@ export type DecimalValue = number | string
 
 // ── Enums (backend: modules/cv/domain/enums.py) ──────────────────────────────
 export const CV_STATUSES = [
-  'draft',
-  'active',
-  'archived',
-  'cv_passed',
-  'cv_failed',
-  'interview_passed',
-  'interview_failed',
+  'DRAFT',
+  'ACTIVE',
+  'ARCHIVED',
+  'CV_PASSED',
+  'CV_FAILED',
+  'INTERVIEW_PASSED',
+  'INTERVIEW_FAILED',
+  'HIRED',
 ] as const
 export type CvStatus = (typeof CV_STATUSES)[number]
 
@@ -89,6 +90,34 @@ export interface CvFile extends Entity {
   extraction_report?: Record<string, any> | null
 }
 
+export interface DepthEvaluation {
+  technical_complexity_score: number
+  impact_score: number
+  ownership_level: string
+  evidence_quote: string
+}
+
+export interface ExperienceStats {
+  total_formal_exp_months: number
+  total_internship_months: number
+  avg_tenure_months: number
+  domains: string[]
+  technical_focus: string[]
+}
+
+export interface ProvenSkill {
+  canonical: string
+  total_months_used: number
+  work_exp_count: number
+  project_count: number
+}
+
+export interface RedFlags {
+  job_hopping_detected: boolean
+  employment_gaps_months: number
+  keyword_stuffing_ratio: number
+}
+
 export interface WorkExperience extends Entity {
   company_name: string | null
   position: string | null
@@ -100,6 +129,11 @@ export interface WorkExperience extends Entity {
   description: string | null
   responsibilities: string | null
   achievements: string | null
+  duration_months?: number | null
+  skills_canonical?: string[]
+  domains?: string[]
+  technical_focus?: string[]
+  depth_evaluation?: DepthEvaluation | null
 }
 
 export interface Education extends Entity {
@@ -110,6 +144,8 @@ export interface Education extends Entity {
   end_date: string | null
   gpa: DecimalValue | null
   description: string | null
+  is_tech_major?: boolean
+  gpa_scale?: number | null
 }
 
 export interface Project extends Entity {
@@ -123,6 +159,12 @@ export interface Project extends Entity {
   achievements: string | null
   project_url: string | null
   github_url: string | null
+  duration_months?: number | null
+  has_public_repo?: boolean
+  skills_canonical?: string[]
+  domains?: string[]
+  technical_focus?: string[]
+  depth_evaluation?: DepthEvaluation | null
 }
 
 export interface Certificate extends Entity {
@@ -133,6 +175,12 @@ export interface Certificate extends Entity {
   credential_id: string | null
   credential_url: string | null
   description: string | null
+  credibility_tier?:
+    | 'industry_recognized'
+    | 'course_completion'
+    | 'other'
+    | string
+    | null
 }
 
 export interface SkillDetail {
@@ -143,6 +191,7 @@ export interface SkillDetail {
   description: string | null
   months_of_experience?: number | null
   years_of_experience?: DecimalValue | null
+  canonical?: string | null
 }
 
 export interface LanguageDetail {
@@ -162,9 +211,6 @@ interface CvBase extends Entity {
   interview_schedule?: string | null
   total_months_of_experience?: number | null
   total_years_of_experience?: DecimalValue | null
-  expected_salary: DecimalValue | null
-  currency: string | null
-  available_from: string | null
   processing_status: string
   status: string
   candidate: Candidate
@@ -182,26 +228,9 @@ export interface CVDetail extends CvBase {
   certificates: Certificate[]
   skills: SkillDetail[]
   languages: LanguageDetail[]
-}
-
-/** `expand: "summary"` */
-export interface CVListSummary extends CvBase {
-  primary_file: CvFile | null
-  current_work: WorkExperience | null
-  skills_preview: Array<{
-    name: string
-    skill_type: string
-    years_of_experience: DecimalValue | null
-  }>
-  counts: {
-    files: number
-    work_experiences: number
-    educations: number
-    projects: number
-    certificates: number
-    skills: number
-    languages: number
-  }
+  experience_stats?: ExperienceStats | null
+  proven_skills?: ProvenSkill[]
+  red_flags?: RedFlags | null
 }
 
 export interface Pagination {
@@ -299,17 +328,10 @@ export interface PartialUpdateCvPayload {
   summary?: string | null
   note?: string | null
   total_months_of_experience?: number | null
-  expected_salary?: DecimalValue | null
-  currency?: string | null
-  available_from?: string | null
   cv_level_id?: string | null
   candidate?: PartialUpdateCandidatePayload | null
   skills?: SkillPatchItem[] | null
   languages?: LanguagePatchItem[] | null
-}
-
-export interface UpdateCvNotePayload {
-  note: string | null
 }
 
 export interface CvNoteResult {
@@ -328,22 +350,10 @@ export interface ExtractionStatusResult {
   report: Record<string, any>
 }
 
-export interface ConfirmExtractionPayload {
-  text: string
-}
-
-export interface UpdateCvStatusPayload {
-  status: CvStatus
-}
-
 export interface CvStatusResult {
   id: string
   status: CvStatus
   updated_at: string
-}
-
-export interface UpdateInterviewSchedulePayload {
-  interview_schedule: string | null
 }
 
 export interface CvInterviewScheduleResult {

@@ -130,12 +130,14 @@ export default function JdDocument({
             <p className="jd-doc-placeholder">Chưa bổ sung kỹ năng</p>
           )}
         </section>
+        {draft.required_experience?.trim() && (
+          <section>
+            <h2>3. Yêu cầu kinh nghiệm</h2>
+            <Paragraphs value={draft.required_experience} />
+          </section>
+        )}
         <section>
-          <h2>3. Yêu cầu kinh nghiệm</h2>
-          <Paragraphs value={draft.required_experience} />
-        </section>
-        <section>
-          <h2>4. Quyền lợi & đãi ngộ</h2>
+          <h2>{draft.required_experience?.trim() ? '4' : '3'}. Quyền lợi & đãi ngộ</h2>
           {jd?.benefits ? (
             <Paragraphs value={jd.benefits} />
           ) : (
@@ -143,7 +145,7 @@ export default function JdDocument({
           )}
         </section>
         <section>
-          <h2>5. Liên hệ & cách ứng tuyển</h2>
+          <h2>{draft.required_experience?.trim() ? '5' : '4'}. Liên hệ & cách ứng tuyển</h2>
           <p>Email: {jobValue(jd?.contact_email)}</p>
           {jd?.contact_phone && <p>Điện thoại: {jd.contact_phone}</p>}
           {jd?.application_instructions ? (

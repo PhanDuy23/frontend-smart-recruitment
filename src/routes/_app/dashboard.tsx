@@ -1,10 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
-import WorkspacePage from '@/presentation/features/workspace/WorkspacePage'
+import DashboardPage from '@/presentation/features/dashboard/DashboardPage'
 import AdminPage from '@/presentation/features/admin'
 import {
   workspaceSections,
   type WorkspaceSection,
-} from '@/presentation/features/workspace/config'
+} from '@/presentation/features/dashboard/config'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { Roles } from '@/shared/enums/Roles'
 
@@ -31,7 +31,7 @@ function RouteComponent() {
   }
 
   return (
-    <WorkspacePage
+    <DashboardPage
       key={section || 'overview'}
       section={(section || 'overview') as WorkspaceSection}
     />

@@ -10,13 +10,14 @@ import {
 
 // ── Labels ───────────────────────────────────────────────────────────────────
 export const STATUS_LABELS: Record<CvStatus, string> = {
-  draft: 'Bản nháp',
-  active: 'Hoạt động',
-  archived: 'Lưu trữ',
-  cv_passed: 'Đạt vòng CV',
-  cv_failed: 'Không đạt CV',
-  interview_passed: 'Đạt phỏng vấn',
-  interview_failed: 'Không đạt phỏng vấn',
+  DRAFT: 'Bản nháp',
+  ACTIVE: 'Hoạt động',
+  ARCHIVED: 'Lưu trữ',
+  CV_PASSED: 'Đạt vòng CV',
+  CV_FAILED: 'Không đạt CV',
+  INTERVIEW_PASSED: 'Đạt phỏng vấn',
+  INTERVIEW_FAILED: 'Không đạt phỏng vấn',
+  HIRED: 'Đã tuyển',
 }
 
 export const PROCESSING_STATUS_LABELS: Record<CvProcessingStatus, string> = {
@@ -46,7 +47,13 @@ export const EMPLOYMENT_TYPE_LABELS: Record<string, string> = {
   part_time: 'Bán thời gian',
   contract: 'Hợp đồng',
   internship: 'Thực tập',
-  freelance: 'Freelance',
+  freelance: 'Cộng tác tự do',
+}
+
+export const CREDIBILITY_TIER_LABELS: Record<string, string> = {
+  industry_recognized: 'Chứng chỉ chuyên ngành uy tín',
+  course_completion: 'Hoàn thành khóa học',
+  other: 'Chứng chỉ khác',
 }
 
 export const PROFICIENCY_LABELS: Record<string, string> = {
@@ -59,40 +66,45 @@ export const PROFICIENCY_LABELS: Record<string, string> = {
 }
 
 export const STATUS_STYLES: Record<string, { badge: string; dot: string }> = {
-  active: {
+  ACTIVE: {
     badge:
       'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800/60',
     dot: 'bg-emerald-500',
   },
-  draft: {
+  DRAFT: {
     badge:
       'bg-stone-100 dark:bg-slate-800 text-stone-600 dark:text-slate-300 border-stone-200 dark:border-[#2E3C54]',
     dot: 'bg-stone-400',
   },
-  archived: {
+  ARCHIVED: {
     badge:
       'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200/70 dark:border-amber-800/60',
     dot: 'bg-amber-500',
   },
-  cv_passed: {
+  CV_PASSED: {
     badge:
       'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800/60',
     dot: 'bg-emerald-500',
   },
-  cv_failed: {
+  CV_FAILED: {
     badge:
       'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200/70 dark:border-rose-800/60',
     dot: 'bg-rose-500',
   },
-  interview_passed: {
+  INTERVIEW_PASSED: {
     badge:
       'bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border-teal-200/70 dark:border-teal-800/60',
     dot: 'bg-teal-500',
   },
-  interview_failed: {
+  INTERVIEW_FAILED: {
     badge:
       'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200/70 dark:border-rose-800/60',
     dot: 'bg-rose-500',
+  },
+  HIRED: {
+    badge:
+      'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-200/70 dark:border-sky-800/60',
+    dot: 'bg-sky-500',
   },
 }
 
@@ -109,8 +121,21 @@ export const PROCESSING_STYLES: Record<string, string> = {
     'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700 font-medium',
 }
 
-export const labelOf = (map: Record<string, string>, key?: string | null) =>
-  key ? (map[key] ?? key) : ''
+export const labelOf = (map: Record<string, string>, key?: string | null) => {
+  if (!key) return ''
+  return map[key] ?? map[key.toLowerCase()] ?? map[key.toUpperCase()] ?? key
+}
+
+export const formatMonthsDuration = (months?: number | null): string | null => {
+  if (months === null || months === undefined || !Number.isFinite(months) || months <= 0) {
+    return null
+  }
+  const rounded = Math.round(months)
+  if (rounded < 12) return `${rounded} tháng`
+  const years = Math.floor(rounded / 12)
+  const rem = rounded % 12
+  return rem === 0 ? `${years} năm` : `${years} năm ${rem} tháng`
+}
 
 // ── Formatters ───────────────────────────────────────────────────────────────
 export const toNumber = (v: DecimalValue | null | undefined): number | null => {
@@ -162,29 +187,12 @@ export const fromDatetimeLocalValue = (localStr?: string | null): string | null 
   return Number.isNaN(d.getTime()) ? null : d.toISOString()
 }
 
-export const formatMoney = (
-  v: DecimalValue | null | undefined,
-  currency?: string | null,
-) => {
-  const n = toNumber(v)
-  if (n === null) return null
-  return `${n.toLocaleString('vi-VN')} ${currency || ''}`.trim()
-}
-
 export const formatFileSize = (bytes?: number | null) => {
   if (!bytes) return null
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
-
-export const getInitials = (name?: string | null) =>
-  (name || '')
-    .split(' ')
-    .filter(Boolean)
-    .slice(-2)
-    .map((w) => w[0]?.toUpperCase())
-    .join('') || 'CV'
 
 // ── Filter form state ────────────────────────────────────────────────────────
 export interface SkillFilterDraft {

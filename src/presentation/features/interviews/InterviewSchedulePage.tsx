@@ -32,14 +32,14 @@ type StatusTab =
 export function getCandidateInterviewCategory(
   cv: CVDetail,
 ): 'PENDING_APPROVAL' | 'WAITING_SCHEDULE' | 'SCHEDULED' | 'INTERVIEWED' {
-  const s = (cv.status || '').toLowerCase()
-  if (s === 'interview_passed' || s === 'interview_failed') {
+  const s = (cv.status || '').toUpperCase()
+  if (s === 'INTERVIEW_PASSED' || s === 'INTERVIEW_FAILED' || s === 'HIRED') {
     return 'INTERVIEWED'
   }
   if (cv.interview_schedule) {
     return 'SCHEDULED'
   }
-  if (s === 'cv_passed') {
+  if (s === 'CV_PASSED') {
     return 'WAITING_SCHEDULE'
   }
   return 'PENDING_APPROVAL'
@@ -149,7 +149,9 @@ export default function InterviewSchedulePage() {
 
           if (signal?.aborted) return
           const list = cvsRes?.data?.data || []
-          setCvs(list.filter((c) => (c.status as string) !== 'archived'))
+          setCvs(
+            list.filter((c) => (c.status || '').toUpperCase() !== 'ARCHIVED'),
+          )
 
           try {
             const availRes = await availabilityRepository.listMine(1, 100, signal)
@@ -232,7 +234,7 @@ export default function InterviewSchedulePage() {
 
         // Candidates for the interview coordination pipeline
         const validCvs = Array.from(uniqueCvsMap.values()).filter(
-          (c) => (c.status as string) !== 'archived',
+          (c) => (c.status || '').toUpperCase() !== 'ARCHIVED',
         )
 
         setCvs(validCvs)
@@ -289,9 +291,10 @@ export default function InterviewSchedulePage() {
             interview_schedule: isoString,
             status:
               isoString &&
-                item.status !== 'interview_passed' &&
-                item.status !== 'interview_failed'
-                ? 'cv_passed'
+                (item.status || '').toUpperCase() !== 'INTERVIEW_PASSED' &&
+                (item.status || '').toUpperCase() !== 'INTERVIEW_FAILED' &&
+                (item.status || '').toUpperCase() !== 'HIRED'
+                ? 'CV_PASSED'
                 : item.status,
             note: note !== undefined ? note : item.note,
           }
@@ -305,9 +308,10 @@ export default function InterviewSchedulePage() {
           interview_schedule: isoString,
           status:
             isoString &&
-              prev.status !== 'interview_passed' &&
-              prev.status !== 'interview_failed'
-              ? 'cv_passed'
+              (prev.status || '').toUpperCase() !== 'INTERVIEW_PASSED' &&
+              (prev.status || '').toUpperCase() !== 'INTERVIEW_FAILED' &&
+              (prev.status || '').toUpperCase() !== 'HIRED'
+              ? 'CV_PASSED'
               : prev.status,
           note: note !== undefined ? note : prev.note,
         }
@@ -755,7 +759,7 @@ export default function InterviewSchedulePage() {
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         {cv.interview_schedule ? (
                           <span className="text-xs font-semibold text-stone-900 dark:text-white">
-                            📅 {formatScheduleFull(cv.interview_schedule)}
+                            {formatScheduleFull(cv.interview_schedule)}
                           </span>
                         ) : (
                           <span className="text-[11px] italic text-stone-400 dark:text-slate-500">
@@ -890,21 +894,35 @@ export default function InterviewSchedulePage() {
               <button
                 type="button"
                 onClick={() => setSchedulingCv(selectedCv)}
-                className="inline-flex items-center justify-center rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-xs hover:border-emerald-600 hover:text-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500 dark:hover:text-emerald-400 transition cursor-pointer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-700 shadow-xs hover:border-emerald-600 hover:text-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500 dark:hover:text-emerald-400 transition cursor-pointer"
                 title={selectedCv.interview_schedule ? 'Đổi lịch phỏng vấn' : 'Đặt lịch phỏng vấn'}
+                aria-label={selectedCv.interview_schedule ? 'Đổi lịch phỏng vấn' : 'Đặt lịch phỏng vấn'}
               >
-                {selectedCv.interview_schedule ? 'Đổi lịch' : 'Đặt lịch'}
+                <svg
+                  className="w-4 h-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                  />
+                </svg>
               </button>
 
               {/* 2. Chuyển trạng thái */}
               <button
                 type="button"
                 onClick={() => setStatusModalCv(selectedCv)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 dark:hover:bg-emerald-900/50 transition cursor-pointer shadow-xs"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 dark:hover:bg-emerald-900/50 transition cursor-pointer shadow-xs"
                 title="Chuyển trạng thái hồ sơ"
+                aria-label="Chuyển trạng thái hồ sơ"
               >
                 <svg
-                  className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"
+                  className="w-4 h-4 text-emerald-600 dark:text-emerald-400"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -916,7 +934,6 @@ export default function InterviewSchedulePage() {
                     d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-12L21 7.5m0 0L16.5 12M21 7.5H7.5"
                   />
                 </svg>
-                Chuyển trạng thái
               </button>
             </div>
           ) : undefined

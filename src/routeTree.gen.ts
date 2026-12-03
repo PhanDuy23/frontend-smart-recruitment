@@ -16,9 +16,9 @@ import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthForceChangePasswordRouteImport } from './routes/auth/force-change-password'
 import { Route as AppRecruitmentSessionsRouteImport } from './routes/_app/recruitment-sessions'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
+import { Route as AppOffersRouteImport } from './routes/_app/offers'
 import { Route as AppJobDescriptionsRouteImport } from './routes/_app/job-descriptions'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
-import { Route as AppCvHubRouteImport } from './routes/_app/cv-hub'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
 import { Route as errors500RouteImport } from './routes/(errors)/500'
@@ -59,6 +59,11 @@ const AppProfileRoute = AppProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppOffersRoute = AppOffersRouteImport.update({
+  id: '/offers',
+  path: '/offers',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppJobDescriptionsRoute = AppJobDescriptionsRouteImport.update({
   id: '/job-descriptions',
   path: '/job-descriptions',
@@ -67,11 +72,6 @@ const AppJobDescriptionsRoute = AppJobDescriptionsRouteImport.update({
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppCvHubRoute = AppCvHubRouteImport.update({
-  id: '/cv-hub',
-  path: '/cv-hub',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppAdminRoute = AppAdminRouteImport.update({
@@ -108,9 +108,9 @@ export interface FileRoutesByFullPath {
   '/500': typeof errors500Route
   '/503': typeof errors503Route
   '/admin': typeof AppAdminRoute
-  '/cv-hub': typeof AppCvHubRoute
   '/dashboard': typeof AppDashboardRoute
   '/job-descriptions': typeof AppJobDescriptionsRoute
+  '/offers': typeof AppOffersRoute
   '/profile': typeof AppProfileRoute
   '/recruitment-sessions': typeof AppRecruitmentSessionsRoute
   '/auth/force-change-password': typeof AuthForceChangePasswordRoute
@@ -124,9 +124,9 @@ export interface FileRoutesByTo {
   '/500': typeof errors500Route
   '/503': typeof errors503Route
   '/admin': typeof AppAdminRoute
-  '/cv-hub': typeof AppCvHubRoute
   '/dashboard': typeof AppDashboardRoute
   '/job-descriptions': typeof AppJobDescriptionsRoute
+  '/offers': typeof AppOffersRoute
   '/profile': typeof AppProfileRoute
   '/recruitment-sessions': typeof AppRecruitmentSessionsRoute
   '/auth/force-change-password': typeof AuthForceChangePasswordRoute
@@ -142,9 +142,9 @@ export interface FileRoutesById {
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
   '/_app/admin': typeof AppAdminRoute
-  '/_app/cv-hub': typeof AppCvHubRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/job-descriptions': typeof AppJobDescriptionsRoute
+  '/_app/offers': typeof AppOffersRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/recruitment-sessions': typeof AppRecruitmentSessionsRoute
   '/auth/force-change-password': typeof AuthForceChangePasswordRoute
@@ -160,9 +160,9 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/admin'
-    | '/cv-hub'
     | '/dashboard'
     | '/job-descriptions'
+    | '/offers'
     | '/profile'
     | '/recruitment-sessions'
     | '/auth/force-change-password'
@@ -176,9 +176,9 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/admin'
-    | '/cv-hub'
     | '/dashboard'
     | '/job-descriptions'
+    | '/offers'
     | '/profile'
     | '/recruitment-sessions'
     | '/auth/force-change-password'
@@ -193,9 +193,9 @@ export interface FileRouteTypes {
     | '/(errors)/500'
     | '/(errors)/503'
     | '/_app/admin'
-    | '/_app/cv-hub'
     | '/_app/dashboard'
     | '/_app/job-descriptions'
+    | '/_app/offers'
     | '/_app/profile'
     | '/_app/recruitment-sessions'
     | '/auth/force-change-password'
@@ -263,6 +263,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProfileRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/offers': {
+      id: '/_app/offers'
+      path: '/offers'
+      fullPath: '/offers'
+      preLoaderRoute: typeof AppOffersRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/job-descriptions': {
       id: '/_app/job-descriptions'
       path: '/job-descriptions'
@@ -275,13 +282,6 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AppDashboardRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/cv-hub': {
-      id: '/_app/cv-hub'
-      path: '/cv-hub'
-      fullPath: '/cv-hub'
-      preLoaderRoute: typeof AppCvHubRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/admin': {
@@ -324,18 +324,18 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
-  AppCvHubRoute: typeof AppCvHubRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppJobDescriptionsRoute: typeof AppJobDescriptionsRoute
+  AppOffersRoute: typeof AppOffersRoute
   AppProfileRoute: typeof AppProfileRoute
   AppRecruitmentSessionsRoute: typeof AppRecruitmentSessionsRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppAdminRoute: AppAdminRoute,
-  AppCvHubRoute: AppCvHubRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppJobDescriptionsRoute: AppJobDescriptionsRoute,
+  AppOffersRoute: AppOffersRoute,
   AppProfileRoute: AppProfileRoute,
   AppRecruitmentSessionsRoute: AppRecruitmentSessionsRoute,
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { keepPreviousData } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { useRepository } from '@/di/RepositoriesProvider'
+import { getRolePermissions } from '@/shared/permissions'
 import { hmJdApi } from '@/infrastructure/services/hmJdApi'
 import { hrManagerJdApi } from '@/infrastructure/services/hrManagerJdApi'
 import {
@@ -40,13 +41,10 @@ export default function RecruitmentSessionsPage() {
   const { user } = useAuth()
   const { recruitmentSessionRepository, cvRepository } = useRepository()
 
-  const roleName = (
-    typeof user?.role === 'string' ? user.role : user?.role?.name || ''
-  ).toLowerCase()
-  const isHrManager = roleName === 'hr_manager'
-  const isHr = roleName === 'hr'
-  const isHiringManager =
-    roleName === 'hiring_manager' || roleName.includes('hiring_manager')
+  const perms = getRolePermissions(user?.role)
+  const isHrManager = perms.isHrManager
+  const isHr = perms.isHr
+  const isHiringManager = perms.isHiringManager
 
   // Sessions state
   const [sessions, setSessions] = useState<RecruitmentSession[]>([])

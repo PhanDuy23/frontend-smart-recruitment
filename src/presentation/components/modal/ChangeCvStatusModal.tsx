@@ -16,13 +16,14 @@ export const CV_STATUS_OPTIONS: {
   label: string
   description?: string
 }[] = [
-  { value: 'active', label: 'Đang xử lý / Tiếp nhận' },
-  { value: 'cv_passed', label: 'Đạt vòng CV' },
-  { value: 'cv_failed', label: 'Không đạt vòng CV' },
-  { value: 'interview_passed', label: 'Đạt phỏng vấn' },
-  { value: 'interview_failed', label: 'Không đạt phỏng vấn' },
-  { value: 'archived', label: 'Lưu trữ' },
-  { value: 'draft', label: 'Bản nháp' },
+  { value: 'ACTIVE', label: 'Đang xử lý / Tiếp nhận' },
+  { value: 'CV_PASSED', label: 'Đạt vòng CV' },
+  { value: 'CV_FAILED', label: 'Không đạt vòng CV' },
+  { value: 'INTERVIEW_PASSED', label: 'Đạt phỏng vấn' },
+  { value: 'INTERVIEW_FAILED', label: 'Không đạt phỏng vấn' },
+  { value: 'HIRED', label: 'Đã tuyển' },
+  { value: 'ARCHIVED', label: 'Lưu trữ' },
+  { value: 'DRAFT', label: 'Bản nháp' },
 ]
 
 export const ChangeCvStatusModal: FC<ChangeCvStatusModalProps> = ({
@@ -33,13 +34,13 @@ export const ChangeCvStatusModal: FC<ChangeCvStatusModalProps> = ({
   onCustomUpdate,
 }) => {
   const { cvRepository } = useRepository()
-  const [selectedStatus, setSelectedStatus] = useState<CvStatus>('active')
+  const [selectedStatus, setSelectedStatus] = useState<CvStatus>('ACTIVE')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   // Sync selected status when modal opens
   useEffect(() => {
     if (isOpen && cvs.length > 0) {
-      const current = (cvs[0].status as CvStatus) || 'active'
+      const current = ((cvs[0].status || 'ACTIVE').toUpperCase() as CvStatus)
       setSelectedStatus(current)
     }
   }, [isOpen, cvs])

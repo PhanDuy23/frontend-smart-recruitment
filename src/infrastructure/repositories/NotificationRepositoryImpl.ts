@@ -66,5 +66,3 @@ export const NotificationRepositoryImpl = (): NotificationRepository => {
     },
   }
 }
-
-export const notificationRepository = NotificationRepositoryImpl()

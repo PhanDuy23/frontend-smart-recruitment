@@ -79,5 +79,3 @@ export const InterviewInvitationRepositoryImpl =
       },
     }
   }
-
-export const interviewInvitationRepository = InterviewInvitationRepositoryImpl()

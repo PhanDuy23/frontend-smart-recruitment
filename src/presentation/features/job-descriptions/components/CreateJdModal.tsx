@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { HmJdDialog } from './HmJdPage'
+import { HmJdDialog } from './HmJdEditorModal'
 import type { HmJd, HmJdInput } from '@/domain/models/HmJd'
 
 export interface CreateJdModalProps {

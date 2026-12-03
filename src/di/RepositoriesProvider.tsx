@@ -1,10 +1,8 @@
 import { type ReactNode, createContext, useContext, useMemo } from 'react'
 import { AuthRepositoryImpl } from '@/infrastructure/repositories/AuthRepositoryImpl'
-import { UsersRepositoryImpl } from '@/infrastructure/repositories/UsersRepositoryImpl'
 import { CVRepositoryImpl } from '@/infrastructure/repositories/CVRepositoryImpl'
 import { RecruitmentSessionRepositoryImpl } from '@/infrastructure/repositories/RecruitmentSessionRepositoryImpl'
 import { EmailCvRepositoryImpl } from '@/infrastructure/repositories/EmailCvRepositoryImpl'
-import { CandidateEmailRepositoryImpl } from '@/infrastructure/repositories/CandidateEmailRepositoryImpl'
 import { AvailabilityRepositoryImpl } from '@/infrastructure/repositories/AvailabilityRepositoryImpl'
 import { EmailTemplateRepositoryImpl } from '@/infrastructure/repositories/EmailTemplateRepositoryImpl'
 import { InterviewInvitationRepositoryImpl } from '@/infrastructure/repositories/InterviewInvitationRepositoryImpl'
@@ -14,11 +12,9 @@ import { NotificationRepositoryImpl } from '@/infrastructure/repositories/Notifi
 // 1. Define interface for repositories
 export interface RepositoryContainer {
   authRepository: ReturnType<typeof AuthRepositoryImpl>
-  usersRepository: ReturnType<typeof UsersRepositoryImpl>
   cvRepository: ReturnType<typeof CVRepositoryImpl>
   recruitmentSessionRepository: ReturnType<typeof RecruitmentSessionRepositoryImpl>
   emailCvRepository: ReturnType<typeof EmailCvRepositoryImpl>
-  candidateEmailRepository: ReturnType<typeof CandidateEmailRepositoryImpl>
   availabilityRepository: ReturnType<typeof AvailabilityRepositoryImpl>
   emailTemplateRepository: ReturnType<typeof EmailTemplateRepositoryImpl>
   interviewInvitationRepository: ReturnType<typeof InterviewInvitationRepositoryImpl>
@@ -41,11 +37,9 @@ export const RepositoryProvider = ({ children }: RepositoryProviderProps) => {
   const repositories = useMemo<RepositoryContainer>(
     () => ({
       authRepository: AuthRepositoryImpl(),
-      usersRepository: UsersRepositoryImpl(),
       cvRepository: CVRepositoryImpl(),
       recruitmentSessionRepository: RecruitmentSessionRepositoryImpl(),
       emailCvRepository: EmailCvRepositoryImpl(),
-      candidateEmailRepository: CandidateEmailRepositoryImpl(),
       availabilityRepository: AvailabilityRepositoryImpl(),
       emailTemplateRepository: EmailTemplateRepositoryImpl(),
       interviewInvitationRepository: InterviewInvitationRepositoryImpl(),

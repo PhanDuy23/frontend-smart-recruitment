@@ -8,8 +8,10 @@ import type { RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import type { HmJd } from '@/domain/models/HmJd'
 import { formatDate } from '@/presentation/features/recruitment-sessions/helpers'
 import { formatExperienceYears } from '@/shared/experience'
-import CreateJdModal from '@/presentation/features/hiring-manager/jd/CreateJdModal'
-import { HmJdDialog } from '@/presentation/features/hiring-manager/jd/HmJdPage'
+import {
+  CreateJdModal,
+  HmJdDialog,
+} from '@/presentation/features/job-descriptions'
 
 export type TimePeriod = 'week' | 'month' | 'year' | 'all'
 

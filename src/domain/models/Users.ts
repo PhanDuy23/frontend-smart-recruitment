@@ -27,9 +27,6 @@ export interface User {
   updated_at?: string
 }
 
-/** Alias for backwards compatibility */
-export type Users = User
-
 export interface CreateUserRequest {
   username: string
   fullname: string
@@ -39,9 +36,6 @@ export interface CreateUserRequest {
   phone_number?: string | null
   avatar_url?: string | null
 }
-
-/** Alias for backwards compatibility */
-export type CreateUsersRequest = CreateUserRequest
 
 export interface UpdateUserRequest {
   id: string
@@ -53,9 +47,6 @@ export interface UpdateUserRequest {
   username?: string
   email?: string
 }
-
-/** Alias for backwards compatibility */
-export type UpdateUsersRequest = UpdateUserRequest
 
 export interface UserStatusRequest {
   id: string

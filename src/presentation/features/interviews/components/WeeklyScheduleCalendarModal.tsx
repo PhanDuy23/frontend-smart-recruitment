@@ -501,10 +501,15 @@ export const WeeklyScheduleCalendarModal: FC<
       // 1. Update CV interview schedule
       await cvRepository.updateInterviewSchedule(cv.id, isoString)
 
-      // 2. If status was still draft or pending, auto upgrade to cv_passed
-      if (cv.status !== 'cv_passed' && cv.status !== 'interview_passed') {
+      // 2. If status was still draft or active, auto upgrade to CV_PASSED
+      const currentStatus = (cv.status || '').toUpperCase()
+      if (
+        currentStatus !== 'CV_PASSED' &&
+        currentStatus !== 'INTERVIEW_PASSED' &&
+        currentStatus !== 'HIRED'
+      ) {
         try {
-          await cvRepository.updateCvStatus(cv.id, 'cv_passed')
+          await cvRepository.updateCvStatus(cv.id, 'CV_PASSED')
         } catch {
           // non-fatal
         }

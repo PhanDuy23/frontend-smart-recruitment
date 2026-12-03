@@ -3,14 +3,14 @@ import { type CVDetail } from '@/domain/models/CV'
 import { type EmailTemplate } from '@/domain/models/EmailTemplate'
 import { useRepository } from '@/di/RepositoriesProvider'
 import {
-  parseOfferDetails,
-  type OfferDetails,
+  extractSalaryNumeric,
+  isOfferTerminal,
+  type OfferRecord,
+  type OfferRecordStatus,
 } from '../helpers'
 import { toast } from 'sonner'
 import {
-  renderTemplateBadges,
   KNOWN_TEMPLATE_VARIABLES,
-  createBadgeElement,
   textToDom,
   domToText,
   interpolateVariables,
@@ -23,21 +23,11 @@ export interface SetOfferModalProps {
   isOpen: boolean
   onClose: () => void
   cv: CVDetail | null
+  offer?: OfferRecord | null
   initialTab?: 'info' | 'email'
-  onSuccess?: (newNote: string) => void
+  onSaved?: (savedOffer: OfferRecord) => void
   onEmailSent?: () => void
 }
-
-const QUICK_OFFER_VARIABLES = [
-  { key: 'candidate_name', label: 'Tên ứng viên' },
-  { key: 'position', label: 'Vị trí' },
-  { key: 'salary', label: 'Mức lương' },
-  { key: 'start_date', label: 'Ngày nhận việc' },
-  { key: 'deadline', label: 'Hạn phản hồi' },
-  { key: 'company_name', label: 'Tên công ty' },
-  { key: 'company_address', label: 'Địa chỉ công ty' },
-  { key: 'company_signature', label: 'Chữ ký công ty' },
-]
 
 const DEFAULT_OFFER_BODY = `Kính gửi {{candidate_name}},
 
@@ -60,8 +50,9 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
   isOpen,
   onClose,
   cv,
+  offer = null,
   initialTab = 'info',
-  onSuccess,
+  onSaved,
   onEmailSent,
 }) => {
   const {
@@ -71,13 +62,19 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
   } = useRepository()
 
   const [activeTab, setActiveTab] = useState<'info' | 'email'>('info')
+  const [currentOffer, setCurrentOffer] = useState<OfferRecord | null>(offer)
 
   // Form State (Tab 1: Thông tin Offer)
   const [salary, setSalary] = useState('')
+  const [salaryCurrency, setSalaryCurrency] = useState('VND')
   const [startDate, setStartDate] = useState('')
   const [deadline, setDeadline] = useState('')
-  const [status, setStatus] = useState<OfferDetails['status']>('OFFER_SET')
+  const [workLocation, setWorkLocation] = useState('')
+  const [contractType, setContractType] = useState('')
+  const [probationPeriod, setProbationPeriod] = useState('')
+  const [status, setStatus] = useState<OfferRecordStatus>('OFFER_SET')
   const [note, setNote] = useState('')
+  const [rejectionReason, setRejectionReason] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   // Email State (Tab 2: Soạn mail)
@@ -97,12 +94,21 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
   useEffect(() => {
     if (isOpen && cv) {
       setActiveTab(initialTab)
-      const details = parseOfferDetails(cv.note)
-      setSalary(details.salary || '')
-      setStartDate(details.startDate || '')
-      setDeadline(details.deadline || '')
-      setStatus(details.status === 'PENDING_OFFER' ? 'OFFER_SET' : details.status)
-      setNote(details.note || '')
+      setCurrentOffer(offer)
+      setSalary(offer?.salary_amount || '')
+      setSalaryCurrency(offer?.salary_currency || 'VND')
+      setStartDate(offer?.start_date || '')
+      setDeadline(offer?.deadline || '')
+      setWorkLocation(offer?.work_location || '')
+      setContractType(offer?.contract_type || '')
+      setProbationPeriod(offer?.probation_period || '')
+      setStatus(
+        offer?.status && offer.status !== 'PENDING_OFFER'
+          ? offer.status
+          : 'OFFER_SET',
+      )
+      setNote(offer?.note || '')
+      setRejectionReason(offer?.rejection_reason || '')
 
       setRecipient(cv.candidate?.email || '')
 
@@ -120,7 +126,7 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
           setLoadingTemplates(false)
         })
     }
-  }, [isOpen, cv, initialTab, emailTemplateRepository])
+  }, [isOpen, cv, offer, initialTab, emailTemplateRepository])
 
   // Fetch backend variables (company profile, HR details)
   useEffect(() => {
@@ -223,32 +229,113 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
 
   if (!isOpen || !cv) return null
 
-  // Tab 1 Submit: Save offer details, then switch directly to tab "Soạn mail"
+  const terminal = isOfferTerminal(currentOffer?.status)
+  const currentStatus: OfferRecordStatus = currentOffer?.status ?? 'PENDING_OFFER'
+
+  // Allowed next status options strictly matching backend state machine
+  const availableStatusOptions: Array<{
+    value: OfferRecordStatus
+    label: string
+  }> = (() => {
+    if (terminal) {
+      return [
+        {
+          value: currentStatus,
+          label:
+            currentStatus === 'ACCEPTED'
+              ? 'Ứng viên đã đồng ý nhận việc (Đã tuyển)'
+              : currentStatus === 'REJECTED'
+                ? 'Ứng viên từ chối Offer'
+                : 'Đã hủy Offer',
+        },
+      ]
+    }
+    if (currentStatus === 'OFFER_SENT') {
+      return [
+        { value: 'OFFER_SENT', label: 'Đã gửi thư Offer' },
+        {
+          value: 'ACCEPTED',
+          label: 'Ứng viên đồng ý nhận việc (Chuyển sang Đã tuyển)',
+        },
+        { value: 'REJECTED', label: 'Ứng viên từ chối Offer' },
+        { value: 'CANCELLED', label: 'Hủy Offer' },
+      ]
+    }
+    return [
+      { value: 'OFFER_SET', label: 'Đã thiết lập Offer (Chờ gửi mail)' },
+      { value: 'OFFER_SENT', label: 'Đánh dấu đã gửi thư Offer' },
+      { value: 'CANCELLED', label: 'Hủy Offer' },
+    ]
+  })()
+
+  // Tab 1 Submit: Save offer via POST / PUT + optional PATCH /status
   const handleSaveOffer = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (terminal) return
     if (!salary.trim()) {
       toast.error('Vui lòng nhập mức thu nhập / lương đề xuất.')
       return
     }
+    if (status === 'REJECTED' && !rejectionReason.trim()) {
+      toast.error('Vui lòng nhập lý do ứng viên từ chối Offer.')
+      return
+    }
+
+    const baseFields = {
+      salary_amount: salary.trim(),
+      salary_numeric: extractSalaryNumeric(salary),
+      salary_currency: salaryCurrency.trim() || 'VND',
+      start_date: startDate.trim() || null,
+      deadline: deadline.trim() || null,
+      work_location: workLocation.trim() || null,
+      contract_type: contractType.trim() || null,
+      probation_period: probationPeriod.trim() || null,
+      note: note.trim() || null,
+    }
 
     setIsSubmitting(true)
     try {
-      const serialized = await offerRepository.saveOfferDetails(
-        cv.id,
-        {
-          salary: salary.trim(),
-          startDate: startDate.trim(),
-          deadline: deadline.trim(),
-          status,
-          note: note.trim(),
-        },
-        cv.note,
-      )
+      let savedOffer: OfferRecord
+      if (!currentOffer) {
+        savedOffer = await offerRepository.createOffer({
+          cv_id: cv.id,
+          ...baseFields,
+        })
+      } else {
+        savedOffer = await offerRepository.updateOffer(
+          currentOffer.id,
+          baseFields,
+        )
+      }
 
-      toast.success('Đã lưu thông tin Offer thành công.')
-      onSuccess?.(serialized)
-      // Chuyển trực tiếp sang tab Soạn mail
-      setActiveTab('email')
+      if (status !== savedOffer.status) {
+        savedOffer = await offerRepository.updateOfferStatus(savedOffer.id, {
+          status,
+          ...(status === 'REJECTED'
+            ? { rejection_reason: rejectionReason.trim() }
+            : {}),
+        })
+      }
+
+      setCurrentOffer(savedOffer)
+      onSaved?.(savedOffer)
+
+      if (savedOffer.status === 'ACCEPTED') {
+        toast.success(
+          'Đã xác nhận ứng viên nhận việc — trạng thái CV đã chuyển sang Đã tuyển!',
+        )
+        onEmailSent?.()
+        onClose()
+      } else if (isOfferTerminal(savedOffer.status)) {
+        toast.success('Đã cập nhật trạng thái Offer thành công.')
+        onEmailSent?.()
+        onClose()
+      } else {
+        toast.success('Đã lưu thông tin Offer thành công.')
+        if (savedOffer.status === 'OFFER_SET') {
+          setActiveTab('email')
+        }
+      }
     } catch (err: unknown) {
       toast.error(
         extractApiErrorMessage(err, 'Không thể lưu thông tin Offer.'),
@@ -258,7 +345,7 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
     }
   }
 
-  // Tab 2 Submit: Send Offer Email
+  // Tab 2 Submit: Send Offer Email & mark offer as OFFER_SENT
   const handleSendEmail = async () => {
     const trimmedRecipient = recipient.trim()
     const finalSubject = interpolateVariables(subject, resolvedVariables).trim()
@@ -302,17 +389,37 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
         body: finalBody,
       })
 
-      // 2. Cập nhật trạng thái offer sang OFFER_SENT
-      const updatedSerialized = await offerRepository.updateOfferStatus(
-        cv.id,
-        'OFFER_SENT',
-        cv.note,
-      )
+      // 2. Đảm bảo Offer tồn tại trong DB và chuyển trạng thái sang OFFER_SENT
+      let targetOffer = currentOffer
+      if (!targetOffer) {
+        targetOffer = await offerRepository.createOffer({
+          cv_id: cv.id,
+          salary_amount: salary.trim() || null,
+          salary_numeric: extractSalaryNumeric(salary),
+          salary_currency: salaryCurrency.trim() || 'VND',
+          start_date: startDate.trim() || null,
+          deadline: deadline.trim() || null,
+          work_location: workLocation.trim() || null,
+          contract_type: contractType.trim() || null,
+          probation_period: probationPeriod.trim() || null,
+          note: note.trim() || null,
+        })
+      }
 
+      if (
+        targetOffer.status !== 'OFFER_SENT' &&
+        !isOfferTerminal(targetOffer.status)
+      ) {
+        targetOffer = await offerRepository.updateOfferStatus(targetOffer.id, {
+          status: 'OFFER_SENT',
+        })
+      }
+
+      setCurrentOffer(targetOffer)
       toast.success(
         `Đã gửi thư mời nhận việc (Offer) tới ứng viên thành công!`,
       )
-      onSuccess?.(updatedSerialized)
+      onSaved?.(targetOffer)
       onEmailSent?.()
       onClose()
     } catch (err: unknown) {
@@ -334,39 +441,6 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
       textToDom(filledBody, KNOWN_TEMPLATE_VARIABLES, editorRef.current)
     }
     toast.success('Đã điền dữ liệu thực tế vào tất cả biến!')
-  }
-
-  const handleInsertVariable = (variableKey: string, label: string) => {
-    const editor = editorRef.current
-    if (!editor) {
-      setBody((prev) => prev + `{{${variableKey}}}`)
-      return
-    }
-
-    const badge = createBadgeElement(variableKey, label)
-    const space = document.createTextNode(' ')
-
-    editor.focus()
-    const sel = window.getSelection()
-    if (
-      sel &&
-      sel.rangeCount > 0 &&
-      editor.contains(sel.getRangeAt(0).startContainer)
-    ) {
-      const range = sel.getRangeAt(0)
-      range.deleteContents()
-      range.insertNode(badge)
-      range.setStartAfter(badge)
-      range.insertNode(space)
-      range.setStartAfter(space)
-      range.collapse(true)
-      sel.removeAllRanges()
-      sel.addRange(range)
-    } else {
-      editor.appendChild(badge)
-      editor.appendChild(space)
-    }
-    setBody(domToText(editor))
   }
 
   return (
@@ -417,20 +491,46 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
 
         {/* Tab 1: Thông tin Offer */}
         {activeTab === 'info' && (
-          <form onSubmit={handleSaveOffer} className="p-6 space-y-4">
-            {/* Mức lương / Thu nhập */}
-            <div>
-              <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1">
-                Mức lương / Thu nhập đề xuất <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={salary}
-                onChange={(e) => setSalary(e.target.value)}
-                placeholder="VD: 25.000.000 VNĐ (Gross) hoặc Thỏa thuận"
-                className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-800 placeholder-stone-400 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:placeholder-slate-500"
-              />
+          <form
+            onSubmit={handleSaveOffer}
+            className="p-6 space-y-4 max-h-[75vh] overflow-y-auto"
+          >
+            {terminal && (
+              <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/30 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-300">
+                Offer đã ở trạng thái kết thúc và không thể chỉnh sửa thêm.
+              </div>
+            )}
+
+            {/* Mức lương / Thu nhập + Tiền tệ */}
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div className="sm:col-span-3">
+                <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1">
+                  Mức lương / Thu nhập đề xuất <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  disabled={terminal}
+                  value={salary}
+                  onChange={(e) => setSalary(e.target.value)}
+                  placeholder="VD: 25,000,000 VND (Gross)"
+                  className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-800 placeholder-stone-400 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:placeholder-slate-500 disabled:opacity-60"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1">
+                  Đơn vị tiền tệ
+                </label>
+                <select
+                  value={salaryCurrency}
+                  disabled={terminal}
+                  onChange={(e) => setSalaryCurrency(e.target.value)}
+                  className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-800 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 cursor-pointer disabled:opacity-60"
+                >
+                  <option value="VND">VND</option>
+                  <option value="USD">USD</option>
+                </select>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -441,9 +541,10 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
                 </label>
                 <input
                   type="date"
+                  disabled={terminal}
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-800 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 cursor-pointer"
+                  className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-800 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 cursor-pointer disabled:opacity-60"
                 />
               </div>
 
@@ -454,11 +555,59 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
                 </label>
                 <input
                   type="date"
+                  disabled={terminal}
                   value={deadline}
                   onChange={(e) => setDeadline(e.target.value)}
-                  className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-800 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 cursor-pointer"
+                  className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-800 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 cursor-pointer disabled:opacity-60"
                 />
               </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1">
+                  Loại hợp đồng
+                </label>
+                <select
+                  value={contractType}
+                  disabled={terminal}
+                  onChange={(e) => setContractType(e.target.value)}
+                  className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-800 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 cursor-pointer disabled:opacity-60"
+                >
+                  <option value="">Chọn loại hợp đồng...</option>
+                  <option value="Chính thức">Chính thức</option>
+                  <option value="Thử việc">Thử việc</option>
+                  <option value="Thời vụ">Thời vụ</option>
+                  <option value="Hợp đồng dịch vụ">Hợp đồng dịch vụ</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1">
+                  Chế độ thử việc
+                </label>
+                <input
+                  type="text"
+                  disabled={terminal}
+                  value={probationPeriod}
+                  onChange={(e) => setProbationPeriod(e.target.value)}
+                  placeholder="VD: 2 tháng, 85% lương"
+                  className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-800 placeholder-stone-400 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:placeholder-slate-500 disabled:opacity-60"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1">
+                Địa điểm làm việc
+              </label>
+              <input
+                type="text"
+                disabled={terminal}
+                value={workLocation}
+                onChange={(e) => setWorkLocation(e.target.value)}
+                placeholder="VD: Tòa nhà Lotte, Cầu Giấy, Hà Nội"
+                className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-800 placeholder-stone-400 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:placeholder-slate-500 disabled:opacity-60"
+              />
             </div>
 
             {/* Trạng thái Offer */}
@@ -468,17 +617,34 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
               </label>
               <select
                 value={status}
-                onChange={(e) => setStatus(e.target.value as any)}
-                className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-medium text-stone-800 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 cursor-pointer"
+                disabled={terminal}
+                onChange={(e) => setStatus(e.target.value as OfferRecordStatus)}
+                className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-medium text-stone-800 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 cursor-pointer disabled:opacity-60"
               >
-                <option value="OFFER_SET">Đã thiết lập Offer (Chờ gửi mail)</option>
-                <option value="OFFER_SENT">Đã gửi thư Offer</option>
-                <option value="ACCEPTED">
-                  Ứng viên đã đồng ý nhận việc (Tiếp nhận)
-                </option>
-                <option value="REJECTED">Ứng viên từ chối Offer</option>
+                {availableStatusOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
+
+            {status === 'REJECTED' && (
+              <div>
+                <label className="block text-xs font-semibold text-rose-700 dark:text-rose-300 mb-1">
+                  Lý do ứng viên từ chối Offer <span className="text-rose-500">*</span>
+                </label>
+                <textarea
+                  rows={2}
+                  required
+                  disabled={terminal}
+                  value={rejectionReason}
+                  onChange={(e) => setRejectionReason(e.target.value)}
+                  placeholder="VD: Ứng viên nhận được đề nghị khác phù hợp hơn..."
+                  className="w-full rounded-xl border border-rose-300 dark:border-rose-700 bg-white dark:bg-[#182234] px-3.5 py-2 text-xs text-stone-800 dark:text-slate-100 placeholder-stone-400 focus:border-rose-500 focus:outline-none disabled:opacity-60"
+                />
+              </div>
+            )}
 
             {/* Ghi chú thêm */}
             <div>
@@ -487,14 +653,15 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
               </label>
               <textarea
                 rows={3}
+                disabled={terminal}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="VD: Thử việc 2 tháng 85% lương, phụ cấp ăn trưa 1tr/tháng..."
-                className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-800 placeholder-stone-400 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:placeholder-slate-500"
+                placeholder="VD: Phụ cấp ăn trưa 1tr/tháng, review lương 2 lần/năm..."
+                className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-800 placeholder-stone-400 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:placeholder-slate-500 disabled:opacity-60"
               />
             </div>
 
-            {/* Actions: Nút để là "Lưu" */}
+            {/* Actions */}
             <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-stone-100 dark:border-slate-800">
               <button
                 type="button"
@@ -502,15 +669,17 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
                 disabled={isSubmitting}
                 className="rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
               >
-                Hủy
+                {terminal ? 'Đóng' : 'Hủy'}
               </button>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 transition cursor-pointer disabled:opacity-50"
-              >
-                {isSubmitting ? 'Đang lưu...' : 'Lưu'}
-              </button>
+              {!terminal && (
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 transition cursor-pointer disabled:opacity-50"
+                >
+                  {isSubmitting ? 'Đang lưu...' : 'Lưu'}
+                </button>
+              )}
             </div>
           </form>
         )}
@@ -576,12 +745,6 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
                     placeholder="Tiêu đề thư mời nhận việc..."
                     className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-medium text-stone-800 placeholder-stone-400 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:placeholder-slate-500 font-mono"
                   />
-                  {/\{\{\s*([a-zA-Z0-9_-]+)\s*\}\}/.test(subject) && (
-                    <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-stone-500 dark:text-slate-400">
-                      <span className="font-medium text-stone-400">Thẻ biến:</span>
-                      {renderTemplateBadges(subject)}
-                    </div>
-                  )}
                 </div>
               ) : (
                 <div
@@ -655,22 +818,6 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
                     }}
                     className="w-full min-h-[190px] max-h-[320px] rounded-xl border border-stone-200 bg-white p-3.5 text-xs leading-relaxed text-stone-800 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 overflow-y-auto whitespace-pre-wrap font-sans"
                   />
-                  {/* Quick Variable Insert Chips */}
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs pt-0.5">
-                    <span className="text-[11px] font-medium text-stone-400">
-                      Chèn nhanh biến:
-                    </span>
-                    {QUICK_OFFER_VARIABLES.map((v) => (
-                      <button
-                        key={v.key}
-                        type="button"
-                        onClick={() => handleInsertVariable(v.key, v.label)}
-                        className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-stone-100 hover:bg-emerald-50 text-stone-600 hover:text-emerald-700 border border-stone-200 hover:border-emerald-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 transition cursor-pointer"
-                      >
-                        + {v.label}
-                      </button>
-                    ))}
-                  </div>
                 </div>
               ) : (
                 /* Mode 2: Xem trước thư Offer đã điền đầy đủ dữ liệu */
@@ -690,12 +837,6 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
                           {resolvedVariables.company_email ||
                             'recruitment@smart-recruitment.vn'}
                           &gt;
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-[11px] text-stone-500">
-                        <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
-                        <span className="font-medium text-emerald-700 dark:text-emerald-400">
-                          Bản xem trước thư gửi ứng viên
                         </span>
                       </div>
                     </div>
@@ -724,52 +865,12 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
                       {renderFilledPreview(body, resolvedVariables)}
                     </div>
                   </div>
-
-                  {/* Quick Guide in Preview */}
-                  <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-slate-400 pt-0.5">
-                    <span>
-                      * Các phần nền xanh nhạt là dữ liệu đã được tự động điền sẵn
-                      từ thông tin Offer và hồ sơ.
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setEmailViewMode('edit')}
-                      className="text-emerald-600 hover:text-emerald-700 font-semibold hover:underline cursor-pointer"
-                    >
-                      Chỉnh sửa lại nội dung →
-                    </button>
-                  </div>
                 </div>
               )}
             </div>
 
-            {/* Offer Info Pill preview */}
-            <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3 text-xs text-emerald-800 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-300 space-y-1">
-              <p className="font-semibold flex items-center gap-1.5">
-                <span>💼</span> Thông tin Offer đã áp dụng:
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px]">
-                <div>
-                  <strong>Lương:</strong> {salary || 'Chưa thiết lập'}
-                </div>
-                <div>
-                  <strong>Bắt đầu:</strong> {startDate || 'Chưa thiết lập'}
-                </div>
-                <div>
-                  <strong>Hạn phản hồi:</strong> {deadline || 'Chưa thiết lập'}
-                </div>
-              </div>
-            </div>
-
             {/* Footer Actions for Tab 2 */}
-            <div className="flex items-center justify-between border-t border-stone-100 px-0 pt-4 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={() => setActiveTab('info')}
-                className="text-xs font-semibold text-stone-600 hover:text-stone-900 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
-              >
-                ← Quay lại thông tin Offer
-              </button>
+            <div className="flex items-center justify-end border-t border-stone-100 px-0 pt-4 dark:border-slate-800">
               <div className="flex items-center gap-2.5">
                 <button
                   type="button"

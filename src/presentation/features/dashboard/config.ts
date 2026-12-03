@@ -1,3 +1,5 @@
+import { getRolePermissions, type RoleInput } from '@/shared/permissions'
+
 export const workspaceSections = [
   {
     id: 'overview',
@@ -27,12 +29,6 @@ export const workspaceSections = [
     id: 'applications',
     label: 'Hồ sơ ứng tuyển',
     icon: '⇄',
-    group: 'TUYỂN DỤNG',
-  },
-  {
-    id: 'cv',
-    label: 'CV Hub',
-    icon: '▧',
     group: 'TUYỂN DỤNG',
   },
   {
@@ -108,7 +104,6 @@ const implementedSections: readonly WorkspaceSection[] = [
   'overview',
   'requests',
   'positions',
-  'cv',
   'interviews',
   'availability',
   'offers',
@@ -119,70 +114,42 @@ const implementedSections: readonly WorkspaceSection[] = [
 
 export function isSectionVisibleForRole(
   id: WorkspaceSection,
-  role?: string | { name?: string } | null,
+  role?: RoleInput,
 ): boolean {
-  // Ẩn CV Hub theo yêu cầu
-  if (id === 'cv') return false
-
   // Ẩn CV tiếp nhận (CV ngoài phiên) khỏi sidebar
   if (id === 'email') return false
 
-  const roleName = (typeof role === 'string' ? role : role?.name || '').toLowerCase()
-  if (roleName === 'admin') {
+  const perms = getRolePermissions(role)
+  if (perms.isAdmin) {
     return id === 'overview' || id === 'admin'
   }
   if (id === 'admin') return false
 
   // Ẩn các button unenable / chưa triển khai / không có quyền cho role
-  return sectionDisabledReason(id, roleName) === null
+  return sectionDisabledReason(id, role) === null
 }
 
 export function sectionDisabledReason(
   id: WorkspaceSection,
-  role?: string,
+  role?: RoleInput,
 ): string | null {
   if (!implementedSections.includes(id)) return 'Chưa triển khai'
-  const lowerRole = role?.toLowerCase() || ''
-  if (
-    id === 'requests' &&
-    !['hiring_manager', 'hr_manager', 'admin'].includes(lowerRole)
-  )
+  const perms = getRolePermissions(role)
+  if (id === 'requests' && !perms.canViewJds)
     return 'Dành cho HM hoặc HR Manager'
-  if (
-    id === 'positions' &&
-    !['hr', 'hiring_manager', 'hr_manager'].includes(lowerRole)
-  )
+  if (id === 'positions' && !perms.canViewSessions)
     return 'Dành cho HR, HM hoặc HR Manager'
-  if (
-    id === 'interviews' &&
-    ![
-      'hr',
-      'recruiter',
-      'hiring_manager',
-      'hr_manager',
-      'technical_interviewer',
-      'interviewer',
-    ].includes(lowerRole)
-  )
+  if (id === 'interviews' && !perms.canViewInterviews)
     return 'Dành cho HR, Hiring Manager hoặc Interviewer'
-  if (
-    id === 'availability' &&
-    ![
-      'technical_interviewer',
-      'interviewer',
-    ].includes(lowerRole)
-  )
+  if (id === 'availability' && !perms.canManageAvailability)
     return 'Dành riêng cho Phỏng vấn viên'
-  if (
-    id === 'offers' &&
-    !['hr', 'recruiter', 'hr_manager', 'admin'].includes(lowerRole)
-  )
-    return 'Dành cho HR hoặc HR Manager'
-  if (id === 'email' && !['hr_manager', 'admin'].includes(lowerRole))
+  if (id === 'offers' && !perms.canViewOffers)
+    return 'Dành cho HR, HR Manager hoặc Hiring Manager'
+  if (id === 'email' && !perms.canManageEmailTemplates)
     return 'Dành cho HR Manager'
-  if (id === 'email_templates' && !['hr_manager', 'admin'].includes(lowerRole))
+  if (id === 'email_templates' && !perms.canManageEmailTemplates)
     return 'Dành cho HR Manager'
-  if (id === 'admin' && lowerRole !== 'admin')
+  if (id === 'admin' && !perms.canAccessAdmin)
     return 'Dành cho Quản trị viên'
   return null
 }

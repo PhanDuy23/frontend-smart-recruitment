@@ -5,11 +5,12 @@ import { useTheme } from '@/presentation/provider/theme/ThemeProvider'
 import UploadCvModal from '@/presentation/components/UploadCvModal'
 import ChangePasswordModal from '@/presentation/features/auth/components/ChangePasswordModal'
 import { NotificationBell } from '@/presentation/features/notifications/components/NotificationBell'
+import { getRolePermissions } from '@/shared/permissions'
 import {
   workspaceSections,
   isSectionVisibleForRole,
 } from './config'
-import './workspace.css'
+import './dashboard.css'
 
 /* ==================== SVG Icons ==================== */
 
@@ -225,7 +226,7 @@ function getRoleLabel(role?: string | { name?: string } | null): string {
 
 /* ==================== Main Component ==================== */
 
-export default function WorkspaceLayout({ children }: { children: ReactNode }) {
+export default function DashboardLayout({ children }: { children: ReactNode }) {
   const { user, clearAuth } = useAuth()
   const { theme, setTheme } = useTheme()
   const location = useLocation()
@@ -288,15 +289,7 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   // Stay expanded when pinned, hovered, notification popover is open, or on mobile drawer
   const collapsed = !mobileOpen && !pinnedExpanded && !isHovered && !notificationOpen
 
-  const roleName = (
-    typeof user?.role === 'string' ? user.role : user?.role?.name || ''
-  ).toLowerCase()
-  const isAdmin = roleName === 'admin'
-  const isInterviewer =
-    roleName === 'technical_interviewer' ||
-    roleName === 'interviewer' ||
-    roleName.includes('interviewer') ||
-    roleName.includes('phỏng vấn')
+  const perms = getRolePermissions(user?.role)
   const visibleSections = workspaceSections.filter((item) =>
     isSectionVisibleForRole(item.id, user?.role),
   )
@@ -307,12 +300,12 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
       : undefined
 
   const section =
-    location.pathname === '/cv-hub'
-      ? 'cv'
-      : location.pathname === '/job-descriptions'
-        ? 'requests'
-        : location.pathname === '/recruitment-sessions'
-          ? 'positions'
+    location.pathname === '/job-descriptions'
+      ? 'requests'
+      : location.pathname === '/recruitment-sessions'
+        ? 'positions'
+        : location.pathname === '/offers'
+          ? 'offers'
           : location.pathname.startsWith('/admin')
             ? 'admin'
             : searchSection || 'overview'
@@ -396,8 +389,8 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
           />
         </div>
 
-        {/* Upload CV action button (HR/Recruiter only, not admin or interviewer) */}
-        {!isAdmin && !isInterviewer && (
+        {/* Upload CV action button (HR / HR Manager only) */}
+        {perms.canUploadCv && (
           <div className="ws-sidebar-top-action">
             <button
               type="button"
@@ -424,21 +417,28 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
                   ? location.pathname === '/job-descriptions'
                   : item.id === 'positions'
                     ? section === 'positions' || location.pathname === '/recruitment-sessions'
-                    : item.id === 'admin'
-                      ? location.pathname.startsWith('/admin')
-                      : section === item.id && location.pathname === '/dashboard'
+                    : item.id === 'offers'
+                      ? section === 'offers' || location.pathname === '/offers'
+                      : item.id === 'admin'
+                        ? location.pathname.startsWith('/admin')
+                        : section === item.id && location.pathname === '/dashboard'
 
               const linkTarget =
                 item.id === 'requests'
                   ? '/job-descriptions'
                   : item.id === 'positions'
                     ? '/recruitment-sessions'
-                    : item.id === 'admin'
-                      ? '/admin'
-                      : '/dashboard'
+                    : item.id === 'offers'
+                      ? '/offers'
+                      : item.id === 'admin'
+                        ? '/admin'
+                        : '/dashboard'
 
               const linkSearch =
-                item.id !== 'requests' && item.id !== 'positions' && item.id !== 'admin'
+                item.id !== 'requests' &&
+                item.id !== 'positions' &&
+                item.id !== 'offers' &&
+                item.id !== 'admin'
                   ? { section: item.id }
                   : undefined
 

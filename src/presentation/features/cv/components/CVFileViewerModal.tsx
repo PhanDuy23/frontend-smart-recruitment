@@ -180,11 +180,12 @@ export default function CVFileViewerModal({
               type="button"
               onClick={handleOpenInNewTab}
               disabled={!effectiveUrl}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-[#2E3C54] bg-white dark:bg-[#1C2638] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 shadow-xs hover:bg-slate-50 dark:hover:bg-[#253248] hover:text-slate-900 dark:hover:text-white transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-[#2E3C54] bg-white dark:bg-[#1C2638] text-slate-700 dark:text-slate-200 shadow-xs hover:bg-slate-50 dark:hover:bg-[#253248] hover:text-slate-900 dark:hover:text-white transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               title="Mở trong tab mới của trình duyệt"
+              aria-label="Mở trong tab mới của trình duyệt"
             >
               <svg
-                className="h-3.5 w-3.5"
+                className="h-4 w-4"
                 fill="none"
                 viewBox="0 0 24 24"
                 strokeWidth={2}
@@ -196,18 +197,18 @@ export default function CVFileViewerModal({
                   d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"
                 />
               </svg>
-              <span className="hidden sm:inline">Mở tab mới</span>
             </button>
 
             <button
               type="button"
               onClick={handleDownload}
               disabled={!effectiveUrl}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-[#2E3C54] bg-white dark:bg-[#1C2638] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 shadow-xs hover:bg-slate-50 dark:hover:bg-[#253248] hover:text-slate-900 dark:hover:text-white transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-[#2E3C54] bg-white dark:bg-[#1C2638] text-slate-700 dark:text-slate-200 shadow-xs hover:bg-slate-50 dark:hover:bg-[#253248] hover:text-slate-900 dark:hover:text-white transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               title="Tải tệp này về máy"
+              aria-label="Tải tệp này về máy"
             >
               <svg
-                className="h-3.5 w-3.5"
+                className="h-4 w-4"
                 fill="none"
                 viewBox="0 0 24 24"
                 strokeWidth={2}
@@ -219,7 +220,6 @@ export default function CVFileViewerModal({
                   d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"
                 />
               </svg>
-              <span className="hidden sm:inline">Tải về</span>
             </button>
 
             <div className="mx-1 h-5 w-px bg-slate-200 dark:bg-[#222E42]" />

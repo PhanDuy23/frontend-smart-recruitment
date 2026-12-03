@@ -98,5 +98,3 @@ export const EmailTemplateRepositoryImpl = (): EmailTemplateRepository => {
     },
   }
 }
-
-export const emailTemplateRepository = EmailTemplateRepositoryImpl()

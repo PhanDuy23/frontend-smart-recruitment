@@ -160,6 +160,14 @@ export const hmJdApi = {
     ).data.data
     return normalizeJdResponse(data)
   },
+  async autoFill(description: string) {
+    const data = (
+      await client.post<Envelope<HmJd>>(`${endpoint}/auto-fill`, {
+        description,
+      })
+    ).data.data
+    return normalizeJdResponse(data)
+  },
 }
 
 export function hmJdError(error: unknown): string {

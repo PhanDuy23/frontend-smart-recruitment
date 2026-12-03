@@ -16,11 +16,6 @@ export const Endpoints = {
   },
   Users: {
     ROOT: `${Prefix}/users`,
-    CREATE: `${Prefix}/users`,
-    UPDATE: `${Prefix}/users`,
-    DELETE: `${Prefix}/users`,
-    GET_ALL: `${Prefix}/users`,
-    GET: `${Prefix}/users`,
   },
   CV: {
     GET_ALL: `${Prefix}/cvs`,
@@ -62,17 +57,6 @@ export const Endpoints = {
     INTAKE: `${Prefix}/email-cv/intake`,
     INTAKE_SESSIONS: `${Prefix}/email-cv/intake/sessions`,
   },
-  Applications: {
-    ROOT: `${Prefix}/applications`,
-    SCREENING: (id: string) => `${Prefix}/applications/${encodeURIComponent(id)}/screening-result`,
-    PREVIEW_PASSED_EMAIL: (id: string) =>
-      `${Prefix}/applications/${encodeURIComponent(id)}/emails/cv-passed/preview`,
-    SEND_PASSED_EMAIL: (id: string) =>
-      `${Prefix}/applications/${encodeURIComponent(id)}/emails/cv-passed`,
-    EMAILS: (id: string) => `${Prefix}/applications/${encodeURIComponent(id)}/emails`,
-    RETRY_EMAIL: (id: string, emailId: string) =>
-      `${Prefix}/applications/${encodeURIComponent(id)}/emails/${encodeURIComponent(emailId)}/retry`,
-  },
   AvailabilitySchedules: {
     ROOT: `${Prefix}/availability-schedules`,
     BY_SESSION: (sessionId: string) =>
@@ -112,5 +96,15 @@ export const Endpoints = {
     MARK_READ: (id: string) =>
       `${Prefix}/notifications/${encodeURIComponent(id)}/read`,
     WS_PATH: `/${Prefix}/notifications/ws`,
+  },
+  Offers: {
+    ROOT: `${Prefix}/offers`,
+    METRICS: `${Prefix}/offers/metrics`,
+    BY_CV: (cvId: string) =>
+      `${Prefix}/offers/by-cv/${encodeURIComponent(cvId)}`,
+    DETAIL: (offerId: string) =>
+      `${Prefix}/offers/${encodeURIComponent(offerId)}`,
+    STATUS: (offerId: string) =>
+      `${Prefix}/offers/${encodeURIComponent(offerId)}/status`,
   },
 }

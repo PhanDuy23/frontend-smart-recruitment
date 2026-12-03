@@ -7,5 +7,4 @@ export { SessionDetailModal } from './SessionDetailModal'
 export { SessionFilterBar } from './SessionFilterBar'
 export { SessionGmailIntakeTab } from './SessionGmailIntakeTab'
 export { SessionJdModal } from './SessionJdModal'
-export { CvDecisionModal } from './CvDecisionModal'
 

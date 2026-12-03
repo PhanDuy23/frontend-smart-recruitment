@@ -37,13 +37,6 @@ export const EditCvModal: FC<EditCvModalProps> = ({
       ? String(cv.total_months_of_experience)
       : '',
   )
-  const [expectedSalary, setExpectedSalary] = useState<string>(
-    cv?.expected_salary != null ? String(cv.expected_salary) : '',
-  )
-  const [currency, setCurrency] = useState(cv?.currency || 'VND')
-  const [availableFrom, setAvailableFrom] = useState(
-    cv?.available_from ? cv.available_from.slice(0, 10) : '',
-  )
 
   // Skills
   const [skills, setSkills] = useState<SkillPatchItem[]>([])
@@ -71,11 +64,6 @@ export const EditCvModal: FC<EditCvModalProps> = ({
         ? String(cv.total_months_of_experience)
         : '',
     )
-    setExpectedSalary(
-      cv.expected_salary != null ? String(cv.expected_salary) : '',
-    )
-    setCurrency(cv.currency || 'VND')
-    setAvailableFrom(cv.available_from ? cv.available_from.slice(0, 10) : '')
 
     // Populate skills
     const mappedSkills: SkillPatchItem[] = (cv.skills || []).map((s) => ({
@@ -183,10 +171,6 @@ export const EditCvModal: FC<EditCvModalProps> = ({
       summary: summary.trim() || null,
       total_months_of_experience:
         monthsExp !== '' ? Math.max(0, parseInt(monthsExp, 10)) : null,
-      expected_salary:
-        expectedSalary !== '' ? Math.max(0, parseFloat(expectedSalary)) : null,
-      currency: currency.trim() || null,
-      available_from: availableFrom ? `${availableFrom}T00:00:00Z` : null,
       skills: skills.map((s) => ({
         cv_skill_id: s.cv_skill_id || null,
         skill_id: s.skill_id || null,
@@ -349,83 +333,27 @@ export const EditCvModal: FC<EditCvModalProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="edit-cv-exp"
-                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-                  >
-                    Tổng kinh nghiệm (tháng)
-                  </label>
-                  <input
-                    id="edit-cv-exp"
-                    type="number"
-                    min={0}
-                    value={monthsExp}
-                    onChange={(e) => setMonthsExp(e.target.value)}
-                    placeholder="VD: 36 (3 năm)"
-                    className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
-                  />
-                  {monthsExp && Number(monthsExp) > 0 && (
-                    <p className="mt-1 text-[11px] text-emerald-600 dark:text-emerald-400">
-                      ≈ {(Number(monthsExp) / 12).toFixed(1)} năm kinh nghiệm
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="edit-cv-available"
-                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-                  >
-                    Có thể bắt đầu làm việc từ
-                  </label>
-                  <input
-                    id="edit-cv-available"
-                    type="date"
-                    value={availableFrom}
-                    onChange={(e) => setAvailableFrom(e.target.value)}
-                    className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition cursor-pointer"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="sm:col-span-2">
-                  <label
-                    htmlFor="edit-cv-salary"
-                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-                  >
-                    Mức lương mong muốn
-                  </label>
-                  <input
-                    id="edit-cv-salary"
-                    type="number"
-                    min={0}
-                    value={expectedSalary}
-                    onChange={(e) => setExpectedSalary(e.target.value)}
-                    placeholder="VD: 25000000"
-                    className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="edit-cv-currency"
-                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-                  >
-                    Đơn vị tiền tệ
-                  </label>
-                  <select
-                    id="edit-cv-currency"
-                    value={currency}
-                    onChange={(e) => setCurrency(e.target.value)}
-                    className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition cursor-pointer"
-                  >
-                    <option value="VND">VND</option>
-                    <option value="USD">USD</option>
-                  </select>
-                </div>
+              <div>
+                <label
+                  htmlFor="edit-cv-exp"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                >
+                  Tổng kinh nghiệm (tháng)
+                </label>
+                <input
+                  id="edit-cv-exp"
+                  type="number"
+                  min={0}
+                  value={monthsExp}
+                  onChange={(e) => setMonthsExp(e.target.value)}
+                  placeholder="VD: 36 (3 năm)"
+                  className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
+                />
+                {monthsExp && Number(monthsExp) > 0 && (
+                  <p className="mt-1 text-[11px] text-emerald-600 dark:text-emerald-400">
+                    ≈ {(Number(monthsExp) / 12).toFixed(1)} năm kinh nghiệm
+                  </p>
+                )}
               </div>
             </div>
           )}

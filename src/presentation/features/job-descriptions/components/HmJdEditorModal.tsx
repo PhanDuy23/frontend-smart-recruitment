@@ -1,348 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { hmJdApi, hmJdError } from '@/infrastructure/services/hmJdApi'
-import type { HmJd, HmJdInput, HmJdStatus } from '@/domain/models/HmJd'
-import { DataTablePagination, SortableTh } from '@/presentation/components/table'
-import {
-  formatExperienceYears,
-  monthsToYearsInput,
-  yearsToMonths,
-  roundToHalfYear,
-} from '@/shared/experience'
+import type { HmJd, HmJdInput } from '@/domain/models/HmJd'
+import { getRolePermissions } from '@/shared/permissions'
+import { monthsToYearsInput, yearsToMonths, roundToHalfYear } from '@/shared/experience'
 import JdDocument, { JD_LEVELS } from './JdDocument'
 import ExportJdPdfButton from './ExportJdPdfButton'
 import { toast } from 'sonner'
 import { ConfirmModal } from '@/presentation/components/modal/ConfirmModal'
-import './jd.css'
+import { formatJdDate as formatDate, jdLabels } from '../constants'
+import '../jd.css'
 
-export const jdLabels: Record<HmJdStatus, string> = {
-  DRAFT: 'Bản nháp',
-  COMPLETED: 'Đã hoàn thiện',
-  PENDING_COMPLETION: 'Chờ hoàn thiện',
-  PENDING_HR: 'Chờ HR · luồng cũ',
-  PENDING: 'Chờ duyệt · luồng cũ',
-  APPROVED: 'Đã duyệt',
-  REJECTED: 'Đã từ chối',
-  REQUESTED_CHANGES: 'Yêu cầu chỉnh sửa',
-}
-const formatDate = (value: string) =>
-  new Date(value).toLocaleString('vi-VN', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    dateStyle: 'short',
-    timeStyle: 'short',
-  })
-const isHm = (role?: string) => role?.toLowerCase() === 'hiring_manager'
-
-export default function HmJdPage() {
-  const { user } = useAuth()
-  if (!isHm(user?.role?.name))
-    return (
-      <main className="ws-page">
-        <div className="ws-page-heading">
-          <div>
-            <p className="ws-eyebrow">MÔ TẢ CÔNG VIỆC</p>
-            <h1>Yêu cầu tuyển dụng</h1>
-          </div>
-        </div>
-        <div className="ws-panel ws-empty">
-          <h2>Không gian tạo JD dành cho Hiring Manager</h2>
-          <p>
-            Giao diện HR Manager bổ sung JD sẽ được triển khai ở bước tiếp theo.
-          </p>
-        </div>
-      </main>
-    )
-  return <HmJdWorkspace />
-}
-function HmJdWorkspace() {
-  const [draftSearch, setDraftSearch] = useState('')
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<HmJdStatus | ''>('')
-  const [page, setPage] = useState(1)
-  const [dialog, setDialog] = useState<{ id?: string } | null>(null)
-
-  // Sorting state
-  type SortField =
-    | 'role'
-    | 'level'
-    | 'min_experience_months'
-    | 'status'
-    | 'updated_at'
-  const [sortField, setSortField] = useState<SortField | null>(null)
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
-
-  const handleSort = (field: string) => {
-    if (sortField === field) {
-      if (sortDirection === 'asc') {
-        setSortDirection('desc')
-      } else {
-        setSortField(null)
-        setSortDirection('asc')
-      }
-    } else {
-      setSortField(field as SortField)
-      setSortDirection('asc')
-    }
-  }
-
-  const list = useQuery({
-    queryKey: ['hm-jds', { search, status, page }],
-    queryFn: ({ signal }) =>
-      hmJdApi.list(
-        { page, page_size: 20, search, ...(status ? { status } : {}) },
-        signal,
-      ),
-    retry: false,
-  })
-
-  const sortedItems = useMemo(() => {
-    const raw = list.data?.items || []
-    if (!sortField) return raw
-    return [...raw].sort((a, b) => {
-      let valA: any = a[sortField]
-      let valB: any = b[sortField]
-
-      if (valA === undefined || valA === null) valA = ''
-      if (valB === undefined || valB === null) valB = ''
-
-      if (typeof valA === 'string' && typeof valB === 'string') {
-        const cmp = valA.localeCompare(valB, 'vi', { sensitivity: 'base' })
-        return sortDirection === 'asc' ? cmp : -cmp
-      }
-
-      if (typeof valA === 'number' && typeof valB === 'number') {
-        return sortDirection === 'asc' ? valA - valB : valB - valA
-      }
-
-      if (sortField === 'updated_at') {
-        const timeA = new Date(valA).getTime() || 0
-        const timeB = new Date(valB).getTime() || 0
-        return sortDirection === 'asc' ? timeA - timeB : timeB - timeA
-      }
-
-      if (valA < valB) return sortDirection === 'asc' ? -1 : 1
-      if (valA > valB) return sortDirection === 'asc' ? 1 : -1
-      return 0
-    })
-  }, [list.data?.items, sortField, sortDirection])
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setSearch(draftSearch.trim())
-      setPage(1)
-    }, 350)
-    return () => clearTimeout(timer)
-  }, [draftSearch])
-  return (
-    <main className="ws-page hm-jd-page">
-      <section className="ws-panel jd-list">
-        <div className="ws-table-toolbar">
-          <label className="ws-search">
-            ⌕
-            <input
-              aria-label="Tìm JD"
-              value={draftSearch}
-              onChange={(e) => setDraftSearch(e.target.value)}
-              placeholder="Tìm vị trí hoặc nội dung JD..."
-            />
-          </label>
-          <select
-            aria-label="Trạng thái JD"
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value as HmJdStatus | '')
-              setPage(1)
-            }}
-          >
-            <option value="">Tất cả trạng thái</option>
-            {Object.entries(jdLabels).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <button
-            className="ws-text-link"
-            disabled={list.isFetching}
-            onClick={() => void list.refetch()}
-          >
-            ↻ Làm mới
-          </button>
-          <button
-            className="ws-button"
-            style={{ marginLeft: 'auto' }}
-            onClick={() => setDialog({})}
-          >
-            ＋ Tạo yêu cầu tuyển dụng
-          </button>
-        </div>
-        {list.isLoading ? (
-          <div className="jd-skeleton" aria-label="Đang tải danh sách JD">
-            {[1, 2, 3].map((n) => (
-              <div key={n} />
-            ))}
-          </div>
-        ) : list.error ? (
-          <div className="ws-empty" role="alert">
-            <h2>Không tải được danh sách JD</h2>
-            <p>{hmJdError(list.error)}</p>
-            <button
-              className="ws-button secondary"
-              onClick={() => void list.refetch()}
-            >
-              Thử lại
-            </button>
-          </div>
-        ) : !list.data?.items.length ? (
-          <div className="ws-empty jd-empty">
-            <span>▤</span>
-            <h2>
-              {search || status
-                ? 'Không tìm thấy JD phù hợp'
-                : 'Bắt đầu với JD đầu tiên'}
-            </h2>
-            <p>
-              {search || status
-                ? 'Thử đổi từ khóa hoặc bộ lọc trạng thái.'
-                : 'Phác thảo vị trí bạn cần tuyển, lưu nháp và hoàn thiện trước khi gửi HR Manager.'}
-            </p>
-            <button
-              className="ws-button secondary"
-              onClick={() => {
-                if (search || status) {
-                  setDraftSearch('')
-                  setSearch('')
-                  setStatus('')
-                  setPage(1)
-                } else setDialog({})
-              }}
-            >
-              {search || status ? 'Xóa bộ lọc' : '＋ Tạo bản nháp'}
-            </button>
-          </div>
-        ) : (
-          <>
-            <div className="ws-table-scroll">
-              <table className="ws-table jd-table">
-                <thead>
-                  <tr>
-                    <SortableTh
-                      field="role"
-                      currentSortField={sortField}
-                      sortDirection={sortDirection}
-                      onSort={handleSort}
-                    >
-                      Vị trí tuyển dụng
-                    </SortableTh>
-                    <SortableTh
-                      field="level"
-                      currentSortField={sortField}
-                      sortDirection={sortDirection}
-                      onSort={handleSort}
-                    >
-                      Cấp bậc
-                    </SortableTh>
-                    <SortableTh
-                      field="min_experience_months"
-                      currentSortField={sortField}
-                      sortDirection={sortDirection}
-                      onSort={handleSort}
-                    >
-                      Kinh nghiệm
-                    </SortableTh>
-                    <SortableTh
-                      field="status"
-                      currentSortField={sortField}
-                      sortDirection={sortDirection}
-                      onSort={handleSort}
-                    >
-                      Trạng thái
-                    </SortableTh>
-                    <SortableTh
-                      field="updated_at"
-                      currentSortField={sortField}
-                      sortDirection={sortDirection}
-                      onSort={handleSort}
-                    >
-                      Cập nhật
-                    </SortableTh>
-                    <SortableTh align="right">Thao tác</SortableTh>
-                  </tr>
-                </thead>
-                <tbody>
-                  {sortedItems.map((jd) => (
-                    <tr key={jd.id}>
-                      <td>
-                        <button
-                          className="jd-title-link"
-                          onClick={() => setDialog({ id: jd.id })}
-                        >
-                          {jd.role}
-                        </button>
-                      </td>
-                      <td>
-                        <span className="jd-level-badge">
-                          {jd.level || 'Chưa phân cấp'}
-                        </span>
-                      </td>
-                      <td>
-                        <span className="text-slate-700 dark:text-slate-300 font-medium">
-                          {jd.min_experience_months == null
-                            ? 'Chưa yêu cầu'
-                            : jd.min_experience_months === 0
-                              ? 'Không yêu cầu'
-                              : formatExperienceYears(jd.min_experience_months)}
-                        </span>
-                      </td>
-                      <td>
-                        <span
-                          className={`jd-status ${
-                            jd.status === 'DRAFT'
-                              ? 'draft'
-                              : jd.status === 'REJECTED'
-                                ? 'rejected'
-                                : 'sent'
-                          }`}
-                        >
-                          {jdLabels[jd.status]}
-                        </span>
-                      </td>
-                      <td>{formatDate(jd.updated_at)}</td>
-                      <td className="text-right">
-                        <button
-                          type="button"
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-semibold shadow-xs transition cursor-pointer"
-                          onClick={() => setDialog({ id: jd.id })}
-                        >
-                          Chi tiết ↗
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <DataTablePagination
-              page={page}
-              pageSize={20}
-              total={list.data.total}
-              onPageChange={setPage}
-              label="JD"
-            />
-          </>
-        )}
-      </section>
-      {dialog && (
-        <HmJdDialog
-          key={dialog.id || 'new'}
-          id={dialog.id}
-          onClose={() => setDialog(null)}
-          onSaved={(jd) => setDialog({ id: jd.id })}
-        />
-      )}
-    </main>
-  )
-}
+const isHm = (role?: string) => getRolePermissions(role).isHiringManager
 
 export function HmJdDialog({
   id,
@@ -580,7 +250,37 @@ function JdForm({
       toast.error(hmJdError(err) || 'Không thể xóa bản nháp JD.')
     },
   })
-  const busy = save.isPending || send.isPending || remove.isPending
+  const autoFill = useMutation({
+    mutationFn: (description: string) => hmJdApi.autoFill(description),
+    retry: false,
+    onSuccess: (extracted) => {
+      setForm((prev) => ({
+        ...prev,
+        role: extracted.role || prev.role,
+        level: extracted.level || prev.level,
+        skills:
+          extracted.skills && extracted.skills.length > 0
+            ? extracted.skills.join('\n')
+            : prev.skills,
+        years:
+          extracted.min_experience_months != null
+            ? monthsToYearsInput(extracted.min_experience_months)
+            : prev.years,
+        employment_type: extracted.employment_type || prev.employment_type,
+        work_mode: extracted.work_mode || prev.work_mode,
+        work_location: extracted.work_location || prev.work_location,
+      }))
+      toast.success('Đã tự động điền thông tin JD bằng AI.')
+    },
+    onError: (err: any) => {
+      toast.error(hmJdError(err) || 'Không thể tự động điền JD bằng AI.')
+    },
+  })
+  const busy =
+    save.isPending ||
+    send.isPending ||
+    remove.isPending ||
+    autoFill.isPending
   const close = () => {
     if (
       !busy &&
@@ -787,9 +487,46 @@ function JdForm({
                     </div>
                   </section>
                   <section>
-                    <h3>
-                      <span>02</span> Mô tả công việc
-                    </h3>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <h3 style={{ marginBottom: 0 }}>
+                        <span>02</span> Mô tả công việc
+                      </h3>
+                      {editable && (() => {
+                        const tooShort = form.description.trim().length < 10
+                        const isDisabled = busy || tooShort
+                        return (
+                          <span
+                            className="relative inline-flex group"
+                            title={
+                              tooShort
+                                ? 'Nhập tối thiểu 10 ký tự ở ô Mô tả công việc để dùng Tự động điền (AI)'
+                                : 'Dùng AI trích xuất thông tin từ mô tả công việc'
+                            }
+                          >
+                            <button
+                              type="button"
+                              disabled={isDisabled}
+                              onClick={() =>
+                                autoFill.mutate(form.description.trim())
+                              }
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                            >
+                              {autoFill.isPending
+                                ? 'Đang trích xuất...'
+                                : 'Tự động điền (AI)'}
+                            </button>
+                            {tooShort && !busy && (
+                              <span
+                                role="tooltip"
+                                className="pointer-events-none absolute right-0 bottom-full mb-1.5 w-64 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-900 dark:bg-slate-800 px-2.5 py-1.5 text-[11px] font-medium leading-snug text-white shadow-lg opacity-0 translate-y-0.5 group-hover:opacity-100 group-hover:translate-y-0 transition z-20"
+                              >
+                                Nhập tối thiểu 10 ký tự ở ô Mô tả công việc để AI tự động điền
+                              </span>
+                            )}
+                          </span>
+                        )
+                      })()}
+                    </div>
                     <label>
                       Nhiệm vụ & trách nhiệm
                       <textarea

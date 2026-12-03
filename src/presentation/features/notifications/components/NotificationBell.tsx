@@ -36,38 +36,6 @@ function formatRelativeTimeVi(iso: string): string {
   })
 }
 
-function getResourceBadge(resourceType: string): {
-  label: string
-  className: string
-} {
-  switch (resourceType) {
-    case 'jd':
-      return {
-        label: 'JD',
-        className:
-          'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800',
-      }
-    case 'recruitment_session':
-      return {
-        label: 'Phiên',
-        className:
-          'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800',
-      }
-    case 'cv':
-      return {
-        label: 'Hồ sơ CV',
-        className:
-          'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800',
-      }
-    default:
-      return {
-        label: 'Hệ thống',
-        className:
-          'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
-      }
-  }
-}
-
 export const NotificationBell: FC<NotificationBellProps> = ({
   collapsed,
   onOpenChange,
@@ -370,7 +338,6 @@ export const NotificationBell: FC<NotificationBellProps> = ({
             ) : (
               items.map((item) => {
                 const isUnread = !item.read_at
-                const badge = getResourceBadge(item.resource_type)
                 return (
                   <button
                     key={item.id}
@@ -388,25 +355,20 @@ export const NotificationBell: FC<NotificationBellProps> = ({
                       }`}
                     />
                     <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${badge.className}`}
+                      <div className="flex items-start justify-between gap-2">
+                        <p
+                          className={`text-xs leading-snug ${
+                            isUnread
+                              ? 'font-bold text-slate-900 dark:text-white'
+                              : 'font-semibold text-slate-700 dark:text-slate-300'
+                          }`}
                         >
-                          {badge.label}
-                        </span>
-                        <span className="text-[10px] text-slate-400 dark:text-slate-500 shrink-0">
+                          {item.title}
+                        </p>
+                        <span className="text-[10px] text-slate-400 dark:text-slate-500 shrink-0 pt-0.5">
                           {formatRelativeTimeVi(item.created_at)}
                         </span>
                       </div>
-                      <p
-                        className={`text-xs leading-snug ${
-                          isUnread
-                            ? 'font-bold text-slate-900 dark:text-white'
-                            : 'font-semibold text-slate-700 dark:text-slate-300'
-                        }`}
-                      >
-                        {item.title}
-                      </p>
                       <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400 line-clamp-2">
                         {item.message}
                       </p>

@@ -38,7 +38,6 @@ export const OfferFilterBar: FC<OfferFilterBarProps> = ({
           <select
             value={selectedSessionId}
             onChange={(e) => onSelectSessionId(e.target.value)}
-            style={{ colorScheme: 'dark' }}
             className="w-full rounded-xl border border-stone-200 bg-white py-2 pl-3 pr-8 text-xs font-semibold text-stone-800 shadow-xs transition hover:border-stone-300 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:[color-scheme:dark] cursor-pointer"
           >
             <option
@@ -75,7 +74,6 @@ export const OfferFilterBar: FC<OfferFilterBarProps> = ({
             value={statusFilter}
             onChange={(e) => onSelectStatusFilter(e.target.value as OfferStatus)}
             disabled={!selectedSessionId}
-            style={{ colorScheme: 'dark' }}
             className="w-full rounded-xl border border-stone-200 bg-white py-2 pl-3 pr-8 text-xs font-semibold text-stone-800 shadow-xs transition hover:border-stone-300 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:[color-scheme:dark] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <option value="ALL">
@@ -95,6 +93,9 @@ export const OfferFilterBar: FC<OfferFilterBarProps> = ({
             </option>
             <option value="REJECTED">
               Từ chối ({selectedSessionId ? metrics.rejected : 0})
+            </option>
+            <option value="CANCELLED">
+              Đã hủy Offer ({selectedSessionId ? metrics.cancelled : 0})
             </option>
           </select>
         </div>

@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRepository } from '@/di/RepositoriesProvider'
+import { useAuth } from '@/presentation/provider/auth/auth-provider'
+import { getRolePermissions } from '@/shared/permissions'
 import { type CVDetail, type CvStatus } from '@/domain/models/CV'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import {
-  parseOfferDetails,
-  type OfferStatus,
+  type OfferCandidateRow,
   type OfferMetricsData,
+  type OfferRecord,
+  type OfferStatus,
 } from '@/domain/models/Offer'
 import CVDetailModal from '@/presentation/features/cv/components/CVDetailModal'
 import { ChangeCvStatusModal } from '@/presentation/components/modal/ChangeCvStatusModal'
@@ -16,8 +19,12 @@ import { toast } from 'sonner'
 import '@/presentation/features/recruitment-sessions/sessions.css'
 
 export default function OfferManagementPage() {
+  const { user } = useAuth()
   const { recruitmentSessionRepository, offerRepository, cvRepository } =
     useRepository()
+
+  const perms = getRolePermissions(user?.role)
+  const isHiringManager = !perms.canManageOffers
 
   // State
   const [sessions, setSessions] = useState<RecruitmentSession[]>([])
@@ -25,17 +32,19 @@ export default function OfferManagementPage() {
   const [statusFilter, setStatusFilter] = useState<OfferStatus>('ALL')
   const [searchTerm, setSearchTerm] = useState('')
   const [loading, setLoading] = useState(true)
-  const [cvs, setCvs] = useState<CVDetail[]>([])
+  const [rows, setRows] = useState<OfferCandidateRow[]>([])
 
   // Action modals
   const [selectedCv, setSelectedCv] = useState<CVDetail | null>(null)
   const [offerModalConfig, setOfferModalConfig] = useState<{
     isOpen: boolean
     cv: CVDetail | null
+    offer: OfferRecord | null
     initialTab: 'info' | 'email'
   }>({
     isOpen: false,
     cv: null,
+    offer: null,
     initialTab: 'info',
   })
   const [statusModalCv, setStatusModalCv] = useState<CVDetail | null>(null)
@@ -53,12 +62,11 @@ export default function OfferManagementPage() {
     return map
   }, [sessions])
 
-  // Fetch data
+  // Fetch data from real `/api/v1/offers` + session CVs
   const fetchData = useCallback(
     async (signal?: AbortSignal) => {
       setLoading(true)
       try {
-        // 1. Load recruitment sessions list
         const sessRes = await recruitmentSessionRepository
           .list({ page: 1, page_size: 100 }, signal)
           .catch(() => ({ items: [], total: 0 }))
@@ -66,29 +74,27 @@ export default function OfferManagementPage() {
         const sessionList = sessRes.items || []
         setSessions(sessionList)
 
-        // Không tải ứng viên khi chưa chọn phiên tuyển dụng
         if (!selectedSessionId) {
-          setCvs([])
+          setRows([])
           setLoading(false)
           return
         }
 
-        // Target session IDs
         const targetSessionIds =
           selectedSessionId !== 'ALL'
             ? [selectedSessionId]
             : sessionList.map((s) => s.id)
 
         if (targetSessionIds.length === 0) {
-          setCvs([])
+          setRows([])
           setLoading(false)
           return
         }
 
-        const candidateBatches = await Promise.all(
+        const batches = await Promise.all(
           targetSessionIds.map(async (sessionId) => {
             try {
-              return await offerRepository.getOfferCandidatesBySession(
+              return await offerRepository.getOfferRowsBySession(
                 sessionId,
                 signal,
               )
@@ -98,22 +104,22 @@ export default function OfferManagementPage() {
           }),
         )
 
-        // Deduplicate CVs by id
-        const uniqueCvsMap = new Map<string, CVDetail>()
-        for (const batch of candidateBatches) {
-          for (const c of batch) {
-            if (!uniqueCvsMap.has(c.id)) {
-              uniqueCvsMap.set(c.id, c)
+        const uniqueMap = new Map<string, OfferCandidateRow>()
+        for (const batch of batches) {
+          for (const row of batch) {
+            if (!uniqueMap.has(row.cv.id)) {
+              uniqueMap.set(row.cv.id, row)
             }
           }
         }
 
-        setCvs(Array.from(uniqueCvsMap.values()))
+        setRows(Array.from(uniqueMap.values()))
       } catch (err: any) {
         if (signal?.aborted) return
         const msg =
           err?.response?.data?.detail ||
           err?.response?.data?.message ||
+          err?.error?.message ||
           'Không thể tải danh sách ứng viên cho quy trình Offer.'
         toast.error(msg)
       } finally {
@@ -136,10 +142,12 @@ export default function OfferManagementPage() {
     fetchData()
   }
 
-  const handleUpdateStatus = async (cvId: string, status: CvStatus) => {
+  const handleUpdateCvStatus = async (cvId: string, status: CvStatus) => {
     await cvRepository.updateCvStatus(cvId, status)
-    setCvs((prev) =>
-      prev.map((item) => (item.id === cvId ? { ...item, status } : item)),
+    setRows((prev) =>
+      prev.map((row) =>
+        row.cv.id === cvId ? { ...row, cv: { ...row.cv, status } } : row,
+      ),
     )
     setSelectedCv((prev) =>
       prev && prev.id === cvId ? { ...prev, status } : prev,
@@ -147,13 +155,14 @@ export default function OfferManagementPage() {
   }
 
   // Filtered list
-  const filteredCvs = useMemo(() => {
+  const filteredRows = useMemo(() => {
     const q = searchTerm.trim().toLowerCase()
-    return cvs.filter((cv) => {
+    return rows.filter(({ cv, offer }) => {
       if (q) {
-        const name = (cv.candidate?.full_name || '').toLowerCase()
-        const email = (cv.candidate?.email || '').toLowerCase()
-        const phone = (cv.candidate?.phone_number || '').toLowerCase()
+        const candidate = offer?.candidate || cv.candidate
+        const name = (candidate?.full_name || '').toLowerCase()
+        const email = (candidate?.email || '').toLowerCase()
+        const phone = (candidate?.phone_number || '').toLowerCase()
         const title = (cv.title || '').toLowerCase()
         const session = cv.recruitment_session_id
           ? sessionMap.get(cv.recruitment_session_id)
@@ -173,19 +182,19 @@ export default function OfferManagementPage() {
       }
 
       if (statusFilter === 'ALL') return true
-      const details = parseOfferDetails(cv.note)
-      return details.status === statusFilter
+      const rowStatus = offer?.status ?? 'PENDING_OFFER'
+      return rowStatus === statusFilter
     })
-  }, [cvs, searchTerm, statusFilter, sessionMap])
+  }, [rows, searchTerm, statusFilter, sessionMap])
 
   useEffect(() => {
     setPage(1)
   }, [searchTerm, statusFilter, selectedSessionId])
 
-  const paginatedCvs = useMemo(() => {
+  const paginatedRows = useMemo(() => {
     const start = (page - 1) * pageSize
-    return filteredCvs.slice(start, start + pageSize)
-  }, [filteredCvs, page, pageSize])
+    return filteredRows.slice(start, start + pageSize)
+  }, [filteredRows, page, pageSize])
 
   const metrics = useMemo<OfferMetricsData>(() => {
     let pending = 0
@@ -193,25 +202,28 @@ export default function OfferManagementPage() {
     let sent = 0
     let accepted = 0
     let rejected = 0
+    let cancelled = 0
 
-    for (const c of cvs) {
-      const details = parseOfferDetails(c.note)
-      if (details.status === 'PENDING_OFFER') pending++
-      else if (details.status === 'OFFER_SET') set++
-      else if (details.status === 'OFFER_SENT') sent++
-      else if (details.status === 'ACCEPTED') accepted++
-      else if (details.status === 'REJECTED') rejected++
+    for (const { offer } of rows) {
+      const st = offer?.status ?? 'PENDING_OFFER'
+      if (st === 'PENDING_OFFER') pending++
+      else if (st === 'OFFER_SET') set++
+      else if (st === 'OFFER_SENT') sent++
+      else if (st === 'ACCEPTED') accepted++
+      else if (st === 'REJECTED') rejected++
+      else if (st === 'CANCELLED') cancelled++
     }
 
     return {
-      total: cvs.length,
+      total: rows.length,
       pending,
       set,
       sent,
       accepted,
       rejected,
+      cancelled,
     }
-  }, [cvs])
+  }, [rows])
 
   return (
     <div className="rs-page">
@@ -229,30 +241,41 @@ export default function OfferManagementPage() {
         onRefresh={handleRefresh}
       />
 
-      {/* ── Candidates Table ── */}
+      {/* ── Candidates & Offers Table ── */}
       <OfferTable
-        cvs={paginatedCvs}
-        totalItems={filteredCvs.length}
+        rows={paginatedRows}
+        totalItems={filteredRows.length}
         loading={loading}
         selectedSessionId={selectedSessionId}
-        hasAnyCandidates={cvs.length > 0}
+        hasAnyCandidates={rows.length > 0}
         sessionMap={sessionMap}
         page={page}
         pageSize={pageSize}
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
         onViewCv={setSelectedCv}
-        onOpenSetOffer={(cv) =>
-          setOfferModalConfig({ isOpen: true, cv, initialTab: 'info' })
+        onOpenSetOffer={(row) =>
+          setOfferModalConfig({
+            isOpen: true,
+            cv: row.cv,
+            offer: row.offer,
+            initialTab: 'info',
+          })
         }
-        onOpenSendEmail={(cv) =>
-          setOfferModalConfig({ isOpen: true, cv, initialTab: 'email' })
+        onOpenSendEmail={(row) =>
+          setOfferModalConfig({
+            isOpen: true,
+            cv: row.cv,
+            offer: row.offer,
+            initialTab: 'email',
+          })
         }
         onOpenChangeStatus={setStatusModalCv}
         onClearFilter={() => {
           setSearchTerm('')
           setStatusFilter('ALL')
         }}
+        readOnly={isHiringManager}
       />
 
       {/* ── Action Modals ── */}
@@ -260,52 +283,66 @@ export default function OfferManagementPage() {
         isOpen={!!selectedCv}
         onClose={() => setSelectedCv(null)}
         cv={selectedCv}
+        readOnly={isHiringManager}
         onUpdateCv={(updated) => {
-          setCvs((prev) =>
-            prev.map((c) => (c.id === updated.id ? updated : c)),
+          setRows((prev) =>
+            prev.map((row) =>
+              row.cv.id === updated.id ? { ...row, cv: updated } : row,
+            ),
           )
           setSelectedCv(updated)
         }}
       />
 
-      <ChangeCvStatusModal
-        isOpen={!!statusModalCv}
-        onClose={() => setStatusModalCv(null)}
-        cvs={statusModalCv ? [statusModalCv] : []}
-        onCustomUpdate={async (cvId: string, status: CvStatus) => {
-          await handleUpdateStatus(cvId, status)
-          toast.success('Đã cập nhật trạng thái ứng viên thành công!')
-        }}
-        onSuccess={() => {
-          fetchData()
-        }}
-      />
+      {!isHiringManager && (
+        <>
+          <ChangeCvStatusModal
+            isOpen={!!statusModalCv}
+            onClose={() => setStatusModalCv(null)}
+            cvs={statusModalCv ? [statusModalCv] : []}
+            onCustomUpdate={async (cvId: string, status: CvStatus) => {
+              await handleUpdateCvStatus(cvId, status)
+              toast.success('Đã cập nhật trạng thái ứng viên thành công!')
+            }}
+            onSuccess={() => {
+              fetchData()
+            }}
+          />
 
-      <SetOfferModal
-        isOpen={offerModalConfig.isOpen}
-        onClose={() =>
-          setOfferModalConfig((prev) => ({ ...prev, isOpen: false }))
-        }
-        cv={offerModalConfig.cv}
-        initialTab={offerModalConfig.initialTab}
-        onSuccess={(newNote) => {
-          if (offerModalConfig.cv) {
-            const updatedCv = { ...offerModalConfig.cv, note: newNote }
-            setOfferModalConfig((prev) => ({
-              ...prev,
-              cv: updatedCv,
-            }))
-            setCvs((prev) =>
-              prev.map((c) =>
-                c.id === updatedCv.id ? updatedCv : c,
-              ),
-            )
-          }
-        }}
-        onEmailSent={() => {
-          fetchData()
-        }}
-      />
+          <SetOfferModal
+            isOpen={offerModalConfig.isOpen}
+            onClose={() =>
+              setOfferModalConfig((prev) => ({ ...prev, isOpen: false }))
+            }
+            cv={offerModalConfig.cv}
+            offer={offerModalConfig.offer}
+            initialTab={offerModalConfig.initialTab}
+            onSaved={(savedOffer) => {
+              setOfferModalConfig((prev) => ({
+                ...prev,
+                offer: savedOffer,
+              }))
+              setRows((prev) =>
+                prev.map((row) =>
+                  row.cv.id === savedOffer.cv_id
+                    ? {
+                        ...row,
+                        offer: savedOffer,
+                        cv:
+                          savedOffer.status === 'ACCEPTED'
+                            ? { ...row.cv, status: 'HIRED' }
+                            : row.cv,
+                      }
+                    : row,
+                ),
+              )
+            }}
+            onEmailSent={() => {
+              fetchData()
+            }}
+          />
+        </>
+      )}
     </div>
   )
 }

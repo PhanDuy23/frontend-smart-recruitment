@@ -741,11 +741,12 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
             <button
               type="button"
               onClick={() => setStatusModalCv(selectedCv)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 dark:hover:bg-emerald-900/50 transition cursor-pointer shadow-xs"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 dark:hover:bg-emerald-900/50 transition cursor-pointer shadow-xs"
               title="Chuyển trạng thái hồ sơ"
+              aria-label="Chuyển trạng thái hồ sơ"
             >
               <svg
-                className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"
+                className="w-4 h-4 text-emerald-600 dark:text-emerald-400"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -757,7 +758,6 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
                   d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-12L21 7.5m0 0L16.5 12M21 7.5H7.5"
                 />
               </svg>
-              Chuyển trạng thái
             </button>
           }
           onUpdateCv={(updated) => {

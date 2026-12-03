@@ -1,7 +1,7 @@
-﻿import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, it, expect, vi } from 'vitest'
-import ExportJdPdfButton from '@/presentation/features/hiring-manager/jd/ExportJdPdfButton'
+import { ExportJdPdfButton } from '@/presentation/features/job-descriptions'
 import type { HmJd } from '@/domain/models/HmJd'
 const mocks = vi.hoisted(() => ({ role: 'hr_manager', download: vi.fn() }))
 vi.mock('@/presentation/provider/auth/auth-provider', () => ({

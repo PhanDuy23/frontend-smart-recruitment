@@ -186,28 +186,6 @@ export const SessionGmailIntakeTab: FC<SessionGmailIntakeTabProps> = ({
     }
   }
 
-  const renderStatusPill = (item: SessionCvItem) => {
-    if (item.status === 'APPROVED') {
-      return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
-          Đã tiếp nhận
-        </span>
-      )
-    }
-    if (item.status === 'REJECTED') {
-      return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800">
-          Không hợp lệ
-        </span>
-      )
-    }
-    return (
-      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
-        Chờ tiếp nhận
-      </span>
-    )
-  }
-
   const filterOptions: Array<{ value: IntakeStatusFilter; label: string }> = [
     { value: 'PENDING', label: 'Chờ tiếp nhận' },
     { value: 'APPROVED', label: 'Đã tiếp nhận' },
@@ -283,9 +261,6 @@ export const SessionGmailIntakeTab: FC<SessionGmailIntakeTabProps> = ({
                 <th className="px-4 py-3 text-xs font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">
                   Thời gian nhận
                 </th>
-                <th className="px-4 py-3 text-xs font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                  Trạng thái
-                </th>
                 <th className="px-4 py-3 text-xs font-bold text-slate-600 dark:text-slate-300 text-right whitespace-nowrap">
                   Thao tác
                 </th>
@@ -295,7 +270,7 @@ export const SessionGmailIntakeTab: FC<SessionGmailIntakeTabProps> = ({
               {loading ? (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={4}
                     className="py-12 text-center text-xs text-slate-500 dark:text-slate-400"
                   >
                     Đang tải danh sách CV nhận từ Gmail...
@@ -304,7 +279,7 @@ export const SessionGmailIntakeTab: FC<SessionGmailIntakeTabProps> = ({
               ) : items.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={4}
                     className="py-12 text-center text-xs text-slate-500 dark:text-slate-400"
                   >
                     Không có CV nào từ Gmail trong mục này.
@@ -366,19 +341,56 @@ export const SessionGmailIntakeTab: FC<SessionGmailIntakeTabProps> = ({
                         {formatReceivedAt(item.imported_at)}
                       </td>
 
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        {renderStatusPill(item)}
-                      </td>
-
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-1.5">
                           <button
                             type="button"
                             disabled={isLoadingFile}
+                            title={isLoadingFile ? 'Đang mở CV...' : 'Xem CV'}
+                            aria-label="Xem CV"
                             onClick={() => void handleViewFile(item)}
-                            className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer disabled:opacity-50"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer disabled:opacity-50"
                           >
-                            {isLoadingFile ? 'Đang mở...' : 'Xem CV'}
+                            {isLoadingFile ? (
+                              <svg
+                                className="h-4 w-4 animate-spin"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                              >
+                                <circle
+                                  className="opacity-25"
+                                  cx="12"
+                                  cy="12"
+                                  r="10"
+                                  stroke="currentColor"
+                                  strokeWidth="4"
+                                />
+                                <path
+                                  className="opacity-75"
+                                  fill="currentColor"
+                                  d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                                />
+                              </svg>
+                            ) : (
+                              <svg
+                                className="h-4 w-4"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                strokeWidth={2}
+                                stroke="currentColor"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"
+                                />
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                                />
+                              </svg>
+                            )}
                           </button>
 
                           {item.status === 'PENDING' && (
@@ -390,12 +402,49 @@ export const SessionGmailIntakeTab: FC<SessionGmailIntakeTabProps> = ({
                                   !canDecide
                                     ? disabledReason ||
                                       'Chỉ HR phụ trách phiên đang mở mới được tiếp nhận CV'
-                                    : 'Tiếp nhận CV vào phiên tuyển dụng'
+                                    : isBusy
+                                      ? 'Đang xử lý...'
+                                      : 'Tiếp nhận CV vào phiên tuyển dụng'
                                 }
+                                aria-label="Tiếp nhận CV vào phiên tuyển dụng"
                                 onClick={() => void handleApprove(item)}
-                                className="rounded-lg bg-emerald-600 hover:bg-emerald-700 px-2.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                               >
-                                {isBusy ? 'Đang xử lý...' : 'Tiếp nhận'}
+                                {isBusy ? (
+                                  <svg
+                                    className="h-4 w-4 animate-spin"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                  >
+                                    <circle
+                                      className="opacity-25"
+                                      cx="12"
+                                      cy="12"
+                                      r="10"
+                                      stroke="currentColor"
+                                      strokeWidth="4"
+                                    />
+                                    <path
+                                      className="opacity-75"
+                                      fill="currentColor"
+                                      d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                                    />
+                                  </svg>
+                                ) : (
+                                  <svg
+                                    className="h-4 w-4"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    strokeWidth={2.2}
+                                    stroke="currentColor"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      d="M4.5 12.75l6 6 9-13.5"
+                                    />
+                                  </svg>
+                                )}
                               </button>
 
                               <button
@@ -407,13 +456,26 @@ export const SessionGmailIntakeTab: FC<SessionGmailIntakeTabProps> = ({
                                       'Chỉ HR phụ trách phiên đang mở mới được đánh dấu không hợp lệ'
                                     : 'Đánh dấu CV không hợp lệ'
                                 }
+                                aria-label="Đánh dấu CV không hợp lệ"
                                 onClick={() => {
                                   setRejectTarget(item)
                                   setRejectReason('')
                                 }}
-                                className="rounded-lg border border-rose-200 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/40 px-2.5 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                               >
-                                Không hợp lệ
+                                <svg
+                                  className="h-4 w-4"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  strokeWidth={2.2}
+                                  stroke="currentColor"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M6 18L18 6M6 6l12 12"
+                                  />
+                                </svg>
                               </button>
                             </>
                           )}
