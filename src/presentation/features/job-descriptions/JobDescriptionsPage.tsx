@@ -3,11 +3,14 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { hmJdApi, hmJdError } from '@/infrastructure/services/hmJdApi'
 import { hrManagerJdApi } from '@/infrastructure/services/hrManagerJdApi'
-import type { HmJd, HmJdStatus } from '@/domain/models/HmJd'
+import type { HmJd, HmJdStatus, JdSessionSummary } from '@/domain/models/HmJd'
 import { DataTablePagination, SortableTh } from '@/presentation/components/table'
-import { formatExperienceYears } from '@/shared/experience'
 import { getRolePermissions } from '@/shared/permissions'
-import { formatJdDate, jdLabels, jdValueLabels } from './constants'
+import {
+  formatJdDate,
+  jdLabels,
+  jdValueLabels,
+} from './constants'
 import { HmJdDialog } from './components/HmJdEditorModal'
 import { HrManagerJdDialog } from './components/HrManagerJdEditorModal'
 import './jd.css'
@@ -17,6 +20,7 @@ const HM_STATUS_OPTIONS: HmJdStatus[] = [
   'DRAFT',
   'PENDING_COMPLETION',
   'COMPLETED',
+  'APPROVED',
   'REQUESTED_CHANGES',
   'REJECTED',
 ]
@@ -24,16 +28,10 @@ const HM_STATUS_OPTIONS: HmJdStatus[] = [
 const HRM_STATUS_OPTIONS: HmJdStatus[] = [
   'PENDING_COMPLETION',
   'COMPLETED',
+  'APPROVED',
+  'REQUESTED_CHANGES',
   'REJECTED',
 ]
-
-function getStatusBadgeClass(status: HmJdStatus): string {
-  if (status === 'DRAFT') return 'draft'
-  if (status === 'REJECTED') return 'rejected'
-  if (status === 'PENDING_COMPLETION') return 'sent'
-  if (status === 'COMPLETED' || status === 'APPROVED') return 'completed'
-  return 'sent'
-}
 
 export default function JobDescriptionsPage() {
   const { user } = useAuth()
@@ -83,6 +81,28 @@ export default function JobDescriptionsPage() {
     enabled: perms.canViewJds && (isHrManager || isHiringManager),
     retry: false,
   })
+
+  // Batch-load recruitment session summaries for HR Manager (no N+1)
+  const visibleJdIds = useMemo(
+    () => (list.data?.items || []).map((item) => item.id).filter(Boolean),
+    [list.data?.items],
+  )
+
+  const sessionSummaries = useQuery({
+    queryKey: ['hrm-jd-session-summaries', visibleJdIds.join(',')],
+    queryFn: ({ signal }) =>
+      hrManagerJdApi.sessionSummaries(visibleJdIds, signal),
+    enabled: isHrManager && visibleJdIds.length > 0,
+    retry: false,
+  })
+
+  const summaryByJdId = useMemo(() => {
+    const map = new Map<string, JdSessionSummary>()
+    for (const s of sessionSummaries.data || []) {
+      map.set(s.jd_id, s)
+    }
+    return map
+  }, [sessionSummaries.data])
 
   const sortedItems = useMemo(() => {
     const items = [...(list.data?.items || [])]
@@ -173,7 +193,7 @@ export default function JobDescriptionsPage() {
               aria-label="Tìm JD"
               value={draftSearch}
               onChange={(e) => setDraftSearch(e.target.value)}
-              placeholder="Tìm theo vị trí, kỹ năng hoặc nội dung JD..."
+              placeholder="Tìm theo vị trí hoặc nội dung mô tả JD..."
             />
           </label>
 
@@ -206,6 +226,7 @@ export default function JobDescriptionsPage() {
               disabled={list.isFetching}
               onClick={() => {
                 void list.refetch()
+                if (isHrManager) void sessionSummaries.refetch()
               }}
             >
               <svg
@@ -305,9 +326,16 @@ export default function JobDescriptionsPage() {
                       sortDirection={sortDirection}
                       onSort={handleSort}
                     >
-                      Vị trí &amp; Yêu cầu
+                      Vị trí tuyển dụng
                     </SortableTh>
-                    <SortableTh>Kỹ năng chuyên môn</SortableTh>
+                    <SortableTh
+                      field="level"
+                      currentSortField={sortField}
+                      sortDirection={sortDirection}
+                      onSort={handleSort}
+                    >
+                      Cấp bậc
+                    </SortableTh>
                     <SortableTh
                       field="work_location"
                       currentSortField={sortField}
@@ -338,68 +366,49 @@ export default function JobDescriptionsPage() {
                 <tbody>
                   {sortedItems.map((jd) => {
                     const isPending = jd.status === 'PENDING_COMPLETION'
-                    const statusClass = getStatusBadgeClass(jd.status)
                     const statusLabel = jdLabels[jd.status] || jd.status
-                    const empLabel = jd.employment_type
-                      ? jdValueLabels[jd.employment_type] || jd.employment_type
+                    const empType =
+                      jd.workplace?.employment_type ?? jd.employment_type
+                    const workMode = jd.workplace?.work_mode ?? jd.work_mode
+                    const workLocation =
+                      jd.workplace?.work_location ?? jd.work_location
+                    const empLabel = empType
+                      ? jdValueLabels[empType] || empType
                       : null
-                    const modeLabel = jd.work_mode
-                      ? jdValueLabels[jd.work_mode] || jd.work_mode
+                    const modeLabel = workMode
+                      ? jdValueLabels[workMode] || workMode
                       : null
+                    const sessionSum = isHrManager
+                      ? summaryByJdId.get(jd.id)
+                      : undefined
 
                     return (
                       <tr key={jd.id} onClick={() => openJd(jd.id)}>
                         <td>
-                          <div className="hrm-role-cell">
-                            <div className="hrm-role-top">
-                              <button
-                                type="button"
-                                className="jd-title-link"
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  openJd(jd.id)
-                                }}
-                              >
-                                {jd.role}
-                              </button>
-                              {jd.level ? (
-                                <span className="hrm-level-badge">
-                                  {jd.level}
-                                </span>
-                              ) : (
-                                <span className="hrm-level-badge muted">
-                                  Chưa phân cấp
-                                </span>
-                              )}
-                            </div>
-                            <small className="hrm-exp-sub">
-                              {jd.min_experience_months == null
-                                ? 'Không giới hạn kinh nghiệm'
-                                : jd.min_experience_months <= 0
-                                  ? 'Không yêu cầu kinh nghiệm'
-                                  : `Tối thiểu ${formatExperienceYears(jd.min_experience_months)} kinh nghiệm`}
-                            </small>
-                          </div>
+                          <button
+                            type="button"
+                            className="jd-title-link"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              openJd(jd.id)
+                            }}
+                          >
+                            {jd.role}
+                          </button>
                         </td>
                         <td>
-                          <div className="jd-skill-tags">
-                            {(jd.skills || []).slice(0, 3).map((s) => (
-                              <span key={s} title={s}>
-                                {s}
-                              </span>
-                            ))}
-                            {(jd.skills || []).length > 3 && (
-                              <span className="more">
-                                +{(jd.skills || []).length - 3}
-                              </span>
-                            )}
-                            {!(jd.skills || []).length && (
-                              <small>Chưa thêm kỹ năng</small>
-                            )}
-                          </div>
+                          {jd.level ? (
+                            <span className="text-sm font-medium text-slate-800 dark:text-white">
+                              {jd.level}
+                            </span>
+                          ) : (
+                            <span className="text-sm text-slate-400 dark:text-slate-500">
+                              Chưa phân cấp
+                            </span>
+                          )}
                         </td>
                         <td>
-                          {empLabel || modeLabel || jd.work_location ? (
+                          {empLabel || modeLabel || workLocation ? (
                             <div className="hrm-work-info">
                               <strong>
                                 {[empLabel, modeLabel]
@@ -407,8 +416,8 @@ export default function JobDescriptionsPage() {
                                   .join(' · ') || '—'}
                               </strong>
                               <small>
-                                {jd.work_location ||
-                                  (jd.work_mode === 'REMOTE'
+                                {workLocation ||
+                                  (workMode === 'REMOTE'
                                     ? 'Làm việc từ xa'
                                     : 'Chưa có địa điểm')}
                               </small>
@@ -420,12 +429,25 @@ export default function JobDescriptionsPage() {
                           )}
                         </td>
                         <td>
-                          <span
-                            className={`jd-status hrm-status-pill ${statusClass}`}
-                          >
-                            <span className="hrm-status-dot" />
-                            {statusLabel}
-                          </span>
+                          <div className="flex flex-col items-start gap-0.5">
+                            <span className="text-sm font-medium text-slate-800 dark:text-white whitespace-nowrap">
+                              {statusLabel}
+                            </span>
+                            {sessionSum && sessionSum.total > 0 && (
+                              <span
+                                className="text-xs text-slate-500 dark:text-slate-400"
+                                title={
+                                  sessionSum.session?.assigned_hr_name
+                                    ? `HR phụ trách: ${sessionSum.session.assigned_hr_name}`
+                                    : undefined
+                                }
+                              >
+                                {sessionSum.session?.status === 'OPEN'
+                                  ? `Phiên #${sessionSum.session.intake_code || 'đang mở'}`
+                                  : `${sessionSum.total} phiên (đã đóng)`}
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="hrm-date-cell">
                           {formatJdDate(jd.updated_at)}
@@ -472,7 +494,8 @@ export default function JobDescriptionsPage() {
       {isHrManager && (
         <p className="ws-demo-note">
           Sau khi điền đủ các thông tin bắt buộc (*), bạn có thể lưu để tự hoàn
-          thiện JD, phân công HR phụ trách và đăng phiên tuyển dụng trực tiếp.
+          thiện JD, phê duyệt, phân công HR phụ trách và đăng phiên tuyển dụng
+          trực tiếp.
         </p>
       )}
 

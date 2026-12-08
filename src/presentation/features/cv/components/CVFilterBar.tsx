@@ -500,7 +500,7 @@ export default function CVFilterBar({
           options={CV_STATUSES}
           labels={STATUS_LABELS}
           placeholder="Tất cả trạng thái"
-          className="w-[145px] shrink-0"
+          className="min-w-[165px] shrink-0"
         />
 
         <Select<CvProcessingStatus>
@@ -511,12 +511,12 @@ export default function CVFilterBar({
           options={CV_PROCESSING_STATUSES}
           labels={PROCESSING_STATUS_LABELS}
           placeholder="Mọi trạng thái xử lý"
-          className="w-[160px] shrink-0"
+          className="min-w-[185px] shrink-0"
         />
 
         {/* Sort field + order */}
         <div className="flex items-center rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] shadow-xs shrink-0">
-          <div className="relative min-w-[105px]">
+          <div className="relative min-w-[140px]">
             <select
               id="cv-sort-field-select"
               aria-label="Sắp xếp theo trường"

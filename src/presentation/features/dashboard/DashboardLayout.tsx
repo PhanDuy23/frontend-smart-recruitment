@@ -195,7 +195,6 @@ function renderSectionIcon(id: string) {
       return <CalendarIcon />
     case 'offers':
       return <OfferIcon />
-    case 'email':
     case 'email_templates':
       return <MailIcon />
     case 'admin':

@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import JobDescriptionsPage from '@/presentation/features/job-descriptions'
-import GmailIntakePage from '@/presentation/features/email-cv/GmailIntakePage'
 import EmailTemplateManagementPage from '@/presentation/features/email-templates/EmailTemplateManagementPage'
 import RecruitmentSessionsPage from '@/presentation/features/recruitment-sessions/RecruitmentSessionsPage'
 import InterviewSchedulePage from '@/presentation/features/interviews/InterviewSchedulePage'
@@ -64,7 +63,6 @@ export default function DashboardPage({
       </div>
     )
   }
-  if (section === 'email') return <GmailIntakePage />
   if (section === 'email_templates') return <EmailTemplateManagementPage />
   if (section === 'admin' && isAdmin) return <AdminPage />
 

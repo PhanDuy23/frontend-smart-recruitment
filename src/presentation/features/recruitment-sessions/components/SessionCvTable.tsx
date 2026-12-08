@@ -5,12 +5,7 @@ import {
   type SortOrder,
 } from '@/domain/models/CV'
 import { DataTablePagination, SortableTh } from '@/presentation/components/table'
-import { formatExperienceYears } from '@/shared/experience'
-import {
-  PROCESSING_STATUS_LABELS,
-  PROCESSING_STYLES,
-  formatDateTime,
-} from '@/presentation/features/cv/cvHelpers'
+import { formatDateTime } from '@/presentation/features/cv/cvHelpers'
 
 interface SessionCvTableProps {
   sessionLevel?: string | null
@@ -36,62 +31,22 @@ interface SessionCvTableProps {
 }
 
 export const renderCvStatusBadge = (status?: string) => {
-  switch ((status || '').toUpperCase()) {
-    case 'CV_PASSED':
-      return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
-          ✓ Đạt vòng CV
-        </span>
-      )
-    case 'CV_FAILED':
-      return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800">
-          ✕ Không đạt vòng CV
-        </span>
-      )
-    case 'INTERVIEW_PASSED':
-      return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 text-teal-700 border border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800">
-          ★ Đạt phỏng vấn
-        </span>
-      )
-    case 'INTERVIEW_FAILED':
-      return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800">
-          ✕ Không đạt phỏng vấn
-        </span>
-      )
-    case 'HIRED':
-      return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800">
-          ✓ Đã tuyển
-        </span>
-      )
-    case 'ACTIVE':
-      return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800">
-          ● Đang xử lý
-        </span>
-      )
-    case 'ARCHIVED':
-      return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
-          Lưu trữ
-        </span>
-      )
-    case 'DRAFT':
-      return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
-          Bản nháp
-        </span>
-      )
-    default:
-      return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
-          Chờ xử lý
-        </span>
-      )
+  const labels: Record<string, string> = {
+    CV_PASSED: 'Đạt vòng CV',
+    CV_FAILED: 'Không đạt vòng CV',
+    INTERVIEW_PASSED: 'Đạt phỏng vấn',
+    INTERVIEW_FAILED: 'Không đạt phỏng vấn',
+    HIRED: 'Đã tuyển',
+    ACTIVE: 'Đang xử lý',
+    ARCHIVED: 'Lưu trữ',
+    DRAFT: 'Bản nháp',
   }
+  const label = labels[(status || '').toUpperCase()] || 'Chờ xử lý'
+  return (
+    <span className="text-xs font-medium text-slate-800 dark:text-white">
+      {label}
+    </span>
+  )
 }
 
 export const SessionCvTable: FC<SessionCvTableProps> = ({
@@ -197,31 +152,18 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
               >
                 Họ và tên ứng viên
               </SortableTh>
-              <SortableTh
-                field="total_months_of_experience"
-                currentSortField={sortField}
-                sortDirection={sortOrder}
-                onSort={(f) => onSort(f as CvSortField)}
-              >
-                Kinh nghiệm
-              </SortableTh>
-              <SortableTh>Kỹ năng nổi bật</SortableTh>
-              <SortableTh
-                field="jd_cv_similarity"
-                currentSortField={sortField}
-                sortDirection={sortOrder}
-                onSort={(f) => onSort(f as CvSortField)}
-              >
-                Độ khớp JD (AI Match)
+              <SortableTh>Email</SortableTh>
+              <SortableTh style={{ whiteSpace: 'nowrap' }}>
+                Số điện thoại
               </SortableTh>
               <SortableTh
-                field="created_at"
+                field="final_score"
                 currentSortField={sortField}
                 sortDirection={sortOrder}
                 onSort={(f) => onSort(f as CvSortField)}
-                style={{ minWidth: '145px', whiteSpace: 'nowrap' }}
+                style={{ minWidth: '130px', whiteSpace: 'nowrap' }}
               >
-                Trạng thái xử lý
+                Điểm chấm
               </SortableTh>
               <SortableTh style={{ minWidth: '155px', whiteSpace: 'nowrap' }}>
                 Trạng thái hồ sơ
@@ -229,7 +171,7 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
               {!readOnly && (
                 <SortableTh
                   align="center"
-                  style={{ minWidth: '140px', textAlign: 'center', whiteSpace: 'nowrap' }}
+                  style={{ minWidth: '120px', textAlign: 'center', whiteSpace: 'nowrap' }}
                 >
                   Thao tác
                 </SortableTh>
@@ -239,7 +181,7 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
           <tbody>
             {loadingCvs ? (
               <tr>
-                <td colSpan={readOnly ? 6 : 8}>
+                <td colSpan={readOnly ? 5 : 7}>
                   <div className="rs-empty-state py-12 text-center">
                     <div className="rs-empty-state-icon text-3xl mb-2">⏳</div>
                     <h3 className="font-semibold text-slate-700 dark:text-slate-200">
@@ -250,7 +192,7 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
               </tr>
             ) : cvs.length === 0 ? (
               <tr>
-                <td colSpan={readOnly ? 6 : 8}>
+                <td colSpan={readOnly ? 5 : 7}>
                   <div className="rs-empty-state py-12 text-center">
                     <div className="rs-empty-state-icon text-3xl mb-2">📄</div>
                     <h3 className="font-semibold text-slate-700 dark:text-slate-200">
@@ -268,49 +210,38 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                   cv.candidate?.full_name?.trim() ||
                   cv.title ||
                   'Chưa cập nhật tên'
-                const contactSubtitle = [
-                  cv.candidate?.email,
-                  cv.candidate?.phone_number,
-                ]
-                  .filter(Boolean)
-                  .join(' • ')
+                const candidateEmail = cv.candidate?.email?.trim() || ''
+                const candidatePhone = cv.candidate?.phone_number?.trim() || ''
 
-                const expText =
-                  cv.total_months_of_experience != null
-                    ? formatExperienceYears(cv.total_months_of_experience)
-                    : cv.total_years_of_experience != null
-                      ? formatExperienceYears(
-                          Math.round(Number(cv.total_years_of_experience) * 12),
-                        )
-                      : 'Chưa cập nhật'
-
-                const displaySkills = (cv.skills || [])
-                  .filter((s) => s.skill_type !== 'SOFT')
-                  .map((s) => s.name)
-
+                const finalScore =
+                  cv.final_score !== null && cv.final_score !== undefined
+                    ? Number(cv.final_score)
+                    : null
+                const isDisqualified = Boolean(cv.score?.disqualified)
                 const matchScore = cv.jd_match?.score
-                const scorePercent =
+                const legacyScorePercent =
                   matchScore !== null && matchScore !== undefined
                     ? Math.round(matchScore * 100)
                     : null
 
-                const matchBadgeCls =
-                  scorePercent !== null
-                    ? scorePercent >= 70
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
-                      : scorePercent >= 40
-                        ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
-                        : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
-                    : ''
+                const scoreBadgeCls =
+                  finalScore !== null
+                    ? isDisqualified
+                      ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800'
+                      : finalScore >= 80
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
+                        : finalScore >= 60
+                          ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
+                          : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800'
+                    : legacyScorePercent !== null
+                      ? legacyScorePercent >= 70
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
+                        : legacyScorePercent >= 40
+                          ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
+                          : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
+                      : ''
 
                 const procStatus = cv.processing_status || 'pending'
-                const procLabel =
-                  PROCESSING_STATUS_LABELS[
-                    procStatus as keyof typeof PROCESSING_STATUS_LABELS
-                  ] || procStatus
-                const procStyle =
-                  PROCESSING_STYLES[procStatus] ||
-                  'bg-slate-100 text-slate-600 border-slate-200'
 
                 const isSelected = selectedIds.has(cv.id)
                 const isReviewRequired =
@@ -374,11 +305,6 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                           />
                         </svg>
                       </div>
-                      {contactSubtitle && (
-                        <div className="text-[11px] text-slate-400 mt-0.5">
-                          {contactSubtitle}
-                        </div>
-                      )}
                       {cv.interview_schedule && (
                         <div className="mt-1">
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800/60">
@@ -388,79 +314,45 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                       )}
                     </td>
                     <td>
-                      <span className="text-slate-700 dark:text-slate-300 font-medium text-xs">
-                        {expText}
-                      </span>
-                    </td>
-                    <td>
-                      {displaySkills.length > 0 ? (
-                        <div
-                          style={{
-                            display: 'flex',
-                            flexWrap: 'wrap',
-                            gap: '4px',
-                            maxWidth: '300px',
-                          }}
-                        >
-                          {displaySkills.slice(0, 3).map((sk, idx) => (
-                            <span
-                              key={`${sk}-${idx}`}
-                              className="rs-skill-pill"
-                              style={{
-                                fontSize: '11px',
-                                padding: '2px 8px',
-                              }}
-                            >
-                              {sk}
-                            </span>
-                          ))}
-                          {displaySkills.length > 3 && (
-                            <span
-                              className="rs-skill-pill more"
-                              style={{ fontSize: '10px' }}
-                            >
-                              +{displaySkills.length - 3}
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-xs text-slate-400 italic">
-                          Chưa có kỹ năng
-                        </span>
-                      )}
-                    </td>
-                    <td>
-                      {scorePercent !== null ? (
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${matchBadgeCls}`}
-                        >
-                          🎯 {scorePercent}% Match
+                      {candidateEmail ? (
+                        <span className="text-xs text-slate-700 dark:text-slate-200">
+                          {candidateEmail}
                         </span>
                       ) : (
-                        <span className="text-xs text-slate-400 italic">
-                          --
-                        </span>
+                        <span className="text-xs text-slate-400">—</span>
                       )}
                     </td>
                     <td style={{ whiteSpace: 'nowrap' }}>
-                      {isReviewRequired && !readOnly ? (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            onOpenOcrReview?.(cv)
-                          }}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-300 dark:border-amber-700 hover:bg-amber-100 dark:hover:bg-amber-900/50 cursor-pointer shadow-xs transition"
-                          title="Bấm để kiểm tra và duyệt văn bản OCR"
-                        >
-                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                          🔍 Cần kiểm tra
-                        </button>
+                      {candidatePhone ? (
+                        <span className="text-xs text-slate-700 dark:text-slate-200">
+                          {candidatePhone}
+                        </span>
                       ) : (
+                        <span className="text-xs text-slate-400">—</span>
+                      )}
+                    </td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      {finalScore !== null ? (
                         <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${procStyle}`}
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${scoreBadgeCls}`}
+                          title={
+                            isDisqualified
+                              ? `Không đạt điều kiện bắt buộc: ${(cv.score?.disqualification_reasons || []).join(', ')}`
+                              : `Điểm chấm CV: ${finalScore.toFixed(1)} / 100`
+                          }
                         >
-                          {procLabel}
+                          {finalScore.toFixed(1)}/100
+                          {isDisqualified && ' · Loại'}
+                        </span>
+                      ) : legacyScorePercent !== null ? (
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${scoreBadgeCls}`}
+                        >
+                          {legacyScorePercent}% Match
+                        </span>
+                      ) : (
+                        <span className="text-xs text-slate-400 italic">
+                          Chưa chấm
                         </span>
                       )}
                     </td>

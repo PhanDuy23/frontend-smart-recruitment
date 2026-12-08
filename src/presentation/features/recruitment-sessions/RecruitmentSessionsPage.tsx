@@ -32,7 +32,6 @@ import {
   SessionDetailBanner,
   SessionDetailModal,
   SessionFilterBar,
-  SessionGmailIntakeTab,
   SessionJdModal,
 } from './components'
 import './sessions.css'
@@ -63,10 +62,6 @@ export default function RecruitmentSessionsPage() {
 
   // Active Session for CV List View
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null)
-  const [sessionTab, setSessionTab] = useState<'gmail_intake' | 'cv_list'>(
-    'cv_list',
-  )
-  const [intakeRefreshKey, setIntakeRefreshKey] = useState(0)
   const activeSession = useMemo(
     () => sessions.find((s) => s.id === activeSessionId) || null,
     [sessions, activeSessionId],
@@ -513,7 +508,6 @@ export default function RecruitmentSessionsPage() {
               onSynced={() => {
                 handleRefresh()
                 refetchSessionCvs()
-                setIntakeRefreshKey((k) => k + 1)
               }}
             />
           )}
@@ -526,144 +520,60 @@ export default function RecruitmentSessionsPage() {
             disableUploadCv={isHiringManager}
           />
 
-          {/* Tab Switcher: CV chờ tiếp nhận (Gmail) vs Danh sách hồ sơ trong phiên */}
-          <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-[#222E42] pb-2">
-            <button
-              type="button"
-              onClick={() => setSessionTab('gmail_intake')}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
-                sessionTab === 'gmail_intake'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'bg-white dark:bg-[#131926] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-[#222E42] hover:bg-slate-50 dark:hover:bg-[#1A2234]'
-              }`}
-            >
-              <span>CV chờ tiếp nhận (từ Gmail)</span>
-              {(activeSession.pending_cv_count || 0) > 0 && (
-                <span
-                  className={`inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                    sessionTab === 'gmail_intake'
-                      ? 'bg-white/20 text-white'
-                      : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
-                  }`}
-                >
-                  {activeSession.pending_cv_count}
-                </span>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSessionTab('cv_list')}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
-                sessionTab === 'cv_list'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'bg-white dark:bg-[#131926] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-[#222E42] hover:bg-slate-50 dark:hover:bg-[#1A2234]'
-              }`}
-            >
-              <span>Danh sách hồ sơ trong phiên</span>
-              <span
-                className={`inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                  sessionTab === 'cv_list'
-                    ? 'bg-white/20 text-white'
-                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                }`}
-              >
-                {totalCvs}
+          <CVFilterBar
+            value={cvFilters}
+            onChange={handleCvFiltersChange}
+            onRefresh={() => refetchSessionCvs()}
+            isFetching={isFetchingCvs}
+          />
+
+          {isCvFilterError && (
+            <div className="flex items-center justify-between rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/40 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-300">
+              <span>
+                ⚠️ Lỗi khi lọc hồ sơ ứng tuyển:{' '}
+                {(cvFilterError as any)?.error?.message ||
+                  (cvFilterError as any)?.message ||
+                  'Không thể tải dữ liệu'}
               </span>
-            </button>
-          </div>
-
-          {sessionTab === 'gmail_intake' ? (
-            <SessionGmailIntakeTab
-              session={activeSession}
-              canDecide={Boolean(
-                isHr &&
-                  activeSession.status === 'OPEN' &&
-                  activeSession.assigned_hr_id === user?.id,
-              )}
-              disabledReason={
-                isHiringManager
-                  ? 'Hiring Manager chỉ có quyền xem hồ sơ'
-                  : activeSession.status !== 'OPEN'
-                    ? 'Phiên tuyển dụng đã đóng'
-                    : 'Chỉ HR được phân công phụ trách phiên này mới được tiếp nhận hoặc đánh dấu không hợp lệ'
-              }
-              refreshKey={intakeRefreshKey}
-              onDecisionSuccess={(counts) => {
-                if (counts) {
-                  setSessions((prev) =>
-                    prev.map((s) =>
-                      s.id === activeSession.id
-                        ? {
-                            ...s,
-                            hired_count: counts.hired_count,
-                            pending_cv_count: counts.pending_cv_count,
-                            total_cv_count: counts.total_cv_count,
-                          }
-                        : s,
-                    ),
-                  )
-                }
-                refetchSessionCvs()
-              }}
-            />
-          ) : (
-            <>
-              <CVFilterBar
-                value={cvFilters}
-                onChange={handleCvFiltersChange}
-                onRefresh={() => refetchSessionCvs()}
-                isFetching={isFetchingCvs}
-              />
-
-              {isCvFilterError && (
-                <div className="flex items-center justify-between rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/40 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-300">
-                  <span>
-                    ⚠️ Lỗi khi lọc hồ sơ ứng tuyển:{' '}
-                    {(cvFilterError as any)?.error?.message ||
-                      (cvFilterError as any)?.message ||
-                      'Không thể tải dữ liệu'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => refetchSessionCvs()}
-                    className="font-semibold underline hover:no-underline cursor-pointer"
-                  >
-                    Thử lại
-                  </button>
-                </div>
-              )}
-
-              <SessionCvTable
-                sessionLevel={activeSession.jd_level}
-                cvs={sessionCvs}
-                totalCvs={totalCvs}
-                loadingCvs={loadingCvs || isFetchingCvs}
-                page={cvPage}
-                pageSize={cvPageSize}
-                onPageChange={setCvPage}
-                onPageSizeChange={(newSize) => {
-                  setCvPageSize(newSize)
-                  setCvPage(1)
-                }}
-                sortField={cvFilters.sortField}
-                sortOrder={cvFilters.sortOrder}
-                onSort={(field) => {
-                  setCvFilters((prev) => ({
-                    ...prev,
-                    sortField: field,
-                    sortOrder:
-                      prev.sortField === field && prev.sortOrder === 'desc'
-                        ? 'asc'
-                        : 'desc',
-                  }))
-                }}
-                onOpenCvModal={(cv) => setSelectedCv(cv)}
-                onOpenOcrReview={(cv) => setReviewingOcrCv(cv)}
-                onOpenStatusModal={(cvs) => setStatusModalCvs(cvs)}
-                readOnly={isHiringManager}
-              />
-            </>
+              <button
+                type="button"
+                onClick={() => refetchSessionCvs()}
+                className="font-semibold underline hover:no-underline cursor-pointer"
+              >
+                Thử lại
+              </button>
+            </div>
           )}
+
+          <SessionCvTable
+            sessionLevel={activeSession.jd_level}
+            cvs={sessionCvs}
+            totalCvs={totalCvs}
+            loadingCvs={loadingCvs || isFetchingCvs}
+            page={cvPage}
+            pageSize={cvPageSize}
+            onPageChange={setCvPage}
+            onPageSizeChange={(newSize) => {
+              setCvPageSize(newSize)
+              setCvPage(1)
+            }}
+            sortField={cvFilters.sortField}
+            sortOrder={cvFilters.sortOrder}
+            onSort={(field) => {
+              setCvFilters((prev) => ({
+                ...prev,
+                sortField: field,
+                sortOrder:
+                  prev.sortField === field && prev.sortOrder === 'desc'
+                    ? 'asc'
+                    : 'desc',
+              }))
+            }}
+            onOpenCvModal={(cv) => setSelectedCv(cv)}
+            onOpenOcrReview={(cv) => setReviewingOcrCv(cv)}
+            onOpenStatusModal={(cvs) => setStatusModalCvs(cvs)}
+            readOnly={isHiringManager}
+          />
         </section>
       )}
 

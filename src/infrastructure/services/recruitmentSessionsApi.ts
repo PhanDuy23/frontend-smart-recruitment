@@ -9,7 +9,6 @@ export {
   type RecruitmentSession,
   type SessionJdDetail,
   type SessionDetail,
-  type SessionCvItem,
   type SessionFormOptions,
   type CreateSessionPayload,
 } from '@/domain/models/RecruitmentSession'

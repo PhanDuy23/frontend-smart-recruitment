@@ -815,7 +815,7 @@ export const WeeklyScheduleCalendarModal: FC<
                 <span className="flex items-center gap-1.5 font-medium text-stone-600 dark:text-slate-300">
                   <span className="h-3 w-3 rounded border border-emerald-500 bg-emerald-500/20" />
                   {selectedInterviewer
-                    ? `Lịch rảnh: ${selectedInterviewer.name} (${availSlots.length} ô)`
+                    ? `Lịch rảnh: ${selectedInterviewer.name}`
                     : 'Lịch rảnh PV (chưa chọn PV viên)'}
                 </span>
                 <span className="flex items-center gap-1.5 font-medium text-stone-600 dark:text-slate-300">
@@ -1008,7 +1008,8 @@ export const WeeklyScheduleCalendarModal: FC<
                   <option value="">-- Chọn Người phỏng vấn --</option>
                   {interviewersList.map((it) => (
                     <option key={it.id} value={it.id}>
-                      {it.name} {it.email ? `(${it.email})` : ''} — {it.slotCount > 0 ? `${it.slotCount} khung giờ rảnh` : 'Chưa có lịch rảnh'}
+                      {it.name}
+                      {it.email ? ` (${it.email})` : ''}
                     </option>
                   ))}
                 </select>

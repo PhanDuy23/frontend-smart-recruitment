@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   CV_STATUSES,
+  SKILL_TYPE_LABELS,
+  getCvLevelLabel,
+  isSoftSkillType,
   type Candidate,
+  type ComponentScores,
   type CVDetail,
   type CvStatus,
   type DepthEvaluation,
+  type ScoreBreakdown,
+  type ScoringReasons,
   type SkillDetail,
+  type SkillType,
 } from '@/domain/models/CV'
 import {
   CREDIBILITY_TIER_LABELS,
@@ -166,15 +173,170 @@ const Icon = ({ d }: { d: string }) => (
   </svg>
 )
 
+const SCORE_CRITERIA: ReadonlyArray<{
+  key: keyof ComponentScores
+  reasonKey: keyof ScoringReasons
+  label: string
+}> = [
+  { key: 'tech_skills', reasonKey: 'tech', label: 'Kỹ năng kỹ thuật' },
+  { key: 'experience_depth', reasonKey: 'exp', label: 'Chiều sâu kinh nghiệm' },
+  { key: 'domain_semantic', reasonKey: 'domain', label: 'Phù hợp lĩnh vực' },
+  { key: 'education', reasonKey: 'edu', label: 'Học vấn' },
+  { key: 'language_cert', reasonKey: 'lang_cert', label: 'Ngoại ngữ & Chứng chỉ' },
+]
+
+const ScoreBreakdownCard = ({ score }: { score: ScoreBreakdown }) => {
+  const finalVal = Number(score.final_score ?? 0)
+  const penalty = score.penalty
+  const totalPenalty = penalty
+    ? (penalty.missing_must_have_penalty || 0) +
+      (penalty.exp_range_penalty || 0) +
+      (penalty.hard_constraint_penalty || 0) +
+      (penalty.job_hopping_penalty || 0) +
+      (penalty.employment_gap_penalty || 0) +
+      (penalty.keyword_stuffing_penalty || 0)
+    : 0
+
+  const scoreTone = score.disqualified
+    ? 'text-rose-600 dark:text-rose-400'
+    : finalVal >= 80
+      ? 'text-emerald-600 dark:text-emerald-400'
+      : finalVal >= 60
+        ? 'text-amber-600 dark:text-amber-400'
+        : 'text-rose-600 dark:text-rose-400'
+
+  const barTone = (v: number) =>
+    v >= 80
+      ? 'bg-emerald-500'
+      : v >= 60
+        ? 'bg-amber-500'
+        : 'bg-rose-500'
+
+  return (
+    <Card>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <CardTitle dot="bg-emerald-500">Đánh giá độ phù hợp JD</CardTitle>
+        <div className="flex items-baseline gap-1.5">
+          <span className={`text-xl font-extrabold tabular-nums ${scoreTone}`}>
+            {finalVal.toFixed(1)}
+          </span>
+          <span className="text-xs font-semibold text-slate-400">/ 100</span>
+          {score.weighted_sum != null &&
+            Math.abs(score.weighted_sum - finalVal) > 0.05 && (
+              <span className="text-[11px] text-slate-400 ml-1">
+                (trước phạt: {Number(score.weighted_sum).toFixed(1)})
+              </span>
+            )}
+        </div>
+      </div>
+
+      {score.disqualified && (
+        <div className="mb-3 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/30 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
+          <strong>Không đạt điều kiện bắt buộc:</strong>{' '}
+          {(score.disqualification_reasons || []).join(', ') ||
+            'Không đáp ứng tiêu chí cứng của JD.'}
+        </div>
+      )}
+
+      {score.has_unevaluated_items && (
+        <div className="mb-3 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+          <strong>Lưu ý:</strong> Điểm kinh nghiệm dùng mức mặc định do một số
+          mục chưa được đánh giá chiều sâu
+          {score.unevaluated_item_titles?.length
+            ? ` (${score.unevaluated_item_titles.join(', ')})`
+            : ''}
+          .
+        </div>
+      )}
+
+      {score.component_scores && score.weights_used && (
+        <div className="space-y-3">
+          {SCORE_CRITERIA.map(({ key, reasonKey, label }) => {
+            const raw = Number(score.component_scores[key] ?? 0)
+            const weight = Number(score.weights_used[key] ?? 0)
+            const weighted = raw * weight
+            const reason = score.reasons?.[reasonKey]
+            return (
+              <div key={key} className="space-y-1">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">
+                    {label}
+                  </span>
+                  <span className="tabular-nums text-[11px] text-slate-500 dark:text-slate-400">
+                    <strong className="text-slate-800 dark:text-slate-100">
+                      {raw.toFixed(1)}
+                    </strong>{' '}
+                    × {(weight * 100).toFixed(0)}% ={' '}
+                    <strong className="text-emerald-600 dark:text-emerald-400">
+                      {weighted.toFixed(1)}
+                    </strong>
+                  </span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#1C2638]">
+                  <div
+                    className={`h-full rounded-full transition-all ${barTone(raw)}`}
+                    style={{ width: `${Math.max(0, Math.min(100, raw))}%` }}
+                  />
+                </div>
+                {reason && (
+                  <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                    {reason}
+                  </p>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      {totalPenalty > 0 && (
+        <div className="mt-4 rounded-xl border border-rose-200/80 dark:border-rose-900/50 bg-rose-50/70 dark:bg-rose-950/20 px-3 py-2.5 text-xs">
+          <div className="flex items-center justify-between font-semibold text-rose-700 dark:text-rose-300">
+            <span>Điểm phạt</span>
+            <span className="tabular-nums">-{totalPenalty.toFixed(1)}</span>
+          </div>
+          {score.reasons?.penalty && (
+            <p className="mt-1 text-[11px] leading-relaxed text-rose-600 dark:text-rose-400">
+              {score.reasons.penalty}
+            </p>
+          )}
+          {penalty?.missing_must_have_skills?.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1">
+              {penalty.missing_must_have_skills.map((sk) => (
+                <span
+                  key={sk}
+                  className="rounded-md border border-rose-200 dark:border-rose-800/70 bg-white/80 dark:bg-rose-950/40 px-2 py-0.5 text-[10px] font-medium text-rose-700 dark:text-rose-300"
+                >
+                  Thiếu: {sk}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </Card>
+  )
+}
+
 const SkillPill = ({ skill }: { skill: SkillDetail }) => {
   const years = toNumber(skill.years_of_experience)
   const durationLabel =
     years !== null && years > 0
       ? `${years}y`
       : formatMonthsDuration(skill.months_of_experience)
+  const categoryKey = (skill.skill_type || '').toLowerCase() as SkillType
+  const categoryLabel =
+    categoryKey && categoryKey !== 'soft' && categoryKey !== 'other'
+      ? SKILL_TYPE_LABELS[categoryKey]
+      : undefined
+  const tooltipParts = [
+    categoryLabel ? `Nhóm: ${categoryLabel}` : null,
+    skill.description || null,
+    skill.canonical ? `canonical: ${skill.canonical}` : null,
+  ].filter(Boolean)
   return (
     <span
-      title={skill.description || skill.canonical || undefined}
+      title={tooltipParts.length ? tooltipParts.join(' · ') : undefined}
       className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-sm dark:border-[#222E42] dark:bg-[#101725] dark:text-slate-200"
     >
       {skill.name}
@@ -217,6 +379,11 @@ const DepthEvaluationBlock = ({
         <span className="text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
           Đánh giá chiều sâu AI
         </span>
+        {depth.ownership_level && (
+          <span className="rounded-md border border-emerald-200 dark:border-emerald-800/70 bg-white/80 dark:bg-emerald-950/60 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-800 dark:text-emerald-200">
+            Mức độ làm chủ: {depth.ownership_level}
+          </span>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11px] text-slate-600 dark:text-slate-300">
@@ -552,7 +719,12 @@ export default function CVDetailModal({
       .getCvDetail(initialCv.id)
       .then((fresh) => {
         if (isMounted && fresh) {
-          setCurrentCv(fresh)
+          setCurrentCv({
+            ...fresh,
+            jd_match: fresh.jd_match ?? initialCv.jd_match ?? null,
+            final_score: fresh.final_score ?? initialCv.final_score ?? null,
+            score: fresh.score ?? initialCv.score ?? null,
+          })
           setNoteText(fresh.note || '')
           setScheduleInput(toDatetimeLocalValue(fresh.interview_schedule))
         }
@@ -711,8 +883,9 @@ export default function CVDetailModal({
   const { candidate } = cv
   const normalizedStatus = (cv.status || 'DRAFT').toUpperCase()
   const statusStyle = STATUS_STYLES[normalizedStatus] ?? STATUS_STYLES.DRAFT
-  const technicalSkills = cv.skills.filter((s) => s.skill_type !== 'SOFT')
-  const softSkills = cv.skills.filter((s) => s.skill_type === 'SOFT')
+  const technicalSkills = cv.skills.filter((s) => !isSoftSkillType(s.skill_type))
+  const softSkills = cv.skills.filter((s) => isSoftSkillType(s.skill_type))
+  const cvLevelLabel = getCvLevelLabel(cv)
   const isSessionScreening = Boolean(onApprove || onReject)
 
   const tabs: Array<{ key: TabKey; label: string; count?: number }> = [
@@ -772,12 +945,27 @@ export default function CVDetailModal({
                     AI:{' '}
                     {labelOf(PROCESSING_STATUS_LABELS, cv.processing_status)}
                   </span>
-                  {cv.cv_level && (
+                  {cvLevelLabel && (
                     <span
-                      title={cv.cv_level.description || undefined}
+                      title={cv.cv_level?.description || undefined}
                       className="inline-flex items-center rounded-md border border-emerald-100 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300"
                     >
-                      {cv.cv_level.name}
+                      {cvLevelLabel}
+                    </span>
+                  )}
+                  {cv.final_score !== null && cv.final_score !== undefined && (
+                    <span
+                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${
+                        cv.score?.disqualified
+                          ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300'
+                          : Number(cv.final_score) >= 80
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300'
+                            : Number(cv.final_score) >= 60
+                              ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300'
+                              : 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300'
+                      }`}
+                    >
+                      Điểm: {Number(cv.final_score).toFixed(1)}/100
                     </span>
                   )}
                 </div>
@@ -1166,6 +1354,8 @@ export default function CVDetailModal({
             >
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
               <div className="space-y-6 lg:col-span-2">
+                {cv.score && <ScoreBreakdownCard score={cv.score} />}
+
                 <Card>
                   <div className="flex items-center justify-between mb-2">
                     <CardTitle>Tóm tắt hồ sơ</CardTitle>
@@ -1528,7 +1718,7 @@ export default function CVDetailModal({
                           : cv.total_years_of_experience,
                       )}
                     />
-                    <InfoRow label="Cấp bậc" value={cv.cv_level?.name} />
+                    <InfoRow label="Cấp bậc" value={cvLevelLabel} />
                     <InfoRow
                       label="Ngày tạo"
                       value={formatDateTime(cv.created_at)}

@@ -5,6 +5,5 @@ export { SessionCvTable } from './SessionCvTable'
 export { SessionDetailBanner } from './SessionDetailBanner'
 export { SessionDetailModal } from './SessionDetailModal'
 export { SessionFilterBar } from './SessionFilterBar'
-export { SessionGmailIntakeTab } from './SessionGmailIntakeTab'
 export { SessionJdModal } from './SessionJdModal'
 

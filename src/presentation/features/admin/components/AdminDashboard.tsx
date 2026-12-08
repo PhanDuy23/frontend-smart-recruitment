@@ -1,11 +1,6 @@
 import { useState, useMemo } from 'react'
-import { Link } from '@tanstack/react-router'
-import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { useUsersList } from '@/presentation/hooks/users/useUsersManagement'
 import type { User } from '@/domain/models/Users'
-import CreateUserModal from './CreateUserModal'
-
-export type TimePeriod = 'week' | 'month' | 'year' | 'all'
 
 const ROLE_CONFIG: Record<
   string,
@@ -53,47 +48,7 @@ const ROLE_CONFIG: Record<
   },
 }
 
-function isInTimePeriod(
-  dateStr: string | null | undefined,
-  period: TimePeriod,
-  now: Date,
-): boolean {
-  if (period === 'all') return true
-  if (!dateStr) return false
-  const d = new Date(dateStr)
-  if (Number.isNaN(d.getTime())) return false
-
-  if (period === 'year') {
-    return d.getFullYear() === now.getFullYear()
-  }
-
-  if (period === 'month') {
-    return (
-      d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
-    )
-  }
-
-  if (period === 'week') {
-    const current = new Date(now)
-    const day = current.getDay()
-    const diffToMonday = current.getDate() - day + (day === 0 ? -6 : 1)
-    const startOfWeek = new Date(current.setDate(diffToMonday))
-    startOfWeek.setHours(0, 0, 0, 0)
-
-    const endOfWeek = new Date(startOfWeek)
-    endOfWeek.setDate(startOfWeek.getDate() + 6)
-    endOfWeek.setHours(23, 59, 59, 999)
-
-    return d >= startOfWeek && d <= endOfWeek
-  }
-
-  return true
-}
-
 export default function AdminDashboard() {
-  const { user } = useAuth()
-  const [period, setPeriod] = useState<TimePeriod>('all')
-  const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [hoveredRole, setHoveredRole] = useState<string | null>(null)
 
   // Query users
@@ -104,13 +59,6 @@ export default function AdminDashboard() {
 
   const allUsers: User[] = useMemo(() => data?.data || [], [data?.data])
   const totalCount = data?.pagination?.total ?? allUsers.length
-  const now = useMemo(() => new Date(), [])
-
-  // Filter users created in period
-  const usersInPeriod = useMemo(() => {
-    if (period === 'all') return allUsers
-    return allUsers.filter((u) => isInTimePeriod(u.created_at, period, now))
-  }, [allUsers, period, now])
 
   // Key metrics
   const activeUsers = useMemo(
@@ -193,70 +141,8 @@ export default function AdminDashboard() {
     return pieSlices.find((s) => s.key === hoveredRole) || null
   }, [hoveredRole, pieSlices])
 
-  const displayName =
-    user?.fullname || user?.firstName || user?.username || 'Quản trị viên'
-
   return (
     <main className="ws-page font-sans space-y-6">
-      {/* Page Heading & Time Period Filter */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Tổng quan quản trị hệ thống
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Chào {displayName}, theo dõi quy mô nhân sự và tình trạng phân quyền hệ thống.
-          </p>
-        </div>
-
-        {/* Time Period Filter Pills + Quick Actions */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div
-            className="inline-flex items-center rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#131926] p-1 shadow-xs"
-            role="radiogroup"
-            aria-label="Lọc thời gian"
-          >
-            {(
-              [
-                { id: 'week', label: 'Tuần này' },
-                { id: 'month', label: 'Tháng này' },
-                { id: 'year', label: 'Năm nay' },
-                { id: 'all', label: 'Tất cả' },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setPeriod(opt.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  period === opt.id
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setIsCreateOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 text-xs font-semibold shadow-xs transition"
-          >
-            <span>＋ Tạo tài khoản</span>
-          </button>
-
-          <Link
-            to="/admin"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#131926] px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-xs hover:bg-slate-50 dark:hover:bg-[#1B212D] transition"
-          >
-            <span>Quản lý người dùng</span>
-            <span>↗</span>
-          </Link>
-        </div>
-      </div>
-
       {/* 4 Metric KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Metric 1: Tổng số tài khoản */}
@@ -279,9 +165,7 @@ export default function AdminDashboard() {
               Tổng số tài khoản
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-              {period === 'all'
-                ? `${activeUsers.length} hoạt động · ${inactiveUsers.length} bị khóa`
-                : `+${usersInPeriod.length} tạo mới trong kỳ lọc`}
+              {`${activeUsers.length} hoạt động · ${inactiveUsers.length} bị khóa`}
             </p>
           </div>
         </div>
@@ -373,14 +257,9 @@ export default function AdminDashboard() {
       {/* Middle Section: Role Distribution Donut Chart */}
       <div className="rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] p-6 shadow-xs">
         <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-[#1E2638]">
-          <div>
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-              Cơ cấu phân bổ vai trò
-            </h2>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-              Phân bổ tài khoản theo quyền hạn vận hành tuyển dụng
-            </p>
-          </div>
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+            Cơ cấu phân bổ vai trò
+          </h2>
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
             Tổng {totalCount} tài khoản
           </span>
@@ -512,12 +391,6 @@ export default function AdminDashboard() {
           </div>
         </div>
       </div>
-
-      {/* Modal tạo tài khoản */}
-      <CreateUserModal
-        isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-      />
     </main>
   )
 }

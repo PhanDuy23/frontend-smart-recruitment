@@ -74,12 +74,6 @@ export const workspaceSections = [
     group: 'QUẢN LÝ',
   },
   {
-    id: 'email',
-    label: 'CV tiếp nhận',
-    icon: '✉',
-    group: 'QUẢN LÝ',
-  },
-  {
     id: 'email_templates',
     label: 'Mẫu email',
     icon: '✉',
@@ -107,7 +101,6 @@ const implementedSections: readonly WorkspaceSection[] = [
   'interviews',
   'availability',
   'offers',
-  'email',
   'email_templates',
   'admin',
 ]
@@ -116,9 +109,6 @@ export function isSectionVisibleForRole(
   id: WorkspaceSection,
   role?: RoleInput,
 ): boolean {
-  // Ẩn CV tiếp nhận (CV ngoài phiên) khỏi sidebar
-  if (id === 'email') return false
-
   const perms = getRolePermissions(role)
   if (perms.isAdmin) {
     return id === 'overview' || id === 'admin'
@@ -145,8 +135,6 @@ export function sectionDisabledReason(
     return 'Dành riêng cho Phỏng vấn viên'
   if (id === 'offers' && !perms.canViewOffers)
     return 'Dành cho HR, HR Manager hoặc Hiring Manager'
-  if (id === 'email' && !perms.canManageEmailTemplates)
-    return 'Dành cho HR Manager'
   if (id === 'email_templates' && !perms.canManageEmailTemplates)
     return 'Dành cho HR Manager'
   if (id === 'admin' && !perms.canAccessAdmin)

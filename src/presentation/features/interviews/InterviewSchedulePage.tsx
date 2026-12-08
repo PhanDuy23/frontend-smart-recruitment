@@ -5,6 +5,7 @@ import { useRepository } from '@/di/RepositoriesProvider'
 import HttpClient from '@/infrastructure/http/HttpClient'
 import { Endpoints } from '@/shared/endpoints'
 import {
+  getCvLevelLabel,
   type CVDetail,
   type CvStatus,
 } from '@/domain/models/CV'
@@ -714,9 +715,9 @@ export default function InterviewSchedulePage() {
                                 {sessionLabel}
                               </span>
                             )}
-                            {cv.cv_level && (
+                            {getCvLevelLabel(cv) && (
                               <span className="inline-flex items-center rounded-md border border-emerald-100 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-300">
-                                {cv.cv_level.name}
+                                {getCvLevelLabel(cv)}
                               </span>
                             )}
                           </div>

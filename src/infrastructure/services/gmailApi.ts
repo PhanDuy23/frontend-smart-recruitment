@@ -10,12 +10,6 @@ export {
   type GmailConnection,
   type GmailImportItem,
   type GmailSyncResult,
-  type IntakeStatus,
-  type IntakeView,
-  type IntakeItem,
-  type IntakePage,
-  type IntakeSession,
-  type IntakeDecision,
 } from '@/domain/models/EmailCvIntake'
 
 export function gmailError(error: unknown): string {
@@ -43,12 +37,4 @@ export const gmailApi = {
   connection: impl.connection,
   start: impl.startOAuth,
   sync: impl.sync,
-}
-
-export const intakeApi = {
-  list: impl.listIntake,
-  detail: impl.intakeDetail,
-  sessions: impl.intakeSessions,
-  decide: impl.decideIntake,
-  file: impl.downloadIntakeFile,
 }

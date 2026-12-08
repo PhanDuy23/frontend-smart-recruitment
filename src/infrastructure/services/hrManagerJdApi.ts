@@ -1,20 +1,20 @@
 import HttpClient from '@/infrastructure/http/HttpClient'
-import type { HmJd, HmJdStatus } from '@/domain/models/HmJd'
+import type {
+  HmJd,
+  HmJdStatus,
+  HrRecruitmentInfoPayload,
+  HrTransitionStatus,
+  JdSessionSummary,
+} from '@/domain/models/HmJd'
 import { normalizeJdResponse } from './hmJdApi'
 
-export type RecruitmentInfo = Pick<
-  HmJd,
-  | 'benefits'
-  | 'employment_type'
-  | 'work_mode'
-  | 'work_location'
-  | 'contact_email'
-  | 'contact_phone'
-  | 'application_instructions'
->
+export type RecruitmentInfo = HrRecruitmentInfoPayload
+
 export interface JdHistory {
   id: string
-  actor_name: string
+  jd_id?: string
+  actor_id?: string
+  actor_name: string | null
   action: string
   reason: string | null
   changes: Record<
@@ -23,6 +23,7 @@ export interface JdHistory {
   > | null
   created_at: string
 }
+
 const client = HttpClient.getAxiosInstance()
 const root = 'api/v1/hr-manager/jds'
 type Envelope<T> = { success: boolean; data: T }
@@ -66,6 +67,20 @@ export const hrManagerJdApi = {
       items: (data.items || []).map(normalizeJdResponse),
     }
   },
+  async sessionSummaries(jdIds: string[], signal?: AbortSignal) {
+    if (!jdIds.length) return [] as JdSessionSummary[]
+    const searchParams = new URLSearchParams()
+    for (const id of jdIds.slice(0, 100)) {
+      searchParams.append('jd_ids', id)
+    }
+    const data = (
+      await client.get<Envelope<JdSessionSummary[]>>(
+        `${root}/session-summaries?${searchParams.toString()}`,
+        { signal },
+      )
+    ).data.data
+    return data || []
+  },
   async detail(id: string, signal?: AbortSignal) {
     const data = (
       await client.get<Envelope<HmJd>>(`${root}/${encodeURIComponent(id)}`, {
@@ -83,41 +98,26 @@ export const hrManagerJdApi = {
     ).data.data
     return normalizeJdResponse(data)
   },
-  async complete(id: string) {
+  async updateStatus(id: string, status: HrTransitionStatus, reason?: string) {
     const data = (
       await client.patch<Envelope<HmJd>>(
         `${root}/${encodeURIComponent(id)}/status`,
-        { status: 'COMPLETED' },
+        { status, ...(reason ? { reason } : {}) },
       )
     ).data.data
     return normalizeJdResponse(data)
+  },
+  async complete(id: string) {
+    return hrManagerJdApi.updateStatus(id, 'COMPLETED')
   },
   async approve(id: string, reason?: string) {
-    const data = (
-      await client.patch<Envelope<HmJd>>(
-        `${root}/${encodeURIComponent(id)}/status`,
-        { status: 'APPROVED', ...(reason ? { reason } : {}) },
-      )
-    ).data.data
-    return normalizeJdResponse(data)
+    return hrManagerJdApi.updateStatus(id, 'APPROVED', reason)
   },
   async reject(id: string, reason: string) {
-    const data = (
-      await client.patch<Envelope<HmJd>>(
-        `${root}/${encodeURIComponent(id)}/status`,
-        { status: 'REJECTED', reason },
-      )
-    ).data.data
-    return normalizeJdResponse(data)
+    return hrManagerJdApi.updateStatus(id, 'REJECTED', reason)
   },
   async requestChanges(id: string, reason: string) {
-    const data = (
-      await client.patch<Envelope<HmJd>>(
-        `${root}/${encodeURIComponent(id)}/status`,
-        { status: 'REQUESTED_CHANGES', reason },
-      )
-    ).data.data
-    return normalizeJdResponse(data)
+    return hrManagerJdApi.updateStatus(id, 'REQUESTED_CHANGES', reason)
   },
   async history(id: string, page: number, signal?: AbortSignal) {
     return (

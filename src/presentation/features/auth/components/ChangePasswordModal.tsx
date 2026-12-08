@@ -145,6 +145,7 @@ export default function ChangePasswordModal({
               />
               <button
                 type="button"
+                tabIndex={-1}
                 onClick={() => setShowCurrent(!showCurrent)}
                 aria-label={showCurrent ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                 className="absolute inset-y-0 right-0 flex items-center pr-3 text-stone-400 hover:text-stone-700 dark:hover:text-slate-200 transition cursor-pointer"
@@ -208,6 +209,7 @@ export default function ChangePasswordModal({
               />
               <button
                 type="button"
+                tabIndex={-1}
                 onClick={() => setShowNew(!showNew)}
                 aria-label={showNew ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                 className="absolute inset-y-0 right-0 flex items-center pr-3 text-stone-400 hover:text-stone-700 dark:hover:text-slate-200 transition cursor-pointer"
@@ -270,6 +272,7 @@ export default function ChangePasswordModal({
               />
               <button
                 type="button"
+                tabIndex={-1}
                 onClick={() => setShowConfirm(!showConfirm)}
                 aria-label={showConfirm ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                 className="absolute inset-y-0 right-0 flex items-center pr-3 text-stone-400 hover:text-stone-700 dark:hover:text-slate-200 transition cursor-pointer"

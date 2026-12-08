@@ -32,12 +32,51 @@ export type CvProcessingStatus = (typeof CV_PROCESSING_STATUSES)[number]
 export const GENDERS = ['male', 'female', 'other'] as const
 export type Gender = (typeof GENDERS)[number]
 
+export const SKILL_TYPES = [
+  'frontend',
+  'backend',
+  'database',
+  'devops',
+  'data',
+  'mobile',
+  'testing',
+  'soft',
+  'other',
+] as const
+export type SkillType = (typeof SKILL_TYPES)[number]
+
+export const SKILL_TYPE_LABELS: Record<SkillType, string> = {
+  frontend: 'Frontend',
+  backend: 'Backend',
+  database: 'Database',
+  devops: 'DevOps',
+  data: 'Data / AI',
+  mobile: 'Mobile',
+  testing: 'Testing / QA',
+  soft: 'Kỹ năng mềm',
+  other: 'Khác',
+}
+
+export function isSoftSkillType(skillType?: string | null): boolean {
+  return (skillType || '').trim().toLowerCase() === 'soft'
+}
+
+export function getCvLevelLabel(
+  cv?: { level?: string | null; cv_level?: { name?: string | null } | null } | null,
+): string | null {
+  const direct = cv?.level?.trim()
+  if (direct) return direct
+  const legacy = cv?.cv_level?.name?.trim()
+  return legacy || null
+}
+
 export const CV_SORT_FIELDS = [
   'created_at',
   'updated_at',
   'total_months_of_experience',
   'candidate_full_name',
   'jd_cv_similarity',
+  'final_score',
 ] as const
 export type CvSortField = (typeof CV_SORT_FIELDS)[number]
 
@@ -57,6 +96,59 @@ export interface JdCvMatch {
   aggregate: 'mean' | 'sum'
   pair_count: number
   score: number | null
+}
+
+// ── CV Scoring Breakdown (backend: modules/scoring/domain/models.py) ─────────
+export interface ScoringReasons {
+  tech: string
+  exp: string
+  domain: string
+  edu: string
+  lang_cert: string
+  penalty: string
+}
+
+export interface ComponentScores {
+  tech_skills: number
+  experience_depth: number
+  domain_semantic: number
+  education: number
+  language_cert: number
+}
+
+export interface ScoreWeightsUsed {
+  tech_skills: number
+  experience_depth: number
+  domain_semantic: number
+  education: number
+  language_cert: number
+}
+
+export interface ScorePenaltyDetail {
+  missing_must_have_skills: string[]
+  missing_must_have_penalty: number
+  exp_range_shortage_months: number
+  exp_range_penalty: number
+  hard_constraint_violations: string[]
+  hard_constraint_penalty: number
+  job_hopping_penalty: number
+  employment_gap_penalty: number
+  keyword_stuffing_penalty: number
+}
+
+export interface ScoreBreakdown {
+  cv_id: string
+  jd_id: string
+  final_score: number
+  weighted_sum: number
+  disqualified: boolean
+  disqualification_reasons: string[]
+  has_unevaluated_items: boolean
+  unevaluated_item_titles: string[]
+  component_scores: ComponentScores
+  weights_used: ScoreWeightsUsed
+  penalty: ScorePenaltyDetail
+  reasons: ScoringReasons
 }
 
 // ── Nested DTOs ──────────────────────────────────────────────────────────────
@@ -186,7 +278,7 @@ export interface Certificate extends Entity {
 export interface SkillDetail {
   cv_skill_id: string
   skill_id: string
-  skill_type: 'TECHNICAL' | 'SOFT' | string
+  skill_type: SkillType | Uppercase<SkillType> | 'TECHNICAL' | 'SOFT' | string
   name: string
   description: string | null
   months_of_experience?: number | null
@@ -213,9 +305,12 @@ interface CvBase extends Entity {
   total_years_of_experience?: DecimalValue | null
   processing_status: string
   status: string
+  /** LLM-extracted seniority string: Intern | Fresher | Junior | Middle | Senior | Lead | Principal */
+  level?: string | null
   candidate: Candidate
   recruitment_session_id?: string | null
   jd_match?: JdCvMatch | null
+  final_score?: number | null
   cv_level: CvLevel | null
 }
 
@@ -231,6 +326,7 @@ export interface CVDetail extends CvBase {
   experience_stats?: ExperienceStats | null
   proven_skills?: ProvenSkill[]
   red_flags?: RedFlags | null
+  score?: ScoreBreakdown | null
 }
 
 export interface Pagination {

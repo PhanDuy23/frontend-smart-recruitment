@@ -1,9 +1,6 @@
 import {
   type CreateSessionPayload,
   type RecruitmentSession,
-  type SessionCvDecisionPayload,
-  type SessionCvDecisionResult,
-  type SessionCvItem,
   type SessionDetail,
   type SessionFormOptions,
 } from '@/domain/models/RecruitmentSession'
@@ -23,16 +20,6 @@ export interface ListSessionsResult {
   page_size: number
 }
 
-export interface ListSessionCvsParams {
-  status?: string
-  search?: string
-}
-
-export interface ListSessionCvsResult {
-  items: SessionCvItem[]
-  total: number
-}
-
 export interface RecruitmentSessionRepository {
   list(
     params?: ListSessionsParams,
@@ -43,16 +30,5 @@ export interface RecruitmentSessionRepository {
   options(signal?: AbortSignal): Promise<SessionFormOptions>
   create(body: CreateSessionPayload): Promise<RecruitmentSession>
   close(id: string): Promise<RecruitmentSession>
-  listCvs(
-    sessionId: string,
-    params?: ListSessionCvsParams,
-    signal?: AbortSignal,
-  ): Promise<ListSessionCvsResult>
-  decideCv(
-    sessionId: string,
-    importId: string,
-    body: SessionCvDecisionPayload,
-  ): Promise<SessionCvDecisionResult>
-  downloadCvFile(sessionId: string, importId: string): Promise<Blob>
 }
 

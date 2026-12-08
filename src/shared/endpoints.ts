@@ -54,8 +54,6 @@ export const Endpoints = {
     CONNECTION: `${Prefix}/email-cv/connection`,
     OAUTH_START: `${Prefix}/email-cv/oauth/start`,
     SYNC: `${Prefix}/email-cv/sync`,
-    INTAKE: `${Prefix}/email-cv/intake`,
-    INTAKE_SESSIONS: `${Prefix}/email-cv/intake/sessions`,
   },
   AvailabilitySchedules: {
     ROOT: `${Prefix}/availability-schedules`,

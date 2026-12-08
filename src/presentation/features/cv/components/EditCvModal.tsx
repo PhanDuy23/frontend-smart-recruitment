@@ -1,5 +1,6 @@
 import { useEffect, useState, type FC, type FormEvent } from 'react'
 import {
+  isSoftSkillType,
   type CVDetail,
   type LanguagePatchItem,
   type PartialUpdateCvPayload,
@@ -69,7 +70,7 @@ export const EditCvModal: FC<EditCvModalProps> = ({
     const mappedSkills: SkillPatchItem[] = (cv.skills || []).map((s) => ({
       cv_skill_id: s.cv_skill_id || null,
       skill_id: s.skill_id || null,
-      skill_type: (s.skill_type === 'SOFT' ? 'SOFT' : 'TECHNICAL') as 'TECHNICAL' | 'SOFT',
+      skill_type: (isSoftSkillType(s.skill_type) ? 'SOFT' : 'TECHNICAL') as 'TECHNICAL' | 'SOFT',
       name: s.name,
       months_of_experience:
         s.months_of_experience != null
