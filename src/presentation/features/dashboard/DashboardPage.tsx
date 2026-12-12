@@ -1,11 +1,11 @@
 import { Link } from '@tanstack/react-router'
+import { lazy, Suspense } from 'react'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import JobDescriptionsPage from '@/presentation/features/job-descriptions'
 import EmailTemplateManagementPage from '@/presentation/features/email-templates/EmailTemplateManagementPage'
 import RecruitmentSessionsPage from '@/presentation/features/recruitment-sessions/RecruitmentSessionsPage'
 import InterviewSchedulePage from '@/presentation/features/interviews/InterviewSchedulePage'
 import OfferManagementPage from '@/presentation/features/offers/OfferManagementPage'
-import HrManagerDashboard from './components/HrManagerDashboard'
 import HrDashboard from './components/HrDashboard'
 import HiringManagerDashboard from './components/HiringManagerDashboard'
 import AdminDashboard from '@/presentation/features/admin/components/AdminDashboard'
@@ -18,6 +18,9 @@ import {
   sectionDisabledReason,
   type WorkspaceSection,
 } from './config'
+
+const RecruitmentOperations = lazy(() => import('../process-intelligence/RecruitmentOperations'))
+const HrManagerDashboard = lazy(() => import('./components/HrManagerDashboard'))
 
 export default function DashboardPage({
   section,
@@ -52,6 +55,7 @@ export default function DashboardPage({
         </section>
       </main>
     )
+  if (section === 'process' && isHrManager) return <Suspense fallback={<p>Đang tải…</p>}><RecruitmentOperations /></Suspense>
   if (section === 'requests') return <JobDescriptionsPage />
   if (section === 'positions') return <RecruitmentSessionsPage />
   if (section === 'interviews') return <InterviewSchedulePage />
@@ -67,7 +71,17 @@ export default function DashboardPage({
   if (section === 'admin' && isAdmin) return <AdminPage />
 
   if (isHrManager) {
-    return <HrManagerDashboard />
+    return (
+      <Suspense
+        fallback={
+          <p className="ws-page" role="status">
+            Đang tải tổng quan tuyển dụng…
+          </p>
+        }
+      >
+        <HrManagerDashboard />
+      </Suspense>
+    )
   }
 
   if (isAdmin) {

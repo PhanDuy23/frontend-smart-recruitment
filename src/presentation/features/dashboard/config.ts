@@ -8,6 +8,12 @@ export const workspaceSections = [
     group: 'KHÔNG GIAN LÀM VIỆC',
   },
   {
+    id: 'process',
+    label: 'Điều phối tuyển dụng',
+    icon: '⑂',
+    group: 'KHÔNG GIAN LÀM VIỆC',
+  },
+  {
     id: 'tasks',
     label: 'Việc của tôi',
     icon: '☑',
@@ -96,6 +102,7 @@ export type WorkspaceSection = (typeof workspaceSections)[number]['id']
 
 const implementedSections: readonly WorkspaceSection[] = [
   'overview',
+  'process',
   'requests',
   'positions',
   'interviews',
@@ -125,6 +132,7 @@ export function sectionDisabledReason(
 ): string | null {
   if (!implementedSections.includes(id)) return 'Chưa triển khai'
   const perms = getRolePermissions(role)
+  if (id === 'process' && !perms.isHrManager) return 'Dành riêng cho HR Manager'
   if (id === 'requests' && !perms.canViewJds)
     return 'Dành cho HM hoặc HR Manager'
   if (id === 'positions' && !perms.canViewSessions)

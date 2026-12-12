@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { keepPreviousData } from '@tanstack/react-query'
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { useRepository } from '@/di/RepositoriesProvider'
 import { getRolePermissions } from '@/shared/permissions'
@@ -36,8 +36,12 @@ import {
 } from './components'
 import './sessions.css'
 
-export default function RecruitmentSessionsPage() {
+export default function RecruitmentSessionsPage({
+  initialSessionId,
+  initialHrId,
+}: { initialSessionId?: string; initialHrId?: string } = {}) {
   const { user } = useAuth()
+  const queryClient = useQueryClient()
   const { recruitmentSessionRepository, cvRepository } = useRepository()
 
   const perms = getRolePermissions(user?.role)
@@ -61,7 +65,12 @@ export default function RecruitmentSessionsPage() {
   })
 
   // Active Session for CV List View
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(null)
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(
+    initialSessionId ?? null,
+  )
+  useEffect(() => {
+    setActiveSessionId(initialSessionId ?? null)
+  }, [initialSessionId])
   const activeSession = useMemo(
     () => sessions.find((s) => s.id === activeSessionId) || null,
     [sessions, activeSessionId],
@@ -124,7 +133,7 @@ export default function RecruitmentSessionsPage() {
   const [jdPdfUrl, setJdPdfUrl] = useState<string | null>(null)
   const [loadingJdPdf, setLoadingJdPdf] = useState(false)
 
-  const [createModalOpen, setCreateModalOpen] = useState(false)
+  const [createModalOpen, setCreateModalOpen] = useState(Boolean(isHrManager && initialHrId))
   const [uploadCvModalOpen, setUploadCvModalOpen] = useState(false)
   const [reviewingOcrCv, setReviewingOcrCv] = useState<CVDetail | null>(null)
 
@@ -146,7 +155,19 @@ export default function RecruitmentSessionsPage() {
           signal,
         )
         if (signal?.aborted) return
-        setSessions(res.items || [])
+        const items = res.items || []
+        if (
+          initialSessionId &&
+          !items.some((item) => item.id === initialSessionId)
+        ) {
+          const target = await recruitmentSessionRepository.detail(
+            initialSessionId,
+            signal,
+          )
+          if (signal?.aborted) return
+          items.push(target)
+        }
+        setSessions(items)
       } catch (err: any) {
         if (
           signal?.aborted ||
@@ -169,7 +190,7 @@ export default function RecruitmentSessionsPage() {
         }
       }
     },
-    [recruitmentSessionRepository],
+    [recruitmentSessionRepository, initialSessionId],
   )
 
 
@@ -445,6 +466,7 @@ export default function RecruitmentSessionsPage() {
   const handleCreateSessionSubmit = async (payload: CreateSessionPayload) => {
     try {
       const created = await recruitmentSessionRepository.create(payload)
+      void queryClient.invalidateQueries({ queryKey: ['recruitment-operations'] })
       setSessions((prev) => [created, ...prev])
       toast.success(
         `Đã mở phiên tuyển dụng mới #${created.intake_code || created.jd_role} thành công!`,
@@ -627,7 +649,8 @@ export default function RecruitmentSessionsPage() {
       />
 
       <CreateSessionModal
-        isOpen={createModalOpen}
+        initialHrId={isHrManager ? initialHrId : undefined}
+        isOpen={isHrManager && createModalOpen}
         onClose={() => setCreateModalOpen(false)}
         options={options}
         onSubmit={handleCreateSessionSubmit}

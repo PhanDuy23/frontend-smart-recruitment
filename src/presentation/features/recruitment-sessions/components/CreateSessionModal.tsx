@@ -5,6 +5,7 @@ import {
 } from '@/domain/models/RecruitmentSession'
 
 interface CreateSessionModalProps {
+  initialHrId?: string
   isOpen: boolean
   onClose: () => void
   options: SessionFormOptions
@@ -15,12 +16,15 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
   isOpen,
   onClose,
   options,
+  initialHrId,
   onSubmit,
 }) => {
   const [createJdId, setCreateJdId] = useState('')
   const [createIntakeCode, setCreateIntakeCode] = useState('')
   const [createHeadcount, setCreateHeadcount] = useState('1')
-  const [createAssignedHrId, setCreateAssignedHrId] = useState('')
+  const [hrChoice, setCreateAssignedHrId] = useState<string | undefined>()
+  const preferredHr = hrChoice ?? initialHrId
+  const createAssignedHrId = options.hrs.some((hr) => hr.id === preferredHr) ? preferredHr : ''
   const [createDeadline, setCreateDeadline] = useState('')
   const [createSla, setCreateSla] = useState('')
   const [creatingSession, setCreatingSession] = useState(false)
