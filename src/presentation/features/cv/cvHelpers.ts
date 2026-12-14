@@ -5,13 +5,14 @@ import {
   type CvStatus,
   type DecimalValue,
   type Gender,
+  type JdCvMatchAggregate,
   type SortOrder,
 } from '@/domain/models/CV'
 
 // ── Labels ───────────────────────────────────────────────────────────────────
 export const STATUS_LABELS: Record<CvStatus, string> = {
-  DRAFT: 'Bản nháp',
-  ACTIVE: 'Hoạt động',
+  DRAFT: 'Đang xử lý',
+  ACTIVE: 'Đang xử lý',
   ARCHIVED: 'Lưu trữ',
   CV_PASSED: 'Đạt vòng CV',
   CV_FAILED: 'Không đạt CV',
@@ -19,6 +20,15 @@ export const STATUS_LABELS: Record<CvStatus, string> = {
   INTERVIEW_FAILED: 'Không đạt phỏng vấn',
   HIRED: 'Đã tuyển',
 }
+
+export const FILTERABLE_CV_STATUSES: readonly CvStatus[] = [
+  'ACTIVE',
+  'CV_PASSED',
+  'CV_FAILED',
+  'INTERVIEW_PASSED',
+  'INTERVIEW_FAILED',
+  'HIRED',
+]
 
 export const PROCESSING_STATUS_LABELS: Record<CvProcessingStatus, string> = {
   pending: 'Chờ xử lý',
@@ -41,6 +51,11 @@ export const SORT_FIELD_LABELS: Record<CvSortField, string> = {
   candidate_full_name: 'Tên ứng viên',
   jd_cv_similarity: 'Độ khớp JD (AI Matching)',
   final_score: 'Điểm đánh giá',
+}
+
+export const JD_MATCH_AGGREGATE_LABELS: Record<JdCvMatchAggregate, string> = {
+  mean: 'Trung bình',
+  sum: 'Tổng điểm',
 }
 
 export const EMPLOYMENT_TYPE_LABELS: Record<string, string> = {
@@ -195,6 +210,19 @@ export const formatFileSize = (bytes?: number | null) => {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
+/** Prefer pre-penalty weighted score when breakdown is available, falling back to final_score. */
+export const getDisplayCvScore = (
+  cv?: {
+    score?: { weighted_sum?: number | null; final_score?: number | null } | null
+    final_score?: number | null
+  } | null,
+): number | null => {
+  const raw = cv?.score?.weighted_sum ?? cv?.score?.final_score ?? cv?.final_score
+  if (raw === null || raw === undefined) return null
+  const num = Number(raw)
+  return Number.isFinite(num) ? num : null
+}
+
 // ── Filter form state ────────────────────────────────────────────────────────
 export interface SkillFilterDraft {
   name: string
@@ -207,6 +235,7 @@ export interface CVFilterFormState {
   processingStatus: '' | CvProcessingStatus
   sortField: CvSortField
   sortOrder: SortOrder
+  jdCvMatchAggregate: JdCvMatchAggregate
   // cv
   title: string
   cvLevelName: string
@@ -230,10 +259,11 @@ export interface CVFilterFormState {
 
 export const DEFAULT_FILTER_STATE: CVFilterFormState = {
   search: '',
-  status: '',
+  status: 'ACTIVE',
   processingStatus: '',
   sortField: 'created_at',
   sortOrder: 'desc',
+  jdCvMatchAggregate: 'mean',
   title: '',
   cvLevelName: '',
   minTotalYears: '',
@@ -301,14 +331,19 @@ export const buildFilterRequest = (
 
   return {
     recruitment_session_id: recruitmentSessionId,
+    jd_cv_match_aggregate:
+      normalizedSortField === 'jd_cv_similarity'
+        ? f.jdCvMatchAggregate
+        : undefined,
     page,
     page_size: pageSize,
-    expand: 'full',
+    expand: 'basic',
     sort: { field: normalizedSortField, order: f.sortOrder },
     search: str(f.search),
     cv: compact({
       title: str(f.title),
-      status: f.status || undefined,
+      status: f.status && f.status !== 'ACTIVE' ? f.status : undefined,
+      statuses: f.status === 'ACTIVE' ? ['ACTIVE', 'DRAFT'] : undefined,
       processing_status: f.processingStatus || undefined,
       cv_level_name: str(f.cvLevelName),
       min_total_months: toMonths(f.minTotalYears),

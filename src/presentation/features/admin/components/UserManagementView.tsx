@@ -169,14 +169,11 @@ export default function UserManagementView({
 
   return (
     <div className="space-y-5 font-sans">
-      {/* Page Title & Subtitle */}
+      {/* Page Title */}
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
           Quản lý người dùng
         </h1>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Quản lý danh sách tài khoản, phân quyền và trạng thái hoạt động trong hệ thống.
-        </p>
       </div>
 
       {/* Filter, Search Bar & Add Button */}
@@ -298,7 +295,7 @@ export default function UserManagementView({
                   sortDirection={sortDirection}
                   onSort={(f) => handleSort(f as SortField)}
                 >
-                  Vai trò (Role)
+                  Vai trò
                 </SortableTh>
                 <SortableTh
                   field="is_active"
@@ -539,7 +536,7 @@ export default function UserManagementView({
             setPageSize(newSize)
             setPage(1)
           }}
-          label="entries"
+          label="tài khoản"
         />
       </div>
 

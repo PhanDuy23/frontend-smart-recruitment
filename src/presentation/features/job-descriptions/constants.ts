@@ -110,35 +110,45 @@ export const COMMON_DOMAIN_SUGGESTIONS = [
   'Gaming',
 ] as const
 
+export const TECHNICAL_FOCUS_GROUPS = [
+  'Backend & Hệ thống',
+  'Frontend & Mobile',
+  'Data & AI',
+  'Cloud, DevOps & Chất lượng',
+] as const
+
+export type TechnicalFocusGroup = (typeof TECHNICAL_FOCUS_GROUPS)[number]
+
 export const TECHNICAL_FOCUS_OPTIONS: ReadonlyArray<{
   value: string
   label: string
+  group: TechnicalFocusGroup
 }> = [
-  { value: 'api_design', label: 'API Design' },
-  { value: 'database_optimization', label: 'Tối ưu CSDL' },
-  { value: 'high_concurrency', label: 'Xử lý đồng thời cao' },
-  { value: 'microservices', label: 'Microservices' },
-  { value: 'distributed_systems', label: 'Hệ thống phân tán' },
-  { value: 'message_queue', label: 'Message Queue' },
-  { value: 'event_driven_architecture', label: 'Event-Driven' },
-  { value: 'real_time_processing', label: 'Xử lý thời gian thực' },
-  { value: 'data_pipeline', label: 'Data Pipeline' },
-  { value: 'etl_pipeline', label: 'ETL Pipeline' },
-  { value: 'data_engineering', label: 'Data Engineering' },
-  { value: 'data_analysis', label: 'Phân tích dữ liệu' },
-  { value: 'data_visualization', label: 'Trực quan hóa dữ liệu' },
-  { value: 'ml_modeling', label: 'ML Modeling' },
-  { value: 'cloud_infrastructure', label: 'Hạ tầng Cloud' },
-  { value: 'devops', label: 'DevOps' },
-  { value: 'ci_cd', label: 'CI/CD' },
-  { value: 'infrastructure_as_code', label: 'Infrastructure as Code' },
-  { value: 'security', label: 'Bảo mật (Security)' },
-  { value: 'frontend', label: 'Frontend' },
-  { value: 'frontend_performance', label: 'Hiệu năng Frontend' },
-  { value: 'mobile', label: 'Mobile' },
-  { value: 'system_design', label: 'Thiết kế hệ thống' },
-  { value: 'testing', label: 'Kiểm thử (Testing)' },
-  { value: 'background_jobs', label: 'Background Jobs' },
+  { value: 'api_design', label: 'API Design', group: 'Backend & Hệ thống' },
+  { value: 'database_optimization', label: 'Tối ưu CSDL', group: 'Backend & Hệ thống' },
+  { value: 'high_concurrency', label: 'Xử lý đồng thời cao', group: 'Backend & Hệ thống' },
+  { value: 'microservices', label: 'Microservices', group: 'Backend & Hệ thống' },
+  { value: 'distributed_systems', label: 'Hệ thống phân tán', group: 'Backend & Hệ thống' },
+  { value: 'message_queue', label: 'Message Queue', group: 'Backend & Hệ thống' },
+  { value: 'event_driven_architecture', label: 'Event-Driven', group: 'Backend & Hệ thống' },
+  { value: 'real_time_processing', label: 'Xử lý thời gian thực', group: 'Backend & Hệ thống' },
+  { value: 'background_jobs', label: 'Background Jobs', group: 'Backend & Hệ thống' },
+  { value: 'system_design', label: 'Thiết kế hệ thống', group: 'Backend & Hệ thống' },
+  { value: 'frontend', label: 'Frontend', group: 'Frontend & Mobile' },
+  { value: 'frontend_performance', label: 'Hiệu năng Frontend', group: 'Frontend & Mobile' },
+  { value: 'mobile', label: 'Mobile', group: 'Frontend & Mobile' },
+  { value: 'data_pipeline', label: 'Data Pipeline', group: 'Data & AI' },
+  { value: 'etl_pipeline', label: 'ETL Pipeline', group: 'Data & AI' },
+  { value: 'data_engineering', label: 'Data Engineering', group: 'Data & AI' },
+  { value: 'data_analysis', label: 'Phân tích dữ liệu', group: 'Data & AI' },
+  { value: 'data_visualization', label: 'Trực quan hóa dữ liệu', group: 'Data & AI' },
+  { value: 'ml_modeling', label: 'ML Modeling', group: 'Data & AI' },
+  { value: 'cloud_infrastructure', label: 'Hạ tầng Cloud', group: 'Cloud, DevOps & Chất lượng' },
+  { value: 'devops', label: 'DevOps', group: 'Cloud, DevOps & Chất lượng' },
+  { value: 'ci_cd', label: 'CI/CD', group: 'Cloud, DevOps & Chất lượng' },
+  { value: 'infrastructure_as_code', label: 'Infrastructure as Code', group: 'Cloud, DevOps & Chất lượng' },
+  { value: 'security', label: 'Bảo mật (Security)', group: 'Cloud, DevOps & Chất lượng' },
+  { value: 'testing', label: 'Kiểm thử (Testing)', group: 'Cloud, DevOps & Chất lượng' },
 ]
 
 export const technicalFocusLabels: Record<string, string> = Object.fromEntries(

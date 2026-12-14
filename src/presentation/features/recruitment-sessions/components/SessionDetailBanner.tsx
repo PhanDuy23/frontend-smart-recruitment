@@ -72,7 +72,6 @@ export const SessionDetailBanner: FC<SessionDetailBannerProps> = ({
           {onUploadCv && !disableUploadCv && (
             <button
               type="button"
-              title="Tải lên CV vào phiên tuyển dụng"
               className="rs-btn rs-btn-primary"
               style={{
                 display: 'inline-flex',

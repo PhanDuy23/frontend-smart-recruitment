@@ -28,11 +28,13 @@ import {
 } from '@/shared/experience'
 import JdDocument, { JD_LEVELS } from './JdDocument'
 import ExportJdPdfButton from './ExportJdPdfButton'
+import {
+  DomainMultiCombobox,
+  TechnicalFocusMultiCombobox,
+} from './JdDomainFocusFields'
 import { toast } from 'sonner'
 import { ConfirmModal } from '@/presentation/components/modal/ConfirmModal'
 import {
-  COMMON_DOMAIN_SUGGESTIONS,
-  TECHNICAL_FOCUS_OPTIONS,
   degreeLabels,
   employmentTypeLabels,
   jdLabels,
@@ -254,7 +256,6 @@ function JdForm({
   const [mustSkillDraft, setMustSkillDraft] = useState('')
   const [mustProfDraft, setMustProfDraft] = useState<SkillProficiency>('basic')
   const [niceSkillDraft, setNiceSkillDraft] = useState('')
-  const [domainDraft, setDomainDraft] = useState('')
   const [majorDraft, setMajorDraft] = useState('')
   const [certReqDraft, setCertReqDraft] = useState('')
   const [certPrefDraft, setCertPrefDraft] = useState('')
@@ -900,7 +901,7 @@ function JdForm({
                         onChange={(e) =>
                           updateField('description', e.target.value)
                         }
-                        placeholder="Nhập hoặc dán mô tả công việc (tối thiểu 10 ký tự). Khi chuyển sang Bước 2, AI sẽ tự động trích xuất kỹ năng, kinh nghiệm, lĩnh vực, học vấn, ngoại ngữ và chứng chỉ để bạn rà soát và chỉnh sửa..."
+                        placeholder="Nhập mô tả công việc (tối thiểu 10 ký tự)..."
                       />
                     </label>
                   </section>
@@ -990,26 +991,20 @@ function JdForm({
                           <>
                             <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent shrink-0" />
                             <span className="font-semibold text-emerald-800 dark:text-emerald-200">
-                              AI đang phân tích mô tả công việc để điền thông tin
-                              chuyên môn...
+                              Đang trích xuất thông tin chuyên môn...
                             </span>
                           </>
                         ) : hasAiExtracted ? (
                           <span className="text-emerald-800 dark:text-emerald-200">
-                            <strong>AI đã trích xuất sẵn</strong> các tiêu chí
-                            chuyên môn từ mô tả. Bạn có thể kiểm tra và chỉnh sửa
-                            trực tiếp bên dưới.
+                            Đã trích xuất từ mô tả — kiểm tra và chỉnh sửa bên dưới.
                           </span>
                         ) : descTrimmed.length >= 10 ? (
                           <span className="text-slate-700 dark:text-slate-300">
-                            Bạn có thể để AI tự động trích xuất thông tin chuyên
-                            môn từ mô tả ở Bước 1 hoặc tự nhập thủ công.
+                            Có thể trích xuất tự động từ mô tả hoặc nhập thủ công.
                           </span>
                         ) : (
                           <span className="text-slate-600 dark:text-slate-400">
-                            Nhập mô tả công việc (tối thiểu 10 ký tự) ở{' '}
-                            <strong>Bước 1</strong> để AI tự động trích xuất
-                            thông tin chuyên môn.
+                            Nhập tối thiểu 10 ký tự ở <strong>Bước 1</strong> để trích xuất tự động.
                           </span>
                         )}
                       </div>
@@ -1061,7 +1056,7 @@ function JdForm({
                                 addMustHaveSkills()
                               }
                             }}
-                            placeholder="VD: Python, FastAPI, PostgreSQL (Enter để thêm)"
+                            placeholder="VD: Python, FastAPI, PostgreSQL"
                           />
                           <select
                             aria-label="Mức thành thạo tối thiểu"
@@ -1251,7 +1246,7 @@ function JdForm({
                               }
                             }
                           }}
-                          placeholder="VD: 2 (Không bắt buộc)"
+                          placeholder="VD: 2"
                         />
                       </label>
                       <label>
@@ -1277,7 +1272,7 @@ function JdForm({
                               }
                             }
                           }}
-                          placeholder="VD: 4 (Không bắt buộc)"
+                          placeholder="VD: 4"
                         />
                       </label>
                     </div>
@@ -1292,129 +1287,28 @@ function JdForm({
                       </small>
                     </h3>
 
-                    {/* Domains */}
-                    <div className="space-y-2 mb-4">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                          Lĩnh vực sản phẩm / nghiệp vụ (Domains)
-                        </span>
-                        <span className="text-[11px] text-slate-400">
-                          {form.domains.length}/20
-                        </span>
-                      </div>
+                    <DomainMultiCombobox
+                      domains={form.domains}
+                      editable={editable}
+                      disabled={busy}
+                      onAdd={(raw) => addStringTags('domains', raw, 20, () => {})}
+                      onRemove={(idx) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          domains: prev.domains.filter((_, i) => i !== idx),
+                        }))
+                      }
+                    />
 
-                      {editable && (
-                        <>
-                          <TagInputRow
-                            value={domainDraft}
-                            onChange={setDomainDraft}
-                            onAdd={() =>
-                              addStringTags('domains', domainDraft, 20, () =>
-                                setDomainDraft(''),
-                              )
-                            }
-                            disabled={busy}
-                            placeholder="VD: Fintech, SaaS, E-commerce..."
-                          />
-                          <div className="flex flex-wrap gap-1.5">
-                            {COMMON_DOMAIN_SUGGESTIONS.filter(
-                              (d) =>
-                                !form.domains.some(
-                                  (x) => x.toLowerCase() === d.toLowerCase(),
-                                ),
-                            ).map((suggestion) => (
-                              <button
-                                key={suggestion}
-                                type="button"
-                                disabled={busy || form.domains.length >= 20}
-                                onClick={() =>
-                                  addStringTags(
-                                    'domains',
-                                    suggestion,
-                                    20,
-                                    () => {},
-                                  )
-                                }
-                                className="rounded-full border border-dashed border-slate-300 dark:border-slate-700 px-2.5 py-0.5 text-[11px] text-slate-500 dark:text-slate-400 hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400 transition cursor-pointer"
-                              >
-                                + {suggestion}
-                              </button>
-                            ))}
-                          </div>
-                        </>
-                      )}
-
-                      {form.domains.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {form.domains.map((domain, idx) => (
-                            <span
-                              key={`${domain}-${idx}`}
-                              className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 dark:border-sky-800/70 bg-sky-50 dark:bg-sky-950/30 px-2.5 py-0.5 text-xs font-medium text-sky-800 dark:text-sky-300"
-                            >
-                              <span>{domain}</span>
-                              {editable && (
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    setForm((prev) => ({
-                                      ...prev,
-                                      domains: prev.domains.filter(
-                                        (_, i) => i !== idx,
-                                      ),
-                                    }))
-                                  }
-                                  className="text-sky-500 hover:text-rose-500 font-bold leading-none cursor-pointer"
-                                >
-                                  ×
-                                </button>
-                              )}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Technical focus */}
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                          Trọng tâm kỹ thuật (Technical Focus)
-                        </span>
-                        <span className="text-[11px] text-slate-400">
-                          Đã chọn {form.technical_focus.length}/30
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {TECHNICAL_FOCUS_OPTIONS.map((opt) => {
-                          const active = form.technical_focus.includes(
-                            opt.value,
-                          )
-                          if (!editable && !active) return null
-                          return (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              disabled={!editable || busy}
-                              onClick={() => toggleTechnicalFocus(opt.value)}
-                              className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
-                                active
-                                  ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/50 text-slate-600 dark:text-slate-400 hover:border-slate-400'
-                              } ${editable ? 'cursor-pointer' : ''}`}
-                            >
-                              {active ? '✓ ' : ''}
-                              {opt.label}
-                            </button>
-                          )
-                        })}
-                        {!editable && form.technical_focus.length === 0 && (
-                          <p className="text-xs text-slate-400 italic">
-                            Chưa thiết lập trọng tâm kỹ thuật.
-                          </p>
-                        )}
-                      </div>
-                    </div>
+                    <TechnicalFocusMultiCombobox
+                      selected={form.technical_focus}
+                      editable={editable}
+                      disabled={busy}
+                      onToggle={toggleTechnicalFocus}
+                      onClear={() =>
+                        setForm((prev) => ({ ...prev, technical_focus: [] }))
+                      }
+                    />
                   </section>
 
                   {/* 03. Học vấn, Ngoại ngữ & Chứng chỉ */}

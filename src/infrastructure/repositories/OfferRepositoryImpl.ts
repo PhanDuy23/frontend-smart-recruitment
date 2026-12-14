@@ -147,7 +147,8 @@ export const OfferRepositoryImpl = (): OfferRepository => {
             recruitment_session_id: sessionId,
             page: 1,
             page_size: 100,
-            expand: 'full',
+            expand: 'basic',
+            cv: { statuses: ['INTERVIEW_PASSED', 'HIRED'] },
             sort: { field: 'created_at', order: 'desc' },
           },
           { signal },
@@ -166,6 +167,96 @@ export const OfferRepositoryImpl = (): OfferRepository => {
         if (!cv.recruitment_session_id) {
           cv.recruitment_session_id = sessionId
         }
+        const statusUpper = (cv.status || '').toUpperCase()
+        const existingOffer = offerByCvId.get(cv.id) ?? null
+        if (
+          statusUpper !== 'ARCHIVED' &&
+          (existingOffer !== null || isCandidateInOfferPipeline(cv))
+        ) {
+          rows.push({ cv, offer: existingOffer })
+        }
+      }
+
+      return rows
+    },
+
+    getAllOfferRows: async (
+      signal?: AbortSignal,
+    ): Promise<OfferCandidateRow[]> => {
+      const firstRes = await client.post<Envelope<CVDetail[]>>(
+        Endpoints.CV.FILTER,
+        {
+          page: 1,
+          page_size: 100,
+          expand: 'basic',
+          cv: { statuses: ['INTERVIEW_PASSED', 'HIRED'] },
+          sort: { field: 'created_at', order: 'desc' },
+        },
+        { signal },
+      )
+
+      const cvList: CVDetail[] = [...(firstRes.data?.data ?? [])]
+      const total = firstRes.data?.pagination?.total ?? cvList.length
+
+      if (total > 100) {
+        const totalPages = Math.min(Math.ceil(total / 100), 5)
+        const extraPages = Array.from(
+          { length: totalPages - 1 },
+          (_, idx) => idx + 2,
+        )
+        const rest = await Promise.all(
+          extraPages.map((p) =>
+            client
+              .post<Envelope<CVDetail[]>>(
+                Endpoints.CV.FILTER,
+                {
+                  page: p,
+                  page_size: 100,
+                  expand: 'basic',
+                  cv: { statuses: ['INTERVIEW_PASSED', 'HIRED'] },
+                  sort: { field: 'created_at', order: 'desc' },
+                },
+                { signal },
+              )
+              .catch(() => null),
+          ),
+        )
+        for (const res of rest) {
+          for (const item of res?.data?.data ?? []) {
+            cvList.push(item)
+          }
+        }
+      }
+
+      const uniqueSessionIds = Array.from(
+        new Set(
+          cvList
+            .map((cv) => cv.recruitment_session_id)
+            .filter((id): id is string => Boolean(id)),
+        ),
+      )
+
+      const offerBatches = await Promise.all(
+        uniqueSessionIds.map((sessionId) =>
+          listOffers(
+            { session_id: sessionId, page: 1, page_size: 100 },
+            signal,
+          ).catch(() => ({ items: [], total: 0, page: 1, page_size: 100 })),
+        ),
+      )
+
+      const offerByCvId = new Map<string, OfferRecord>()
+      for (const batch of offerBatches) {
+        for (const offer of batch.items) {
+          offerByCvId.set(offer.cv_id, offer)
+        }
+      }
+
+      const rows: OfferCandidateRow[] = []
+      const seenCvIds = new Set<string>()
+      for (const cv of cvList) {
+        if (seenCvIds.has(cv.id)) continue
+        seenCvIds.add(cv.id)
         const statusUpper = (cv.status || '').toUpperCase()
         const existingOffer = offerByCvId.get(cv.id) ?? null
         if (

@@ -5,7 +5,10 @@ import {
   type SortOrder,
 } from '@/domain/models/CV'
 import { DataTablePagination, SortableTh } from '@/presentation/components/table'
-import { formatDateTime } from '@/presentation/features/cv/cvHelpers'
+import {
+  formatDateTime,
+  getDisplayCvScore,
+} from '@/presentation/features/cv/cvHelpers'
 
 interface SessionCvTableProps {
   sessionLevel?: string | null
@@ -20,6 +23,8 @@ interface SessionCvTableProps {
   sortOrder: SortOrder
   onSort: (field: CvSortField) => void
   onOpenCvModal: (cv: CVDetail) => void
+  onOpenScoreModal?: (cv: CVDetail) => void
+  onOpenJdMatchModal?: (cv: CVDetail) => void
   onOpenOcrReview?: (cv: CVDetail) => void
   onOpenStatusModal: (cvs: CVDetail[]) => void
   onApproveCv?: (cv: CVDetail) => void
@@ -39,7 +44,7 @@ export const renderCvStatusBadge = (status?: string) => {
     HIRED: 'Đã tuyển',
     ACTIVE: 'Đang xử lý',
     ARCHIVED: 'Lưu trữ',
-    DRAFT: 'Bản nháp',
+    DRAFT: 'Đang xử lý',
   }
   const label = labels[(status || '').toUpperCase()] || 'Chờ xử lý'
   return (
@@ -61,6 +66,8 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
   sortOrder,
   onSort,
   onOpenCvModal,
+  onOpenScoreModal,
+  onOpenJdMatchModal,
   onOpenOcrReview,
   onOpenStatusModal,
   readOnly = false,
@@ -69,6 +76,12 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
 
   const isAllSelected =
     cvs.length > 0 && cvs.every((c) => selectedIds.has(c.id))
+  const showScoreOrMatchColumn =
+    sortField === 'final_score' || sortField === 'jd_cv_similarity'
+  const emptyColSpan = (readOnly ? 4 : 6) + (showScoreOrMatchColumn ? 1 : 0)
+
+  const selectedCvs = cvs.filter((c) => selectedIds.has(c.id))
+  const visibleSelectedCount = selectedCvs.length
 
   const toggleSelectAll = () => {
     if (isAllSelected) {
@@ -90,16 +103,14 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
     })
   }
 
-  const selectedCvs = cvs.filter((c) => selectedIds.has(c.id))
-
   return (
     <div className="rs-panel rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] shadow-xs">
       {/* Batch Actions Bar (only when CVs are selected) */}
-      {!readOnly && selectedIds.size > 0 && (
+      {!readOnly && visibleSelectedCount > 0 && (
         <div className="rs-table-toolbar border-b border-slate-100 dark:border-[#222E42] bg-emerald-50/40 dark:bg-emerald-950/20 px-5 py-2.5 flex items-center justify-between gap-3 animate-fadeIn">
           <div className="flex items-center gap-2">
             <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">
-              Đã chọn <strong className="text-emerald-600 dark:text-emerald-400">{selectedIds.size}</strong> hồ sơ:
+              Đã chọn <strong className="text-emerald-600 dark:text-emerald-400">{visibleSelectedCount}</strong> hồ sơ:
             </span>
             <button
               type="button"
@@ -109,12 +120,11 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                 }
               }}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white shadow-xs transition cursor-pointer"
-              title="Chuyển trạng thái cho các hồ sơ đã chọn"
             >
               <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-12L21 7.5m0 0L16.5 12M21 7.5H7.5" />
               </svg>
-              Chuyển trạng thái ({selectedIds.size})
+              Chuyển trạng thái ({visibleSelectedCount})
             </button>
             <button
               type="button"
@@ -139,7 +149,6 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                     checked={isAllSelected}
                     onChange={toggleSelectAll}
                     aria-label="Chọn tất cả hồ sơ"
-                    title="Chọn tất cả hồ sơ"
                     className="rounded border-slate-300 dark:border-slate-600 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                   />
                 </th>
@@ -156,15 +165,23 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
               <SortableTh style={{ whiteSpace: 'nowrap' }}>
                 Số điện thoại
               </SortableTh>
-              <SortableTh
-                field="final_score"
-                currentSortField={sortField}
-                sortDirection={sortOrder}
-                onSort={(f) => onSort(f as CvSortField)}
-                style={{ minWidth: '130px', whiteSpace: 'nowrap' }}
-              >
-                Điểm chấm
-              </SortableTh>
+              {showScoreOrMatchColumn && (
+                <SortableTh
+                  field={
+                    sortField === 'jd_cv_similarity'
+                      ? 'jd_cv_similarity'
+                      : 'final_score'
+                  }
+                  currentSortField={sortField}
+                  sortDirection={sortOrder}
+                  onSort={(f) => onSort(f as CvSortField)}
+                  style={{ minWidth: '145px', whiteSpace: 'nowrap' }}
+                >
+                  {sortField === 'jd_cv_similarity'
+                    ? 'Độ khớp JD (AI)'
+                    : 'Điểm chấm'}
+                </SortableTh>
+              )}
               <SortableTh style={{ minWidth: '155px', whiteSpace: 'nowrap' }}>
                 Trạng thái hồ sơ
               </SortableTh>
@@ -181,25 +198,25 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
           <tbody>
             {loadingCvs ? (
               <tr>
-                <td colSpan={readOnly ? 5 : 7}>
+                <td colSpan={emptyColSpan}>
                   <div className="rs-empty-state py-12 text-center">
                     <div className="rs-empty-state-icon text-3xl mb-2">⏳</div>
                     <h3 className="font-semibold text-slate-700 dark:text-slate-200">
-                      Đang tải danh sách hồ sơ ứng tuyển...
+                      Đang tải...
                     </h3>
                   </div>
                 </td>
               </tr>
             ) : cvs.length === 0 ? (
               <tr>
-                <td colSpan={readOnly ? 5 : 7}>
+                <td colSpan={emptyColSpan}>
                   <div className="rs-empty-state py-12 text-center">
                     <div className="rs-empty-state-icon text-3xl mb-2">📄</div>
                     <h3 className="font-semibold text-slate-700 dark:text-slate-200">
-                      Chưa có hồ sơ ứng tuyển nào khớp bộ lọc
+                      Không có hồ sơ phù hợp
                     </h3>
                     <p className="text-xs text-slate-400 mt-1">
-                      Hãy thử đổi từ khóa tìm kiếm hoặc điều chỉnh bộ lọc ở trên.
+                      Thử đổi từ khóa hoặc bộ lọc.
                     </p>
                   </div>
                 </td>
@@ -213,16 +230,30 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                 const candidateEmail = cv.candidate?.email?.trim() || ''
                 const candidatePhone = cv.candidate?.phone_number?.trim() || ''
 
-                const finalScore =
-                  cv.final_score !== null && cv.final_score !== undefined
-                    ? Number(cv.final_score)
-                    : null
+                const isAiMatchSort = sortField === 'jd_cv_similarity'
+                const finalScore = getDisplayCvScore(cv)
                 const isDisqualified = Boolean(cv.score?.disqualified)
-                const matchScore = cv.jd_match?.score
-                const legacyScorePercent =
-                  matchScore !== null && matchScore !== undefined
-                    ? Math.round(matchScore * 100)
+                const matchScore =
+                  cv.jd_match?.score !== null && cv.jd_match?.score !== undefined
+                    ? Number(cv.jd_match.score)
                     : null
+                const matchAggregate = cv.jd_match?.aggregate ?? 'mean'
+                const matchPairCount = cv.jd_match?.pair_count ?? 0
+                const normalizedMatchRatio =
+                  matchScore !== null
+                    ? matchAggregate === 'sum' && matchPairCount > 0
+                      ? matchScore / matchPairCount
+                      : matchScore
+                    : null
+
+                const matchBadgeCls =
+                  normalizedMatchRatio !== null
+                    ? normalizedMatchRatio >= 0.7
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
+                      : normalizedMatchRatio >= 0.5
+                        ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
+                        : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
+                    : ''
 
                 const scoreBadgeCls =
                   finalScore !== null
@@ -233,19 +264,15 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                         : finalScore >= 60
                           ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
                           : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800'
-                    : legacyScorePercent !== null
-                      ? legacyScorePercent >= 70
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
-                        : legacyScorePercent >= 40
-                          ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
-                          : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
-                      : ''
+                    : ''
 
                 const procStatus = cv.processing_status || 'pending'
 
                 const isSelected = selectedIds.has(cv.id)
                 const isReviewRequired =
                   procStatus?.toLowerCase() === 'review_required' ||
+                  cv.primary_file?.processing_status?.toLowerCase() ===
+                    'review_required' ||
                   cv.files?.some(
                     (f) =>
                       f.processing_status?.toLowerCase() === 'review_required',
@@ -263,8 +290,8 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                     }}
                     title={
                       !readOnly && isReviewRequired
-                        ? 'Hồ sơ này cần kiểm tra văn bản OCR. Bấm để duyệt!'
-                        : 'Bấm để xem chi tiết hồ sơ ứng viên'
+                        ? 'Cần duyệt văn bản OCR'
+                        : undefined
                     }
                     className={`group border-b border-slate-100 dark:border-[#222E42] hover:bg-emerald-50/20 dark:hover:bg-[#161F30]/80 cursor-pointer transition ${
                       isSelected
@@ -331,31 +358,55 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                         <span className="text-xs text-slate-400">—</span>
                       )}
                     </td>
-                    <td style={{ whiteSpace: 'nowrap' }}>
-                      {finalScore !== null ? (
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${scoreBadgeCls}`}
-                          title={
-                            isDisqualified
-                              ? `Không đạt điều kiện bắt buộc: ${(cv.score?.disqualification_reasons || []).join(', ')}`
-                              : `Điểm chấm CV: ${finalScore.toFixed(1)} / 100`
-                          }
-                        >
-                          {finalScore.toFixed(1)}/100
-                          {isDisqualified && ' · Loại'}
-                        </span>
-                      ) : legacyScorePercent !== null ? (
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${scoreBadgeCls}`}
-                        >
-                          {legacyScorePercent}% Match
-                        </span>
-                      ) : (
-                        <span className="text-xs text-slate-400 italic">
-                          Chưa chấm
-                        </span>
-                      )}
-                    </td>
+                    {showScoreOrMatchColumn && (
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        {isAiMatchSort ? (
+                          matchScore !== null ? (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                onOpenJdMatchModal?.(cv)
+                              }}
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border cursor-pointer hover:brightness-95 transition ${matchBadgeCls}`}
+                              title={`Xem chi tiết so sánh JD–CV (${matchAggregate === 'sum' ? 'Tổng' : 'Trung bình'} trên ${matchPairCount}/4 cặp vector)${finalScore !== null ? ` · Điểm chấm: ${finalScore.toFixed(1)}/100` : ''}`}
+                            >
+                              {matchAggregate === 'sum'
+                                ? `${matchScore.toFixed(2)}`
+                                : `${(matchScore * 100).toFixed(1)}%`}
+                              <span className="opacity-70 font-normal">
+                                ({matchPairCount}/4)
+                              </span>
+                            </button>
+                          ) : (
+                            <span className="text-xs text-slate-400 italic">
+                              Chưa có vector
+                            </span>
+                          )
+                        ) : finalScore !== null ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              onOpenScoreModal?.(cv)
+                            }}
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border cursor-pointer hover:brightness-95 transition ${scoreBadgeCls}`}
+                            title={
+                              isDisqualified
+                                ? `Xem chi tiết điểm · Không đạt điều kiện bắt buộc: ${(cv.score?.disqualification_reasons || []).join(', ')}`
+                                : `Xem chi tiết điểm chấm CV: ${finalScore.toFixed(1)} / 100`
+                            }
+                          >
+                            {finalScore.toFixed(1)}/100
+                            {isDisqualified && ' · Loại'}
+                          </button>
+                        ) : (
+                          <span className="text-xs text-slate-400 italic">
+                            Chưa chấm
+                          </span>
+                        )}
+                      </td>
+                    )}
                     <td style={{ whiteSpace: 'nowrap' }}>
                       {renderCvStatusBadge(cv.status)}
                     </td>

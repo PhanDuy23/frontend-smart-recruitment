@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRepository } from '@/di/RepositoriesProvider'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
+import { Endpoints } from '@/shared/endpoints'
 import { getRolePermissions } from '@/shared/permissions'
 import { type CVDetail, type CvStatus } from '@/domain/models/CV'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
@@ -11,9 +13,17 @@ import {
   type OfferStatus,
 } from '@/domain/models/Offer'
 import CVDetailModal from '@/presentation/features/cv/components/CVDetailModal'
+import {
+  CV_LIST_GC_TIME,
+  CV_LIST_STALE_TIME,
+  invalidateCvListCaches,
+} from '@/presentation/features/cv/cvQueryCache'
 import { ChangeCvStatusModal } from '@/presentation/components/modal/ChangeCvStatusModal'
 import { SetOfferModal } from './components/SetOfferModal'
-import { OfferFilterBar } from './components/OfferFilterBar'
+import {
+  OfferFilterBar,
+  type OfferCvStatusFilter,
+} from './components/OfferFilterBar'
 import { OfferTable } from './components/OfferTable'
 import { toast } from 'sonner'
 import '@/presentation/features/recruitment-sessions/sessions.css'
@@ -25,14 +35,14 @@ export default function OfferManagementPage() {
 
   const perms = getRolePermissions(user?.role)
   const isHiringManager = !perms.canManageOffers
+  const queryClient = useQueryClient()
 
   // State
-  const [sessions, setSessions] = useState<RecruitmentSession[]>([])
   const [selectedSessionId, setSelectedSessionId] = useState<string>('')
+  const [cvStatusFilter, setCvStatusFilter] =
+    useState<OfferCvStatusFilter>('INTERVIEW_PASSED')
   const [statusFilter, setStatusFilter] = useState<OfferStatus>('ALL')
   const [searchTerm, setSearchTerm] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [rows, setRows] = useState<OfferCandidateRow[]>([])
 
   // Action modals
   const [selectedCv, setSelectedCv] = useState<CVDetail | null>(null)
@@ -53,6 +63,52 @@ export default function OfferManagementPage() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
 
+  const sessionsQuery = useQuery({
+    queryKey: ['offer-sessions'],
+    queryFn: async ({ signal }) => {
+      const res = await recruitmentSessionRepository.list(
+        { page: 1, page_size: 100 },
+        signal,
+      )
+      return res.items || []
+    },
+    staleTime: CV_LIST_STALE_TIME,
+    gcTime: CV_LIST_GC_TIME,
+  })
+  const sessions = sessionsQuery.data ?? []
+
+  const offerQueryKey = useMemo(
+    () => [Endpoints.CV.FILTER, 'offers', selectedSessionId] as const,
+    [selectedSessionId],
+  )
+
+  const offersQuery = useQuery({
+    queryKey: offerQueryKey,
+    enabled: Boolean(selectedSessionId),
+    placeholderData: keepPreviousData,
+    staleTime: CV_LIST_STALE_TIME,
+    gcTime: CV_LIST_GC_TIME,
+    queryFn: ({ signal }) =>
+      selectedSessionId === 'ALL'
+        ? offerRepository.getAllOfferRows(signal)
+        : offerRepository.getOfferRowsBySession(selectedSessionId, signal),
+  })
+
+  const rows = selectedSessionId ? (offersQuery.data ?? []) : []
+  const loading = Boolean(selectedSessionId) && offersQuery.isLoading
+
+  useEffect(() => {
+    if (offersQuery.isError) {
+      const err: any = offersQuery.error
+      const msg =
+        err?.response?.data?.detail ||
+        err?.response?.data?.message ||
+        err?.error?.message ||
+        'Không thể tải danh sách ứng viên cho quy trình Offer.'
+      toast.error(msg)
+    }
+  }, [offersQuery.isError, offersQuery.error])
+
   // Session map lookup
   const sessionMap = useMemo(() => {
     const map = new Map<string, RecruitmentSession>()
@@ -62,89 +118,26 @@ export default function OfferManagementPage() {
     return map
   }, [sessions])
 
-  // Fetch data from real `/api/v1/offers` + session CVs
-  const fetchData = useCallback(
-    async (signal?: AbortSignal) => {
-      setLoading(true)
-      try {
-        const sessRes = await recruitmentSessionRepository
-          .list({ page: 1, page_size: 100 }, signal)
-          .catch(() => ({ items: [], total: 0 }))
-        if (signal?.aborted) return
-        const sessionList = sessRes.items || []
-        setSessions(sessionList)
-
-        if (!selectedSessionId) {
-          setRows([])
-          setLoading(false)
-          return
-        }
-
-        const targetSessionIds =
-          selectedSessionId !== 'ALL'
-            ? [selectedSessionId]
-            : sessionList.map((s) => s.id)
-
-        if (targetSessionIds.length === 0) {
-          setRows([])
-          setLoading(false)
-          return
-        }
-
-        const batches = await Promise.all(
-          targetSessionIds.map(async (sessionId) => {
-            try {
-              return await offerRepository.getOfferRowsBySession(
-                sessionId,
-                signal,
-              )
-            } catch {
-              return []
-            }
-          }),
-        )
-
-        const uniqueMap = new Map<string, OfferCandidateRow>()
-        for (const batch of batches) {
-          for (const row of batch) {
-            if (!uniqueMap.has(row.cv.id)) {
-              uniqueMap.set(row.cv.id, row)
-            }
-          }
-        }
-
-        setRows(Array.from(uniqueMap.values()))
-      } catch (err: any) {
-        if (signal?.aborted) return
-        const msg =
-          err?.response?.data?.detail ||
-          err?.response?.data?.message ||
-          err?.error?.message ||
-          'Không thể tải danh sách ứng viên cho quy trình Offer.'
-        toast.error(msg)
-      } finally {
-        if (!signal?.aborted) {
-          setLoading(false)
-        }
-      }
-    },
-    [selectedSessionId, recruitmentSessionRepository, offerRepository],
-  )
-
-  useEffect(() => {
-    const controller = new AbortController()
-    fetchData(controller.signal)
-    return () => controller.abort()
-  }, [fetchData])
-
   const handleRefresh = () => {
     toast.info('Đang làm mới danh sách Offer & Tiếp nhận...')
-    fetchData()
+    void sessionsQuery.refetch()
+    if (selectedSessionId) {
+      void offersQuery.refetch()
+    }
+  }
+
+  const updateCachedRows = (
+    updater: (prev: OfferCandidateRow[]) => OfferCandidateRow[],
+  ) => {
+    queryClient.setQueryData<OfferCandidateRow[]>(offerQueryKey, (prev) =>
+      updater(prev ?? []),
+    )
+    invalidateCvListCaches(queryClient, { skipKey: offerQueryKey })
   }
 
   const handleUpdateCvStatus = async (cvId: string, status: CvStatus) => {
     await cvRepository.updateCvStatus(cvId, status)
-    setRows((prev) =>
+    updateCachedRows((prev) =>
       prev.map((row) =>
         row.cv.id === cvId ? { ...row, cv: { ...row.cv, status } } : row,
       ),
@@ -158,6 +151,14 @@ export default function OfferManagementPage() {
   const filteredRows = useMemo(() => {
     const q = searchTerm.trim().toLowerCase()
     return rows.filter(({ cv, offer }) => {
+      const cvStatusUpper = (cv.status || '').toUpperCase()
+      if (cvStatusFilter === 'INTERVIEW_PASSED' && cvStatusUpper !== 'INTERVIEW_PASSED') {
+        return false
+      }
+      if (cvStatusFilter === 'HIRED' && cvStatusUpper !== 'HIRED') {
+        return false
+      }
+
       if (q) {
         const candidate = offer?.candidate || cv.candidate
         const name = (candidate?.full_name || '').toLowerCase()
@@ -185,11 +186,11 @@ export default function OfferManagementPage() {
       const rowStatus = offer?.status ?? 'PENDING_OFFER'
       return rowStatus === statusFilter
     })
-  }, [rows, searchTerm, statusFilter, sessionMap])
+  }, [rows, cvStatusFilter, searchTerm, statusFilter, sessionMap])
 
   useEffect(() => {
     setPage(1)
-  }, [searchTerm, statusFilter, selectedSessionId])
+  }, [searchTerm, statusFilter, cvStatusFilter, selectedSessionId])
 
   const paginatedRows = useMemo(() => {
     const start = (page - 1) * pageSize
@@ -225,6 +226,17 @@ export default function OfferManagementPage() {
     }
   }, [rows])
 
+  const cvCounts = useMemo(() => {
+    let passed = 0
+    let hired = 0
+    for (const { cv } of rows) {
+      const s = (cv.status || '').toUpperCase()
+      if (s === 'INTERVIEW_PASSED') passed++
+      else if (s === 'HIRED') hired++
+    }
+    return { passed, hired }
+  }, [rows])
+
   return (
     <div className="rs-page">
       {/* ── Filter Controls Bar ── */}
@@ -232,11 +244,14 @@ export default function OfferManagementPage() {
         sessions={sessions}
         selectedSessionId={selectedSessionId}
         onSelectSessionId={setSelectedSessionId}
+        cvStatusFilter={cvStatusFilter}
+        onSelectCvStatusFilter={setCvStatusFilter}
         statusFilter={statusFilter}
         onSelectStatusFilter={setStatusFilter}
         searchTerm={searchTerm}
         onSearchTermChange={setSearchTerm}
         metrics={metrics}
+        cvCounts={cvCounts}
         loading={loading}
         onRefresh={handleRefresh}
       />
@@ -274,6 +289,7 @@ export default function OfferManagementPage() {
         onClearFilter={() => {
           setSearchTerm('')
           setStatusFilter('ALL')
+          setCvStatusFilter('ALL')
         }}
         readOnly={isHiringManager}
       />
@@ -283,9 +299,10 @@ export default function OfferManagementPage() {
         isOpen={!!selectedCv}
         onClose={() => setSelectedCv(null)}
         cv={selectedCv}
+        statusStage="offer"
         readOnly={isHiringManager}
         onUpdateCv={(updated) => {
-          setRows((prev) =>
+          updateCachedRows((prev) =>
             prev.map((row) =>
               row.cv.id === updated.id ? { ...row, cv: updated } : row,
             ),
@@ -300,12 +317,14 @@ export default function OfferManagementPage() {
             isOpen={!!statusModalCv}
             onClose={() => setStatusModalCv(null)}
             cvs={statusModalCv ? [statusModalCv] : []}
+            stage="offer"
             onCustomUpdate={async (cvId: string, status: CvStatus) => {
               await handleUpdateCvStatus(cvId, status)
               toast.success('Đã cập nhật trạng thái ứng viên thành công!')
             }}
             onSuccess={() => {
-              fetchData()
+              invalidateCvListCaches(queryClient)
+              void offersQuery.refetch()
             }}
           />
 
@@ -322,7 +341,7 @@ export default function OfferManagementPage() {
                 ...prev,
                 offer: savedOffer,
               }))
-              setRows((prev) =>
+              updateCachedRows((prev) =>
                 prev.map((row) =>
                   row.cv.id === savedOffer.cv_id
                     ? {
@@ -338,7 +357,8 @@ export default function OfferManagementPage() {
               )
             }}
             onEmailSent={() => {
-              fetchData()
+              invalidateCvListCaches(queryClient)
+              void offersQuery.refetch()
             }}
           />
         </>

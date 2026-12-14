@@ -81,7 +81,7 @@ export const EmailTemplateTable: FC<EmailTemplateTableProps> = ({
           Chưa có mẫu email nào
         </h3>
         <p className="text-xs text-stone-500 dark:text-slate-400 max-w-sm mb-4">
-          Tạo mẫu thư mời phỏng vấn chuẩn để HR sử dụng khi liên hệ với ứng viên.
+          Tạo mẫu thư mời để gửi ứng viên.
         </p>
         <button
           type="button"
@@ -101,7 +101,7 @@ export const EmailTemplateTable: FC<EmailTemplateTableProps> = ({
               d="M12 4v16m8-8H4"
             />
           </svg>
-          <span>Tạo mẫu email đầu tiên</span>
+          <span>Tạo mẫu email</span>
         </button>
       </div>
     )

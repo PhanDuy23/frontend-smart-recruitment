@@ -193,7 +193,7 @@ export default function JobDescriptionsPage() {
               aria-label="Tìm JD"
               value={draftSearch}
               onChange={(e) => setDraftSearch(e.target.value)}
-              placeholder="Tìm theo vị trí hoặc nội dung mô tả JD..."
+              placeholder="Tìm vị trí hoặc mô tả JD..."
             />
           </label>
 
@@ -217,7 +217,7 @@ export default function JobDescriptionsPage() {
             </select>
 
             <span className="hrm-count-badge">
-              Hiển thị <strong>{list.data?.total ?? '—'}</strong> JD
+              <strong>{list.data?.total ?? '—'}</strong> JD
             </span>
 
             <button
@@ -284,16 +284,14 @@ export default function JobDescriptionsPage() {
             <h2>
               {search || status
                 ? 'Không tìm thấy JD phù hợp'
-                : perms.canCreateJd
-                  ? 'Bắt đầu với JD đầu tiên'
-                  : 'Chưa có JD phù hợp'}
+                : 'Chưa có JD nào'}
             </h2>
             <p>
               {search || status
-                ? 'Thử đổi từ khóa hoặc bộ lọc trạng thái để xem thêm.'
+                ? 'Thử đổi từ khóa hoặc bộ lọc.'
                 : perms.canCreateJd
-                  ? 'Phác thảo vị trí bạn cần tuyển, lưu nháp và gửi sang HR Manager để mở phiên.'
-                  : 'JD sẽ xuất hiện khi Hiring Manager gửi yêu cầu tuyển dụng.'}
+                  ? 'Tạo bản nháp JD để gửi HR Manager duyệt.'
+                  : 'Chưa có JD từ Hiring Manager.'}
             </p>
             {(search || status || perms.canCreateJd) && (
               <button
@@ -490,14 +488,6 @@ export default function JobDescriptionsPage() {
           </>
         )}
       </section>
-
-      {isHrManager && (
-        <p className="ws-demo-note">
-          Sau khi điền đủ các thông tin bắt buộc (*), bạn có thể lưu để tự hoàn
-          thiện JD, phê duyệt, phân công HR phụ trách và đăng phiên tuyển dụng
-          trực tiếp.
-        </p>
-      )}
 
       {/* Role-specific Editor Modals */}
       {hmDialog && perms.isHiringManager && (

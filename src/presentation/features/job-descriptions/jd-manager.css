@@ -83,9 +83,9 @@
   height: 38px;
   padding: 0 32px 0 14px;
   border-radius: 8px;
-  border: 1px solid #a7f3d0;
-  background-color: #ecfdf5;
-  color: #047857;
+  border: 1px solid #CCFBF1;
+  background-color: #F0FDFA;
+  color: #0F766E;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -93,32 +93,32 @@
   transition: all 0.15s ease;
 }
 .hrm-assign-hr-select:hover:not(:disabled) {
-  background-color: #d1fae5;
-  border-color: #6ee7b7;
+  background-color: #CCFBF1;
+  border-color: #2DD4BF;
 }
 .hrm-assign-hr-select:focus {
-  border-color: #059669;
-  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+  border-color: #0D9488;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
 }
 .hrm-assign-hr-select:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 .hrm-publish-btn {
-  background: #059669 !important;
+  background: #0D9488 !important;
   color: #ffffff !important;
-  border-color: #059669 !important;
+  border-color: #0D9488 !important;
   font-weight: 600;
-  box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);
+  box-shadow: 0 2px 6px rgba(13, 148, 136, 0.25);
 }
 .hrm-publish-btn:hover:not(:disabled) {
-  background: #047857 !important;
+  background: #0F766E !important;
 }
 .hrm-success-banner {
   margin: 8px 30px 0;
   padding: 12px 16px;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
+  background: #F0FDFA;
+  border: 1px solid #CCFBF1;
   color: #065f46;
   border-radius: 8px;
   font-size: 13px;
@@ -156,9 +156,9 @@
   border-radius: 6px;
   font-size: 11.5px;
   font-weight: 600;
-  background: #ecfdf5;
-  color: #047857;
-  border: 1px solid #a7f3d0;
+  background: #F0FDFA;
+  color: #0F766E;
+  border: 1px solid #CCFBF1;
 }
 
 .hrm-auto-mailbox {
@@ -187,7 +187,7 @@
   gap: 16px;
   padding: 20px 24px;
   background: #f0fdf4;
-  border: 1px solid #a7f3d0;
+  border: 1px solid #CCFBF1;
   color: #065f46;
   border-radius: 12px;
   margin: 12px 30px;
@@ -203,7 +203,7 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #059669;
+  background: #0D9488;
   color: #ffffff;
   display: grid;
   place-items: center;
@@ -222,7 +222,7 @@
 
 .hrm-session-success-header p {
   font-size: 12.5px;
-  color: #047857;
+  color: #0F766E;
   margin: 4px 0 0;
   line-height: 1.5;
 }
@@ -268,9 +268,9 @@
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
-  color: #047857;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
+  color: #0F766E;
+  background: #F0FDFA;
+  border: 1px solid #CCFBF1;
   border-radius: 6px;
   padding: 6px 12px;
   flex: 1;
@@ -281,8 +281,8 @@
 .hrm-copy-btn {
   padding: 6px 12px;
   border-radius: 6px;
-  border: 1px solid #059669;
-  background: #059669;
+  border: 1px solid #0D9488;
+  background: #0D9488;
   color: #ffffff;
   font-size: 12px;
   font-weight: 600;
@@ -292,8 +292,8 @@
 }
 
 .hrm-copy-btn:hover {
-  background: #047857;
-  border-color: #047857;
+  background: #0F766E;
+  border-color: #0F766E;
 }
 
 .hrm-syntax-note {
@@ -331,16 +331,16 @@
 
 .dark .hrm-session-success-box {
   background: #0a1b18;
-  border-color: rgba(5, 150, 105, 0.35);
-  color: #6ee7b7;
+  border-color: rgba(13, 148, 136, 0.35);
+  color: #2DD4BF;
 }
 
 .dark .hrm-session-success-header strong {
-  color: #6ee7b7;
+  color: #2DD4BF;
 }
 
 .dark .hrm-session-success-header p {
-  color: #34d399;
+  color: #2DD4BF;
 }
 
 .dark .hrm-session-instructions-card {
@@ -357,9 +357,9 @@
 }
 
 .dark .hrm-syntax-code {
-  background: rgba(5, 150, 105, 0.15);
-  border-color: rgba(5, 150, 105, 0.3);
-  color: #34d399;
+  background: rgba(13, 148, 136, 0.15);
+  border-color: rgba(13, 148, 136, 0.3);
+  color: #2DD4BF;
 }
 
 .dark .hrm-syntax-note {
@@ -440,9 +440,9 @@
 }
 
 .hrm-badge.exp {
-  background: #ecfdf5;
-  color: #047857;
-  border: 1px solid #a7f3d0;
+  background: #F0FDFA;
+  color: #0F766E;
+  border: 1px solid #CCFBF1;
 }
 
 .hrm-hm-section {
@@ -469,9 +469,9 @@
 .hrm-hm-skill-tag {
   display: inline-flex;
   align-items: center;
-  background: #ecfdf5;
-  color: #047857;
-  border: 1px solid #a7f3d0;
+  background: #F0FDFA;
+  color: #0F766E;
+  border: 1px solid #CCFBF1;
   border-radius: 6px;
   padding: 4px 9px;
   font-size: 12px;
@@ -554,15 +554,15 @@
 }
 
 .dark .hrm-badge.exp {
-  background: rgba(5, 150, 105, 0.15);
-  color: #34d399;
-  border-color: rgba(5, 150, 105, 0.3);
+  background: rgba(13, 148, 136, 0.15);
+  color: #2DD4BF;
+  border-color: rgba(13, 148, 136, 0.3);
 }
 
 .dark .hrm-hm-skill-tag {
-  background: rgba(5, 150, 105, 0.15);
-  color: #34d399;
-  border-color: rgba(5, 150, 105, 0.3);
+  background: rgba(13, 148, 136, 0.15);
+  color: #2DD4BF;
+  border-color: rgba(13, 148, 136, 0.3);
 }
 
 .dark .hrm-empty-hint {
@@ -629,8 +629,8 @@
 
 .hrm-filter-select:focus,
 .ws-table-toolbar select.hrm-filter-select:focus {
-  border-color: #059669;
-  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+  border-color: #0D9488;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
 }
 
 .hrm-search-icon {
@@ -719,9 +719,9 @@
   border-radius: 6px;
   font-size: 11px;
   font-weight: 600;
-  background: #ecfdf5;
-  color: #047857;
-  border: 1px solid #a7f3d0;
+  background: #F0FDFA;
+  color: #0F766E;
+  border: 1px solid #CCFBF1;
 }
 
 .hrm-level-badge.muted {
@@ -796,13 +796,13 @@
 }
 
 .hrm-row-action.primary {
-  background: #ecfdf5;
-  color: #047857;
-  border: 1px solid #a7f3d0;
+  background: #F0FDFA;
+  color: #0F766E;
+  border: 1px solid #CCFBF1;
 }
 
 .hrm-row-action.primary:hover {
-  background: #d1fae5;
+  background: #CCFBF1;
   color: #065f46;
 }
 
@@ -862,20 +862,20 @@
 }
 
 .dark .hrm-row-action.primary {
-  background: rgba(5, 150, 105, 0.15);
-  color: #34d399;
-  border-color: rgba(5, 150, 105, 0.3);
+  background: rgba(13, 148, 136, 0.15);
+  color: #2DD4BF;
+  border-color: rgba(13, 148, 136, 0.3);
 }
 
 .dark .hrm-row-action.primary:hover {
-  background: rgba(5, 150, 105, 0.25);
-  color: #6ee7b7;
+  background: rgba(13, 148, 136, 0.25);
+  color: #2DD4BF;
 }
 
 .dark .hrm-level-badge {
-  background: rgba(5, 150, 105, 0.15);
-  color: #34d399;
-  border-color: rgba(5, 150, 105, 0.3);
+  background: rgba(13, 148, 136, 0.15);
+  color: #2DD4BF;
+  border-color: rgba(13, 148, 136, 0.3);
 }
 
 .dark .hrm-row-action.secondary {
@@ -890,8 +890,8 @@
 }
 
 .dark .jd-status.completed {
-  background: rgba(5, 150, 105, 0.15);
-  color: #34d399;
+  background: rgba(13, 148, 136, 0.15);
+  color: #2DD4BF;
 }
 
 .dark .hrm-filter-select,
@@ -913,8 +913,8 @@
 
 .dark .hrm-filter-select:focus,
 .dark .ws-table-toolbar select.hrm-filter-select:focus {
-  border-color: #059669;
-  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.2);
+  border-color: #0D9488;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.2);
 }
 
 .dark .hrm-filter-select option {
@@ -973,17 +973,17 @@
 .dark .hrm-assign-hr-select {
   background-color: #0e1522;
   border-color: #222e42;
-  color: #34d399;
+  color: #2DD4BF;
 }
 
 .dark .hrm-assign-hr-select:hover:not(:disabled) {
   background-color: #182235;
-  border-color: #059669;
+  border-color: #0D9488;
 }
 
 .dark .hrm-assign-hr-select:focus {
-  border-color: #059669;
-  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.2);
+  border-color: #0D9488;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.2);
 }
 
 .dark .hrm-assign-hr-select option {
@@ -992,9 +992,9 @@
 }
 
 .dark .hrm-success-banner {
-  background: rgba(5, 150, 105, 0.15);
-  border-color: rgba(5, 150, 105, 0.3);
-  color: #34d399;
+  background: rgba(13, 148, 136, 0.15);
+  border-color: rgba(13, 148, 136, 0.3);
+  color: #2DD4BF;
 }
 
 /* ==================== Rejection Flow Styles ==================== */

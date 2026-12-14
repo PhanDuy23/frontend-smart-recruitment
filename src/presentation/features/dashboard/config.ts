@@ -21,7 +21,7 @@ export const workspaceSections = [
   },
   {
     id: 'positions',
-    label: 'Quản lý phiên tuyển dụng',
+    label: 'Phiên tuyển dụng',
     icon: '▣',
     group: 'TUYỂN DỤNG',
   },
@@ -33,7 +33,7 @@ export const workspaceSections = [
   },
   {
     id: 'talent',
-    label: 'Talent Pool',
+    label: 'Kho lưu trữ',
     icon: '◇',
     group: 'TUYỂN DỤNG',
   },
@@ -98,10 +98,12 @@ const implementedSections: readonly WorkspaceSection[] = [
   'overview',
   'requests',
   'positions',
+  'talent',
   'interviews',
   'availability',
   'offers',
   'email_templates',
+  'reports',
   'admin',
 ]
 
@@ -129,6 +131,8 @@ export function sectionDisabledReason(
     return 'Dành cho HM hoặc HR Manager'
   if (id === 'positions' && !perms.canViewSessions)
     return 'Dành cho HR, HM hoặc HR Manager'
+  if (id === 'talent' && !perms.canManageCvs)
+    return 'Dành cho HR hoặc HR Manager'
   if (id === 'interviews' && !perms.canViewInterviews)
     return 'Dành cho HR, Hiring Manager hoặc Interviewer'
   if (id === 'availability' && !perms.canManageAvailability)
@@ -137,6 +141,7 @@ export function sectionDisabledReason(
     return 'Dành cho HR, HR Manager hoặc Hiring Manager'
   if (id === 'email_templates' && !perms.canManageEmailTemplates)
     return 'Dành cho HR Manager'
+  if (id === 'reports' && !perms.isHrManager) return 'Dành cho HR Manager'
   if (id === 'admin' && !perms.canAccessAdmin)
     return 'Dành cho Quản trị viên'
   return null

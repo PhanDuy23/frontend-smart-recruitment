@@ -224,7 +224,7 @@ export const CvOcrReviewModal: FC<CvOcrReviewModalProps> = ({
                   window.open(effectiveFileUrl, '_blank', 'noopener,noreferrer')
                 }
                 className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#1C2638] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#253248] transition cursor-pointer"
-                title="Mở file gốc trong tab mới để đối chiếu toàn màn hình"
+                title="Mở file gốc trong tab mới"
               >
                 Mở tệp gốc ↗
               </button>
@@ -290,7 +290,7 @@ export const CvOcrReviewModal: FC<CvOcrReviewModalProps> = ({
                 <div className="flex flex-col items-center justify-center p-8 text-center gap-3">
                   <div className="w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin" />
                   <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Đang tải tài liệu CV an toàn từ máy chủ...
+                    Đang tải tài liệu...
                   </p>
                 </div>
               ) : fileLoadError ? (
@@ -376,8 +376,7 @@ export const CvOcrReviewModal: FC<CvOcrReviewModalProps> = ({
                 💡 Hướng dẫn:
               </span>
               <span>
-                Kiểm tra và sửa lại các thông tin trọng yếu nếu bị AI đọc nhầm (Họ tên, SĐT, Email, Tên công ty/trường học).
-                Khi bấm <strong>"Xác nhận &amp; Hoàn tất"</strong>, hệ thống sẽ gửi văn bản này tới Gemini để tự động cập nhật lại hồ sơ ứng viên.
+                Kiểm tra họ tên, SĐT, email trước khi xác nhận để cập nhật lại hồ sơ ứng viên.
               </span>
             </div>
 
@@ -422,14 +421,14 @@ export const CvOcrReviewModal: FC<CvOcrReviewModalProps> = ({
                   {isSubmitting ? (
                     <>
                       <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      Đang xử lý bóc tách...
+                      Đang xử lý...
                     </>
                   ) : (
                     <>
                       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                       </svg>
-                      Xác nhận &amp; Hoàn tất bóc tách
+                      Xác nhận &amp; Hoàn tất
                     </>
                   )}
                 </button>

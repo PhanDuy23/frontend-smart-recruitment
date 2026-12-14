@@ -2,15 +2,20 @@ import { type FC } from 'react'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import { type OfferStatus, type OfferMetricsData } from '@/domain/models/Offer'
 
+export type OfferCvStatusFilter = 'INTERVIEW_PASSED' | 'HIRED' | 'ALL'
+
 export interface OfferFilterBarProps {
   sessions: RecruitmentSession[]
   selectedSessionId: string
   onSelectSessionId: (id: string) => void
+  cvStatusFilter: OfferCvStatusFilter
+  onSelectCvStatusFilter: (status: OfferCvStatusFilter) => void
   statusFilter: OfferStatus
   onSelectStatusFilter: (status: OfferStatus) => void
   searchTerm: string
   onSearchTermChange: (term: string) => void
   metrics: OfferMetricsData
+  cvCounts: { passed: number; hired: number }
   loading: boolean
   onRefresh: () => void
 }
@@ -19,11 +24,14 @@ export const OfferFilterBar: FC<OfferFilterBarProps> = ({
   sessions,
   selectedSessionId,
   onSelectSessionId,
+  cvStatusFilter,
+  onSelectCvStatusFilter,
   statusFilter,
   onSelectStatusFilter,
   searchTerm,
   onSearchTermChange,
   metrics,
+  cvCounts,
   loading,
   onRefresh,
 }) => {
@@ -65,10 +73,36 @@ export const OfferFilterBar: FC<OfferFilterBarProps> = ({
           </select>
         </div>
 
+        {/* CV Status Filter (Default: Đã đạt phỏng vấn) */}
+        <div className="flex items-center gap-2 min-w-[190px] flex-1 max-w-xs">
+          <span className="text-xs font-semibold text-stone-600 dark:text-slate-300 shrink-0">
+            Hồ sơ:
+          </span>
+          <select
+            aria-label="Lọc trạng thái hồ sơ"
+            value={cvStatusFilter}
+            onChange={(e) =>
+              onSelectCvStatusFilter(e.target.value as OfferCvStatusFilter)
+            }
+            disabled={!selectedSessionId}
+            className="w-full rounded-xl border border-stone-200 bg-white py-2 pl-3 pr-8 text-xs font-semibold text-stone-800 shadow-xs transition hover:border-stone-300 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:[color-scheme:dark] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <option value="INTERVIEW_PASSED">
+              Đã đạt phỏng vấn ({selectedSessionId ? cvCounts.passed : 0})
+            </option>
+            <option value="HIRED">
+              Đã tuyển ({selectedSessionId ? cvCounts.hired : 0})
+            </option>
+            <option value="ALL">
+              Tất cả ({selectedSessionId ? metrics.total : 0})
+            </option>
+          </select>
+        </div>
+
         {/* Status Select Filter */}
         <div className="flex items-center gap-2 min-w-[200px] flex-1 max-w-xs">
           <span className="text-xs font-semibold text-stone-600 dark:text-slate-300 shrink-0">
-            Trạng thái:
+            Offer:
           </span>
           <select
             value={statusFilter}

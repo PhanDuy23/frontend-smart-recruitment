@@ -1,18 +1,14 @@
 import { useState, useMemo } from 'react'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { useRepository } from '@/di/RepositoriesProvider'
 import type { RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import { formatDate } from '@/presentation/features/recruitment-sessions/helpers'
+import './hrm-dashboard.css'
 
 export type TimePeriod = 'week' | 'month' | 'year' | 'all'
 
-/**
- * Validates remaining SLA days:
- * Target date is sla_due_at or application_deadline.
- * Difference in full days relative to now.
- */
 function getSlaRemainingDays(
   session: RecruitmentSession,
   now: Date,
@@ -26,9 +22,6 @@ function getSlaRemainingDays(
   return Math.ceil(diffMs / (1000 * 60 * 60 * 24))
 }
 
-/**
- * Checks whether an ISO date string falls into the given time period.
- */
 function isInTimePeriod(
   dateStr: string | null | undefined,
   period: TimePeriod,
@@ -66,51 +59,59 @@ function isInTimePeriod(
   return true
 }
 
-function getCountdownBadge(days: number | null) {
+function getCountdownBadge(days: number | null): {
+  text: string
+  variant: 'good' | 'warning' | 'danger' | 'neutral'
+} {
   if (days === null) {
-    return {
-      text: 'Chưa đặt SLA',
-      cls: 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border border-slate-500/20',
-      dotCls: 'bg-slate-400',
-    }
+    return { text: 'Chưa đặt SLA', variant: 'neutral' }
   }
   if (days < 0) {
-    return {
-      text: `Quá hạn ${Math.abs(days)} ngày`,
-      cls: 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30',
-      dotCls: 'bg-rose-500',
-    }
+    return { text: `Quá hạn ${Math.abs(days)} ngày`, variant: 'danger' }
   }
   if (days === 0) {
-    return {
-      text: 'Hết hạn hôm nay',
-      cls: 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30 animate-pulse',
-      dotCls: 'bg-rose-500',
-    }
+    return { text: 'Hết hạn hôm nay', variant: 'danger' }
   }
   if (days <= 2) {
-    return {
-      text: `Còn ${days} ngày (Khẩn)`,
-      cls: 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30',
-      dotCls: 'bg-rose-500',
-    }
+    return { text: `Còn ${days} ngày (Khẩn)`, variant: 'danger' }
   }
   if (days <= 5) {
-    return {
-      text: `Còn ${days} ngày`,
-      cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30',
-      dotCls: 'bg-amber-500',
-    }
+    return { text: `Còn ${days} ngày`, variant: 'warning' }
   }
-  return {
-    text: `Còn ${days} ngày`,
-    cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30',
-    dotCls: 'bg-emerald-500',
+  return { text: `Còn ${days} ngày`, variant: 'good' }
+}
+
+function KpiGlyph({
+  kind,
+}: {
+  kind: 'briefcase' | 'file' | 'check' | 'clock'
+}) {
+  const paths = {
+    briefcase: 'M8 7V4h8v3M3 7h18v13H3zM3 12c6 3 12 3 18 0M11 12h2',
+    file: 'M7 3h7l4 4v14H5V3h2M14 3v5h5M8 12h7M8 16h7',
+    check: 'M5 13l4 4L19 7',
+    clock: 'M12 8v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
   }
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={paths[kind]} />
+    </svg>
+  )
 }
 
 export default function HrDashboard() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const { recruitmentSessionRepository } = useRepository()
   const [period, setPeriod] = useState<TimePeriod>('month')
   const [activeTableTab, setActiveTableTab] = useState<
@@ -118,7 +119,6 @@ export default function HrDashboard() {
   >('assigned')
   const [hoveredSliceKey, setHoveredSliceKey] = useState<string | null>(null)
 
-  // Query Recruitment Sessions
   const sessionsQuery = useQuery({
     queryKey: ['hr-dashboard-sessions'],
     queryFn: ({ signal }) =>
@@ -127,9 +127,9 @@ export default function HrDashboard() {
   })
 
   const isLoading = sessionsQuery.isLoading
+  const isRefreshing = sessionsQuery.isFetching
   const now = useMemo(() => new Date(), [])
 
-  // Filter sessions assigned to this HR (or all sessions if none assigned yet)
   const hrSessions = useMemo(() => {
     const items = sessionsQuery.data?.items || []
     if (!user) return items
@@ -141,7 +141,6 @@ export default function HrDashboard() {
     return matched.length > 0 ? matched : items
   }, [sessionsQuery.data?.items, user])
 
-  // Filter sessions by selected time period
   const filteredSessions = useMemo(() => {
     if (period === 'all') return hrSessions
     return hrSessions.filter(
@@ -153,17 +152,14 @@ export default function HrDashboard() {
     )
   }, [hrSessions, period, now])
 
-  // 1. Vị trí đang mở phụ trách
   const activeAssignedSessions = useMemo(() => {
     return filteredSessions.filter((s) => s.status === 'OPEN')
   }, [filteredSessions])
 
-  // 2. Vị trí có CV chờ duyệt
   const sessionsWithPendingCv = useMemo(() => {
     return activeAssignedSessions.filter((s) => (s.pending_cv_count || 0) > 0)
   }, [activeAssignedSessions])
 
-  // 3. Vị trí sắp chạm hạn SLA (< 5 ngày)
   const expiringSoonSessions = useMemo(() => {
     return activeAssignedSessions.filter((s) => {
       const days = getSlaRemainingDays(s, now)
@@ -171,7 +167,6 @@ export default function HrDashboard() {
     })
   }, [activeAssignedSessions, now])
 
-  // 4. Vị trí đã tuyển đủ chỉ tiêu hoặc đã đóng
   const completedSessions = useMemo(() => {
     return filteredSessions.filter(
       (s) =>
@@ -180,7 +175,6 @@ export default function HrDashboard() {
     )
   }, [filteredSessions])
 
-  // Key metrics
   const totalHeadcount = useMemo(() => {
     return filteredSessions.reduce((acc, s) => acc + (s.headcount || 0), 0)
   }, [filteredSessions])
@@ -215,7 +209,6 @@ export default function HrDashboard() {
     )
   }, [activeAssignedSessions])
 
-  // Donut chart status breakdown
   const sessionStatusBreakdown = useMemo(() => {
     let completedCount = 0
     let onTrackCount = 0
@@ -243,37 +236,36 @@ export default function HrDashboard() {
 
     return [
       {
-        key: 'completed',
-        label: 'Đã hoàn thành',
-        count: completedCount,
-        color: '#10B981', // emerald
-      },
-      {
         key: 'on_track',
         label: 'Đúng hạn SLA',
         count: onTrackCount,
-        color: '#0EA5E9', // sky
+        color: '#0D9488',
+      },
+      {
+        key: 'completed',
+        label: 'Đã hoàn thành',
+        count: completedCount,
+        color: '#14B8A6',
       },
       {
         key: 'warning',
         label: 'SLA < 5 ngày',
         count: warningCount,
-        color: '#F59E0B', // amber
+        color: '#D97706',
       },
       {
         key: 'overdue',
         label: 'Quá hạn SLA',
         count: overdueCount,
-        color: '#F43F5E', // rose
+        color: '#DC2626',
       },
     ]
   }, [filteredSessions, now])
 
   const totalSessionsCount = filteredSessions.length
 
-  // Slices for Donut Chart
   const donutSlices = useMemo(() => {
-    const radius = 54
+    const radius = 74
     const circumference = 2 * Math.PI * radius
     const nonZeroCount = sessionStatusBreakdown.filter((s) => s.count > 0).length
     const gap = nonZeroCount > 1 ? 4 : 0
@@ -307,27 +299,70 @@ export default function HrDashboard() {
     return donutSlices.find((s) => s.key === hoveredSliceKey) || null
   }, [hoveredSliceKey, donutSlices])
 
-  const displayName =
-    user?.fullname || user?.firstName || user?.username || 'Chuyên viên HR'
+  const kpis = [
+    {
+      id: 'assigned' as const,
+      title: 'Phiên phụ trách',
+      value: isLoading ? '—' : activeAssignedSessions.length,
+      note: `${totalOpenHeadcount} chỉ tiêu cần tuyển`,
+      icon: 'briefcase' as const,
+      semantic: 'brand',
+      onClick: () => {
+        void navigate({ to: '/recruitment-sessions' })
+      },
+    },
+    {
+      id: 'pending_cvs' as const,
+      title: 'Hồ sơ chờ duyệt',
+      value: isLoading ? '—' : totalPendingCvs,
+      note: `Tổng ${totalCvs} ứng viên đã tiếp nhận`,
+      icon: 'file' as const,
+      semantic: totalPendingCvs > 0 ? 'warning' : 'neutral',
+      onClick: () => {
+        const targetId =
+          sessionsWithPendingCv[0]?.id || activeAssignedSessions[0]?.id
+        void navigate({
+          to: '/recruitment-sessions',
+          search: targetId ? { session_id: targetId } : {},
+        })
+      },
+    },
+    {
+      id: 'completed' as const,
+      title: 'Đã tuyển thành công',
+      value: isLoading ? '—' : `${totalHired} / ${totalHeadcount}`,
+      note: `Đạt ${fillRate}% chỉ tiêu`,
+      icon: 'check' as const,
+      semantic: 'deep-teal',
+      onClick: () => {
+        void navigate({ to: '/offers' })
+      },
+    },
+    {
+      id: 'expiring' as const,
+      title: 'Phiên sắp chạm SLA',
+      value: isLoading ? '—' : expiringSoonSessions.length,
+      note: 'SLA < 5 ngày',
+      icon: 'clock' as const,
+      semantic: expiringSoonSessions.length > 0 ? 'danger' : 'neutral',
+      onClick: () => {
+        const targetId = expiringSoonSessions[0]?.id
+        void navigate({
+          to: '/recruitment-sessions',
+          search: targetId ? { session_id: targetId } : {},
+        })
+      },
+    },
+  ]
 
   return (
-    <main className="ws-page font-sans space-y-6">
-      {/* Page Heading & Controls */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Tổng quan tuyển dụng (Chuyên viên HR)
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Chào {displayName}, theo dõi các phiên tuyển dụng được giao, lọc hồ sơ ứng viên và tiến độ SLA.
-          </p>
-        </div>
-
-        {/* Time Period Filter Pills + Quick Actions */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div
-            className="inline-flex items-center rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#131926] p-1 shadow-xs"
-            role="radiogroup"
+    <main className="ws-page hrmc">
+      {/* Slim SaaS Top Header */}
+      <header className="hrmc-topbar">
+        <div className="hrmc-topbar-left">
+          <nav
+            className="hrmc-tabs"
+            role="tablist"
             aria-label="Lọc thời gian"
           >
             {(
@@ -341,476 +376,269 @@ export default function HrDashboard() {
               <button
                 key={opt.id}
                 type="button"
+                role="tab"
+                aria-selected={period === opt.id}
+                data-active={period === opt.id}
                 onClick={() => setPeriod(opt.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  period === opt.id
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
+                className="hrmc-tab"
               >
                 {opt.label}
               </button>
             ))}
-          </div>
-
-          <Link
-            to="/recruitment-sessions"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 text-xs font-semibold shadow-xs transition"
+          </nav>
+        </div>
+        <div className="hrmc-topbar-right">
+          <button
+            type="button"
+            className="hrmc-button"
+            onClick={() => void sessionsQuery.refetch()}
+            disabled={isRefreshing}
           >
-            <span>Quản lý phiên tuyển dụng</span>
-            <span>↗</span>
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className={isRefreshing ? 'hrmc-spin' : ''}
+              aria-hidden="true"
+            >
+              <path d="M21 12a9 9 0 1 1-2.64-6.36M21 4v6h-6" />
+            </svg>
+            {isRefreshing ? 'Đang làm mới…' : 'Làm mới'}
+          </button>
+          <Link to="/recruitment-sessions" className="hrmc-button primary">
+            Quản lý phiên tuyển dụng ↗
           </Link>
         </div>
-      </div>
+      </header>
 
-      {/* 4 Metric KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Metric 1: Vị trí phụ trách */}
-        <div
-          onClick={() => setActiveTableTab('assigned')}
-          className={`cursor-pointer rounded-2xl border p-5 transition-all duration-200 select-none ${
-            activeTableTab === 'assigned'
-              ? 'border-sky-500 ring-2 ring-sky-500/20 bg-sky-50/50 dark:bg-[#152332]'
-              : 'border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] hover:border-sky-500/50 hover:-translate-y-0.5'
-          }`}
-        >
-          <div className="flex items-start justify-between">
-            <span className="inline-flex items-center rounded-lg bg-sky-500/15 p-2 text-sky-600 dark:text-sky-400">
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-              </svg>
+      {/* 4 Crisp White KPI Cards */}
+      <section className="hrmc-kpis" aria-label="Chỉ số hiện tại">
+        {kpis.map((k) => (
+          <button
+            key={k.id}
+            type="button"
+            onClick={k.onClick}
+            data-active={activeTableTab === k.id}
+            className={`hrmc-kpi ${k.semantic}`}
+          >
+            <span className={`hrmc-icon ${k.semantic}`}>
+              <KpiGlyph kind={k.icon} />
             </span>
-            <span className="inline-flex items-center rounded-full bg-sky-500/10 dark:bg-sky-500/20 px-2 py-0.5 text-[10px] font-semibold text-sky-700 dark:text-sky-400 uppercase tracking-wider">
-              Đang phụ trách
+            <span className="hrmc-kpi-label">{k.title}</span>
+            <strong>{k.value}</strong>
+            <span className="hrmc-kpi-note">{k.note}</span>
+            <span className="hrmc-kpi-arrow" aria-hidden="true">
+              ↗
             </span>
-          </div>
-          <div className="mt-4">
-            <div className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-              {isLoading ? '...' : activeAssignedSessions.length}
-            </div>
-            <div className="text-xs font-semibold text-slate-700 dark:text-slate-200 mt-1">
-              Phiên tuyển dụng phụ trách
-            </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-              {totalOpenHeadcount} chỉ tiêu nhân sự cần tuyển
-            </p>
-          </div>
-        </div>
+          </button>
+        ))}
+      </section>
 
-        {/* Metric 2: Hồ sơ chờ xét duyệt */}
-        <div
-          onClick={() => setActiveTableTab('pending_cvs')}
-          className={`cursor-pointer rounded-2xl border p-5 transition-all duration-200 select-none ${
-            activeTableTab === 'pending_cvs'
-              ? 'border-amber-500 ring-2 ring-amber-500/20 bg-amber-50/50 dark:bg-[#201D1A]'
-              : 'border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] hover:border-amber-500/50 hover:-translate-y-0.5'
-          }`}
-        >
-          <div className="flex items-start justify-between">
-            <span className="inline-flex items-center rounded-lg bg-amber-500/15 p-2 text-amber-600 dark:text-amber-400">
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-              </svg>
-            </span>
-            <span className="inline-flex items-center rounded-full bg-amber-500/10 dark:bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
-              {totalPendingCvs} CV chờ
-            </span>
-          </div>
-          <div className="mt-4">
-            <div className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-              {isLoading ? '...' : totalPendingCvs}
+      {/* Middle Section: Donut Chart & Priority Positions */}
+      <div className="hrmc-grid">
+        <section className="hrmc-panel hrmc-four">
+          <header className="hrmc-panel-head">
+            <div className="hrmc-panel-title-wrap">
+              <h2>Tình trạng SLA</h2>
             </div>
-            <div className="text-xs font-semibold text-slate-700 dark:text-slate-200 mt-1">
-              Hồ sơ chờ kiểm tra / duyệt
-            </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-              Tổng {totalCvs} ứng viên đã tiếp nhận
-            </p>
-          </div>
-        </div>
+          </header>
 
-        {/* Metric 3: Đã tuyển thành công */}
-        <div
-          onClick={() => setActiveTableTab('completed')}
-          className={`cursor-pointer rounded-2xl border p-5 transition-all duration-200 select-none ${
-            activeTableTab === 'completed'
-              ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/50 dark:bg-[#132523]'
-              : 'border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] hover:border-emerald-500/50 hover:-translate-y-0.5'
-          }`}
-        >
-          <div className="flex items-start justify-between">
-            <span className="inline-flex items-center rounded-lg bg-emerald-500/15 p-2 text-emerald-600 dark:text-emerald-400">
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </span>
-            <span className="inline-flex items-center rounded-full bg-emerald-500/10 dark:bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
-              {fillRate}% chỉ tiêu
-            </span>
-          </div>
-          <div className="mt-4">
-            <div className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-              {isLoading ? '...' : `${totalHired} / ${totalHeadcount}`}
-            </div>
-            <div className="text-xs font-semibold text-slate-700 dark:text-slate-200 mt-1">
-              Đã tuyển thành công
-            </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-              Hoàn thành {fillRate}% chỉ tiêu đợt tuyển
-            </p>
-          </div>
-        </div>
-
-        {/* Metric 4: Phiên sắp hết hạn SLA */}
-        <div
-          onClick={() => setActiveTableTab('expiring')}
-          className={`cursor-pointer rounded-2xl border p-5 transition-all duration-200 select-none ${
-            activeTableTab === 'expiring'
-              ? 'border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/50 dark:bg-[#251A24]'
-              : 'border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] hover:border-rose-500/50 hover:-translate-y-0.5'
-          }`}
-        >
-          <div className="flex items-start justify-between">
-            <span className="inline-flex items-center rounded-lg bg-rose-500/15 p-2 text-rose-600 dark:text-rose-400">
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </span>
-            <span className="inline-flex items-center rounded-full bg-rose-500/10 dark:bg-rose-500/20 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:text-rose-400 uppercase tracking-wider">
-              SLA &lt; 5 ngày
-            </span>
-          </div>
-          <div className="mt-4">
-            <div className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-              {isLoading ? '...' : expiringSoonSessions.length}
-            </div>
-            <div className="text-xs font-semibold text-slate-700 dark:text-slate-200 mt-1">
-              Phiên sắp chạm hạn SLA
-            </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-              Cần đẩy nhanh tiến độ duyệt & phỏng vấn
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Middle Section: Donut Chart & Position Highlights */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Card (5 cols): Session SLA & Status Donut Chart */}
-        <div className="lg:col-span-5 rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] p-6 shadow-xs flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-[#1E2638]">
-              <div>
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Tình trạng SLA các phiên phụ trách
-                </h2>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  Phân bố tiến độ hoàn thành so với hạn cam kết SLA
-                </p>
-              </div>
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Tổng {totalSessionsCount} phiên
+          <div className="hrmc-donut-svg-wrap">
+            <svg
+              width="196"
+              height="196"
+              viewBox="0 0 196 196"
+              style={{ overflow: 'visible' }}
+            >
+              <circle
+                cx="98"
+                cy="98"
+                r="74"
+                fill="transparent"
+                stroke="var(--hrmc-border)"
+                strokeWidth="18"
+              />
+              {donutSlices.map((slice) => {
+                if (slice.count === 0) return null
+                const isHovered = hoveredSliceKey === slice.key
+                return (
+                  <circle
+                    key={slice.key}
+                    cx="98"
+                    cy="98"
+                    r="74"
+                    fill="transparent"
+                    stroke={slice.color}
+                    strokeWidth={isHovered ? 22 : 18}
+                    strokeDasharray={slice.dashArray}
+                    strokeDashoffset={slice.dashOffset}
+                    transform="rotate(-90 98 98)"
+                    style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                    onMouseEnter={() => setHoveredSliceKey(slice.key)}
+                    onMouseLeave={() => setHoveredSliceKey(null)}
+                  />
+                )
+              })}
+            </svg>
+            <div className="hrmc-donut-center">
+              <strong>
+                {hoveredSlice ? `${hoveredSlice.percentage}%` : totalSessionsCount}
+              </strong>
+              <span>
+                {hoveredSlice ? `${hoveredSlice.count} phiên` : 'Phiên tuyển dụng'}
               </span>
             </div>
+          </div>
 
-            {/* Donut Chart */}
-            <div className="mt-6 flex flex-col items-center">
-              <div className="relative flex items-center justify-center py-2">
-                <svg
-                  width="180"
-                  height="180"
-                  viewBox="0 0 180 180"
-                  className="overflow-visible"
-                >
-                  {/* Background Ring */}
-                  <circle
-                    cx="90"
-                    cy="90"
-                    r="54"
-                    fill="transparent"
-                    stroke="currentColor"
-                    className="text-slate-100 dark:text-[#1E2638]"
-                    strokeWidth="22"
-                  />
+          <ul className="hrmc-legend">
+            {donutSlices.map((slice) => (
+              <li
+                key={slice.key}
+                onMouseEnter={() => setHoveredSliceKey(slice.key)}
+                onMouseLeave={() => setHoveredSliceKey(null)}
+                style={{ cursor: 'pointer' }}
+              >
+                <span>
+                  <i style={{ background: slice.color }} />
+                  {slice.label}
+                </span>
+                <strong>{slice.count}</strong>
+                <small>{slice.percentage}%</small>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-                  {/* Slices */}
-                  {donutSlices.map((slice) => {
-                    if (slice.count === 0) return null
-                    const isHovered = hoveredSliceKey === slice.key
-                    return (
-                      <circle
-                        key={slice.key}
-                        cx="90"
-                        cy="90"
-                        r="54"
-                        fill="transparent"
-                        stroke={slice.color}
-                        strokeWidth={isHovered ? 26 : 22}
-                        strokeDasharray={slice.dashArray}
-                        strokeDashoffset={slice.dashOffset}
-                        transform="rotate(-90 90 90)"
-                        className="transition-all duration-200 cursor-pointer"
-                        onMouseEnter={() => setHoveredSliceKey(slice.key)}
-                        onMouseLeave={() => setHoveredSliceKey(null)}
-                      />
-                    )
-                  })}
+        <section className="hrmc-panel hrmc-eight">
+          <header className="hrmc-panel-head">
+            <div className="hrmc-panel-title-wrap">
+              <h2>Vị trí ưu tiên</h2>
+            </div>
+            <Link to="/recruitment-sessions" className="hrmc-text-button">
+              Mở kho phiên ↗
+            </Link>
+          </header>
 
-                  {/* Center Text */}
-                  <g className="pointer-events-none select-none text-center">
-                    {hoveredSlice ? (
-                      <>
-                        <text
-                          x="90"
-                          y="84"
-                          textAnchor="middle"
-                          className="text-2xl font-bold fill-slate-900 dark:fill-white font-sans"
-                        >
-                          {hoveredSlice.percentage}%
-                        </text>
-                        <text
-                          x="90"
-                          y="102"
-                          textAnchor="middle"
-                          className="text-xs font-semibold fill-slate-600 dark:fill-slate-300 font-sans"
-                        >
-                          {hoveredSlice.count} phiên
-                        </text>
-                      </>
-                    ) : (
-                      <>
-                        <text
-                          x="90"
-                          y="84"
-                          textAnchor="middle"
-                          className="text-3xl font-bold fill-slate-900 dark:fill-white font-sans"
-                        >
-                          {totalSessionsCount}
-                        </text>
-                        <text
-                          x="90"
-                          y="102"
-                          textAnchor="middle"
-                          className="text-[10px] font-semibold tracking-wider fill-slate-400 dark:fill-slate-500 uppercase font-sans"
-                        >
-                          Phiên tuyển dụng
-                        </text>
-                      </>
-                    )}
-                  </g>
-                </svg>
-              </div>
+          {activeAssignedSessions.length === 0 ? (
+            <p className="hrmc-message">Chưa có phiên tuyển dụng nào đang mở.</p>
+          ) : (
+            <div className="hrmc-item-list">
+              {activeAssignedSessions.slice(0, 4).map((s) => {
+                const hired = s.hired_count || 0
+                const headcount = s.headcount || 1
+                const pct = Math.min(
+                  100,
+                  Math.round((hired / Math.max(1, headcount)) * 100),
+                )
+                const slaDays = getSlaRemainingDays(s, now)
+                const badge = getCountdownBadge(slaDays)
 
-              {/* Legend */}
-              <div className="grid grid-cols-2 gap-x-4 gap-y-2 mt-4 pt-4 border-t border-slate-100 dark:border-[#1E2638] w-full text-xs">
-                {donutSlices.map((slice) => {
-                  const isHovered = hoveredSliceKey === slice.key
-                  return (
-                    <div
-                      key={slice.key}
-                      onMouseEnter={() => setHoveredSliceKey(slice.key)}
-                      onMouseLeave={() => setHoveredSliceKey(null)}
-                      className={`flex items-center justify-between p-1.5 rounded-lg transition-colors cursor-pointer ${
-                        isHovered
-                          ? 'bg-slate-100 dark:bg-[#1E2638]'
-                          : 'hover:bg-slate-50 dark:hover:bg-[#182030]'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 truncate">
-                        <span
-                          className="h-2 w-2 rounded-full shrink-0"
-                          style={{ backgroundColor: slice.color }}
-                        />
-                        <span className="text-slate-600 dark:text-slate-400 truncate">
-                          {slice.label}
-                        </span>
+                return (
+                  <div
+                    key={s.id}
+                    className="hrmc-item-card hrmc-item-card-stack"
+                  >
+                    <div className="hrmc-item-head">
+                      <div style={{ minWidth: 0 }}>
+                        <h3 className="hrmc-item-title">
+                          {s.jd_role || 'Vị trí tuyển dụng'}
+                          {s.jd_level ? ` · ${s.jd_level}` : ''}
+                        </h3>
+                        <p className="hrmc-item-sub">
+                          HM: {s.hiring_manager_name || 'Hiring Manager'} ·{' '}
+                          {s.pending_cv_count || 0} hồ sơ chờ duyệt
+                        </p>
                       </div>
-                      <span className="font-semibold text-slate-800 dark:text-slate-200 shrink-0 ml-2">
-                        {slice.count} ({slice.percentage}%)
+                      <span className={`hrmc-badge ${badge.variant}`}>
+                        {badge.text}
                       </span>
                     </div>
-                  )
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
 
-        {/* Right Card (7 cols): Vị trí cần ưu tiên xử lý hồ sơ */}
-        <div className="lg:col-span-7 rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] p-6 shadow-xs flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-[#1E2638]">
-              <div>
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Vị trí cần ưu tiên tuyển dụng
-                </h2>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  Các vị trí đang mở có hồ sơ chờ kiểm tra hoặc SLA sắp hết
-                </p>
-              </div>
-              <Link
-                to="/recruitment-sessions"
-                className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
-              >
-                Mở kho phiên ↗
-              </Link>
-            </div>
-
-            {/* List of priority positions */}
-            <div className="mt-4 space-y-3.5">
-              {activeAssignedSessions.length === 0 ? (
-                <div className="py-12 text-center text-slate-400 dark:text-slate-500 text-xs">
-                  Hiện bạn chưa có phiên tuyển dụng nào đang mở trong thời gian này.
-                </div>
-              ) : (
-                activeAssignedSessions.slice(0, 4).map((s) => {
-                  const hired = s.hired_count || 0
-                  const headcount = s.headcount || 1
-                  const pct = Math.min(
-                    100,
-                    Math.round((hired / Math.max(1, headcount)) * 100),
-                  )
-                  const slaDays = getSlaRemainingDays(s, now)
-                  const badge = getCountdownBadge(slaDays)
-
-                  return (
-                    <div
-                      key={s.id}
-                      className="p-3.5 rounded-xl border border-slate-100 dark:border-[#1E2638] bg-slate-50/50 dark:bg-[#161D2B] hover:border-slate-200 dark:hover:border-[#263248] transition"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-slate-900 dark:text-slate-100 text-xs truncate">
-                              {s.jd_role || 'Vị trí tuyển dụng'}
-                            </span>
-                            {s.jd_level && (
-                              <span className="rounded bg-slate-200 dark:bg-[#1E293B] px-1.5 py-0.5 text-[10px] font-medium text-slate-700 dark:text-slate-300">
-                                {s.jd_level}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                            <span>
-                              HM:{' '}
-                              <strong className="text-slate-700 dark:text-slate-300 font-medium">
-                                {s.hiring_manager_name || 'Hiring Manager'}
-                              </strong>
-                            </span>
-                            <span>•</span>
-                            <span className="text-amber-600 dark:text-amber-400 font-semibold">
-                              {s.pending_cv_count || 0} hồ sơ chờ duyệt
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${badge.cls}`}
-                          >
-                            <span className={`h-1.5 w-1.5 rounded-full ${badge.dotCls}`} />
-                            {badge.text}
-                          </span>
-                        </div>
+                    <div className="hrmc-progress-row">
+                      <div className="hrmc-progress-meta">
+                        <span>
+                          Tiến độ: {hired}/{headcount} người
+                        </span>
+                        <strong>{pct}%</strong>
                       </div>
-
-                      {/* Progress Bar */}
-                      <div className="mt-3">
-                        <div className="flex items-center justify-between text-[11px] mb-1">
-                          <span className="text-slate-500 dark:text-slate-400">
-                            Tiến độ: {hired}/{headcount} người
-                          </span>
-                          <span className="font-semibold text-slate-700 dark:text-slate-200">
-                            {pct}%
-                          </span>
-                        </div>
-                        <div className="h-1.5 w-full bg-slate-200 dark:bg-[#1E293B] rounded-full overflow-hidden">
-                          <div
-                            className="h-full rounded-full transition-all bg-emerald-600"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
+                      <div className="hrmc-progress-track">
+                        <div
+                          className="hrmc-progress-fill"
+                          style={{ width: `${pct}%` }}
+                        />
                       </div>
                     </div>
-                  )
-                })
-              )}
+                  </div>
+                )
+              })}
             </div>
-          </div>
+          )}
 
-          <div className="mt-4 pt-3 border-t border-slate-100 dark:border-[#1E2638] flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span>
-              Đang phụ trách: <strong>{activeAssignedSessions.length} vị trí</strong>
-            </span>
-            <Link
-              to="/recruitment-sessions"
-              className="text-emerald-600 dark:text-emerald-400 hover:underline font-semibold"
-            >
-              Mở không gian tuyển dụng ↗
-            </Link>
-          </div>
-        </div>
+          <footer className="hrmc-panel-footer">
+            <span>{activeAssignedSessions.length} phiên đang mở</span>
+            <Link to="/recruitment-sessions">Xem tất cả phiên →</Link>
+          </footer>
+        </section>
       </div>
 
-      {/* Detail Table Section */}
-      <div className="rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] shadow-xs overflow-hidden">
-        {/* Table Tabs */}
-        <div className="flex items-center justify-between px-6 pt-5 pb-3 border-b border-slate-100 dark:border-[#1E2638] flex-wrap gap-3">
-          <div className="flex items-center gap-2">
+      {/* Detail Table Panel */}
+      <section className="hrmc-panel hrmc-twelve">
+        <header className="hrmc-panel-head">
+          <nav className="hrmc-tabs" role="tablist" aria-label="Nhóm phiên HR">
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTableTab === 'assigned'}
+              data-active={activeTableTab === 'assigned'}
               onClick={() => setActiveTableTab('assigned')}
-              className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
-                activeTableTab === 'assigned'
-                  ? 'bg-sky-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-[#1B212D]'
-              }`}
+              className="hrmc-tab"
             >
               Vị trí đang phụ trách ({activeAssignedSessions.length})
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTableTab === 'pending_cvs'}
+              data-active={activeTableTab === 'pending_cvs'}
               onClick={() => setActiveTableTab('pending_cvs')}
-              className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
-                activeTableTab === 'pending_cvs'
-                  ? 'bg-amber-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-[#1B212D]'
-              }`}
+              className="hrmc-tab"
             >
               Cần duyệt CV ({sessionsWithPendingCv.length})
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTableTab === 'expiring'}
+              data-active={activeTableTab === 'expiring'}
               onClick={() => setActiveTableTab('expiring')}
-              className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
-                activeTableTab === 'expiring'
-                  ? 'bg-rose-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-[#1B212D]'
-              }`}
+              className="hrmc-tab"
             >
               Sắp hết hạn SLA ({expiringSoonSessions.length})
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTableTab === 'completed'}
+              data-active={activeTableTab === 'completed'}
               onClick={() => setActiveTableTab('completed')}
-              className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
-                activeTableTab === 'completed'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-[#1B212D]'
-              }`}
+              className="hrmc-tab"
             >
               Đã hoàn thành ({completedSessions.length})
             </button>
-          </div>
-        </div>
+          </nav>
+        </header>
 
-        {/* Tab Content Tables */}
-        <div className="overflow-x-auto">
+        <div className="hrmc-table-scroll">
           {activeTableTab === 'assigned' && (
             <HrSessionsTable
               sessions={activeAssignedSessions}
               now={now}
-              emptyMessage="Không có phiên tuyển dụng nào đang phụ trách trong thời gian này."
+              emptyMessage="Không có phiên nào đang phụ trách."
             />
           )}
 
@@ -818,7 +646,7 @@ export default function HrDashboard() {
             <HrSessionsTable
               sessions={sessionsWithPendingCv}
               now={now}
-              emptyMessage="Tất cả các hồ sơ đã được xử lý xong, không có CV chờ kiểm tra."
+              emptyMessage="Không có hồ sơ chờ kiểm tra."
             />
           )}
 
@@ -826,7 +654,7 @@ export default function HrDashboard() {
             <HrSessionsTable
               sessions={expiringSoonSessions}
               now={now}
-              emptyMessage="Không có phiên tuyển dụng nào sắp hết hạn SLA dưới 5 ngày."
+              emptyMessage="Không có phiên nào sắp hết hạn SLA."
             />
           )}
 
@@ -834,11 +662,11 @@ export default function HrDashboard() {
             <HrSessionsTable
               sessions={completedSessions}
               now={now}
-              emptyMessage="Chưa có phiên tuyển dụng nào hoàn tất chỉ tiêu trong thời gian này."
+              emptyMessage="Chưa có phiên nào hoàn tất chỉ tiêu."
             />
           )}
         </div>
-      </div>
+      </section>
     </main>
   )
 }
@@ -853,40 +681,25 @@ function HrSessionsTable({
   emptyMessage: string
 }) {
   if (sessions.length === 0) {
-    return (
-      <div className="py-12 px-6 text-center text-slate-400 dark:text-slate-500 text-xs">
-        <svg
-          className="mx-auto h-8 w-8 text-slate-300 dark:text-slate-600 mb-2"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="1.5"
-            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-          />
-        </svg>
-        <p>{emptyMessage}</p>
-      </div>
-    )
+    return <p className="hrmc-message">{emptyMessage}</p>
   }
 
   return (
-    <table className="w-full text-left text-xs border-collapse">
+    <table>
       <thead>
-        <tr className="border-b border-slate-200/80 dark:border-[#222E42] bg-slate-50/70 dark:bg-[#101725] text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-          <th className="px-5 py-3.5">Vị trí & Cấp bậc</th>
-          <th className="px-4 py-3.5">Kỹ năng</th>
-          <th className="px-4 py-3.5">Hiring Manager</th>
-          <th className="px-4 py-3.5">Tiến độ tuyển dụng</th>
-          <th className="px-4 py-3.5">Hồ sơ ứng viên</th>
-          <th className="px-4 py-3.5">Thời hạn SLA</th>
-          <th className="px-5 py-3.5 text-right">Thao tác</th>
+        <tr>
+          <th>Vị trí &amp; Cấp bậc</th>
+          <th>Kỹ năng</th>
+          <th>Hiring Manager</th>
+          <th>Tiến độ tuyển dụng</th>
+          <th>Hồ sơ ứng viên</th>
+          <th>Thời hạn SLA</th>
+          <th>
+            <span className="sr-only">Thao tác</span>
+          </th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-slate-100 dark:divide-[#1C2638]">
+      <tbody>
         {sessions.map((s) => {
           const hired = s.hired_count || 0
           const headcount = s.headcount || 1
@@ -898,113 +711,73 @@ function HrSessionsTable({
           const badge = getCountdownBadge(slaRemainingDays)
 
           return (
-            <tr
-              key={s.id}
-              className="hover:bg-slate-50/50 dark:hover:bg-[#182235]/60 transition duration-100"
-            >
-              {/* Position & Level */}
-              <td className="px-5 py-3.5">
-                <div>
-                  <span className="font-semibold text-slate-900 dark:text-slate-100 block text-[13px]">
-                    {s.jd_role || 'Vị trí tuyển dụng'}
-                  </span>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    {s.jd_level && (
-                      <span className="rounded bg-slate-100 dark:bg-[#1E293B] px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300">
-                        {s.jd_level}
-                      </span>
-                    )}
-                    <span className="font-mono text-[11px] text-slate-400 dark:text-slate-500">
-                      #{s.intake_code || s.id.slice(0, 8)}
-                    </span>
-                  </div>
-                </div>
+            <tr key={s.id}>
+              <td>
+                <strong>{s.jd_role || 'Vị trí tuyển dụng'}</strong>
+                <small>
+                  {s.jd_level ? `${s.jd_level} · ` : ''}#
+                  {(s.intake_code || s.id).slice(-6)}
+                </small>
               </td>
 
-              {/* Skills */}
-              <td className="px-4 py-3.5">
-                <div className="flex flex-wrap gap-1 max-w-[180px]">
+              <td>
+                <div className="hrmc-badge-stack">
                   {(s.jd_skills || []).slice(0, 3).map((sk) => (
-                    <span
-                      key={sk}
-                      className="rounded bg-slate-100 dark:bg-[#1E293B] px-1.5 py-0.5 text-[10px] text-slate-600 dark:text-slate-300"
-                    >
+                    <span key={sk} className="hrmc-badge neutral">
                       {sk}
                     </span>
                   ))}
                   {(s.jd_skills || []).length > 3 && (
-                    <span className="rounded bg-slate-100 dark:bg-[#1E293B] px-1 py-0.5 text-[10px] text-slate-500">
+                    <span className="hrmc-badge neutral">
                       +{(s.jd_skills || []).length - 3}
                     </span>
                   )}
-                  {(!s.jd_skills || s.jd_skills.length === 0) && (
-                    <span className="text-slate-400 text-[11px]">—</span>
-                  )}
+                  {(!s.jd_skills || s.jd_skills.length === 0) && '—'}
                 </div>
               </td>
 
-              {/* Hiring Manager */}
-              <td className="px-4 py-3.5">
-                <span className="text-slate-700 dark:text-slate-300 font-medium">
-                  {s.hiring_manager_name || (
-                    <i className="text-slate-400">Chưa chỉ định</i>
-                  )}
-                </span>
-              </td>
+              <td>{s.hiring_manager_name || 'Chưa chỉ định'}</td>
 
-              {/* Progress */}
-              <td className="px-4 py-3.5 min-w-[130px]">
-                <div className="flex items-center justify-between text-[11px] mb-1">
-                  <span className="font-medium text-slate-600 dark:text-slate-400">
-                    {hired}/{headcount} người
-                  </span>
-                  <span className="font-bold text-slate-700 dark:text-slate-300">
-                    {progressPercent}%
-                  </span>
-                </div>
-                <div className="h-1.5 w-full bg-slate-100 dark:bg-[#1E293B] rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all bg-emerald-600"
-                    style={{ width: `${progressPercent}%` }}
-                  />
-                </div>
-              </td>
-
-              {/* Candidates */}
-              <td className="px-4 py-3.5">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">
-                    {s.total_cv_count || 0}
-                  </span>
-                  <span className="text-slate-400">hồ sơ</span>
-                  {s.pending_cv_count > 0 && (
-                    <span className="rounded-full bg-amber-500/10 dark:bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-400">
-                      {s.pending_cv_count} chờ duyệt
+              <td style={{ minWidth: 140 }}>
+                <div className="hrmc-progress-row">
+                  <div className="hrmc-progress-meta">
+                    <span>
+                      {hired}/{headcount} người
                     </span>
-                  )}
+                    <strong>{progressPercent}%</strong>
+                  </div>
+                  <div className="hrmc-progress-track">
+                    <div
+                      className="hrmc-progress-fill"
+                      style={{ width: `${progressPercent}%` }}
+                    />
+                  </div>
                 </div>
               </td>
 
-              {/* SLA */}
-              <td className="px-4 py-3.5">
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${badge.cls}`}
-                >
-                  <span className={`h-1.5 w-1.5 rounded-full ${badge.dotCls}`} />
+              <td>
+                <strong>{s.total_cv_count || 0} hồ sơ</strong>
+                {s.pending_cv_count > 0 && (
+                  <small>{s.pending_cv_count} chờ duyệt</small>
+                )}
+              </td>
+
+              <td>
+                <span className={`hrmc-badge ${badge.variant}`}>
                   {badge.text}
                 </span>
-                <div className="text-[10px] font-mono text-slate-400 mt-0.5">
+                <small>
                   {formatDate(s.sla_due_at || s.application_deadline)}
-                </div>
+                </small>
               </td>
 
-              {/* Actions */}
-              <td className="px-5 py-3.5 text-right">
+              <td>
                 <Link
                   to="/recruitment-sessions"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-semibold shadow-xs transition"
+                  search={{ session_id: s.id }}
+                  aria-label={`Mở phiên ${s.jd_role || ''}`}
                 >
-                  Chi tiết ↗
+                  ↗
                 </Link>
               </td>
             </tr>
@@ -1014,4 +787,3 @@ function HrSessionsTable({
     </table>
   )
 }
-

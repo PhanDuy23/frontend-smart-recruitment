@@ -109,7 +109,7 @@ export const SessionJdModal: FC<SessionJdModalProps> = ({
           {jdModalView === 'file' ? (
             loadingJdPdf ? (
               <div className="py-12 px-5 text-center text-slate-500 dark:text-slate-400 text-[13.5px]">
-                Đang tạo bản xem trước file PDF...
+                Đang tải bản xem trước PDF...
               </div>
             ) : jdPdfUrl ? (
               <div>
@@ -121,13 +121,12 @@ export const SessionJdModal: FC<SessionJdModalProps> = ({
               </div>
             ) : (
               <div className="py-9 px-5 text-center text-slate-500 dark:text-slate-400 text-[13.5px]">
-                Không thể hiển thị bản xem trước PDF. Bạn có thể chuyển sang
-                tab &ldquo;Xem thông tin JD&rdquo;.
+                Không thể hiển thị PDF — xem tại tab &ldquo;Xem thông tin JD&rdquo;.
               </div>
             )
           ) : loadingJdModal ? (
             <div className="py-9 px-5 text-center text-slate-500 dark:text-slate-400 text-[13.5px]">
-              Đang tải nội dung mô tả công việc (JD)...
+              Đang tải JD...
             </div>
           ) : (
             <>

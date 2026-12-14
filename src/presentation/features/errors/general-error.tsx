@@ -1,4 +1,3 @@
-import { m } from '@/paraglide/messages'
 import { useNavigate, useRouter } from '@tanstack/react-router'
 import { clearAuthStorage } from '@/shared/auth-storage'
 
@@ -40,16 +39,16 @@ export function GeneralError({ minimal = false, error, reset }: GeneralErrorProp
           </h1>
         )}
         <span className="font-semibold text-xl text-slate-800 dark:text-slate-100">
-          {m.error_general_title()}
+          Đã xảy ra lỗi
         </span>
         <p className="text-center max-w-md text-sm text-slate-500 dark:text-slate-400">
-          {m.error_general_description()}
+          Vui lòng thử lại sau.
         </p>
 
         {import.meta.env.DEV && errorMessage && (
           <details className="mt-4 max-w-xl w-full text-left">
             <summary className="cursor-pointer text-xs font-medium text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 select-none">
-              Chi tiết kỹ thuật (dành cho lập trình viên)
+              Chi tiết kỹ thuật
             </summary>
             <div className="mt-2 rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/80 dark:bg-rose-950/30 p-3.5 text-xs font-mono text-rose-800 dark:text-rose-300 overflow-auto max-h-48">
               <p className="break-all font-semibold">{errorMessage}</p>
@@ -78,14 +77,14 @@ export function GeneralError({ minimal = false, error, reset }: GeneralErrorProp
               className="px-4 py-2 rounded-xl text-sm font-medium border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
               onClick={() => history.go(-1)}
             >
-              {m.error_go_back()}
+              Quay lại
             </button>
             <button
               type="button"
               className="px-4 py-2 rounded-xl text-sm font-medium border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
               onClick={() => navigate({ to: '/' })}
             >
-              {m.error_back_home()}
+              Về trang chủ
             </button>
             <button
               type="button"
