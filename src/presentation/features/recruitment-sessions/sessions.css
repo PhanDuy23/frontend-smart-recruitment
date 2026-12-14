@@ -23,7 +23,7 @@
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: #059669;
+  color: #0D9488;
   text-transform: uppercase;
   margin-bottom: 4px;
 }
@@ -75,13 +75,13 @@
 }
 
 .rs-btn-primary {
-  background: #059669;
+  background: #0D9488;
   color: white;
   box-shadow: none;
 }
 
 .rs-btn-primary:hover:not(:disabled) {
-  background: #047857;
+  background: #0F766E;
 }
 
 .rs-btn-secondary {
@@ -151,8 +151,8 @@
 
 .rs-search-input:focus {
   background: white;
-  border-color: #059669;
-  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+  border-color: #0D9488;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
 }
 
 .rs-filter-select {
@@ -167,7 +167,7 @@
 }
 
 .rs-filter-select:focus {
-  border-color: #059669;
+  border-color: #0D9488;
 }
 
 /* Session Cards Grid */
@@ -226,7 +226,7 @@
 }
 
 .rs-session-card:hover .rs-card-title {
-  color: #059669;
+  color: #0D9488;
 }
 
 .rs-card-level-tag {
@@ -236,9 +236,9 @@
   border-radius: 6px;
   font-size: 11px;
   font-weight: 600;
-  background: #ecfdf5;
-  color: #047857;
-  border: 1px solid #a7f3d0;
+  background: #F0FDFA;
+  color: #0F766E;
+  border: 1px solid #CCFBF1;
   white-space: nowrap;
 }
 
@@ -282,8 +282,8 @@
   font-family: 'JetBrains Mono', monospace;
   font-size: 11.5px;
   font-weight: 600;
-  color: #047857;
-  background: #ecfdf5;
+  color: #0F766E;
+  background: #F0FDFA;
   padding: 2px 7px;
   border-radius: 5px;
 }
@@ -307,13 +307,13 @@
 }
 
 .rs-status-badge-dot.open {
-  background: #ecfdf5;
-  color: #047857;
+  background: #F0FDFA;
+  color: #0F766E;
   border-color: rgba(167, 243, 208, 0.7);
 }
 
 .rs-status-badge-dot.open .dot {
-  background: #10b981;
+  background: #0D9488;
 }
 
 .rs-status-badge-dot.closed {
@@ -368,12 +368,12 @@
 .rs-progress-fill {
   height: 100%;
   border-radius: 9999px;
-  background: linear-gradient(90deg, #10b981, #059669);
+  background: #0D9488;
   transition: width 0.3s ease;
 }
 
 .rs-progress-fill.done {
-  background: linear-gradient(90deg, #10b981, #059669);
+  background: #0D9488;
 }
 
 /* Skills Pills */
@@ -448,9 +448,9 @@
   display: inline-flex;
   align-items: center;
   font-weight: 600;
-  color: #047857;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
+  color: #0F766E;
+  background: #F0FDFA;
+  border: 1px solid #CCFBF1;
   padding: 5px 12px;
   border-radius: 7px;
   font-size: 11.5px;
@@ -459,8 +459,8 @@
 }
 
 .rs-card-cv-counter:hover {
-  background: #d1fae5;
-  border-color: #6ee7b7;
+  background: #CCFBF1;
+  border-color: #2DD4BF;
   color: #065f46;
 }
 
@@ -669,9 +669,9 @@
 }
 
 .rs-cv-status-tag.approved {
-  background: #ecfdf5;
-  color: #059669;
-  border: 1px solid #a7f3d0;
+  background: #F0FDFA;
+  color: #0D9488;
+  border: 1px solid #CCFBF1;
 }
 
 .rs-cv-status-tag.rejected {
@@ -696,7 +696,7 @@
 
 .rs-cv-status-text.approved,
 .rs-cv-status-text.accepted {
-  color: #059669;
+  color: #0D9488;
 }
 
 .rs-cv-status-text.rejected,
@@ -738,17 +738,17 @@
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  background: #ecfdf5;
-  color: #059669;
-  border: 1px solid #a7f3d0;
+  background: #F0FDFA;
+  color: #0D9488;
+  border: 1px solid #CCFBF1;
   transition: all 0.15s;
 }
 
 .rs-btn-cv-approve:hover:not(:disabled) {
-  background: #059669;
+  background: #0D9488;
   color: white;
-  border-color: #059669;
-  box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);
+  border-color: #0D9488;
+  box-shadow: 0 2px 6px rgba(13, 148, 136, 0.25);
 }
 
 .rs-btn-cv-reject {
@@ -1044,8 +1044,8 @@
 
 .dark .rs-search-input:focus {
   background: #0e1522;
-  border-color: #059669;
-  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+  border-color: #0D9488;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
 }
 
 .dark .rs-search-wrap svg {
@@ -1059,7 +1059,7 @@
 }
 
 .dark .rs-filter-select:focus {
-  border-color: #059669;
+  border-color: #0D9488;
 }
 
 .dark .rs-session-card {
@@ -1078,7 +1078,7 @@
 }
 
 .dark .rs-session-card:hover .rs-card-title {
-  color: #34d399;
+  color: #2DD4BF;
 }
 
 .dark .rs-card-subtitle {
@@ -1240,15 +1240,15 @@
 }
 
 .dark .rs-btn-cv-approve {
-  background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
-  border-color: rgba(16, 185, 129, 0.3);
+  background: rgba(13, 148, 136, 0.15);
+  color: #2DD4BF;
+  border-color: rgba(13, 148, 136, 0.3);
 }
 
 .dark .rs-btn-cv-approve:hover:not(:disabled) {
-  background: #059669;
+  background: #0D9488;
   color: #ffffff;
-  border-color: #059669;
+  border-color: #0D9488;
 }
 
 .dark .rs-btn-cv-reject {
@@ -1364,8 +1364,8 @@
 }
 
 .dark .rs-form-control:focus {
-  border-color: #059669;
-  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+  border-color: #0D9488;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
 }
 
 .dark .rs-detail-item {
@@ -1386,9 +1386,9 @@
 }
 
 .dark .rs-status-badge-dot.open {
-  background: rgba(5, 150, 105, 0.15);
-  color: #34d399;
-  border-color: rgba(5, 150, 105, 0.3);
+  background: rgba(13, 148, 136, 0.15);
+  color: #2DD4BF;
+  border-color: rgba(13, 148, 136, 0.3);
 }
 
 .dark .rs-status-badge-dot.closed {
@@ -1403,9 +1403,9 @@
 }
 
 .dark .rs-card-level-tag {
-  background: rgba(5, 150, 105, 0.15);
-  color: #34d399;
-  border-color: rgba(5, 150, 105, 0.3);
+  background: rgba(13, 148, 136, 0.15);
+  color: #2DD4BF;
+  border-color: rgba(13, 148, 136, 0.3);
 }
 
 .dark .rs-card-level-tag.unranked {
@@ -1415,8 +1415,8 @@
 }
 
 .dark .rs-card-code {
-  background: rgba(5, 150, 105, 0.12);
-  color: #34d399;
+  background: rgba(13, 148, 136, 0.12);
+  color: #2DD4BF;
 }
 
 .dark .rs-card-dates-row {
@@ -1432,7 +1432,7 @@
 }
 
 .dark .rs-session-card:hover .rs-card-title {
-  color: #34d399;
+  color: #2DD4BF;
 }
 
 .dark .rs-card-footer {
@@ -1445,15 +1445,15 @@
 }
 
 .dark .rs-card-cv-counter {
-  background: rgba(5, 150, 105, 0.12);
-  color: #34d399;
-  border-color: rgba(5, 150, 105, 0.25);
+  background: rgba(13, 148, 136, 0.12);
+  color: #2DD4BF;
+  border-color: rgba(13, 148, 136, 0.25);
 }
 
 .dark .rs-card-cv-counter:hover {
-  background: rgba(5, 150, 105, 0.22);
-  border-color: rgba(5, 150, 105, 0.4);
-  color: #6ee7b7;
+  background: rgba(13, 148, 136, 0.22);
+  border-color: rgba(13, 148, 136, 0.4);
+  color: #2DD4BF;
 }
 
 .dark .rs-mini-avatar {

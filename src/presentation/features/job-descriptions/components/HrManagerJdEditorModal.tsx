@@ -434,7 +434,7 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
       >
         <header>
           <div>
-            <p className="ws-eyebrow">HR MANAGER / HOÀN THIỆN & DUYỆT JD</p>
+            <p className="ws-eyebrow">HOÀN THIỆN & DUYỆT JD</p>
             <h2 id="hrm-jd-title">{jd.role}</h2>
           </div>
           <button
@@ -733,18 +733,18 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                           value={form.contact_email}
                           disabled={!editable || busy}
                           onChange={(e) => set('contact_email', e.target.value)}
-                          placeholder="Ví dụ: hr@company.com"
+                          placeholder="hr@company.com"
                         />
                       </label>
                       <label>
-                        Số điện thoại liên hệ (tuỳ chọn)
+                        Số điện thoại liên hệ
                         <input
                           type="tel"
                           maxLength={30}
                           value={form.contact_phone}
                           disabled={!editable || busy}
                           onChange={(e) => set('contact_phone', e.target.value)}
-                          placeholder="Ví dụ: +84 912 345 678"
+                          placeholder="+84 912 345 678"
                         />
                       </label>
                     </div>
@@ -769,7 +769,7 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                   <div className="hrm-hm-card">
                     <div className="hrm-hm-card-header">
                       <div>
-                        <p className="ws-eyebrow">THÔNG TIN TỪ HM (JD V2)</p>
+                        <p className="ws-eyebrow">THÔNG TIN TỪ HIRING MANAGER</p>
                         <h3 className="hrm-hm-title">{jd.role}</h3>
                       </div>
                       <div className="hrm-hm-badges">
@@ -1053,10 +1053,10 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                     disabled={busy}
                     onChange={(e) => setAssignedHrId(e.target.value)}
                   >
-                    <option value="">Phân công HR (Chọn HR...)</option>
+                    <option value="">Phân công HR...</option>
                     {hrsList.map((hr) => (
                       <option key={hr.id} value={hr.id}>
-                        Phân công: {hr.fullname}
+                        {hr.fullname}
                       </option>
                     ))}
                   </select>
@@ -1088,7 +1088,7 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
         }
         description={
           rejectMode === 'REQUESTED_CHANGES'
-            ? 'Nhập các nội dung cần Hiring Manager bổ sung hoặc chỉnh sửa lại trước khi gửi tiếp.'
+            ? 'Nhập nội dung cần Hiring Manager chỉnh sửa.'
             : undefined
         }
         confirmText={

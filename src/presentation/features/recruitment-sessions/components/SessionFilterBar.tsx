@@ -46,7 +46,7 @@ export const SessionFilterBar: FC<SessionFilterBarProps> = ({
             aria-label="Tìm kiếm phiên tuyển dụng"
             type="text"
             className="rs-search-input"
-            placeholder="Tìm kiếm theo vị trí hoặc mã intake..."
+            placeholder="Tìm vị trí hoặc mã intake..."
             value={sessionSearch}
             onChange={(e) => setSessionSearch(e.target.value)}
           />
@@ -60,8 +60,8 @@ export const SessionFilterBar: FC<SessionFilterBarProps> = ({
           onChange={(e) => setSessionStatusFilter(e.target.value)}
         >
           <option value="ALL">Tất cả trạng thái</option>
-          <option value="OPEN">Đang mở (OPEN)</option>
-          <option value="CLOSED">Đã kết thúc (CLOSED)</option>
+          <option value="OPEN">Đang mở</option>
+          <option value="CLOSED">Đã kết thúc</option>
         </select>
 
         {!isHr && (
@@ -72,7 +72,7 @@ export const SessionFilterBar: FC<SessionFilterBarProps> = ({
             value={sessionHrFilter}
             onChange={(e) => setSessionHrFilter(e.target.value)}
           >
-            <option value="ALL">Tất cả HR phụ trách</option>
+            <option value="ALL">Tất cả HR</option>
             {hrFilterOptions.map((hr) => (
               <option key={hr.id} value={hr.id}>
                 {hr.name}

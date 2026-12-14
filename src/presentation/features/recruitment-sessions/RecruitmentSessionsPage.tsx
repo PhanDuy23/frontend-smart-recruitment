@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { keepPreviousData } from '@tanstack/react-query'
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
+import {
+  CV_LIST_GC_TIME,
+  CV_LIST_STALE_TIME,
+  invalidateCvListCaches,
+} from '@/presentation/features/cv/cvQueryCache'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { useRepository } from '@/di/RepositoriesProvider'
 import { getRolePermissions } from '@/shared/permissions'
@@ -11,9 +16,17 @@ import {
   type SessionFormOptions,
   type SessionJdDetail,
 } from '@/domain/models/RecruitmentSession'
-import { type CVDetail, type CVFilterRequest } from '@/domain/models/CV'
+import { Endpoints } from '@/shared/endpoints'
+import {
+  type CVDetail,
+  type CVFilterRequest,
+  type CVFilterResponse,
+  type CvStatus,
+} from '@/domain/models/CV'
 import CVFilterBar from '@/presentation/features/cv/components/CVFilterBar'
 import CVDetailModal from '@/presentation/features/cv/components/CVDetailModal'
+import { JdCvMatchModal } from '@/presentation/features/cv/components/JdCvMatchModal'
+import { CvScoreDetailModal } from '@/presentation/features/cv/components/CvScoreDetailModal'
 import { CvOcrReviewModal } from '@/presentation/features/cv/components/CvOcrReviewModal'
 import { toast } from 'sonner'
 import { ConfirmModal } from '@/presentation/components/modal/ConfirmModal'
@@ -36,8 +49,12 @@ import {
 } from './components'
 import './sessions.css'
 
-export default function RecruitmentSessionsPage() {
+export default function RecruitmentSessionsPage({
+  initialSessionId,
+  initialHrId,
+}: { initialSessionId?: string; initialHrId?: string } = {}) {
   const { user } = useAuth()
+  const queryClient = useQueryClient()
   const { recruitmentSessionRepository, cvRepository } = useRepository()
 
   const perms = getRolePermissions(user?.role)
@@ -61,7 +78,12 @@ export default function RecruitmentSessionsPage() {
   })
 
   // Active Session for CV List View
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(null)
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(
+    initialSessionId ?? null,
+  )
+  useEffect(() => {
+    setActiveSessionId(initialSessionId ?? null)
+  }, [initialSessionId])
   const activeSession = useMemo(
     () => sessions.find((s) => s.id === activeSessionId) || null,
     [sessions, activeSessionId],
@@ -73,12 +95,14 @@ export default function RecruitmentSessionsPage() {
   const [cvPage, setCvPage] = useState(1)
   const [cvPageSize, setCvPageSize] = useState(10)
   const [selectedCv, setSelectedCv] = useState<CVDetail | null>(null)
+  const [jdMatchCv, setJdMatchCv] = useState<CVDetail | null>(null)
+  const [scoreDetailCv, setScoreDetailCv] = useState<CVDetail | null>(null)
 
   const cvFilterRequestBody: CVFilterRequest = useMemo(
     () =>
       activeSessionId
         ? buildFilterRequest(cvFilters, cvPage, cvPageSize, activeSessionId)
-        : { page: 1, page_size: 10, expand: 'full' },
+        : { page: 1, page_size: 10, expand: 'basic' },
     [cvFilters, cvPage, cvPageSize, activeSessionId],
   )
 
@@ -88,16 +112,18 @@ export default function RecruitmentSessionsPage() {
     isFetching: isFetchingCvs,
     isError: isCvFilterError,
     error: cvFilterError,
-    refetch: refetchSessionCvs,
+    refetch: refetchBasicCvs,
   } = cvRepository.filter(cvFilterRequestBody, {
     enabled: Boolean(activeSessionId),
     retry: 1,
+    staleTime: CV_LIST_STALE_TIME,
+    gcTime: CV_LIST_GC_TIME,
     placeholderData: keepPreviousData,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   })
 
-  const sessionCvs = useMemo(() => {
+  const basicCvs = useMemo(() => {
     const raw = cvFilterResponse?.data ?? []
     const seen = new Set<string>()
     return raw.filter((cv) => {
@@ -106,6 +132,237 @@ export default function RecruitmentSessionsPage() {
       return true
     })
   }, [cvFilterResponse])
+
+  const basicCvIds = useMemo(() => basicCvs.map((cv) => cv.id), [basicCvs])
+
+  const phase2HydrateRequest: CVFilterRequest = useMemo(
+    () => ({
+      recruitment_session_id: activeSessionId ?? undefined,
+      page: 1,
+      page_size: Math.max(basicCvIds.length, 1),
+      expand: 'full',
+      cv: basicCvIds.length > 0 ? { ids: basicCvIds } : undefined,
+    }),
+    [activeSessionId, basicCvIds],
+  )
+
+  const {
+    data: hydratedResponse,
+    refetch: refetchHydratedCvs,
+  } = cvRepository.filter(phase2HydrateRequest, {
+    enabled: Boolean(
+      activeSessionId && basicCvIds.length > 0 && !isFetchingCvs,
+    ),
+    retry: 0,
+    staleTime: CV_LIST_STALE_TIME,
+    gcTime: CV_LIST_GC_TIME,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  })
+
+  const sessionCvs = useMemo(() => {
+    const hydratedById = new Map<string, CVDetail>()
+    for (const fullItem of hydratedResponse?.data ?? []) {
+      hydratedById.set(fullItem.id, fullItem)
+    }
+    return basicCvs.map((basic) => {
+      const full = hydratedById.get(basic.id)
+      if (!full) return basic
+      return {
+        ...full,
+        jd_match: full.jd_match ?? basic.jd_match ?? null,
+        final_score: full.final_score ?? basic.final_score ?? null,
+        _hydratedFull: true,
+      }
+    })
+  }, [basicCvs, hydratedResponse])
+
+  const refetchSessionCvs = useCallback(async () => {
+    invalidateCvListCaches(queryClient)
+    const res = await refetchBasicCvs()
+    const ids = (res.data?.data ?? []).map((c) => c.id)
+    if (ids.length > 0) {
+      void refetchHydratedCvs()
+    }
+  }, [queryClient, refetchBasicCvs, refetchHydratedCvs])
+
+  const applyCvChangeLocally = useCallback(
+    (
+      targetIds: string[],
+      nextStatus?: CvStatus | string | null,
+      updatedCv?: CVDetail,
+    ) => {
+      if (targetIds.length === 0) return
+
+      const idSet = new Set(targetIds)
+      const cvFilterQueryKey = [
+        Endpoints.CV.FILTER,
+        'POST',
+        cvFilterRequestBody,
+      ] as const
+      const hydrateQueryKey = [
+        Endpoints.CV.FILTER,
+        'POST',
+        phase2HydrateRequest,
+      ] as const
+
+      const prevBasic =
+        queryClient.getQueryData<CVFilterResponse<CVDetail>>(cvFilterQueryKey)
+      const prevHydrated =
+        queryClient.getQueryData<CVFilterResponse<CVDetail>>(hydrateQueryKey)
+
+      const resolvedStatus = (updatedCv?.status ?? nextStatus) as
+        | CvStatus
+        | undefined
+      const filterStatusUpper = String(cvFilters.status || '').toUpperCase()
+      const nextStatusUpper = resolvedStatus
+        ? String(resolvedStatus).toUpperCase()
+        : ''
+
+      const matchesCurrentStatusFilter =
+        !resolvedStatus ||
+        filterStatusUpper === '' ||
+        (filterStatusUpper === 'ACTIVE'
+          ? nextStatusUpper === 'ACTIVE' || nextStatusUpper === 'DRAFT'
+          : nextStatusUpper === filterStatusUpper)
+
+      // Mark background caches stale first so freshly written setQueryData below stays valid.
+      invalidateCvListCaches(queryClient, {
+        skipKey: cvFilterQueryKey,
+        refetchType: 'none',
+      })
+
+      const patchItem = (item: CVDetail): CVDetail => {
+        if (!idSet.has(item.id)) return item
+        if (updatedCv && updatedCv.id === item.id) {
+          return {
+            ...item,
+            ...updatedCv,
+            jd_match: updatedCv.jd_match ?? item.jd_match ?? null,
+            final_score: updatedCv.final_score ?? item.final_score ?? null,
+          }
+        }
+        return resolvedStatus ? { ...item, status: resolvedStatus } : item
+      }
+
+      const previousStatuses = new Map<string, string>()
+      for (const item of sessionCvs) {
+        if (idSet.has(item.id)) {
+          previousStatuses.set(item.id, String(item.status || '').toUpperCase())
+        }
+      }
+
+      if (prevBasic) {
+        let nextData: CVDetail[]
+        let nextTotal = prevBasic.pagination?.total ?? prevBasic.data.length
+
+        if (matchesCurrentStatusFilter) {
+          nextData = prevBasic.data.map(patchItem)
+        } else {
+          const beforeCount = prevBasic.data.length
+          nextData = prevBasic.data.filter((item) => !idSet.has(item.id))
+          const removedCount = beforeCount - nextData.length
+          nextTotal = Math.max(0, nextTotal - removedCount)
+        }
+
+        const remainingIds: string[] = []
+        const seen = new Set<string>()
+        for (const item of nextData) {
+          if (!seen.has(item.id)) {
+            seen.add(item.id)
+            remainingIds.push(item.id)
+          }
+        }
+
+        if (matchesCurrentStatusFilter && prevHydrated) {
+          queryClient.setQueryData<CVFilterResponse<CVDetail>>(
+            hydrateQueryKey,
+            {
+              ...prevHydrated,
+              data: prevHydrated.data.map(patchItem),
+            },
+          )
+        } else if (!matchesCurrentStatusFilter && prevHydrated && remainingIds.length > 0) {
+          const remainingIdSet = new Set(remainingIds)
+          const remainingHydrated = prevHydrated.data.filter((item) =>
+            remainingIdSet.has(item.id),
+          )
+          if (remainingHydrated.length === remainingIds.length) {
+            const nextHydrateBody: CVFilterRequest = {
+              recruitment_session_id: activeSessionId ?? undefined,
+              page: 1,
+              page_size: Math.max(remainingIds.length, 1),
+              expand: 'full',
+              cv: { ids: remainingIds },
+            }
+            queryClient.setQueryData<CVFilterResponse<CVDetail>>(
+              [Endpoints.CV.FILTER, 'POST', nextHydrateBody],
+              {
+                ...prevHydrated,
+                data: remainingHydrated,
+                pagination: {
+                  ...prevHydrated.pagination,
+                  total: remainingHydrated.length,
+                  page_size: Math.max(remainingIds.length, 1),
+                },
+              },
+            )
+          }
+        }
+
+        queryClient.setQueryData<CVFilterResponse<CVDetail>>(cvFilterQueryKey, {
+          ...prevBasic,
+          data: nextData,
+          pagination: {
+            ...prevBasic.pagination,
+            total: nextTotal,
+          },
+        })
+      }
+
+      if (activeSessionId && nextStatusUpper) {
+        let pendingDelta = 0
+        let hiredDelta = 0
+        for (const prevUpper of previousStatuses.values()) {
+          const wasPending = prevUpper === 'ACTIVE' || prevUpper === 'DRAFT'
+          const isPending =
+            nextStatusUpper === 'ACTIVE' || nextStatusUpper === 'DRAFT'
+          if (wasPending && !isPending) pendingDelta -= 1
+          else if (!wasPending && isPending) pendingDelta += 1
+
+          const wasHired = prevUpper === 'HIRED'
+          const isHired = nextStatusUpper === 'HIRED'
+          if (!wasHired && isHired) hiredDelta += 1
+          else if (wasHired && !isHired) hiredDelta -= 1
+        }
+        if (pendingDelta !== 0 || hiredDelta !== 0) {
+          setSessions((prev) =>
+            prev.map((s) =>
+              s.id === activeSessionId
+                ? {
+                    ...s,
+                    pending_cv_count: Math.max(
+                      0,
+                      s.pending_cv_count + pendingDelta,
+                    ),
+                    hired_count: Math.max(0, s.hired_count + hiredDelta),
+                  }
+                : s,
+            ),
+          )
+        }
+      }
+    },
+    [
+      activeSessionId,
+      cvFilterRequestBody,
+      cvFilters.status,
+      phase2HydrateRequest,
+      queryClient,
+      sessionCvs,
+    ],
+  )
+
   const totalCvs = cvFilterResponse?.pagination?.total ?? 0
 
   const handleCvFiltersChange = useCallback((next: CVFilterFormState) => {
@@ -124,7 +381,9 @@ export default function RecruitmentSessionsPage() {
   const [jdPdfUrl, setJdPdfUrl] = useState<string | null>(null)
   const [loadingJdPdf, setLoadingJdPdf] = useState(false)
 
-  const [createModalOpen, setCreateModalOpen] = useState(false)
+  const [createModalOpen, setCreateModalOpen] = useState(
+    Boolean(isHrManager && initialHrId),
+  )
   const [uploadCvModalOpen, setUploadCvModalOpen] = useState(false)
   const [reviewingOcrCv, setReviewingOcrCv] = useState<CVDetail | null>(null)
 
@@ -146,7 +405,19 @@ export default function RecruitmentSessionsPage() {
           signal,
         )
         if (signal?.aborted) return
-        setSessions(res.items || [])
+        const items = res.items || []
+        if (
+          initialSessionId &&
+          !items.some((item) => item.id === initialSessionId)
+        ) {
+          const target = await recruitmentSessionRepository.detail(
+            initialSessionId,
+            signal,
+          )
+          if (signal?.aborted) return
+          items.push(target)
+        }
+        setSessions(items)
       } catch (err: any) {
         if (
           signal?.aborted ||
@@ -169,7 +440,7 @@ export default function RecruitmentSessionsPage() {
         }
       }
     },
-    [recruitmentSessionRepository],
+    [recruitmentSessionRepository, initialSessionId],
   )
 
 
@@ -184,7 +455,7 @@ export default function RecruitmentSessionsPage() {
         // Non-fatal if options fail
       }
     },
-    [recruitmentSessionRepository],
+    [recruitmentSessionRepository, initialSessionId],
   )
 
   useEffect(() => {
@@ -255,7 +526,7 @@ export default function RecruitmentSessionsPage() {
   }
 
   const handleRefresh = () => {
-    toast.info('Đang làm mới danh sách dữ liệu...')
+    toast.info('Đang làm mới...')
     if (activeSessionId) {
       refetchSessionCvs()
       fetchSessions()
@@ -445,6 +716,7 @@ export default function RecruitmentSessionsPage() {
   const handleCreateSessionSubmit = async (payload: CreateSessionPayload) => {
     try {
       const created = await recruitmentSessionRepository.create(payload)
+      void queryClient.invalidateQueries({ queryKey: ['recruitment-operations'] })
       setSessions((prev) => [created, ...prev])
       toast.success(
         `Đã mở phiên tuyển dụng mới #${created.intake_code || created.jd_role} thành công!`,
@@ -570,6 +842,8 @@ export default function RecruitmentSessionsPage() {
               }))
             }}
             onOpenCvModal={(cv) => setSelectedCv(cv)}
+            onOpenScoreModal={(cv) => setScoreDetailCv(cv)}
+            onOpenJdMatchModal={(cv) => setJdMatchCv(cv)}
             onOpenOcrReview={(cv) => setReviewingOcrCv(cv)}
             onOpenStatusModal={(cvs) => setStatusModalCvs(cvs)}
             readOnly={isHiringManager}
@@ -578,21 +852,49 @@ export default function RecruitmentSessionsPage() {
       )}
 
       {/* MODALS */}
+      <CvScoreDetailModal
+        cv={scoreDetailCv}
+        isOpen={Boolean(scoreDetailCv)}
+        onClose={() => setScoreDetailCv(null)}
+        sessionTitle={activeSession?.jd_role}
+        onOpenCvDetail={(cv) => {
+          setScoreDetailCv(null)
+          setSelectedCv(cv)
+        }}
+      />
+
+      <JdCvMatchModal
+        cv={jdMatchCv}
+        isOpen={Boolean(jdMatchCv)}
+        onClose={() => setJdMatchCv(null)}
+        sessionTitle={activeSession?.jd_role}
+        onOpenCvDetail={(cv) => {
+          setJdMatchCv(null)
+          setSelectedCv(cv)
+        }}
+      />
+
       <CVDetailModal
         cv={selectedCv}
         isOpen={Boolean(selectedCv)}
+        statusStage="screening"
         onClose={() => setSelectedCv(null)}
         onUpdateCv={(updated) => {
           setSelectedCv(updated)
-          refetchSessionCvs()
+          applyCvChangeLocally([updated.id], updated.status, updated)
         }}
       />
 
       <ChangeCvStatusModal
         isOpen={Boolean(statusModalCvs)}
         cvs={statusModalCvs || []}
+        stage="screening"
         onClose={() => setStatusModalCvs(null)}
-        onSuccess={() => {
+        onSuccess={(result) => {
+          if (result && result.cvIds.length > 0) {
+            applyCvChangeLocally(result.cvIds, result.status)
+            return
+          }
           refetchSessionCvs()
           fetchSessions()
         }}
@@ -627,7 +929,8 @@ export default function RecruitmentSessionsPage() {
       />
 
       <CreateSessionModal
-        isOpen={createModalOpen}
+        initialHrId={isHrManager ? initialHrId : undefined}
+        isOpen={isHrManager && createModalOpen}
         onClose={() => setCreateModalOpen(false)}
         options={options}
         onSubmit={handleCreateSessionSubmit}
@@ -652,11 +955,11 @@ export default function RecruitmentSessionsPage() {
         description={
           closingSession ? (
             <span>
-              Bạn có chắc chắn muốn kết thúc phiên tuyển dụng{' '}
+              Kết thúc phiên{' '}
               <strong>
                 #{closingSession.intake_code || closingSession.jd_role}
               </strong>
-              ? Sau khi kết thúc, trạng thái phiên sẽ chuyển sang CLOSED.
+              ? Phiên sẽ chuyển sang trạng thái đã đóng.
             </span>
           ) : (
             ''

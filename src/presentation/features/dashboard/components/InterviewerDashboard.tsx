@@ -1,11 +1,19 @@
-import { useEffect, useState, useMemo, type FC } from 'react'
-import { Link } from '@tanstack/react-router'
+import { useState, useMemo } from 'react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRepository } from '@/di/RepositoriesProvider'
 import { type CVDetail } from '@/domain/models/CV'
-import { type AvailabilitySchedule } from '@/domain/models/Availability'
 import HttpClient from '@/infrastructure/http/HttpClient'
 import { Endpoints } from '@/shared/endpoints'
 import CVDetailModal from '@/presentation/features/cv/components/CVDetailModal'
+import {
+  CV_LIST_GC_TIME,
+  CV_LIST_STALE_TIME,
+  invalidateCvListCaches,
+} from '@/presentation/features/cv/cvQueryCache'
+import './hrm-dashboard.css'
+
+type InterviewTab = 'upcoming' | 'today' | 'all'
 
 function formatLocalDate(d: Date | string | null | undefined): string {
   if (!d) return ''
@@ -17,59 +25,104 @@ function formatLocalDate(d: Date | string | null | undefined): string {
   return `${y}-${m}-${day}`
 }
 
-export const InterviewerDashboard: FC = () => {
-  const { availabilityRepository } = useRepository()
+function KpiGlyph({ kind }: { kind: 'today' | 'upcoming' | 'slots' | 'total' }) {
+  const paths = {
+    today: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2',
+    upcoming: 'M12 8v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
+    slots: 'M5 13l4 4L19 7',
+    total: 'M7 3h7l4 4v14H5V3h2M14 3v5h5M8 12h7M8 16h7',
+  }
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={paths[kind]} />
+    </svg>
+  )
+}
 
-  const [cvs, setCvs] = useState<CVDetail[]>([])
-  const [mySchedules, setMySchedules] = useState<AvailabilitySchedule[]>([])
-  const [loading, setLoading] = useState(true)
+export const InterviewerDashboard = () => {
+  const navigate = useNavigate()
+  const { availabilityRepository } = useRepository()
+  const queryClient = useQueryClient()
+
+  const [activeTab, setActiveTab] = useState<InterviewTab>('upcoming')
   const [selectedCv, setSelectedCv] = useState<CVDetail | null>(null)
 
-  // Fetch data
-  const fetchData = async () => {
-    setLoading(true)
-    try {
+  const schedulesQuery = useQuery({
+    queryKey: ['my-availability-schedules'],
+    queryFn: ({ signal }) => availabilityRepository.listMine(1, 50, signal),
+    staleTime: CV_LIST_STALE_TIME,
+    gcTime: CV_LIST_GC_TIME,
+  })
+
+  const cvsQueryKey = useMemo(
+    () => [Endpoints.CV.FILTER, 'interviewer-dashboard'] as const,
+    [],
+  )
+
+  const cvsQuery = useQuery({
+    queryKey: cvsQueryKey,
+    queryFn: async ({ signal }) => {
       const client = HttpClient.getAxiosInstance()
-
-      // 1. Fetch schedules/slots
-      const schedules = await availabilityRepository.listMine(1, 50).catch(() => [])
-      setMySchedules(schedules)
-
-      // 2. Fetch scheduled CVs directly without calling recruitment-sessions endpoint
-      const cvRes = await client
-        .post<{ success: boolean; data: CVDetail[] }>(
-          Endpoints.CV.FILTER,
-          {
-            page: 1,
-            page_size: 100,
-            expand: 'full',
-            sort: { field: 'created_at', order: 'desc' },
+      const cvRes = await client.post<{ success: boolean; data: CVDetail[] }>(
+        Endpoints.CV.FILTER,
+        {
+          page: 1,
+          page_size: 100,
+          expand: 'basic',
+          cv: {
+            statuses: [
+              'CV_PASSED',
+              'INTERVIEW_PASSED',
+              'INTERVIEW_FAILED',
+              'HIRED',
+            ],
           },
-        )
-        .catch(() => null)
+          sort: { field: 'created_at', order: 'desc' },
+        },
+        { signal },
+      )
+      return (cvRes.data?.data || []).filter((c) => c.interview_schedule)
+    },
+    staleTime: CV_LIST_STALE_TIME,
+    gcTime: CV_LIST_GC_TIME,
+  })
 
-      const list = cvRes?.data?.data || []
-      setCvs(list.filter((c) => c.interview_schedule))
-    } finally {
-      setLoading(false)
-    }
+  const mySchedules = schedulesQuery.data ?? []
+  const cvs = cvsQuery.data ?? []
+  const loading = schedulesQuery.isLoading || cvsQuery.isLoading
+  const isRefreshing = schedulesQuery.isFetching || cvsQuery.isFetching
+
+  const refreshData = () => {
+    void schedulesQuery.refetch()
+    void cvsQuery.refetch()
   }
 
-  useEffect(() => {
-    fetchData()
-  }, [])
-
-  // Metrics
   const metrics = useMemo(() => {
     const todayStr = formatLocalDate(new Date())
+    const nowMs = Date.now()
     let todayCount = 0
     let upcomingCount = 0
     let totalSlots = 0
 
     for (const c of cvs) {
-      const schDate = c.interview_schedule ? formatLocalDate(c.interview_schedule) : ''
+      const schDate = c.interview_schedule
+        ? formatLocalDate(c.interview_schedule)
+        : ''
       if (schDate === todayStr) todayCount++
-      if (c.interview_schedule && new Date(c.interview_schedule).getTime() > Date.now()) {
+      if (
+        c.interview_schedule &&
+        new Date(c.interview_schedule).getTime() > nowMs
+      ) {
         upcomingCount++
       }
     }
@@ -86,206 +139,331 @@ export const InterviewerDashboard: FC = () => {
     }
   }, [cvs, mySchedules])
 
-  // Sorted upcoming interviews (top 5)
-  const upcomingList = useMemo(() => {
+  const visibleInterviews = useMemo(() => {
+    const todayStr = formatLocalDate(new Date())
+    const nowMs = Date.now()
     return [...cvs]
-      .filter((c) => c.interview_schedule)
-      .sort((a, b) => {
-        const timeA = new Date(a.interview_schedule!).getTime()
-        const timeB = new Date(b.interview_schedule!).getTime()
-        return timeA - timeB
+      .filter((c) => {
+        if (!c.interview_schedule) return false
+        if (activeTab === 'today') {
+          return formatLocalDate(c.interview_schedule) === todayStr
+        }
+        if (activeTab === 'upcoming') {
+          return new Date(c.interview_schedule).getTime() >= nowMs
+        }
+        return true
       })
-      .slice(0, 5)
-  }, [cvs])
+      .sort(
+        (a, b) =>
+          new Date(a.interview_schedule!).getTime() -
+          new Date(b.interview_schedule!).getTime(),
+      )
+      .slice(0, 6)
+  }, [cvs, activeTab])
+
+  const kpis = [
+    {
+      id: 'today' as const,
+      title: 'Hôm nay',
+      value: loading ? '—' : metrics.todayCount,
+      note: 'Buổi phỏng vấn trong ngày',
+      icon: 'today' as const,
+      semantic: metrics.todayCount > 0 ? 'brand' : 'neutral',
+      onClick: () => {
+        void navigate({ to: '/dashboard', search: { section: 'interviews' } })
+      },
+    },
+    {
+      id: 'upcoming' as const,
+      title: 'Sắp tới',
+      value: loading ? '—' : metrics.upcomingCount,
+      note: 'Lịch hẹn sắp tới',
+      icon: 'upcoming' as const,
+      semantic: 'brand',
+      onClick: () => {
+        void navigate({ to: '/dashboard', search: { section: 'interviews' } })
+      },
+    },
+    {
+      id: 'slots' as const,
+      title: 'Giờ rảnh đã đăng ký',
+      value: loading ? '—' : metrics.totalSlots,
+      note: `${mySchedules.length} lịch rảnh hiệu lực`,
+      icon: 'slots' as const,
+      semantic: 'deep-teal',
+      onClick: () => {
+        void navigate({ to: '/dashboard', search: { section: 'availability' } })
+      },
+    },
+    {
+      id: 'all' as const,
+      title: 'Tổng buổi hẹn',
+      value: loading ? '—' : metrics.totalScheduled,
+      note: 'Được phân công phỏng vấn',
+      icon: 'total' as const,
+      semantic: 'neutral',
+      onClick: () => {
+        void navigate({ to: '/dashboard', search: { section: 'interviews' } })
+      },
+    },
+  ]
 
   return (
-    <div className="space-y-6">
-      {/* ── Key Metrics Cards ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs dark:border-[#222E42] dark:bg-[#131926]">
-          <span className="text-xs font-semibold text-stone-500 dark:text-slate-400">Hôm nay</span>
-          <p className="mt-2 text-3xl font-black text-amber-700 dark:text-amber-400">
-            {metrics.todayCount}
-          </p>
-          <p className="mt-1 text-[11px] text-stone-400">Buổi phỏng vấn trong ngày</p>
+    <main className="ws-page hrmc">
+      {/* Slim SaaS Top Header */}
+      <header className="hrmc-topbar">
+        <div className="hrmc-topbar-left">
+          <nav
+            className="hrmc-tabs"
+            role="tablist"
+            aria-label="Lọc lịch phỏng vấn"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'upcoming'}
+              data-active={activeTab === 'upcoming'}
+              onClick={() => setActiveTab('upcoming')}
+              className="hrmc-tab"
+            >
+              Sắp tới ({metrics.upcomingCount})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'today'}
+              data-active={activeTab === 'today'}
+              onClick={() => setActiveTab('today')}
+              className="hrmc-tab"
+            >
+              Hôm nay ({metrics.todayCount})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'all'}
+              data-active={activeTab === 'all'}
+              onClick={() => setActiveTab('all')}
+              className="hrmc-tab"
+            >
+              Tất cả ({metrics.totalScheduled})
+            </button>
+          </nav>
         </div>
-
-        <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs dark:border-[#222E42] dark:bg-[#131926]">
-          <span className="text-xs font-semibold text-stone-500 dark:text-slate-400">Sắp tới</span>
-          <p className="mt-2 text-3xl font-black text-sky-700 dark:text-sky-400">
-            {metrics.upcomingCount}
-          </p>
-          <p className="mt-1 text-[11px] text-stone-400">Lịch hẹn đang chờ diễn ra</p>
+        <div className="hrmc-topbar-right">
+          <button
+            type="button"
+            className="hrmc-button"
+            onClick={refreshData}
+            disabled={isRefreshing}
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className={isRefreshing ? 'hrmc-spin' : ''}
+              aria-hidden="true"
+            >
+              <path d="M21 12a9 9 0 1 1-2.64-6.36M21 4v6h-6" />
+            </svg>
+            {isRefreshing ? 'Đang tải…' : 'Làm mới'}
+          </button>
+          <Link
+            to="/dashboard"
+            search={{ section: 'interviews' }}
+            className="hrmc-button primary"
+          >
+            Lịch phỏng vấn ↗
+          </Link>
         </div>
+      </header>
 
-        <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs dark:border-[#222E42] dark:bg-[#131926]">
-          <span className="text-xs font-semibold text-stone-500 dark:text-slate-400">Giờ rảnh đã đăng ký</span>
-          <p className="mt-2 text-3xl font-black text-emerald-700 dark:text-emerald-400">
-            {metrics.totalSlots}
-          </p>
-          <p className="mt-1 text-[11px] text-stone-400">Khung giờ có thể nhận phỏng vấn</p>
-        </div>
+      {/* 4 Crisp White KPI Cards */}
+      <section className="hrmc-kpis" aria-label="Chỉ số hiện tại">
+        {kpis.map((k) => (
+          <button
+            key={k.title}
+            type="button"
+            onClick={k.onClick}
+            data-active={activeTab === k.id}
+            className={`hrmc-kpi ${k.semantic}`}
+          >
+            <span className={`hrmc-icon ${k.semantic}`}>
+              <KpiGlyph kind={k.icon} />
+            </span>
+            <span className="hrmc-kpi-label">{k.title}</span>
+            <strong>{k.value}</strong>
+            <span className="hrmc-kpi-note">{k.note}</span>
+            <span className="hrmc-kpi-arrow" aria-hidden="true">
+              ↗
+            </span>
+          </button>
+        ))}
+      </section>
 
-        <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs dark:border-[#222E42] dark:bg-[#131926]">
-          <span className="text-xs font-semibold text-stone-500 dark:text-slate-400">Tổng buổi hẹn</span>
-          <p className="mt-2 text-3xl font-black text-stone-900 dark:text-white">
-            {metrics.totalScheduled}
-          </p>
-          <p className="mt-1 text-[11px] text-stone-400">Được phân công phỏng vấn</p>
-        </div>
-      </div>
-
-      {/* ── Main Two Column Grid ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left 2 cols: Upcoming Interviews */}
-        <div className="lg:col-span-2 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-stone-900 dark:text-white">
-              Các buổi phỏng vấn sắp tới
-            </h2>
+      {/* Main 12-Col Master Grid */}
+      <div className="hrmc-grid">
+        <section className="hrmc-panel hrmc-eight">
+          <header className="hrmc-panel-head">
+            <div className="hrmc-panel-title-wrap">
+              <h2>
+                {activeTab === 'today'
+                  ? 'Buổi phỏng vấn hôm nay'
+                  : activeTab === 'all'
+                    ? 'Tất cả buổi phỏng vấn'
+                    : 'Các buổi phỏng vấn sắp tới'}
+              </h2>
+            </div>
             <Link
               to="/dashboard"
               search={{ section: 'interviews' }}
-              className="text-xs font-bold text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 cursor-pointer"
+              className="hrmc-text-button"
             >
-              Xem tất cả →
+              Xem tất cả ↗
             </Link>
-          </div>
+          </header>
 
           {loading ? (
-            <div className="rounded-2xl border border-stone-200 bg-white p-8 text-center dark:border-[#222E42] dark:bg-[#131926]">
-              <div className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
-              <p className="mt-2 text-xs text-stone-500">Đang tải dữ liệu...</p>
-            </div>
-          ) : upcomingList.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-stone-200 bg-white p-8 text-center dark:border-[#222E42] dark:bg-[#131926]">
-              <p className="text-xs text-stone-500 dark:text-slate-400">
-                Hiện tại chưa có lịch phỏng vấn nào sắp diễn ra.
-              </p>
-            </div>
+            <p className="hrmc-message" role="status">
+              Đang tải dữ liệu…
+            </p>
+          ) : visibleInterviews.length === 0 ? (
+            <p className="hrmc-message">Chưa có lịch phỏng vấn phù hợp.</p>
           ) : (
-            <div className="space-y-3">
-              {upcomingList.map((cv) => {
+            <div className="hrmc-item-list">
+              {visibleInterviews.map((cv) => {
                 const dateObj = new Date(cv.interview_schedule!)
-                const timeStr = dateObj.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
-                const dateStr = dateObj.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
+                const timeStr = dateObj.toLocaleTimeString('vi-VN', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
+                const dateStr = dateObj.toLocaleDateString('vi-VN', {
+                  day: '2-digit',
+                  month: '2-digit',
+                  year: 'numeric',
+                })
 
                 return (
-                  <div
-                    key={cv.id}
-                    className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl border border-stone-200 bg-white hover:border-emerald-500/60 transition shadow-xs dark:border-[#222E42] dark:bg-[#131926]"
-                  >
-                    <div className="flex items-center gap-3.5">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-800 dark:bg-sky-950/40 dark:text-sky-300 font-bold text-xs">
-                        {timeStr}
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-stone-900 dark:text-white">
+                  <div key={cv.id} className="hrmc-item-card">
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 12,
+                        minWidth: 0,
+                        flex: 1,
+                      }}
+                    >
+                      <span className="hrmc-time-chip">{timeStr}</span>
+                      <div style={{ minWidth: 0 }}>
+                        <h3 className="hrmc-item-title">
                           {cv.candidate?.full_name || 'Ứng viên'}
                         </h3>
-                        <p className="text-xs text-stone-500 dark:text-slate-400">
-                          {cv.title || 'Vị trí phỏng vấn'} • {dateStr}
+                        <p className="hrmc-item-sub">
+                          {cv.title || 'Vị trí phỏng vấn'} · {dateStr}
                         </p>
                         {cv.note && (
-                          <p className="mt-1 text-[11px] text-stone-600 dark:text-slate-300 truncate max-w-md">
-                            📍 {cv.note}
+                          <p
+                            className="hrmc-item-sub"
+                            style={{
+                              maxWidth: 440,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {cv.note}
                           </p>
                         )}
                       </div>
                     </div>
-
                     <button
                       type="button"
                       onClick={() => setSelectedCv(cv)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50 text-xs font-bold text-stone-700 hover:bg-stone-100 hover:border-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 transition cursor-pointer"
+                      className="hrmc-button"
                     >
-                      <span>👁</span>
-                      <span>Xem hồ sơ</span>
+                      Xem hồ sơ
                     </button>
                   </div>
                 )
               })}
             </div>
           )}
-        </div>
+        </section>
 
-        {/* Right 1 col: Availability Schedules Quick Card */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-stone-900 dark:text-white flex items-center gap-2">
-              <span>⏰</span>
-              <span>Khung giờ rảnh của bạn</span>
-            </h2>
+        <section className="hrmc-panel hrmc-four">
+          <header className="hrmc-panel-head">
+            <div className="hrmc-panel-title-wrap">
+              <h2>Khung giờ rảnh của bạn</h2>
+            </div>
             <Link
               to="/dashboard"
               search={{ section: 'availability' }}
-              className="text-xs font-bold text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 cursor-pointer"
+              className="hrmc-text-button"
             >
               + Thiết lập lịch rảnh
             </Link>
-          </div>
+          </header>
 
-          <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs dark:border-[#222E42] dark:bg-[#131926] space-y-4">
-            {mySchedules.length === 0 ? (
-              <div className="text-center py-6">
-                <p className="text-xs text-stone-500 dark:text-slate-400">
-                  Bạn chưa thiết lập khung giờ rảnh nào.
-                </p>
-                <Link
-                  to="/dashboard"
-                  search={{ section: 'availability' }}
-                  className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 transition cursor-pointer"
-                >
-                  <span>+</span>
-                  <span>Đăng ký khung giờ rảnh</span>
-                </Link>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {mySchedules.slice(0, 3).map((sch) => {
-                  const slots = sch.slots || []
-                  return (
-                    <div
-                      key={sch.id}
-                      className="p-3 rounded-xl border border-stone-100 bg-stone-50/70 dark:border-slate-800 dark:bg-slate-800/40"
-                    >
-                      <div className="flex items-center justify-between">
-                        <h4 className="text-xs font-bold text-stone-900 dark:text-white">
-                          {sch.name}
-                        </h4>
-                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                          {slots.length} khung giờ
-                        </span>
-                      </div>
-                      <p className="mt-1 text-[11px] text-stone-500 dark:text-slate-400 truncate">
-                        {sch.description || 'Sẵn sàng nhận lịch phỏng vấn'}
-                      </p>
+          {mySchedules.length === 0 ? (
+            <p className="hrmc-message">Chưa có khung giờ rảnh.</p>
+          ) : (
+            <div className="hrmc-item-list">
+              {mySchedules.slice(0, 4).map((sch) => {
+                const slots = sch.slots || []
+                return (
+                  <div
+                    key={sch.id}
+                    className="hrmc-item-card hrmc-item-card-stack"
+                  >
+                    <div className="hrmc-item-head">
+                      <h3 className="hrmc-item-title">{sch.name}</h3>
+                      <span className="hrmc-badge good">
+                        {slots.length} khung giờ
+                      </span>
                     </div>
-                  )
-                })}
+                    {sch.description && (
+                      <p className="hrmc-item-sub">{sch.description}</p>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
 
-                <Link
-                  to="/dashboard"
-                  search={{ section: 'availability' }}
-                  className="block text-center text-xs font-bold text-emerald-600 hover:underline pt-2 dark:text-emerald-400"
-                >
-                  Quản lý toàn bộ khung giờ rảnh →
-                </Link>
-              </div>
-            )}
-          </div>
-        </div>
+          <footer className="hrmc-panel-footer">
+            <span>{mySchedules.length} lịch đang lưu</span>
+            <Link to="/dashboard" search={{ section: 'availability' }}>
+              Quản lý lịch rảnh →
+            </Link>
+          </footer>
+        </section>
       </div>
 
-      {/* ── Modals ── */}
       {selectedCv && (
         <CVDetailModal
           isOpen={true}
           cv={selectedCv}
+          statusStage="interview"
+          readOnly={true}
+          canEditEvaluation={Boolean(selectedCv.interview_schedule)}
+          canChangeStatus={false}
           onClose={() => setSelectedCv(null)}
-          onUpdateCv={() => fetchData()}
+          onUpdateCv={(updated) => {
+            queryClient.setQueryData<CVDetail[]>(cvsQueryKey, (prev) =>
+              (prev ?? []).map((item) =>
+                item.id === updated.id ? updated : item,
+              ),
+            )
+            invalidateCvListCaches(queryClient, { skipKey: cvsQueryKey })
+          }}
         />
       )}
-    </div>
+    </main>
   )
 }

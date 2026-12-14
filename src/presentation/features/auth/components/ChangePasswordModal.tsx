@@ -100,9 +100,6 @@ export default function ChangePasswordModal({
             </div>
             <div>
               <h2 className="text-lg font-bold text-stone-900 dark:text-white">Đổi mật khẩu</h2>
-              <p className="text-xs text-stone-500 dark:text-slate-400">
-                Cập nhật mật khẩu bảo mật cho tài khoản của bạn
-              </p>
             </div>
           </div>
           <button
@@ -140,7 +137,6 @@ export default function ChangePasswordModal({
                 required
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="Nhập mật khẩu hiện tại"
                 className="w-full rounded-xl border border-stone-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3.5 py-2.5 pr-10 text-sm text-stone-900 dark:text-slate-100 placeholder-stone-400 dark:placeholder-slate-500 outline-none transition focus:border-stone-400 dark:focus:border-emerald-500 focus:ring-2 focus:ring-stone-900/10 dark:focus:ring-emerald-500/20 shadow-xs"
               />
               <button
@@ -204,7 +200,6 @@ export default function ChangePasswordModal({
                 minLength={8}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Tối thiểu 8 ký tự"
                 className="w-full rounded-xl border border-stone-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3.5 py-2.5 pr-10 text-sm text-stone-900 dark:text-slate-100 placeholder-stone-400 dark:placeholder-slate-500 outline-none transition focus:border-stone-400 dark:focus:border-emerald-500 focus:ring-2 focus:ring-stone-900/10 dark:focus:ring-emerald-500/20 shadow-xs"
               />
               <button
@@ -267,7 +262,6 @@ export default function ChangePasswordModal({
                 minLength={8}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Nhập lại mật khẩu mới"
                 className="w-full rounded-xl border border-stone-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3.5 py-2.5 pr-10 text-sm text-stone-900 dark:text-slate-100 placeholder-stone-400 dark:placeholder-slate-500 outline-none transition focus:border-stone-400 dark:focus:border-emerald-500 focus:ring-2 focus:ring-stone-900/10 dark:focus:ring-emerald-500/20 shadow-xs"
               />
               <button

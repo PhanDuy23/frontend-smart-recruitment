@@ -224,11 +224,8 @@ export const EditCvModal: FC<EditCvModalProps> = ({
             <span className="text-xl">📄</span>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Chỉnh sửa hồ sơ CV ứng viên
+                Chỉnh sửa hồ sơ CV
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Cập nhật thông tin chức danh, kinh nghiệm, mức lương và bộ kỹ năng
-              </p>
             </div>
           </div>
           <button
@@ -322,14 +319,14 @@ export const EditCvModal: FC<EditCvModalProps> = ({
                   htmlFor="edit-cv-summary"
                   className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
                 >
-                  Tóm tắt hồ sơ (Professional Summary)
+                  Tóm tắt hồ sơ
                 </label>
                 <textarea
                   id="edit-cv-summary"
                   rows={4}
                   value={summary}
                   onChange={(e) => setSummary(e.target.value)}
-                  placeholder="Tóm tắt ngắn gọn kinh nghiệm, thế mạnh và định hướng nghề nghiệp..."
+                  placeholder="Nhập tóm tắt hồ sơ..."
                   className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] p-3 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition leading-relaxed"
                 />
               </div>
@@ -347,7 +344,7 @@ export const EditCvModal: FC<EditCvModalProps> = ({
                   min={0}
                   value={monthsExp}
                   onChange={(e) => setMonthsExp(e.target.value)}
-                  placeholder="VD: 36 (3 năm)"
+                  placeholder="VD: 36"
                   className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
                 />
                 {monthsExp && Number(monthsExp) > 0 && (
@@ -435,7 +432,7 @@ export const EditCvModal: FC<EditCvModalProps> = ({
                           type="button"
                           onClick={() => handleRemoveSkill(s.name)}
                           className="text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 text-xs ml-0.5 transition cursor-pointer"
-                          title="Xóa kỹ năng này"
+                          title="Xóa"
                         >
                           ✕
                         </button>
@@ -444,7 +441,7 @@ export const EditCvModal: FC<EditCvModalProps> = ({
                   </div>
                 ) : (
                   <p className="text-xs italic text-slate-400">
-                    Chưa có kỹ năng kỹ thuật nào. Hãy thêm ở ô phía trên.
+                    Chưa có kỹ năng kỹ thuật.
                   </p>
                 )}
               </div>
@@ -582,7 +579,7 @@ export const EditCvModal: FC<EditCvModalProps> = ({
                           type="button"
                           onClick={() => handleRemoveLanguage(l.name)}
                           className="text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 text-xs p-1 transition cursor-pointer shrink-0"
-                          title="Xóa ngoại ngữ này"
+                          title="Xóa"
                         >
                           ✕
                         </button>
@@ -591,7 +588,7 @@ export const EditCvModal: FC<EditCvModalProps> = ({
                   </div>
                 ) : (
                   <p className="text-xs italic text-slate-400">
-                    Chưa có ngoại ngữ nào được thêm.
+                    Chưa có ngoại ngữ.
                   </p>
                 )}
               </div>
@@ -613,7 +610,7 @@ export const EditCvModal: FC<EditCvModalProps> = ({
               disabled={isSubmitting}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 shadow-xs transition cursor-pointer disabled:opacity-60"
             >
-              {isSubmitting ? 'Đang lưu...' : 'Lưu tất cả thay đổi'}
+              {isSubmitting ? 'Đang lưu...' : 'Lưu'}
             </button>
           </div>
         </form>

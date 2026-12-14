@@ -141,9 +141,7 @@ export default function UploadCvModal({
     // Đẩy danh sách file vào hàng đợi nền cùng mã phiên tuyển dụng
     enqueueFiles(selectedFiles, targetSessionId)
 
-    toast.success(
-      `Đã thêm ${selectedFiles.length} tệp vào tiến trình xử lý nền thành công!`,
-    )
+    toast.success(`Đã thêm ${selectedFiles.length} tệp vào hàng đợi.`)
 
     setSelectedFiles([])
     onSuccess?.()
@@ -190,7 +188,7 @@ export default function UploadCvModal({
           {!propSessionId && (
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                Phiên tuyển dụng tiếp nhận CV <span className="text-rose-500">*</span>
+                Phiên tuyển dụng <span className="text-rose-500">*</span>
               </label>
               <select
                 value={selectedSessionId}
@@ -199,9 +197,7 @@ export default function UploadCvModal({
                 disabled={loadingSessions}
               >
                 <option value="">
-                  {loadingSessions
-                    ? '-- Đang tải danh sách phiên tuyển dụng... --'
-                    : '-- Chọn phiên tuyển dụng --'}
+                  {loadingSessions ? 'Đang tải...' : 'Chọn phiên tuyển dụng'}
                 </option>
                 {sessions.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -256,9 +252,9 @@ export default function UploadCvModal({
               </svg>
             </div>
             <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-              Kéo thả các file CV vào đây, hoặc{' '}
+              Kéo thả CV vào đây hoặc{' '}
               <span className="text-blue-600 underline underline-offset-2">
-                chọn file từ máy tính
+                chọn tệp
               </span>
             </p>
             <div className="mt-2 flex items-center gap-2">
@@ -358,7 +354,7 @@ export default function UploadCvModal({
             type="button"
             onClick={handleStartUpload}
             disabled={selectedFiles.length === 0}
-            className="flex items-center gap-2 rounded-xl bg-[#059669] hover:bg-[#047857] active:bg-[#047857] px-6 py-2.5 text-xs font-semibold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center gap-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] active:bg-[#0F766E] px-6 py-2.5 text-xs font-semibold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50"
           >
             <svg
               className="h-4 w-4"

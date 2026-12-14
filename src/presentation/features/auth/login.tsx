@@ -187,7 +187,7 @@ export default function LoginPage() {
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 dark:border-[#222E42] bg-white dark:bg-[#0E1522] text-[#059669] focus:ring-emerald-600/20 accent-[#059669] cursor-pointer"
+                className="h-4 w-4 rounded border-slate-300 dark:border-[#222E42] bg-white dark:bg-[#0E1522] text-[#0D9488] focus:ring-emerald-600/20 accent-[#0D9488] cursor-pointer"
               />
               <span className="text-xs text-slate-600 dark:text-slate-400 font-medium">
                 Ghi nhớ phiên đăng nhập
@@ -199,7 +199,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isPending}
-            className="w-full relative mt-3 flex items-center justify-center gap-2 rounded-xl bg-[#059669] hover:bg-[#047857] active:bg-[#047857] text-white py-3 px-4 text-sm font-semibold shadow-sm transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full relative mt-3 flex items-center justify-center gap-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] active:bg-[#0F766E] text-white py-3 px-4 text-sm font-semibold shadow-sm transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isPending ? (
               <>

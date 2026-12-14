@@ -404,7 +404,7 @@ export const SendInterviewInvitationModal: FC<SendInterviewInvitationModalProps>
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#1A2234]/60 p-3">
             <div className="flex items-center justify-between mb-1.5">
               <label htmlFor="invitation-template-select" className="block text-xs font-bold text-slate-800 dark:text-slate-200">
-                Chọn mẫu thư mời (Template) <span className="text-rose-500">*</span>
+                Mẫu thư mời <span className="text-rose-500">*</span>
               </label>
               {loadingPreview && (
                 <span className="text-[11px] text-emerald-600 dark:text-emerald-400 animate-pulse">
@@ -605,7 +605,7 @@ export const SendInterviewInvitationModal: FC<SendInterviewInvitationModalProps>
                     <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
                       <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
                       <span className="font-medium text-emerald-700 dark:text-emerald-400">
-                        Xem trước email thực tế
+                        Xem trước
                       </span>
                     </div>
                   </div>
@@ -637,7 +637,7 @@ export const SendInterviewInvitationModal: FC<SendInterviewInvitationModalProps>
                 {/* Quick Guide in Preview */}
                 <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">
                   <span>
-                    * Các phần nền xanh nhạt là dữ liệu đã được tự động điền sẵn từ lịch hẹn và hồ sơ ứng viên.
+                    * Phần nền xanh nhạt được điền tự động từ lịch hẹn.
                   </span>
                   <button
                     type="button"

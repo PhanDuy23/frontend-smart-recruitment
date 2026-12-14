@@ -62,4 +62,10 @@ export interface OfferRepository {
     sessionId: string,
     signal?: AbortSignal,
   ) => Promise<OfferCandidateRow[]>
+
+  /**
+   * Combined view across all accessible sessions: 1 single filtered CV query
+   * followed by offer lookups only for sessions that actually have Offer candidates.
+   */
+  getAllOfferRows: (signal?: AbortSignal) => Promise<OfferCandidateRow[]>
 }

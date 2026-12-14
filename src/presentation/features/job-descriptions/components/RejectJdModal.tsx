@@ -19,7 +19,7 @@ export const RejectJdModal: FC<RejectJdModalProps> = ({
   reason,
   error,
   title = 'Từ chối yêu cầu JD',
-  description = 'Hiring Manager sẽ nhận được thông báo kèm lý do từ chối để cập nhật lại JD.',
+  description = 'Thông báo kèm lý do sẽ được gửi tới Hiring Manager.',
   confirmText = '✕ Xác nhận từ chối',
   onChangeReason,
   onClose,
@@ -82,11 +82,11 @@ export const RejectJdModal: FC<RejectJdModalProps> = ({
             value={reason}
             disabled={isPending}
             onChange={(e) => onChangeReason(e.target.value)}
-            placeholder="Nhập lý do cụ thể từ chối yêu cầu JD này (bắt buộc, tối đa 2000 ký tự)..."
+            placeholder="Nhập lý do (tối đa 2000 ký tự)..."
             className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-slate-50/50 dark:bg-[#0E1522] p-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:border-rose-500 focus:ring-1 focus:ring-rose-500 outline-none transition resize-none"
           />
           <div className="flex items-center justify-between text-[11px] text-slate-400">
-            <span>{error ? <span className="text-rose-600 dark:text-rose-400 font-medium">{error}</span> : 'Vui lòng cung cấp lý do rõ ràng để HM điều chỉnh'}</span>
+            <span>{error ? <span className="text-rose-600 dark:text-rose-400 font-medium">{error}</span> : null}</span>
             <span>{reason.length}/2000</span>
           </div>
         </div>

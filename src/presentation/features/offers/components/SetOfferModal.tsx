@@ -537,7 +537,7 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
               {/* Ngày bắt đầu làm việc */}
               <div>
                 <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1">
-                  Ngày bắt đầu làm việc (Start date)
+                  Ngày bắt đầu làm việc
                 </label>
                 <input
                   type="date"
@@ -551,7 +551,7 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
               {/* Hạn phản hồi Offer */}
               <div>
                 <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1">
-                  Hạn chót phản hồi (Deadline)
+                  Hạn chót phản hồi
                 </label>
                 <input
                   type="date"
@@ -691,7 +691,7 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-xs font-semibold text-stone-700 dark:text-slate-300">
-                  Chọn mẫu Email (Template)
+                  Mẫu email
                 </label>
                 {loadingTemplates && (
                   <span className="text-[11px] text-emerald-600 animate-pulse">
@@ -718,7 +718,7 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
             {/* Email Recipient */}
             <div>
               <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1">
-                Địa chỉ email người nhận <span className="text-rose-500">*</span>
+                Email người nhận <span className="text-rose-500">*</span>
               </label>
               <input
                 type="email"
@@ -761,7 +761,7 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <label className="text-xs font-semibold text-stone-700 dark:text-slate-300">
-                    Nội dung thư mời nhận việc:
+                    Nội dung email:
                   </label>
                   {/* View Mode Toggle */}
                   <div className="inline-flex rounded-lg border border-stone-200 bg-stone-100 p-0.5 dark:border-slate-700 dark:bg-slate-800">
@@ -774,7 +774,7 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
                           : 'text-stone-500 hover:text-stone-700 dark:text-slate-400 dark:hover:text-slate-200'
                       }`}
                     >
-                      Soạn thảo (Thẻ biến)
+                      Soạn thảo
                     </button>
                     <button
                       type="button"
@@ -785,7 +785,7 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
                           : 'text-stone-500 hover:text-stone-700 dark:text-slate-400 dark:hover:text-slate-200'
                       }`}
                     >
-                      <span>Xem trước (Điền dữ liệu)</span>
+                      <span>Xem trước</span>
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 animate-pulse" />
                     </button>
                   </div>
@@ -796,7 +796,6 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
                     type="button"
                     onClick={handleFillAllData}
                     className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
-                    title="Thay thế toàn bộ biến bằng dữ liệu thật vào khung soạn thảo"
                   >
                     + Điền sẵn dữ liệu
                   </button>

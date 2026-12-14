@@ -71,10 +71,23 @@ export const CVRepositoryImpl = (): CVRepository => {
     updateInterviewSchedule: async (
       id: string,
       schedule: string | null,
+      options?: {
+        interview_mode?: string | null
+        interview_location?: string | null
+      },
     ): Promise<CvInterviewScheduleResult> => {
+      const payload: Record<string, string | null> = {
+        interview_schedule: schedule,
+      }
+      if (options && 'interview_mode' in options) {
+        payload.interview_mode = options.interview_mode ?? null
+      }
+      if (options && 'interview_location' in options) {
+        payload.interview_location = options.interview_location ?? null
+      }
       const res = await client.patch<Envelope<CvInterviewScheduleResult>>(
         Endpoints.CV.UPDATE_INTERVIEW_SCHEDULE(id),
-        { interview_schedule: schedule },
+        payload,
       )
       return res.data.data
     },

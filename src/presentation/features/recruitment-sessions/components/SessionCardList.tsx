@@ -22,7 +22,7 @@ export const SessionCardList: FC<SessionCardListProps> = ({
       <div className="rs-cards-grid">
         <div className="rs-empty-state">
           <div className="rs-empty-state-icon">⏳</div>
-          <h3>Đang tải danh sách phiên tuyển dụng...</h3>
+          <h3>Đang tải...</h3>
         </div>
       </div>
     )
@@ -33,8 +33,8 @@ export const SessionCardList: FC<SessionCardListProps> = ({
       <div className="rs-cards-grid">
         <div className="rs-empty-state">
           <div className="rs-empty-state-icon">🔍</div>
-          <h3>Không tìm thấy phiên tuyển dụng nào</h3>
-          <p>Thử tìm kiếm với từ khóa khác hoặc xóa bộ lọc.</p>
+          <h3>Không có phiên tuyển dụng phù hợp</h3>
+          <p>Thử từ khóa khác hoặc xóa bộ lọc.</p>
         </div>
       </div>
     )
@@ -152,7 +152,6 @@ export const SessionCardList: FC<SessionCardListProps> = ({
                   type="button"
                   className="rs-card-cv-counter"
                   onClick={() => onOpenSessionCvs(s.id)}
-                  title="Xem danh sách hồ sơ ứng tuyển"
                 >
                   {pendingCount} CV chờ duyệt &rarr;
                 </button>
@@ -161,7 +160,6 @@ export const SessionCardList: FC<SessionCardListProps> = ({
                     type="button"
                     className="rs-action-btn-finish"
                     onClick={() => onCloseSession(s)}
-                    title="Kết thúc phiên"
                   >
                     Kết thúc
                   </button>

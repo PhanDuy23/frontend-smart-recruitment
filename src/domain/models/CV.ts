@@ -81,7 +81,7 @@ export const CV_SORT_FIELDS = [
 export type CvSortField = (typeof CV_SORT_FIELDS)[number]
 
 export type SortOrder = 'asc' | 'desc'
-export type CvListExpand = 'summary' | 'full'
+export type CvListExpand = 'basic' | 'summary' | 'full'
 
 // ── Base ─────────────────────────────────────────────────────────────────────
 interface Entity {
@@ -90,12 +90,31 @@ interface Entity {
   updated_at: string
 }
 
+export type JdCvMatchAggregate = 'mean' | 'sum'
+
+export type JdCvMatchPairKey =
+  | 'description_profile'
+  | 'skills_skills'
+  | 'requirements_experience'
+  | 'requirements_project'
+
+export interface JdCvMatchPair {
+  pair: JdCvMatchPairKey
+  similarity: number | null
+  included_in_aggregate: boolean
+  jd_content: string | null
+  cv_content: string | null
+  cv_chunk_index?: number | null
+  cv_source_id?: string | null
+}
+
 export interface JdCvMatch {
   jd_id: string
   recruitment_session_id: string
-  aggregate: 'mean' | 'sum'
+  aggregate: JdCvMatchAggregate
   pair_count: number
   score: number | null
+  pairs?: JdCvMatchPair[]
 }
 
 // ── CV Scoring Breakdown (backend: modules/scoring/domain/models.py) ─────────
@@ -295,12 +314,30 @@ export interface LanguageDetail {
   certificate: string | null
 }
 
+export interface SkillPreview {
+  name: string
+  skill_type: string
+  months_of_experience?: number | null
+}
+
+export interface CvListCounts {
+  files: number
+  work_experiences: number
+  educations: number
+  projects: number
+  certificates: number
+  skills: number
+  languages: number
+}
+
 // ── Root DTOs ────────────────────────────────────────────────────────────────
 interface CvBase extends Entity {
   title: string
   summary: string | null
   note?: string | null
   interview_schedule?: string | null
+  interview_mode?: string | null
+  interview_location?: string | null
   total_months_of_experience?: number | null
   total_years_of_experience?: DecimalValue | null
   processing_status: string
@@ -312,6 +349,9 @@ interface CvBase extends Entity {
   jd_match?: JdCvMatch | null
   final_score?: number | null
   cv_level: CvLevel | null
+  primary_file?: CvFile | null
+  skills_preview?: SkillPreview[]
+  counts?: CvListCounts
 }
 
 /** `expand: "full"` */
@@ -327,6 +367,7 @@ export interface CVDetail extends CvBase {
   proven_skills?: ProvenSkill[]
   red_flags?: RedFlags | null
   score?: ScoreBreakdown | null
+  _hydratedFull?: boolean
 }
 
 export interface Pagination {
@@ -344,8 +385,10 @@ export interface CVFilterResponse<T = CVDetail> {
 
 // ── Request body (backend: ListCvsFilterRequestDTO) ──────────────────────────
 export interface CvFilterSection {
+  ids?: string[]
   title?: string
   status?: CvStatus
+  statuses?: CvStatus[]
   processing_status?: CvProcessingStatus
   cv_level_name?: string
   min_total_months?: number
@@ -455,6 +498,8 @@ export interface CvStatusResult {
 export interface CvInterviewScheduleResult {
   id: string
   interview_schedule: string | null
+  interview_mode?: string | null
+  interview_location?: string | null
   updated_at: string
 }
 

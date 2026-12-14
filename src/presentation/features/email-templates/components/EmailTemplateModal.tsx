@@ -399,9 +399,6 @@ export const EmailTemplateModal: FC<EmailTemplateModalProps> = ({
               <h3 className="text-base font-bold text-slate-900 dark:text-white leading-snug">
                 {template ? 'Chỉnh sửa mẫu email' : 'Tạo mẫu email mới'}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Mẫu thư mời phỏng vấn tự động điền thông tin ứng viên
-              </p>
             </div>
           </div>
           <button
@@ -431,7 +428,7 @@ export const EmailTemplateModal: FC<EmailTemplateModalProps> = ({
                 </span>
               </div>
               <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-1">
-                Kéo thả vào ô hoặc bấm để chèn:
+                Kéo thả hoặc bấm để chèn:
               </p>
 
               {/* Toggle trường nhận biến khi click: Tiêu đề vs Nội dung */}
@@ -498,7 +495,6 @@ export const EmailTemplateModal: FC<EmailTemplateModalProps> = ({
                           ? 'opacity-40 scale-95 border-dashed border-emerald-500 bg-emerald-50/50'
                           : ''
                       }`}
-                      title="Kéo thả vào ô nội dung/tiêu đề hoặc bấm để chèn trực tiếp"
                     >
                       <div className="flex items-center gap-2 min-w-0 pr-1">
                         <span className="text-slate-300 dark:text-slate-600 group-hover:text-emerald-500 transition cursor-grab">
@@ -532,7 +528,7 @@ export const EmailTemplateModal: FC<EmailTemplateModalProps> = ({
                   htmlFor="template-name"
                   className="block text-xs font-bold text-slate-800 dark:text-slate-200"
                 >
-                  Tên mẫu template <span className="text-rose-500">*</span>
+                  Tên mẫu <span className="text-rose-500">*</span>
                 </label>
                 <span className="text-[11px] text-slate-400">{name.length}/120</span>
               </div>
@@ -542,7 +538,7 @@ export const EmailTemplateModal: FC<EmailTemplateModalProps> = ({
                 maxLength={120}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="VD: Thư mời phỏng vấn kỹ thuật (Tiêu chuẩn)"
+                placeholder="VD: Thư mời phỏng vấn kỹ thuật"
                 className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1A2234] py-2 px-3 text-xs font-semibold text-slate-900 dark:text-slate-100 shadow-xs focus:border-emerald-600 dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 transition"
                 required
               />
@@ -639,7 +635,7 @@ export const EmailTemplateModal: FC<EmailTemplateModalProps> = ({
                 htmlFor="template-is-active"
                 className="text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer"
               >
-                Kích hoạt mẫu này (hiển thị khi chọn gửi thư mời phỏng vấn)
+                Kích hoạt mẫu này
               </label>
             </div>
           </div>

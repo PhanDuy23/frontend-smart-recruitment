@@ -106,11 +106,10 @@ export const OfferTable: FC<OfferTableProps> = ({
     return (
       <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-stone-200 bg-white p-16 text-center shadow-xs dark:border-[#222E42] dark:bg-[#131926]">
         <h3 className="text-base font-bold text-stone-800 dark:text-white">
-          Vui lòng chọn phiên tuyển dụng
+          Chọn phiên tuyển dụng
         </h3>
         <p className="mt-1.5 max-w-md text-xs text-stone-500 dark:text-slate-400">
-          Hãy chọn một phiên tuyển dụng từ danh sách ở trên để tải danh sách các
-          ứng viên đạt phỏng vấn và quản lý quy trình gửi Offer nhận việc.
+          Chọn phiên ở trên để xem ứng viên đạt phỏng vấn và quản lý Offer.
         </p>
       </div>
     )
@@ -121,13 +120,13 @@ export const OfferTable: FC<OfferTableProps> = ({
       <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-stone-200 bg-white p-16 text-center shadow-xs dark:border-[#222E42] dark:bg-[#131926]">
         <h3 className="text-base font-bold text-stone-800 dark:text-white">
           {!hasAnyCandidates
-            ? 'Chưa có ứng viên nào đạt phỏng vấn ở phiên tuyển dụng này'
-            : 'Không tìm thấy ứng viên phù hợp với bộ lọc'}
+            ? 'Chưa có ứng viên đạt phỏng vấn'
+            : 'Không có ứng viên phù hợp'}
         </h3>
         <p className="mt-1 max-w-md text-xs text-stone-500 dark:text-slate-400">
           {!hasAnyCandidates
-            ? 'Sau khi ứng viên hoàn thành phỏng vấn và được chuyển trạng thái "Đạt phỏng vấn", ứng viên sẽ xuất hiện tại đây để HR thiết lập và gửi Offer.'
-            : 'Thử xóa từ khóa tìm kiếm hoặc chuyển sang trạng thái khác.'}
+            ? 'Ứng viên đạt phỏng vấn sẽ hiển thị tại đây để gửi Offer.'
+            : 'Thử từ khóa khác hoặc đổi trạng thái.'}
         </p>
         {!hasAnyCandidates ? (
           <Link
@@ -186,7 +185,6 @@ export const OfferTable: FC<OfferTableProps> = ({
                   <td
                     className="py-3.5 px-4 cursor-pointer group/cand"
                     onClick={() => onViewCv(cv)}
-                    title="Nhấp để xem chi tiết hồ sơ ứng viên"
                   >
                     <div className="min-w-0">
                       <span className="font-bold text-stone-900 group-hover/cand:text-emerald-600 dark:text-white dark:group-hover/cand:text-emerald-400 text-left truncate block transition-colors">
@@ -205,7 +203,6 @@ export const OfferTable: FC<OfferTableProps> = ({
                   <td
                     className="py-3.5 px-4 cursor-pointer group/pos"
                     onClick={() => onViewCv(cv)}
-                    title="Nhấp để xem chi tiết hồ sơ ứng viên"
                   >
                     <div className="space-y-1">
                       <p className="font-semibold text-stone-800 group-hover/pos:text-emerald-600 dark:text-slate-200 dark:group-hover/pos:text-emerald-400 transition-colors">
@@ -267,7 +264,7 @@ export const OfferTable: FC<OfferTableProps> = ({
                       </div>
                     ) : (
                       <span className="text-[11px] text-stone-400 dark:text-slate-500 italic">
-                        Chưa thiết lập thông tin Offer
+                        Chưa có thông tin Offer
                       </span>
                     )}
                   </td>

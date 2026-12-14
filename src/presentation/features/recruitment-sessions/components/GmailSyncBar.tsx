@@ -126,7 +126,7 @@ export const GmailSyncBar: FC<GmailSyncBarProps> = ({ onSynced }) => {
         <div className="min-w-0">
           {loading ? (
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Đang kiểm tra trạng thái kết nối Gmail tuyển dụng...
+              Đang kiểm tra kết nối Gmail...
             </p>
           ) : errorMsg ? (
             <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
@@ -182,7 +182,7 @@ export const GmailSyncBar: FC<GmailSyncBarProps> = ({ onSynced }) => {
               <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                 {connection?.configured === false
                   ? 'Backend chưa cấu hình thông số Gmail OAuth.'
-                  : 'Kết nối hộp thư Gmail để hệ thống tự động nhận và phân loại CV vào đúng phiên tuyển dụng.'}
+                  : 'Kết nối Gmail để tự động nhận và phân loại CV theo phiên.'}
               </p>
             </>
           )}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useRepository } from '@/di/RepositoriesProvider'
+import { PdfHighlightViewer } from './PdfHighlightViewer'
 
 interface CVFileViewerModalProps {
   isOpen: boolean
@@ -8,6 +9,8 @@ interface CVFileViewerModalProps {
   fileUrl: string
   fileSize?: number | string
   cvId?: string
+  highlightTerms?: string[]
+  zIndexClass?: string
 }
 
 export default function CVFileViewerModal({
@@ -17,12 +20,16 @@ export default function CVFileViewerModal({
   fileUrl,
   fileSize,
   cvId,
+  highlightTerms = [],
+  zIndexClass = 'z-50',
 }: CVFileViewerModalProps) {
   const { cvRepository } = useRepository()
   const [isLoading, setIsLoading] = useState(true)
+  const [fileBlob, setFileBlob] = useState<Blob | null>(null)
   const [blobUrl, setBlobUrl] = useState<string | null>(null)
   const [blobType, setBlobType] = useState<string | null>(null)
   const [fetchError, setFetchError] = useState<string | null>(null)
+  const [useIframeFallback, setUseIframeFallback] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -31,6 +38,8 @@ export default function CVFileViewerModal({
     if (!isOpen) {
       setIsLoading(false)
       setFetchError(null)
+      setFileBlob(null)
+      setUseIframeFallback(false)
       if (blobUrl) {
         URL.revokeObjectURL(blobUrl)
         setBlobUrl(null)
@@ -42,11 +51,14 @@ export default function CVFileViewerModal({
     if (cvId) {
       setIsLoading(true)
       setFetchError(null)
+      setFileBlob(null)
+      setUseIframeFallback(false)
       cvRepository
         .downloadCvFile(cvId)
         .then((blob) => {
           if (!active) return
           createdUrl = URL.createObjectURL(blob)
+          setFileBlob(blob)
           setBlobUrl(createdUrl)
           setBlobType(blob.type)
           setIsLoading(false)
@@ -137,7 +149,7 @@ export default function CVFileViewerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-3 sm:p-6 backdrop-blur-sm animate-in fade-in duration-200"
+      className={`fixed inset-0 ${zIndexClass} flex items-center justify-center bg-slate-950/70 p-3 sm:p-6 backdrop-blur-sm animate-in fade-in duration-200`}
       onClick={onClose}
     >
       <div
@@ -181,8 +193,8 @@ export default function CVFileViewerModal({
               onClick={handleOpenInNewTab}
               disabled={!effectiveUrl}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-[#2E3C54] bg-white dark:bg-[#1C2638] text-slate-700 dark:text-slate-200 shadow-xs hover:bg-slate-50 dark:hover:bg-[#253248] hover:text-slate-900 dark:hover:text-white transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              title="Mở trong tab mới của trình duyệt"
-              aria-label="Mở trong tab mới của trình duyệt"
+              title="Mở trong tab mới"
+              aria-label="Mở trong tab mới"
             >
               <svg
                 className="h-4 w-4"
@@ -204,8 +216,8 @@ export default function CVFileViewerModal({
               onClick={handleDownload}
               disabled={!effectiveUrl}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-[#2E3C54] bg-white dark:bg-[#1C2638] text-slate-700 dark:text-slate-200 shadow-xs hover:bg-slate-50 dark:hover:bg-[#253248] hover:text-slate-900 dark:hover:text-white transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              title="Tải tệp này về máy"
-              aria-label="Tải tệp này về máy"
+              title="Tải xuống"
+              aria-label="Tải xuống"
             >
               <svg
                 className="h-4 w-4"
@@ -228,7 +240,7 @@ export default function CVFileViewerModal({
               type="button"
               onClick={onClose}
               className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200 dark:hover:bg-[#222E42] hover:text-slate-700 dark:hover:text-white transition cursor-pointer"
-              title="Đóng bản xem trước (Esc)"
+              title="Đóng"
             >
               <svg
                 className="h-4 w-4"
@@ -303,9 +315,7 @@ export default function CVFileViewerModal({
                 {fileName || 'Tài liệu Word (DOCX)'}
               </h4>
               <p className="mt-2 max-w-md text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Tài liệu định dạng Word (.docx). Trình duyệt không thể hiển thị
-                trực tiếp tệp Word, bạn có thể tải tệp về để mở trên Microsoft
-                Word hoặc Google Docs.
+                Không hỗ trợ xem trực tiếp tệp Word (.docx). Vui lòng tải về để mở.
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <button
@@ -326,7 +336,7 @@ export default function CVFileViewerModal({
                       d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"
                     />
                   </svg>
-                  Tải tệp DOCX về máy
+                  Tải tệp DOCX
                 </button>
                 <button
                   type="button"
@@ -374,6 +384,14 @@ export default function CVFileViewerModal({
                 />
               )}
             </div>
+          ) : !useIframeFallback && highlightTerms.length > 0 && (fileBlob || effectiveUrl) ? (
+            <PdfHighlightViewer
+              fileUrl={effectiveUrl || ''}
+              fileBlob={fileBlob}
+              fileName={fileName || 'cv-document.pdf'}
+              highlightTerms={highlightTerms}
+              onFallbackToIframe={() => setUseIframeFallback(true)}
+            />
           ) : (
             <>
               {isLoading && (

@@ -1,9 +1,14 @@
 interface BrandLogoProps {
   className?: string
   size?: number | string
+  color?: string
 }
 
-export function BrandLogo({ className = '', size = 28 }: BrandLogoProps) {
+export function BrandLogo({
+  className = '',
+  size = 28,
+  color = '#0D9488',
+}: BrandLogoProps) {
   return (
     <svg
       width={size}
@@ -17,7 +22,7 @@ export function BrandLogo({ className = '', size = 28 }: BrandLogoProps) {
       {/* Letter S */}
       <path
         d="M 27 21 C 27 15, 23 12, 18 12 C 13 12, 9 15, 9 21 C 9 29, 27 29, 27 39 C 27 47, 23 52, 18 52 C 13 52, 9 48, 9 43"
-        stroke="#059669"
+        stroke={color}
         strokeWidth="5"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -28,7 +33,7 @@ export function BrandLogo({ className = '', size = 28 }: BrandLogoProps) {
         y1="12"
         x2="35"
         y2="52"
-        stroke="#059669"
+        stroke={color}
         strokeWidth="5"
         strokeLinecap="round"
       />
@@ -39,7 +44,7 @@ export function BrandLogo({ className = '', size = 28 }: BrandLogoProps) {
         cx="45"
         cy="22"
         r="9.5"
-        stroke="#059669"
+        stroke={color}
         strokeWidth="4.5"
       />
       {/* Letter R Leg = Magnifier Handle */}
@@ -48,7 +53,7 @@ export function BrandLogo({ className = '', size = 28 }: BrandLogoProps) {
         y1="30"
         x2="55"
         y2="52"
-        stroke="#059669"
+        stroke={color}
         strokeWidth="5"
         strokeLinecap="round"
       />

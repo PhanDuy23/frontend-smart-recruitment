@@ -37,6 +37,10 @@ export interface CVRepository {
   updateInterviewSchedule: (
     id: string,
     schedule: string | null,
+    options?: {
+      interview_mode?: string | null
+      interview_location?: string | null
+    },
   ) => Promise<CvInterviewScheduleResult>
 
   /** GET /api/v1/cvs/{id}/file */
