@@ -77,4 +77,17 @@ export const queryKeys = {
     hrKpi: (month: string, hrId: string) =>
       ['hr-kpi-report', month, hrId || 'ALL'] as const,
   },
+  extractionAccuracy: {
+    session: (sessionId: string, monthsTolerance: number) =>
+      [
+        Endpoints.CV.EXTRACTION_ACCURACY,
+        sessionId,
+        monthsTolerance,
+      ] as const,
+    cv: (cvId: string, monthsTolerance: number) =>
+      [
+        Endpoints.CV.EXTRACTION_ACCURACY_BY_CV(cvId),
+        monthsTolerance,
+      ] as const,
+  },
 }

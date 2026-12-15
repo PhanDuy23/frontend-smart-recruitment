@@ -36,6 +36,9 @@ export const Endpoints = {
       `${Prefix}/cvs/files/${encodeURIComponent(fileId)}/extraction/confirm`,
     EXTRACTION_ENQUEUE: (fileId: string) =>
       `${Prefix}/cvs/files/${encodeURIComponent(fileId)}/extract`,
+    EXTRACTION_ACCURACY: `${Prefix}/cvs/extraction-accuracy`,
+    EXTRACTION_ACCURACY_BY_CV: (cvId: string) =>
+      `${Prefix}/cvs/${encodeURIComponent(cvId)}/extraction-accuracy`,
   },
   Candidates: {
     ROOT: `${Prefix}/candidates`,
