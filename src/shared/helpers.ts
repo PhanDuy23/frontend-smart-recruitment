@@ -2,10 +2,6 @@ import type { QueryClient } from '@tanstack/react-query'
 import { clearAuthStorage } from './auth-storage'
 import { toast } from 'sonner'
 
-export async function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
 export const handleLogout = (queryClient?: QueryClient) => {
   // clear cache react query
   if (queryClient) {

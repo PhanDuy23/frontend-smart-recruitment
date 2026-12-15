@@ -39,12 +39,11 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         <button
           type="button"
           onClick={toggleTheme}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 shadow-xs backdrop-blur-sm transition"
+          className="flex items-center justify-center w-8 h-8 rounded-full border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 shadow-xs backdrop-blur-sm transition"
           aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
           title={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
         >
           {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-          <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
         </button>
       </div>
 

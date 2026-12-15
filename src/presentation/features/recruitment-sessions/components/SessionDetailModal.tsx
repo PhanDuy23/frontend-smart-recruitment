@@ -50,9 +50,7 @@ export const SessionDetailModal: FC<SessionDetailModalProps> = ({
             </div>
 
             <div className="rs-detail-item">
-              <div className="rs-detail-label">
-                Mã tiếp nhận CV (Intake Code)
-              </div>
+              <div className="rs-detail-label">Mã tiếp nhận CV</div>
               <div className="rs-detail-val mono">
                 {session.intake_code || '--'}
               </div>
@@ -74,7 +72,7 @@ export const SessionDetailModal: FC<SessionDetailModalProps> = ({
             </div>
 
             <div className="rs-detail-item">
-              <div className="rs-detail-label">HR Phụ trách tuyển dụng</div>
+              <div className="rs-detail-label">HR phụ trách</div>
               <div className="rs-detail-val">
                 {session.assigned_hr_name || 'Chưa phân công'}
               </div>
@@ -104,7 +102,7 @@ export const SessionDetailModal: FC<SessionDetailModalProps> = ({
 
           <div
             style={{
-              background: '#f8fafc',
+              background: '#F8FAFC',
               border: '1px dashed #cbd5e1',
               borderRadius: '8px',
               padding: '12px 14px',
@@ -120,7 +118,7 @@ export const SessionDetailModal: FC<SessionDetailModalProps> = ({
                 padding: '2px 6px',
                 borderRadius: '4px',
                 fontWeight: 600,
-                color: '#059669',
+                color: '#0D9488',
               }}
             >
               [{session.intake_code || 'intake-code'}]

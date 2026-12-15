@@ -44,7 +44,7 @@ export default function CVUploadFloatingTracker() {
           type="button"
           onClick={() => setIsTrackerCollapsed(false)}
           className="group flex items-center gap-3 rounded-full border border-stone-200/90 bg-white/95 px-4 py-2.5 shadow-xl backdrop-blur-md transition hover:border-blue-400 hover:shadow-2xl"
-          title="Bấm để mở rộng bảng theo dõi tải CV"
+          title="Mở rộng"
         >
           {stats.hasActiveTasks ? (
             <span className="relative flex h-3 w-3">
@@ -252,7 +252,6 @@ export default function CVUploadFloatingTracker() {
             type="button"
             onClick={clearCompleted}
             className="text-[11px] font-medium text-stone-400 hover:text-stone-700 transition"
-            title="Xóa các mục đã xong khỏi bảng theo dõi"
           >
             Xóa đã xong
           </button>
@@ -353,7 +352,7 @@ function TaskItemRow({
         {task.status === 'uploading' && (
           <div>
             <div className="flex items-center justify-between text-[10px] font-medium text-stone-500 mb-1">
-              <span>Đang tải tệp lên máy chủ...</span>
+              <span>Đang tải lên...</span>
               <span>{task.uploadProgress}%</span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-100">
@@ -388,7 +387,7 @@ function TaskItemRow({
                     d="M4 12a8 8 0 018-8v8H4z"
                   />
                 </svg>
-                AI đang trích xuất thông tin hồ sơ...
+                Đang trích xuất hồ sơ...
               </span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-emerald-100">

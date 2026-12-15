@@ -1,5 +1,6 @@
 import { useEffect, useState, type FC, type FormEvent } from 'react'
 import {
+  isSoftSkillType,
   type CVDetail,
   type LanguagePatchItem,
   type PartialUpdateCvPayload,
@@ -37,13 +38,6 @@ export const EditCvModal: FC<EditCvModalProps> = ({
       ? String(cv.total_months_of_experience)
       : '',
   )
-  const [expectedSalary, setExpectedSalary] = useState<string>(
-    cv?.expected_salary != null ? String(cv.expected_salary) : '',
-  )
-  const [currency, setCurrency] = useState(cv?.currency || 'VND')
-  const [availableFrom, setAvailableFrom] = useState(
-    cv?.available_from ? cv.available_from.slice(0, 10) : '',
-  )
 
   // Skills
   const [skills, setSkills] = useState<SkillPatchItem[]>([])
@@ -71,17 +65,12 @@ export const EditCvModal: FC<EditCvModalProps> = ({
         ? String(cv.total_months_of_experience)
         : '',
     )
-    setExpectedSalary(
-      cv.expected_salary != null ? String(cv.expected_salary) : '',
-    )
-    setCurrency(cv.currency || 'VND')
-    setAvailableFrom(cv.available_from ? cv.available_from.slice(0, 10) : '')
 
     // Populate skills
     const mappedSkills: SkillPatchItem[] = (cv.skills || []).map((s) => ({
       cv_skill_id: s.cv_skill_id || null,
       skill_id: s.skill_id || null,
-      skill_type: (s.skill_type === 'SOFT' ? 'SOFT' : 'TECHNICAL') as 'TECHNICAL' | 'SOFT',
+      skill_type: (isSoftSkillType(s.skill_type) ? 'SOFT' : 'TECHNICAL') as 'TECHNICAL' | 'SOFT',
       name: s.name,
       months_of_experience:
         s.months_of_experience != null
@@ -183,10 +172,6 @@ export const EditCvModal: FC<EditCvModalProps> = ({
       summary: summary.trim() || null,
       total_months_of_experience:
         monthsExp !== '' ? Math.max(0, parseInt(monthsExp, 10)) : null,
-      expected_salary:
-        expectedSalary !== '' ? Math.max(0, parseFloat(expectedSalary)) : null,
-      currency: currency.trim() || null,
-      available_from: availableFrom ? `${availableFrom}T00:00:00Z` : null,
       skills: skills.map((s) => ({
         cv_skill_id: s.cv_skill_id || null,
         skill_id: s.skill_id || null,
@@ -239,11 +224,8 @@ export const EditCvModal: FC<EditCvModalProps> = ({
             <span className="text-xl">📄</span>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Chỉnh sửa hồ sơ CV ứng viên
+                Chỉnh sửa hồ sơ CV
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Cập nhật thông tin chức danh, kinh nghiệm, mức lương và bộ kỹ năng
-              </p>
             </div>
           </div>
           <button
@@ -337,95 +319,39 @@ export const EditCvModal: FC<EditCvModalProps> = ({
                   htmlFor="edit-cv-summary"
                   className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
                 >
-                  Tóm tắt hồ sơ (Professional Summary)
+                  Tóm tắt hồ sơ
                 </label>
                 <textarea
                   id="edit-cv-summary"
                   rows={4}
                   value={summary}
                   onChange={(e) => setSummary(e.target.value)}
-                  placeholder="Tóm tắt ngắn gọn kinh nghiệm, thế mạnh và định hướng nghề nghiệp..."
+                  placeholder="Nhập tóm tắt hồ sơ..."
                   className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] p-3 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition leading-relaxed"
                 />
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="edit-cv-exp"
-                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-                  >
-                    Tổng kinh nghiệm (tháng)
-                  </label>
-                  <input
-                    id="edit-cv-exp"
-                    type="number"
-                    min={0}
-                    value={monthsExp}
-                    onChange={(e) => setMonthsExp(e.target.value)}
-                    placeholder="VD: 36 (3 năm)"
-                    className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
-                  />
-                  {monthsExp && Number(monthsExp) > 0 && (
-                    <p className="mt-1 text-[11px] text-emerald-600 dark:text-emerald-400">
-                      ≈ {(Number(monthsExp) / 12).toFixed(1)} năm kinh nghiệm
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="edit-cv-available"
-                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-                  >
-                    Có thể bắt đầu làm việc từ
-                  </label>
-                  <input
-                    id="edit-cv-available"
-                    type="date"
-                    value={availableFrom}
-                    onChange={(e) => setAvailableFrom(e.target.value)}
-                    className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition cursor-pointer"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="sm:col-span-2">
-                  <label
-                    htmlFor="edit-cv-salary"
-                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-                  >
-                    Mức lương mong muốn
-                  </label>
-                  <input
-                    id="edit-cv-salary"
-                    type="number"
-                    min={0}
-                    value={expectedSalary}
-                    onChange={(e) => setExpectedSalary(e.target.value)}
-                    placeholder="VD: 25000000"
-                    className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="edit-cv-currency"
-                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-                  >
-                    Đơn vị tiền tệ
-                  </label>
-                  <select
-                    id="edit-cv-currency"
-                    value={currency}
-                    onChange={(e) => setCurrency(e.target.value)}
-                    className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition cursor-pointer"
-                  >
-                    <option value="VND">VND</option>
-                    <option value="USD">USD</option>
-                  </select>
-                </div>
+              <div>
+                <label
+                  htmlFor="edit-cv-exp"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                >
+                  Tổng kinh nghiệm (tháng)
+                </label>
+                <input
+                  id="edit-cv-exp"
+                  type="number"
+                  min={0}
+                  value={monthsExp}
+                  onChange={(e) => setMonthsExp(e.target.value)}
+                  placeholder="VD: 36"
+                  className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
+                />
+                {monthsExp && Number(monthsExp) > 0 && (
+                  <p className="mt-1 text-[11px] text-emerald-600 dark:text-emerald-400">
+                    ≈ {(Number(monthsExp) / 12).toFixed(1)} năm kinh nghiệm
+                  </p>
+                )}
               </div>
             </div>
           )}
@@ -506,7 +432,7 @@ export const EditCvModal: FC<EditCvModalProps> = ({
                           type="button"
                           onClick={() => handleRemoveSkill(s.name)}
                           className="text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 text-xs ml-0.5 transition cursor-pointer"
-                          title="Xóa kỹ năng này"
+                          title="Xóa"
                         >
                           ✕
                         </button>
@@ -515,7 +441,7 @@ export const EditCvModal: FC<EditCvModalProps> = ({
                   </div>
                 ) : (
                   <p className="text-xs italic text-slate-400">
-                    Chưa có kỹ năng kỹ thuật nào. Hãy thêm ở ô phía trên.
+                    Chưa có kỹ năng kỹ thuật.
                   </p>
                 )}
               </div>
@@ -653,7 +579,7 @@ export const EditCvModal: FC<EditCvModalProps> = ({
                           type="button"
                           onClick={() => handleRemoveLanguage(l.name)}
                           className="text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 text-xs p-1 transition cursor-pointer shrink-0"
-                          title="Xóa ngoại ngữ này"
+                          title="Xóa"
                         >
                           ✕
                         </button>
@@ -662,7 +588,7 @@ export const EditCvModal: FC<EditCvModalProps> = ({
                   </div>
                 ) : (
                   <p className="text-xs italic text-slate-400">
-                    Chưa có ngoại ngữ nào được thêm.
+                    Chưa có ngoại ngữ.
                   </p>
                 )}
               </div>
@@ -684,7 +610,7 @@ export const EditCvModal: FC<EditCvModalProps> = ({
               disabled={isSubmitting}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 shadow-xs transition cursor-pointer disabled:opacity-60"
             >
-              {isSubmitting ? 'Đang lưu...' : 'Lưu tất cả thay đổi'}
+              {isSubmitting ? 'Đang lưu...' : 'Lưu'}
             </button>
           </div>
         </form>

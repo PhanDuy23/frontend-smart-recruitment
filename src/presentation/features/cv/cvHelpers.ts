@@ -5,19 +5,30 @@ import {
   type CvStatus,
   type DecimalValue,
   type Gender,
+  type JdCvMatchAggregate,
   type SortOrder,
 } from '@/domain/models/CV'
 
 // ── Labels ───────────────────────────────────────────────────────────────────
 export const STATUS_LABELS: Record<CvStatus, string> = {
-  draft: 'Bản nháp',
-  active: 'Hoạt động',
-  archived: 'Lưu trữ',
-  cv_passed: 'Đạt vòng CV',
-  cv_failed: 'Không đạt CV',
-  interview_passed: 'Đạt phỏng vấn',
-  interview_failed: 'Không đạt phỏng vấn',
+  DRAFT: 'Đang xử lý',
+  ACTIVE: 'Đang xử lý',
+  ARCHIVED: 'Lưu trữ',
+  CV_PASSED: 'Đạt vòng CV',
+  CV_FAILED: 'Không đạt CV',
+  INTERVIEW_PASSED: 'Đạt phỏng vấn',
+  INTERVIEW_FAILED: 'Không đạt phỏng vấn',
+  HIRED: 'Đã tuyển',
 }
+
+export const FILTERABLE_CV_STATUSES: readonly CvStatus[] = [
+  'ACTIVE',
+  'CV_PASSED',
+  'CV_FAILED',
+  'INTERVIEW_PASSED',
+  'INTERVIEW_FAILED',
+  'HIRED',
+]
 
 export const PROCESSING_STATUS_LABELS: Record<CvProcessingStatus, string> = {
   pending: 'Chờ xử lý',
@@ -39,6 +50,12 @@ export const SORT_FIELD_LABELS: Record<CvSortField, string> = {
   total_months_of_experience: 'Số năm kinh nghiệm',
   candidate_full_name: 'Tên ứng viên',
   jd_cv_similarity: 'Độ khớp JD (AI Matching)',
+  final_score: 'Điểm đánh giá',
+}
+
+export const JD_MATCH_AGGREGATE_LABELS: Record<JdCvMatchAggregate, string> = {
+  mean: 'Trung bình',
+  sum: 'Tổng điểm',
 }
 
 export const EMPLOYMENT_TYPE_LABELS: Record<string, string> = {
@@ -46,7 +63,13 @@ export const EMPLOYMENT_TYPE_LABELS: Record<string, string> = {
   part_time: 'Bán thời gian',
   contract: 'Hợp đồng',
   internship: 'Thực tập',
-  freelance: 'Freelance',
+  freelance: 'Cộng tác tự do',
+}
+
+export const CREDIBILITY_TIER_LABELS: Record<string, string> = {
+  industry_recognized: 'Chứng chỉ chuyên ngành uy tín',
+  course_completion: 'Hoàn thành khóa học',
+  other: 'Chứng chỉ khác',
 }
 
 export const PROFICIENCY_LABELS: Record<string, string> = {
@@ -59,40 +82,45 @@ export const PROFICIENCY_LABELS: Record<string, string> = {
 }
 
 export const STATUS_STYLES: Record<string, { badge: string; dot: string }> = {
-  active: {
+  ACTIVE: {
     badge:
       'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800/60',
     dot: 'bg-emerald-500',
   },
-  draft: {
+  DRAFT: {
     badge:
       'bg-stone-100 dark:bg-slate-800 text-stone-600 dark:text-slate-300 border-stone-200 dark:border-[#2E3C54]',
     dot: 'bg-stone-400',
   },
-  archived: {
+  ARCHIVED: {
     badge:
       'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200/70 dark:border-amber-800/60',
     dot: 'bg-amber-500',
   },
-  cv_passed: {
+  CV_PASSED: {
     badge:
       'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800/60',
     dot: 'bg-emerald-500',
   },
-  cv_failed: {
+  CV_FAILED: {
     badge:
       'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200/70 dark:border-rose-800/60',
     dot: 'bg-rose-500',
   },
-  interview_passed: {
+  INTERVIEW_PASSED: {
     badge:
       'bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border-teal-200/70 dark:border-teal-800/60',
     dot: 'bg-teal-500',
   },
-  interview_failed: {
+  INTERVIEW_FAILED: {
     badge:
       'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200/70 dark:border-rose-800/60',
     dot: 'bg-rose-500',
+  },
+  HIRED: {
+    badge:
+      'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-200/70 dark:border-sky-800/60',
+    dot: 'bg-sky-500',
   },
 }
 
@@ -109,8 +137,21 @@ export const PROCESSING_STYLES: Record<string, string> = {
     'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700 font-medium',
 }
 
-export const labelOf = (map: Record<string, string>, key?: string | null) =>
-  key ? (map[key] ?? key) : ''
+export const labelOf = (map: Record<string, string>, key?: string | null) => {
+  if (!key) return ''
+  return map[key] ?? map[key.toLowerCase()] ?? map[key.toUpperCase()] ?? key
+}
+
+export const formatMonthsDuration = (months?: number | null): string | null => {
+  if (months === null || months === undefined || !Number.isFinite(months) || months <= 0) {
+    return null
+  }
+  const rounded = Math.round(months)
+  if (rounded < 12) return `${rounded} tháng`
+  const years = Math.floor(rounded / 12)
+  const rem = rounded % 12
+  return rem === 0 ? `${years} năm` : `${years} năm ${rem} tháng`
+}
 
 // ── Formatters ───────────────────────────────────────────────────────────────
 export const toNumber = (v: DecimalValue | null | undefined): number | null => {
@@ -162,15 +203,6 @@ export const fromDatetimeLocalValue = (localStr?: string | null): string | null 
   return Number.isNaN(d.getTime()) ? null : d.toISOString()
 }
 
-export const formatMoney = (
-  v: DecimalValue | null | undefined,
-  currency?: string | null,
-) => {
-  const n = toNumber(v)
-  if (n === null) return null
-  return `${n.toLocaleString('vi-VN')} ${currency || ''}`.trim()
-}
-
 export const formatFileSize = (bytes?: number | null) => {
   if (!bytes) return null
   if (bytes < 1024) return `${bytes} B`
@@ -178,13 +210,18 @@ export const formatFileSize = (bytes?: number | null) => {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
-export const getInitials = (name?: string | null) =>
-  (name || '')
-    .split(' ')
-    .filter(Boolean)
-    .slice(-2)
-    .map((w) => w[0]?.toUpperCase())
-    .join('') || 'CV'
+/** Prefer pre-penalty weighted score when breakdown is available, falling back to final_score. */
+export const getDisplayCvScore = (
+  cv?: {
+    score?: { weighted_sum?: number | null; final_score?: number | null } | null
+    final_score?: number | null
+  } | null,
+): number | null => {
+  const raw = cv?.score?.weighted_sum ?? cv?.score?.final_score ?? cv?.final_score
+  if (raw === null || raw === undefined) return null
+  const num = Number(raw)
+  return Number.isFinite(num) ? num : null
+}
 
 // ── Filter form state ────────────────────────────────────────────────────────
 export interface SkillFilterDraft {
@@ -198,6 +235,7 @@ export interface CVFilterFormState {
   processingStatus: '' | CvProcessingStatus
   sortField: CvSortField
   sortOrder: SortOrder
+  jdCvMatchAggregate: JdCvMatchAggregate
   // cv
   title: string
   cvLevelName: string
@@ -221,10 +259,11 @@ export interface CVFilterFormState {
 
 export const DEFAULT_FILTER_STATE: CVFilterFormState = {
   search: '',
-  status: '',
+  status: 'ACTIVE',
   processingStatus: '',
   sortField: 'created_at',
   sortOrder: 'desc',
+  jdCvMatchAggregate: 'mean',
   title: '',
   cvLevelName: '',
   minTotalYears: '',
@@ -292,14 +331,19 @@ export const buildFilterRequest = (
 
   return {
     recruitment_session_id: recruitmentSessionId,
+    jd_cv_match_aggregate:
+      normalizedSortField === 'jd_cv_similarity'
+        ? f.jdCvMatchAggregate
+        : undefined,
     page,
     page_size: pageSize,
-    expand: 'full',
+    expand: 'basic',
     sort: { field: normalizedSortField, order: f.sortOrder },
     search: str(f.search),
     cv: compact({
       title: str(f.title),
-      status: f.status || undefined,
+      status: f.status && f.status !== 'ACTIVE' ? f.status : undefined,
+      statuses: f.status === 'ACTIVE' ? ['ACTIVE', 'DRAFT'] : undefined,
       processing_status: f.processingStatus || undefined,
       cv_level_name: str(f.cvLevelName),
       min_total_months: toMonths(f.minTotalYears),

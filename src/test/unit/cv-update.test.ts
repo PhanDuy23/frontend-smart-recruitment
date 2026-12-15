@@ -154,7 +154,7 @@ describe('CVRepositoryImpl update methods', () => {
         data: {
           id: 'cv-456',
           title: 'Lead Software Engineer',
-          status: 'active',
+          status: 'ACTIVE',
         },
       },
     })
@@ -173,19 +173,19 @@ describe('CVRepositoryImpl update methods', () => {
         success: true,
         data: {
           id: 'cv-456',
-          status: 'cv_passed',
+          status: 'CV_PASSED',
           updated_at: '2026-11-14T20:00:00Z',
         },
       },
     })
 
     const repo = CVRepositoryImpl()
-    const res = await repo.updateCvStatus('cv-456', 'cv_passed')
+    const res = await repo.updateCvStatus('cv-456', 'CV_PASSED')
 
     expect(mockPatch).toHaveBeenCalledWith('api/v1/cvs/cv-456/status', {
-      status: 'cv_passed',
+      status: 'CV_PASSED',
     })
-    expect(res.status).toBe('cv_passed')
+    expect(res.status).toBe('CV_PASSED')
   })
 
   it('updates interview schedule via PATCH /api/v1/cvs/{id}/interview-schedule', async () => {

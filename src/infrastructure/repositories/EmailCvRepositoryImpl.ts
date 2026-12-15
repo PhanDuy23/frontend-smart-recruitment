@@ -1,15 +1,8 @@
 import axios from 'axios'
-import {
-  type EmailCvRepository,
-  type ListIntakeParams,
-} from '@/application/repositories/EmailCvRepository'
+import { type EmailCvRepository } from '@/application/repositories/EmailCvRepository'
 import {
   type GmailConnection,
   type GmailSyncResult,
-  type IntakeDecision,
-  type IntakeItem,
-  type IntakePage,
-  type IntakeSession,
 } from '@/domain/models/EmailCvIntake'
 import { getStoredAccessToken } from '@/shared/auth-storage'
 import { Endpoints } from '@/shared/endpoints'
@@ -52,49 +45,6 @@ export const EmailCvRepositoryImpl = (): EmailCvRepository => {
         },
       )
       return res.data.data
-    },
-
-    async listIntake(
-      params: ListIntakeParams,
-      signal?: AbortSignal,
-    ): Promise<IntakePage> {
-      const res = await client.get<Envelope<IntakePage>>('/intake', {
-        params,
-        signal,
-      })
-      return res.data.data
-    },
-
-    async intakeDetail(id: string, signal?: AbortSignal): Promise<IntakeItem> {
-      const res = await client.get<Envelope<IntakeItem>>(
-        `/intake/${encodeURIComponent(id)}`,
-        { signal },
-      )
-      return res.data.data
-    },
-
-    async intakeSessions(signal?: AbortSignal): Promise<IntakeSession[]> {
-      const res = await client.get<Envelope<IntakeSession[]>>(
-        '/intake/sessions',
-        { signal },
-      )
-      return res.data.data
-    },
-
-    async decideIntake(id: string, body: IntakeDecision): Promise<IntakeItem> {
-      const res = await client.post<Envelope<IntakeItem>>(
-        `/intake/${encodeURIComponent(id)}/decision`,
-        body,
-      )
-      return res.data.data
-    },
-
-    async downloadIntakeFile(id: string): Promise<Blob> {
-      const res = await client.get<Blob>(`/intake/${encodeURIComponent(id)}/file`, {
-        responseType: 'blob',
-        timeout: 60000,
-      })
-      return res.data
     },
   }
 }

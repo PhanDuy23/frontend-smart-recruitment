@@ -5,6 +5,7 @@ import {
 } from '@/domain/models/RecruitmentSession'
 
 interface CreateSessionModalProps {
+  initialHrId?: string
   isOpen: boolean
   onClose: () => void
   options: SessionFormOptions
@@ -15,12 +16,17 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
   isOpen,
   onClose,
   options,
+  initialHrId,
   onSubmit,
 }) => {
   const [createJdId, setCreateJdId] = useState('')
   const [createIntakeCode, setCreateIntakeCode] = useState('')
   const [createHeadcount, setCreateHeadcount] = useState('1')
-  const [createAssignedHrId, setCreateAssignedHrId] = useState('')
+  const [hrChoice, setCreateAssignedHrId] = useState<string | undefined>()
+  const preferredHr = hrChoice ?? initialHrId
+  const createAssignedHrId = options.hrs.some((hr) => hr.id === preferredHr)
+    ? preferredHr
+    : ''
   const [createDeadline, setCreateDeadline] = useState('')
   const [createSla, setCreateSla] = useState('')
   const [creatingSession, setCreatingSession] = useState(false)
@@ -80,15 +86,6 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
         <div className="rs-modal-header">
           <div>
             <h2>Mở phiên tuyển dụng mới</h2>
-            <div
-              style={{
-                fontSize: '12px',
-                color: '#64748b',
-                marginTop: '2px',
-              }}
-            >
-              Tạo đợt tuyển dụng từ bản JD đã duyệt (APPROVED / COMPLETED)
-            </div>
           </div>
           <button
             type="button"
@@ -102,8 +99,7 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
           <div className="rs-modal-body">
             <div className="rs-form-group">
               <label htmlFor="rs-create-jd-select" className="rs-form-label">
-                Chọn Job Description đã được duyệt{' '}
-                <span className="req">*</span>
+                Job Description <span className="req">*</span>
               </label>
               <select
                 id="rs-create-jd-select"
@@ -112,9 +108,7 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
                 value={createJdId}
                 onChange={(e) => handleSelectCreateJd(e.target.value)}
               >
-                <option value="">
-                  -- Chọn bản JD cần mở đợt tuyển dụng --
-                </option>
+                <option value="">-- Chọn JD --</option>
                 {options.jds.map((j) => (
                   <option key={j.id} value={j.id}>
                     {j.role} {j.level ? `(${j.level})` : ''} - [{j.status}]
@@ -126,8 +120,7 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
             <div className="rs-form-row-2">
               <div className="rs-form-group">
                 <label htmlFor="rs-create-intake-code" className="rs-form-label">
-                  Mã tiếp nhận CV (Intake Code){' '}
-                  <span className="req">*</span>
+                  Mã tiếp nhận CV <span className="req">*</span>
                 </label>
                 <input
                   id="rs-create-intake-code"
@@ -142,7 +135,7 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
               </div>
               <div className="rs-form-group">
                 <label htmlFor="rs-create-headcount" className="rs-form-label">
-                  Chỉ tiêu tuyển (Headcount) <span className="req">*</span>
+                  Chỉ tiêu tuyển <span className="req">*</span>
                 </label>
                 <input
                   id="rs-create-headcount"
@@ -158,7 +151,7 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
 
             <div className="rs-form-group">
               <label htmlFor="rs-create-assigned-hr" className="rs-form-label">
-                Phân công HR phụ trách phiên
+                HR phụ trách
               </label>
               <select
                 id="rs-create-assigned-hr"
@@ -166,7 +159,7 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
                 value={createAssignedHrId}
                 onChange={(e) => setCreateAssignedHrId(e.target.value)}
               >
-                <option value="">-- Chưa phân công (Gán sau) --</option>
+                <option value="">-- Chưa phân công --</option>
                 {options.hrs.map((hr) => (
                   <option key={hr.id} value={hr.id}>
                     {hr.fullname} ({hr.email})
@@ -178,7 +171,7 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
             <div className="rs-form-row-2">
               <div className="rs-form-group">
                 <label htmlFor="rs-create-deadline" className="rs-form-label">
-                  Hạn nhận hồ sơ ứng tuyển
+                  Hạn nhận hồ sơ
                 </label>
                 <input
                   id="rs-create-deadline"

@@ -5,7 +5,8 @@ import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import { type AvailabilitySchedule } from '@/domain/models/Availability'
 import CVDetailModal from '@/presentation/features/cv/components/CVDetailModal'
 import { DataTablePagination } from '@/presentation/components/table'
-import { ChangeCvStatusModal } from '@/presentation/components/modal/ChangeCvStatusModal'
+import { InterviewEvaluationModal } from './InterviewEvaluationModal'
+import { InterviewModeBadge } from './InterviewModeBadge'
 
 export interface InterviewerScheduleViewProps {
   cvs: CVDetail[]
@@ -13,7 +14,8 @@ export interface InterviewerScheduleViewProps {
   mySchedules?: AvailabilitySchedule[]
   loading?: boolean
   onRefresh: () => void
-  onUpdateStatus: (cvId: string, status: CvStatus) => Promise<void>
+  onUpdateStatus?: (cvId: string, status: CvStatus) => Promise<void>
+  onUpdateNote?: (cvId: string, note: string | null) => void
   onDownloadCv?: (cv: CVDetail) => Promise<void>
 }
 
@@ -74,7 +76,8 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
   mySchedules = [],
   loading = false,
   onRefresh,
-  onUpdateStatus,
+  onUpdateStatus: _onUpdateStatus,
+  onUpdateNote,
   onDownloadCv: _onDownloadCv,
 }) => {
   // UI states
@@ -83,7 +86,7 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
   const [selectedSessionId, setSelectedSessionId] = useState<string>('ALL')
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedCv, setSelectedCv] = useState<CVDetail | null>(null)
-  const [statusModalCv, setStatusModalCv] = useState<CVDetail | null>(null)
+  const [evaluatingCv, setEvaluatingCv] = useState<CVDetail | null>(null)
   const [weekRef, setWeekRef] = useState<Date>(new Date())
 
   // Pagination
@@ -133,13 +136,13 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
   // Filter mode: if there are interviews assigned to this user, default to showing only assigned
   const [onlyMyAssigned, setOnlyMyAssigned] = useState(true)
 
-  // Displayed CVs based on assignment toggle
+  // Displayed CVs in list view (includes both scheduled and unscheduled so evaluation button reflects schedule state)
   const displayedCvs = useMemo(() => {
     if (onlyMyAssigned && myAssignedCount > 0) {
-      return scheduledCvs.filter(isAssignedToMe)
+      return cvs.filter((c) => isAssignedToMe(c) || !c.interview_schedule)
     }
-    return scheduledCvs
-  }, [scheduledCvs, onlyMyAssigned, myAssignedCount, isAssignedToMe])
+    return cvs
+  }, [cvs, onlyMyAssigned, myAssignedCount, isAssignedToMe])
 
   // Filtered CVs
   const filteredCvs = useMemo(() => {
@@ -439,20 +442,21 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-stone-200 bg-stone-50/75 text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
+                <tr className="border-b border-stone-200 bg-stone-50/75 text-[11px] font-bold uppercase tracking-wider text-stone-900 dark:border-slate-800 dark:bg-slate-900/60 dark:text-white">
                   <th className="py-3.5 px-4">Ứng viên</th>
                   <th className="py-3.5 px-4">Vị trí & Phiên tuyển dụng</th>
                   <th className="py-3.5 px-4">Trạng thái</th>
                   <th className="py-3.5 px-4">Thời gian phỏng vấn</th>
-                  <th className="py-3.5 px-4">Ghi chú</th>
+                  <th className="py-3.5 px-4">Hình thức</th>
+                  <th className="py-3.5 px-4">Đánh giá</th>
                   <th className="py-3.5 px-4 text-right">Hành động</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
                 {filteredCvs.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-stone-400 dark:text-slate-500 italic">
-                      Không tìm thấy buổi phỏng vấn nào phù hợp trong bộ lọc này.
+                    <td colSpan={7} className="py-12 text-center text-stone-400 dark:text-slate-500 italic">
+                      Không có buổi phỏng vấn phù hợp.
                     </td>
                   </tr>
                 ) : (
@@ -471,7 +475,6 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
                         key={cv.id}
                         onClick={() => setSelectedCv(cv)}
                         className="hover:bg-stone-50/80 dark:hover:bg-slate-800/40 transition group cursor-pointer"
-                        title="Nhấp để xem chi tiết thông tin ứng viên và hồ sơ CV"
                       >
                         {/* 1. Candidate Info */}
                         <td className="py-3.5 px-4">
@@ -514,10 +517,15 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
                               <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
                               Không đạt
                             </span>
-                          ) : (
+                          ) : cv.interview_schedule ? (
                             <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-700 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-300">
                               <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
                               Đã lên lịch PV
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+                              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                              Chưa đặt lịch
                             </span>
                           )}
                         </td>
@@ -535,8 +543,16 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
                           )}
                         </td>
 
-                        {/* 5. Ghi chú (Clean text, no icon) */}
-                        <td className="py-3.5 px-4 max-w-[200px]">
+                        {/* 5. Hình thức phỏng vấn */}
+                        <td className="py-3.5 px-4">
+                          <InterviewModeBadge
+                            mode={cv.interview_mode}
+                            location={cv.interview_location}
+                          />
+                        </td>
+
+                        {/* 5. Đánh giá */}
+                        <td className="py-3.5 px-4 max-w-[220px]">
                           {noteText ? (
                             <p
                               className="truncate text-[11px] text-stone-600 dark:text-slate-300"
@@ -546,26 +562,30 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
                             </p>
                           ) : (
                             <span className="text-[11px] text-stone-400 dark:text-slate-500 italic">
-                              —
+                              Chưa có đánh giá
                             </span>
                           )}
                         </td>
 
-                        {/* 6. Action button (Chuyển trạng thái) */}
+                        {/* 6. Action button (Đánh giá - chỉ enable khi đã đặt lịch) */}
                         <td
                           className="py-3.5 px-4 text-right whitespace-nowrap"
                           onClick={(e) => e.stopPropagation()}
                         >
                           <button
                             type="button"
-                            onClick={() => setStatusModalCv(cv)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 dark:hover:bg-emerald-900/50 transition cursor-pointer shadow-xs"
-                            title="Chuyển trạng thái"
+                            disabled={!cv.interview_schedule}
+                            onClick={() => setEvaluatingCv(cv)}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 shadow-xs transition hover:bg-emerald-100 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-900/50"
+                            title={
+                              cv.interview_schedule
+                                ? noteText
+                                  ? 'Cập nhật đánh giá phỏng vấn'
+                                  : 'Điền đánh giá phỏng vấn'
+                                : 'Chỉ được đánh giá khi thí sinh đã được đặt lịch phỏng vấn'
+                            }
                           >
-                            <svg className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2}>
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-12L21 7.5m0 0L16.5 12M21 7.5H7.5" />
-                            </svg>
-                            Chuyển trạng thái
+                            {noteText ? 'Sửa đánh giá' : 'Đánh giá'}
                           </button>
                         </td>
                       </tr>
@@ -737,46 +757,46 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
         <CVDetailModal
           isOpen={true}
           cv={selectedCv}
+          statusStage="interview"
+          readOnly={true}
+          canEditEvaluation={Boolean(selectedCv.interview_schedule)}
+          canChangeStatus={false}
           onClose={() => setSelectedCv(null)}
           headerActions={
             <button
               type="button"
-              onClick={() => setStatusModalCv(selectedCv)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 dark:hover:bg-emerald-900/50 transition cursor-pointer shadow-xs"
-              title="Chuyển trạng thái hồ sơ"
+              disabled={!selectedCv.interview_schedule}
+              onClick={() => setEvaluatingCv(selectedCv)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-50 px-3 text-xs font-bold text-emerald-700 hover:bg-emerald-100 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 dark:hover:bg-emerald-900/50 transition cursor-pointer shadow-xs disabled:opacity-40 disabled:cursor-not-allowed"
+              title={
+                selectedCv.interview_schedule
+                  ? 'Điền đánh giá phỏng vấn'
+                  : 'Chỉ được đánh giá khi thí sinh đã được đặt lịch phỏng vấn'
+              }
             >
-              <svg
-                className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2.2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-12L21 7.5m0 0L16.5 12M21 7.5H7.5"
-                />
-              </svg>
-              Chuyển trạng thái
+              {selectedCv.note?.trim() ? 'Sửa đánh giá' : 'Đánh giá'}
             </button>
           }
           onUpdateCv={(updated) => {
-            if (updated.status && updated.status !== selectedCv.status) {
-              onUpdateStatus(selectedCv.id, updated.status as CvStatus)
+            if (updated.note !== selectedCv.note) {
+              onUpdateNote?.(selectedCv.id, updated.note ?? null)
             }
             setSelectedCv(updated)
           }}
         />
       )}
 
-      {/* ── Change CV Status Modal ── */}
-      <ChangeCvStatusModal
-        isOpen={Boolean(statusModalCv)}
-        cvs={statusModalCv ? [statusModalCv] : []}
-        onClose={() => setStatusModalCv(null)}
-        onSuccess={onRefresh}
-        onCustomUpdate={onUpdateStatus}
+      {/* ── Interview Evaluation Modal ── */}
+      <InterviewEvaluationModal
+        isOpen={Boolean(evaluatingCv)}
+        cv={evaluatingCv}
+        onClose={() => setEvaluatingCv(null)}
+        onSaved={(cvId, evaluation) => {
+          onUpdateNote?.(cvId, evaluation)
+          setSelectedCv((prev) =>
+            prev && prev.id === cvId ? { ...prev, note: evaluation } : prev,
+          )
+        }}
       />
     </div>
   )

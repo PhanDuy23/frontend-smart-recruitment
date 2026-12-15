@@ -138,7 +138,7 @@ export function CvUploadQueueProvider({ children }: { children: ReactNode }) {
           },
         })
 
-        toast.success(`CV ${task.fileName} đã được xử lý thành công!`)
+        toast.success(`CV ${task.fileName} đã được tải thành công!`)
       } catch (err: any) {
         const errorDetail =
           err?.response?.data?.detail ||

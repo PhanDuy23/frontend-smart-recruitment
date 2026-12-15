@@ -99,9 +99,6 @@ export default function ForceChangePasswordPage() {
             <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
               Đổi mật khẩu bắt buộc
             </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Thiết lập mật khẩu riêng để bảo vệ tài khoản của bạn
-            </p>
           </div>
         </div>
 
@@ -139,7 +136,7 @@ export default function ForceChangePasswordPage() {
               htmlFor="currentPassword"
               className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
             >
-              Mật khẩu hiện tại (mật khẩu tạm do admin cấp)
+              Mật khẩu hiện tại
             </label>
             <div className="relative">
               <input
@@ -150,11 +147,11 @@ export default function ForceChangePasswordPage() {
                 required
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="Nhập mật khẩu tạm hiện tại..."
                 className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] pl-4 pr-11 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 focus:ring-2 focus:ring-emerald-600/15 dark:focus:ring-emerald-500/20 shadow-xs"
               />
               <button
                 type="button"
+                tabIndex={-1}
                 onClick={() => setShowCurrentPassword(!showCurrentPassword)}
                 className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
                 aria-label={showCurrentPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
@@ -221,6 +218,7 @@ export default function ForceChangePasswordPage() {
               />
               <button
                 type="button"
+                tabIndex={-1}
                 onClick={() => setShowNewPassword(!showNewPassword)}
                 className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
                 aria-label={showNewPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
@@ -282,11 +280,11 @@ export default function ForceChangePasswordPage() {
                 minLength={8}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Nhập lại mật khẩu mới..."
                 className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] pl-4 pr-11 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 focus:ring-2 focus:ring-emerald-600/15 dark:focus:ring-emerald-500/20 shadow-xs"
               />
               <button
                 type="button"
+                tabIndex={-1}
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
                 aria-label={showConfirmPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
@@ -334,7 +332,7 @@ export default function ForceChangePasswordPage() {
           <button
             type="submit"
             disabled={isPending}
-            className="w-full relative mt-4 flex items-center justify-center gap-2 rounded-xl bg-[#059669] hover:bg-[#047857] active:bg-[#047857] py-3 px-4 text-sm font-semibold text-white shadow-sm transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full relative mt-4 flex items-center justify-center gap-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] active:bg-[#0F766E] py-3 px-4 text-sm font-semibold text-white shadow-sm transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isPending ? (
               <>
@@ -357,7 +355,7 @@ export default function ForceChangePasswordPage() {
                     d="M4 12a8 8 0 018-8v8H4z"
                   />
                 </svg>
-                <span>Đang xử lý đổi mật khẩu...</span>
+                <span>Đang cập nhật...</span>
               </>
             ) : (
               <>
@@ -386,7 +384,7 @@ export default function ForceChangePasswordPage() {
               onClick={handleLogout}
               className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition"
             >
-              Đăng xuất và đăng nhập tài khoản khác
+              Đăng xuất
             </button>
           </div>
         </form>

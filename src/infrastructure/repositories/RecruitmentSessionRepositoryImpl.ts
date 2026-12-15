@@ -1,6 +1,4 @@
 import {
-  type ListSessionCvsParams,
-  type ListSessionCvsResult,
   type ListSessionsParams,
   type ListSessionsResult,
   type RecruitmentSessionRepository,
@@ -8,8 +6,6 @@ import {
 import {
   type CreateSessionPayload,
   type RecruitmentSession,
-  type SessionCvDecisionPayload,
-  type SessionCvDecisionResult,
   type SessionDetail,
   type SessionFormOptions,
 } from '@/domain/models/RecruitmentSession'
@@ -68,38 +64,6 @@ export const RecruitmentSessionRepositoryImpl = (): RecruitmentSessionRepository
         `${root}/${encodeURIComponent(id)}/close`,
       )
       return res.data.data
-    },
-
-    async listCvs(
-      sessionId: string,
-      params: ListSessionCvsParams = {},
-      signal?: AbortSignal,
-    ): Promise<ListSessionCvsResult> {
-      const res = await client.get<Envelope<ListSessionCvsResult>>(
-        `${root}/${encodeURIComponent(sessionId)}/cvs`,
-        { params, signal },
-      )
-      return res.data.data
-    },
-
-    async decideCv(
-      sessionId: string,
-      importId: string,
-      body: SessionCvDecisionPayload,
-    ): Promise<SessionCvDecisionResult> {
-      const res = await client.post<Envelope<SessionCvDecisionResult>>(
-        `${root}/${encodeURIComponent(sessionId)}/cvs/${encodeURIComponent(importId)}/decision`,
-        body,
-      )
-      return res.data.data
-    },
-
-    async downloadCvFile(sessionId: string, importId: string): Promise<Blob> {
-      const res = await client.get<Blob>(
-        `${root}/${encodeURIComponent(sessionId)}/cvs/${encodeURIComponent(importId)}/file`,
-        { responseType: 'blob', timeout: 60000 },
-      )
-      return res.data
     },
   }
 }

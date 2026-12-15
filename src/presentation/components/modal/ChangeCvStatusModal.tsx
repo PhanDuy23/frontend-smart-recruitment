@@ -3,11 +3,14 @@ import { type CVDetail, type CvStatus } from '@/domain/models/CV'
 import { useRepository } from '@/di/RepositoriesProvider'
 import { toast } from 'sonner'
 
+export type CvStatusStage = 'screening' | 'interview' | 'offer' | 'archive'
+
 export interface ChangeCvStatusModalProps {
   isOpen: boolean
   onClose: () => void
   cvs: CVDetail[]
-  onSuccess?: () => void
+  stage?: CvStatusStage
+  onSuccess?: (result?: { cvIds: string[]; status: CvStatus }) => void
   onCustomUpdate?: (cvId: string, status: CvStatus) => Promise<void>
 }
 
@@ -16,33 +19,94 @@ export const CV_STATUS_OPTIONS: {
   label: string
   description?: string
 }[] = [
-  { value: 'active', label: 'Đang xử lý / Tiếp nhận' },
-  { value: 'cv_passed', label: 'Đạt vòng CV' },
-  { value: 'cv_failed', label: 'Không đạt vòng CV' },
-  { value: 'interview_passed', label: 'Đạt phỏng vấn' },
-  { value: 'interview_failed', label: 'Không đạt phỏng vấn' },
-  { value: 'archived', label: 'Lưu trữ' },
-  { value: 'draft', label: 'Bản nháp' },
+  { value: 'ACTIVE', label: 'Đang xử lý' },
+  { value: 'CV_PASSED', label: 'Đạt vòng CV' },
+  { value: 'CV_FAILED', label: 'Không đạt vòng CV' },
+  { value: 'INTERVIEW_PASSED', label: 'Đạt phỏng vấn' },
+  { value: 'INTERVIEW_FAILED', label: 'Không đạt phỏng vấn' },
+  { value: 'HIRED', label: 'Đã tuyển' },
+  { value: 'ARCHIVED', label: 'Lưu trữ' },
+  { value: 'DRAFT', label: 'Đang xử lý' },
 ]
+
+const STAGE_STATUS_MAP: Record<CvStatusStage, CvStatus[]> = {
+  screening: ['CV_PASSED', 'CV_FAILED'],
+  interview: ['INTERVIEW_PASSED', 'INTERVIEW_FAILED'],
+  offer: ['HIRED'],
+  archive: ['ACTIVE'],
+}
+
+/** Resolve valid target statuses for a recruitment stage or infer from CV status. */
+export function getAvailableCvStatuses(
+  cvsOrStatus?: CVDetail[] | CVDetail | CvStatus | null,
+  stage?: CvStatusStage,
+): CvStatus[] {
+  if (stage) {
+    return STAGE_STATUS_MAP[stage]
+  }
+
+  let rawStatus: string | undefined
+  if (typeof cvsOrStatus === 'string') {
+    rawStatus = cvsOrStatus
+  } else if (Array.isArray(cvsOrStatus)) {
+    rawStatus = cvsOrStatus[0]?.status
+  } else if (cvsOrStatus) {
+    rawStatus = cvsOrStatus.status
+  }
+
+  const current = (rawStatus || 'ACTIVE').toUpperCase() as CvStatus
+  switch (current) {
+    case 'ACTIVE':
+    case 'DRAFT':
+    case 'CV_FAILED':
+      return STAGE_STATUS_MAP.screening
+    case 'CV_PASSED':
+    case 'INTERVIEW_FAILED':
+      return STAGE_STATUS_MAP.interview
+    case 'INTERVIEW_PASSED':
+    case 'HIRED':
+      return STAGE_STATUS_MAP.offer
+    case 'ARCHIVED':
+      return STAGE_STATUS_MAP.archive
+    default:
+      return STAGE_STATUS_MAP.screening
+  }
+}
+
+export function getAvailableStatusOptions(
+  cvsOrStatus?: CVDetail[] | CVDetail | CvStatus | null,
+  stage?: CvStatusStage,
+) {
+  const allowed = getAvailableCvStatuses(cvsOrStatus, stage)
+  return CV_STATUS_OPTIONS.filter((opt) => allowed.includes(opt.value))
+}
 
 export const ChangeCvStatusModal: FC<ChangeCvStatusModalProps> = ({
   isOpen,
   onClose,
   cvs,
+  stage,
   onSuccess,
   onCustomUpdate,
 }) => {
   const { cvRepository } = useRepository()
-  const [selectedStatus, setSelectedStatus] = useState<CvStatus>('active')
+  const availableOptions = getAvailableStatusOptions(cvs, stage)
+  const [selectedStatus, setSelectedStatus] = useState<CvStatus>(
+    availableOptions[0]?.value || 'CV_PASSED',
+  )
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   // Sync selected status when modal opens
   useEffect(() => {
     if (isOpen && cvs.length > 0) {
-      const current = (cvs[0].status as CvStatus) || 'active'
-      setSelectedStatus(current)
+      const current = (cvs[0].status || 'ACTIVE').toUpperCase() as CvStatus
+      const options = getAvailableStatusOptions(cvs, stage)
+      const nextStatus = options.some((opt) => opt.value === current)
+        ? current
+        : options[0]?.value || 'CV_PASSED'
+      setSelectedStatus(nextStatus)
     }
-  }, [isOpen, cvs])
+  }, [isOpen, cvs, stage])
 
   if (!isOpen || cvs.length === 0) return null
 
@@ -76,7 +140,7 @@ export const ChangeCvStatusModal: FC<ChangeCvStatusModalProps> = ({
         )
       }
 
-      onSuccess?.()
+      onSuccess?.({ cvIds: cvs.map((c) => c.id), status: selectedStatus })
       onClose()
     } catch (err: any) {
       const msg =
@@ -151,15 +215,16 @@ export const ChangeCvStatusModal: FC<ChangeCvStatusModalProps> = ({
         {/* Body */}
         <div className="space-y-4 py-1">
           <p className="text-sm font-medium text-slate-700 dark:text-slate-200 leading-relaxed">
-            {isMultiple
-              ? `Bạn có chắc chắn muốn chuyển trạng thái cho ${cvs.length} hồ sơ đã chọn không?`
-              : `Bạn có chắc chắn muốn chuyển trạng thái cho ứng viên `}
-            {!isMultiple && (
-              <span className="font-bold text-slate-900 dark:text-white">
-                {candidateName}
-              </span>
+            {isMultiple ? (
+              `${cvs.length} hồ sơ đã chọn`
+            ) : (
+              <>
+                Ứng viên:{' '}
+                <span className="font-bold text-slate-900 dark:text-white">
+                  {candidateName}
+                </span>
+              </>
             )}
-            {!isMultiple && ' không?'}
           </p>
 
           <div>
@@ -177,7 +242,7 @@ export const ChangeCvStatusModal: FC<ChangeCvStatusModalProps> = ({
                 disabled={isSubmitting}
                 className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1A2234] py-2.5 pl-3 pr-10 text-sm font-semibold text-slate-900 dark:text-slate-100 shadow-xs transition hover:border-slate-400 focus:border-emerald-600 dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 cursor-pointer disabled:opacity-50"
               >
-                {CV_STATUS_OPTIONS.map((opt) => (
+                {availableOptions.map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
                   </option>

@@ -63,28 +63,6 @@ export interface SessionDetail extends RecruitmentSession {
   } | null
 }
 
-export interface SessionCvItem {
-  id: string
-  cv_id: string
-  full_name: string
-  email: string | null
-  phone: string | null
-  title: string
-  total_months_of_experience: number | null
-  experience_label: string
-  skills: string[]
-  education: string | null
-  summary: string | null
-  file_name: string | null
-  status: 'PENDING' | 'APPROVED' | 'REJECTED'
-  status_label: string
-  screening_result?: 'PENDING' | 'PASSED' | 'REJECTED' | null
-  screening_note?: string | null
-  screened_by?: string | null
-  screened_at?: string | null
-  imported_at: string | null
-}
-
 export interface SessionFormOptions {
   jds: {
     id: string
@@ -115,20 +93,5 @@ export interface CreateSessionPayload {
   currency?: string | null
   application_deadline?: string | null
   sla_due_at?: string | null
-}
-
-export interface SessionCvDecisionPayload {
-  action: 'approve' | 'reject'
-  reason?: string
-}
-
-export interface SessionCvDecisionResult {
-  id: string
-  cv_id: string
-  status: 'PENDING' | 'APPROVED' | 'REJECTED'
-  status_label: string
-  hired_count: number
-  pending_cv_count: number
-  total_cv_count: number
 }
 

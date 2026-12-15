@@ -7,7 +7,6 @@ import * as TanStackQueryProvider from './presentation/provider/integrations/tan
 import { routeTree } from './routeTree.gen'
 
 import './styles/styles.css'
-import reportWebVitals from './reportWebVitals.ts'
 import { RepositoryProvider } from './di/RepositoriesProvider.tsx'
 import {
   ThemeProvider,
@@ -73,9 +72,23 @@ export const InnerApp = () => {
   )
 }
 
+const DEFAULT_TOAST_DURATION = 4000
+
 function ThemedToaster() {
   const { theme } = useTheme()
-  return <Toaster position="top-right" richColors theme={theme} />
+  return (
+    <Toaster
+      position="top-right"
+      richColors
+      theme={theme}
+      duration={DEFAULT_TOAST_DURATION}
+      toastOptions={{
+        style: {
+          ['--toast-duration' as string]: `${DEFAULT_TOAST_DURATION}ms`,
+        },
+      }}
+    />
+  )
 }
 
 // Render the app
@@ -101,8 +114,3 @@ enableMocking().then(() => {
     )
   }
 })
-
-// If you want to start measuring performance in your app, pass a function
-// to log results (for example: reportWebVitals(console.log))
-// or send to an analytics endpoint. Learn more: https://bit.ly/CRA-vitals
-reportWebVitals()

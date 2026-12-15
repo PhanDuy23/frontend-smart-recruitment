@@ -1,18 +1,20 @@
 import HttpClient from '@/infrastructure/http/HttpClient'
-import type { HmJd, HmJdStatus } from '@/domain/models/HmJd'
-export type RecruitmentInfo = Pick<
+import type {
   HmJd,
-  | 'benefits'
-  | 'employment_type'
-  | 'work_mode'
-  | 'work_location'
-  | 'contact_email'
-  | 'contact_phone'
-  | 'application_instructions'
->
+  HmJdStatus,
+  HrRecruitmentInfoPayload,
+  HrTransitionStatus,
+  JdSessionSummary,
+} from '@/domain/models/HmJd'
+import { normalizeJdResponse } from './hmJdApi'
+
+export type RecruitmentInfo = HrRecruitmentInfoPayload
+
 export interface JdHistory {
   id: string
-  actor_name: string
+  jd_id?: string
+  actor_id?: string
+  actor_name: string | null
   action: string
   reason: string | null
   changes: Record<
@@ -21,9 +23,25 @@ export interface JdHistory {
   > | null
   created_at: string
 }
+
 const client = HttpClient.getAxiosInstance()
 const root = 'api/v1/hr-manager/jds'
 type Envelope<T> = { success: boolean; data: T }
+
+function toHrRecruitmentPayload(body: RecruitmentInfo) {
+  const trimOrNull = (v: string | null | undefined) => {
+    if (v === null || v === undefined) return null
+    const t = v.trim()
+    return t ? t : null
+  }
+  return {
+    benefits: trimOrNull(body.benefits),
+    contact_email: trimOrNull(body.contact_email),
+    contact_phone: trimOrNull(body.contact_phone),
+    application_instructions: trimOrNull(body.application_instructions),
+  }
+}
+
 export const hrManagerJdApi = {
   async list(
     params: {
@@ -34,7 +52,7 @@ export const hrManagerJdApi = {
     },
     signal?: AbortSignal,
   ) {
-    return (
+    const data = (
       await client.get<
         Envelope<{
           items: HmJd[]
@@ -44,44 +62,62 @@ export const hrManagerJdApi = {
         }>
       >(root, { params, signal })
     ).data.data
+    return {
+      ...data,
+      items: (data.items || []).map(normalizeJdResponse),
+    }
+  },
+  async sessionSummaries(jdIds: string[], signal?: AbortSignal) {
+    if (!jdIds.length) return [] as JdSessionSummary[]
+    const searchParams = new URLSearchParams()
+    for (const id of jdIds.slice(0, 100)) {
+      searchParams.append('jd_ids', id)
+    }
+    const data = (
+      await client.get<Envelope<JdSessionSummary[]>>(
+        `${root}/session-summaries?${searchParams.toString()}`,
+        { signal },
+      )
+    ).data.data
+    return data || []
   },
   async detail(id: string, signal?: AbortSignal) {
-    return (
+    const data = (
       await client.get<Envelope<HmJd>>(`${root}/${encodeURIComponent(id)}`, {
         signal,
       })
     ).data.data
+    return normalizeJdResponse(data)
   },
   async update(id: string, body: RecruitmentInfo) {
-    return (
+    const data = (
       await client.patch<Envelope<HmJd>>(
         `${root}/${encodeURIComponent(id)}/recruitment-info`,
-        body,
+        toHrRecruitmentPayload(body),
       )
     ).data.data
+    return normalizeJdResponse(data)
+  },
+  async updateStatus(id: string, status: HrTransitionStatus, reason?: string) {
+    const data = (
+      await client.patch<Envelope<HmJd>>(
+        `${root}/${encodeURIComponent(id)}/status`,
+        { status, ...(reason ? { reason } : {}) },
+      )
+    ).data.data
+    return normalizeJdResponse(data)
   },
   async complete(id: string) {
-    return (
-      await client.post<Envelope<HmJd>>(
-        `${root}/${encodeURIComponent(id)}/complete`,
-      )
-    ).data.data
+    return hrManagerJdApi.updateStatus(id, 'COMPLETED')
+  },
+  async approve(id: string, reason?: string) {
+    return hrManagerJdApi.updateStatus(id, 'APPROVED', reason)
   },
   async reject(id: string, reason: string) {
-    return (
-      await client.post<Envelope<HmJd>>(
-        `${root}/${encodeURIComponent(id)}/reject`,
-        { reason },
-      )
-    ).data.data
+    return hrManagerJdApi.updateStatus(id, 'REJECTED', reason)
   },
   async requestChanges(id: string, reason: string) {
-    return (
-      await client.post<Envelope<HmJd>>(
-        `${root}/${encodeURIComponent(id)}/request-changes`,
-        { reason },
-      )
-    ).data.data
+    return hrManagerJdApi.updateStatus(id, 'REQUESTED_CHANGES', reason)
   },
   async history(id: string, page: number, signal?: AbortSignal) {
     return (

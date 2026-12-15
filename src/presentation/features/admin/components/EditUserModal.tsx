@@ -164,7 +164,7 @@ export default function EditUserModal({
             {/* Role */}
             <div className="space-y-1">
               <label htmlFor="edit-user-role" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Vai trò (Role) <span className="text-rose-500">*</span>
+                Vai trò <span className="text-rose-500">*</span>
               </label>
               <select
                 id="edit-user-role"
@@ -172,10 +172,10 @@ export default function EditUserModal({
                 onChange={(e) => setRole(e.target.value as UserRole)}
                 className="w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-xs text-slate-900 dark:text-slate-100 outline-none transition focus:border-emerald-600 dark:focus:border-emerald-500 shadow-xs"
               >
-                <option value="admin">Quản trị viên (Admin)</option>
-                <option value="hr_manager">Trưởng phòng HR (HR Manager)</option>
-                <option value="hr">Chuyên viên tuyển dụng (HR)</option>
-                <option value="hiring_manager">Quản lý tuyển dụng (HM)</option>
+                <option value="admin">Quản trị viên</option>
+                <option value="hr_manager">Trưởng phòng HR</option>
+                <option value="hr">Chuyên viên HR</option>
+                <option value="hiring_manager">Quản lý tuyển dụng</option>
                 <option value="technical_interviewer">
                   Phỏng vấn viên kỹ thuật
                 </option>
@@ -214,7 +214,7 @@ export default function EditUserModal({
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#059669] hover:bg-[#047857] px-5 py-2 text-xs font-semibold text-white shadow-sm active:scale-[0.98] disabled:opacity-50 transition"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] px-5 py-2 text-xs font-semibold text-white shadow-sm active:scale-[0.98] disabled:opacity-50 transition"
             >
               {isPending ? (
                 <>

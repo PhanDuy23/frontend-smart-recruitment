@@ -141,9 +141,7 @@ export default function UploadCvModal({
     // Đẩy danh sách file vào hàng đợi nền cùng mã phiên tuyển dụng
     enqueueFiles(selectedFiles, targetSessionId)
 
-    toast.success(
-      `Đã thêm ${selectedFiles.length} tệp vào tiến trình xử lý nền thành công!`,
-    )
+    toast.success(`Đã thêm ${selectedFiles.length} tệp vào hàng đợi.`)
 
     setSelectedFiles([])
     onSuccess?.()
@@ -161,31 +159,9 @@ export default function UploadCvModal({
       >
         {/* Modal Header */}
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#222E42] bg-slate-50/50 dark:bg-[#101725] px-6 py-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-              <svg
-                className="h-5 w-5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-                />
-              </svg>
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Tải lên CV
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Hỗ trợ chọn và xử lý nhiều tệp PDF, DOCX ở nền
-              </p>
-            </div>
-          </div>
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            Tải CV
+          </h3>
           <button
             type="button"
             onClick={onClose}
@@ -212,7 +188,7 @@ export default function UploadCvModal({
           {!propSessionId && (
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                Phiên tuyển dụng tiếp nhận CV <span className="text-rose-500">*</span>
+                Phiên tuyển dụng <span className="text-rose-500">*</span>
               </label>
               <select
                 value={selectedSessionId}
@@ -221,9 +197,7 @@ export default function UploadCvModal({
                 disabled={loadingSessions}
               >
                 <option value="">
-                  {loadingSessions
-                    ? '-- Đang tải danh sách phiên tuyển dụng... --'
-                    : '-- Chọn phiên tuyển dụng --'}
+                  {loadingSessions ? 'Đang tải...' : 'Chọn phiên tuyển dụng'}
                 </option>
                 {sessions.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -278,9 +252,9 @@ export default function UploadCvModal({
               </svg>
             </div>
             <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-              Kéo thả các file CV vào đây, hoặc{' '}
+              Kéo thả CV vào đây hoặc{' '}
               <span className="text-blue-600 underline underline-offset-2">
-                chọn file từ máy tính
+                chọn tệp
               </span>
             </p>
             <div className="mt-2 flex items-center gap-2">
@@ -380,7 +354,7 @@ export default function UploadCvModal({
             type="button"
             onClick={handleStartUpload}
             disabled={selectedFiles.length === 0}
-            className="flex items-center gap-2 rounded-xl bg-[#059669] hover:bg-[#047857] active:bg-[#047857] px-6 py-2.5 text-xs font-semibold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center gap-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] active:bg-[#0F766E] px-6 py-2.5 text-xs font-semibold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50"
           >
             <svg
               className="h-4 w-4"
@@ -396,9 +370,8 @@ export default function UploadCvModal({
               />
             </svg>
             <span>
-              Tải lên{' '}
-              {selectedFiles.length > 0 ? `(${selectedFiles.length})` : ''} ở
-              nền
+              Tải
+              {selectedFiles.length > 0 ? ` (${selectedFiles.length})` : ''}
             </span>
           </button>
         </div>

@@ -1,18 +1,17 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
-  CV_PROCESSING_STATUSES,
   CV_SORT_FIELDS,
-  CV_STATUSES,
   GENDERS,
-  type CvProcessingStatus,
   type CvSortField,
   type CvStatus,
   type Gender,
+  type JdCvMatchAggregate,
 } from '@/domain/models/CV'
 import {
   DEFAULT_FILTER_STATE,
+  FILTERABLE_CV_STATUSES,
   GENDER_LABELS,
-  PROCESSING_STATUS_LABELS,
+  JD_MATCH_AGGREGATE_LABELS,
   SORT_FIELD_LABELS,
   STATUS_LABELS,
   countAdvancedFilters,
@@ -53,6 +52,7 @@ function Select<T extends string>({
   options,
   labels,
   placeholder,
+  defaultValue = '',
   ariaLabel,
   className = '',
 }: {
@@ -62,10 +62,11 @@ function Select<T extends string>({
   options: readonly T[]
   labels: Record<T, string>
   placeholder?: string
+  defaultValue?: T | ''
   ariaLabel?: string
   className?: string
 }) {
-  const isActive = Boolean(value)
+  const isActive = Boolean(value) && value !== defaultValue
   return (
     <div className={`relative ${className}`}>
       <select
@@ -312,6 +313,7 @@ export default function CVFilterBar({
       processingStatus: value.processingStatus,
       sortField: value.sortField,
       sortOrder: value.sortOrder,
+      jdCvMatchAggregate: value.jdCvMatchAggregate,
     }
     onChange(cleanedDraft)
     setIsAdvancedOpen(false)
@@ -336,17 +338,11 @@ export default function CVFilterBar({
         label: `Tìm kiếm: "${value.search}"`,
         clear: { search: '' },
       })
-    if (value.status)
+    if (value.status && value.status !== DEFAULT_FILTER_STATE.status)
       c.push({
         key: 'status',
         label: `Trạng thái: ${STATUS_LABELS[value.status]}`,
-        clear: { status: '' },
-      })
-    if (value.processingStatus)
-      c.push({
-        key: 'processing',
-        label: `Xử lý AI: ${PROCESSING_STATUS_LABELS[value.processingStatus]}`,
-        clear: { processingStatus: '' },
+        clear: { status: DEFAULT_FILTER_STATE.status },
       })
     if (value.title)
       c.push({
@@ -496,27 +492,16 @@ export default function CVFilterBar({
           id="cv-status-select"
           ariaLabel="Lọc theo trạng thái hồ sơ"
           value={value.status}
+          defaultValue={DEFAULT_FILTER_STATE.status}
           onChange={(v) => patch({ status: v })}
-          options={CV_STATUSES}
+          options={FILTERABLE_CV_STATUSES}
           labels={STATUS_LABELS}
-          placeholder="Tất cả trạng thái"
-          className="w-[145px] shrink-0"
+          className="min-w-[165px] shrink-0"
         />
 
-        <Select<CvProcessingStatus>
-          id="cv-processing-select"
-          ariaLabel="Lọc theo trạng thái xử lý AI"
-          value={value.processingStatus}
-          onChange={(v) => patch({ processingStatus: v })}
-          options={CV_PROCESSING_STATUSES}
-          labels={PROCESSING_STATUS_LABELS}
-          placeholder="Mọi trạng thái xử lý"
-          className="w-[160px] shrink-0"
-        />
-
-        {/* Sort field + order */}
+        {/* Sort field + aggregate type (for AI Matching) + order */}
         <div className="flex items-center rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] shadow-xs shrink-0">
-          <div className="relative min-w-[105px]">
+          <div className="relative min-w-[205px]">
             <select
               id="cv-sort-field-select"
               aria-label="Sắp xếp theo trường"
@@ -538,6 +523,33 @@ export default function CVFilterBar({
             </select>
             <ChevronDown />
           </div>
+          {value.sortField === 'jd_cv_similarity' && (
+            <div className="relative min-w-[115px] border-l border-slate-200 dark:border-[#222E42]">
+              <select
+                id="cv-sort-aggregate-select"
+                aria-label="Cách tính điểm độ khớp JD"
+                title="Cách gộp điểm tương đồng giữa các cặp vector JD và CV"
+                value={value.jdCvMatchAggregate}
+                onChange={(e) =>
+                  patch({
+                    jdCvMatchAggregate: e.target.value as JdCvMatchAggregate,
+                  })
+                }
+                className="w-full appearance-none bg-transparent py-2 pl-2.5 pr-7 text-xs font-semibold text-emerald-700 dark:text-emerald-300 focus:outline-none cursor-pointer"
+              >
+                {(['mean', 'sum'] as const).map((agg) => (
+                  <option
+                    key={agg}
+                    value={agg}
+                    className="bg-white dark:bg-[#0E1522] text-slate-700 dark:text-slate-200"
+                  >
+                    {JD_MATCH_AGGREGATE_LABELS[agg]}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown />
+            </div>
+          )}
           <button
             id="cv-sort-order-toggle"
             type="button"
@@ -780,8 +792,7 @@ export default function CVFilterBar({
               <div className="space-y-2">
                 {draft.skills.length === 0 && (
                   <p className="text-[11px] italic text-slate-400 dark:text-slate-500">
-                    Chưa có kỹ năng nào. Thêm kỹ năng và số năm kinh nghiệm tối
-                    thiểu.
+                    Chưa thêm kỹ năng nào.
                   </p>
                 )}
                 {draft.skills.map((s, i) => (
@@ -920,8 +931,7 @@ export default function CVFilterBar({
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 dark:border-[#1E2638] pt-4">
             <p className="text-[11px] text-slate-400 dark:text-slate-500">
-              Các trường văn bản tìm kiếm gần đúng (không phân biệt hoa thường).
-              Nhiều giá trị trong cùng một nhóm được kết hợp theo “HOẶC”.
+              Tìm gần đúng (không phân biệt hoa thường); nhiều giá trị cùng nhóm kết hợp theo “HOẶC”.
             </p>
             <div className="flex items-center gap-2">
               <button
@@ -962,7 +972,7 @@ export default function CVFilterBar({
               key={c.key}
               type="button"
               onClick={() => patch(c.clear)}
-              title={`Bấm để bỏ lọc: ${c.label}`}
+              title={`Bỏ lọc: ${c.label}`}
               className="group inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-[#0E202A] py-1 pl-3 pr-2 text-[11px] font-medium text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100/80 dark:hover:bg-[#132A38] hover:border-emerald-300 dark:hover:border-emerald-700 transition cursor-pointer shadow-xs"
             >
               <span>{c.label}</span>

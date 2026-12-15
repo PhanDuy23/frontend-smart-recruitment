@@ -9,7 +9,6 @@ import {
 } from '@/domain/models/Auth'
 import { persistAuthTokens } from '@/shared/auth-storage'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
-import { m } from '@/paraglide/messages'
 import { Roles } from '@/shared/enums/Roles'
 import { toast } from 'sonner'
 
@@ -97,11 +96,14 @@ export const useLogin = () => {
 
         persistAuthTokens(result, normalizedUser)
         auth.setAuthenticated(normalizedUser)
-        toast.success(m.login_success())
+        toast.success('Đăng nhập thành công!')
         return result
       } catch (error: any) {
         const status = error?.error?.status ?? error?.response?.status
-        let msg = getFormattedErrorMessage(error, m.login_error_generic())
+        let msg = getFormattedErrorMessage(
+          error,
+          'Không thể đăng nhập. Vui lòng thử lại.',
+        )
         if (
           status === 401 ||
           msg.toLowerCase().includes('invalid email or password')

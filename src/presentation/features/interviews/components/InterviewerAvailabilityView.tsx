@@ -227,7 +227,7 @@ export const InterviewerAvailabilityView: FC<
             data: CVDetail[]
           }>(
             Endpoints.CV.FILTER,
-            { page: 1, page_size: 100, expand: 'full' },
+            { page: 1, page_size: 100, expand: 'summary' },
             { signal },
           )
           if (!signal?.aborted && cvsRes.data?.data) {
@@ -599,12 +599,12 @@ export const InterviewerAvailabilityView: FC<
               <span className="inline-block h-3.5 w-3.5 rounded border border-stone-300 bg-white text-stone-400 text-[9px] font-bold text-center leading-3.5">
                 +
               </span>
-              <span>Chưa đăng ký (Bấm để thêm)</span>
+              <span>Chưa đăng ký</span>
             </span>
           </div>
 
           <span className="text-stone-400 dark:text-slate-500 italic text-[11px]">
-            * Giữ chuột và kéo để chọn nhanh nhiều giờ
+            * Kéo chuột để chọn nhiều giờ
           </span>
         </div>
 
@@ -624,7 +624,7 @@ export const InterviewerAvailabilityView: FC<
                       key={dayIso}
                       className="py-3 px-2 text-center border-r border-stone-200 dark:border-slate-700 transition"
                     >
-                      <p className="text-[11px] font-bold text-stone-500 dark:text-slate-400 uppercase tracking-wider">
+                      <p className="text-[11px] font-bold text-stone-900 dark:text-white uppercase tracking-wider">
                         {DAY_LABELS[i]}
                       </p>
                       <div className="mt-0.5 flex items-center justify-center gap-1">
@@ -642,8 +642,8 @@ export const InterviewerAvailabilityView: FC<
                   )
                 })}
 
-                {/* Right-hand red column header (GIỜ) */}
-                <th className="w-16 py-3 px-1 text-center bg-[#8b1522] text-white font-bold tracking-wider text-[11px]">
+                {/* Right-hand teal column header (GIỜ) */}
+                <th className="w-16 py-3 px-1 text-center bg-[#0F766E] text-white font-bold tracking-wider text-[11px]">
                   GIỜ
                 </th>
               </tr>
@@ -705,8 +705,8 @@ export const InterviewerAvailabilityView: FC<
                       )
                     })}
 
-                    {/* Right-hand Red Hour Column */}
-                    <td className="w-16 bg-[#8b1522] text-white text-center font-bold text-xs py-2 tracking-wide select-none">
+                    {/* Right-hand Teal Hour Column */}
+                    <td className="w-16 bg-[#0D9488] text-white text-center font-bold text-xs py-2 tracking-wide select-none border-b border-white/15">
                       {hour}
                     </td>
                   </tr>
@@ -722,7 +722,7 @@ export const InterviewerAvailabilityView: FC<
             <div className="flex items-center gap-2 text-xs font-semibold text-amber-900 dark:text-amber-200">
               <span className="text-base">⚠️</span>
               <span>
-                Bạn có các thay đổi chưa lưu trên bảng lịch. Nhấn "Lưu lịch rảnh" để cập nhật vào hệ thống.
+                Có thay đổi chưa lưu. Nhấn &quot;Lưu lịch rảnh&quot; để cập nhật.
               </span>
             </div>
             <div className="flex items-center gap-2">

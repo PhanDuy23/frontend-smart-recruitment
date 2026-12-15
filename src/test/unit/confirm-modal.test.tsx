@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ConfirmModal } from '@/presentation/components/modal/ConfirmModal'
-import { RejectJdModal } from '@/presentation/features/hr-manager/jd/RejectJdModal'
+import { RejectJdModal } from '@/presentation/features/job-descriptions'
 
 describe('ConfirmModal', () => {
   it('does not render when isOpen is false', () => {

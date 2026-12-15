@@ -112,9 +112,6 @@ export const EditCandidateModal: FC<EditCandidateModalProps> = ({
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 Chỉnh sửa thông tin ứng viên
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Cập nhật thông tin hồ sơ cá nhân và kênh liên hệ
-              </p>
             </div>
           </div>
           <button
