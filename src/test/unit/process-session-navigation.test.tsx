@@ -38,7 +38,7 @@ it.each([
   'hr',
   'admin',
   'technical_interviewer',
-])('applies coordination links only for HR Manager (%s)', async (role) => {
+])('opens the linked session and prefills HR only for HR Manager (%s)', async (role) => {
   auth.role = role
   const Component = Route.options.component!
   await act(async () => {
@@ -54,6 +54,6 @@ it.each([
           initialSessionId: selection.session_id,
           initialHrId: selection.new_for_hr,
         }
-      : {},
+      : { initialSessionId: selection.session_id },
   )
 })

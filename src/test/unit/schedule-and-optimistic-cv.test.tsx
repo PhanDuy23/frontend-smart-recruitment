@@ -51,8 +51,10 @@ vi.mock('@/presentation/provider/auth/auth-provider', () => ({
   }),
 }))
 
-vi.mock('@/di/RepositoriesProvider', () => ({
-  useRepository: () => {
+vi.mock('@/di/RepositoriesProvider', () => {
+  let repositories: ReturnType<typeof createRepositories> | undefined
+
+  function createRepositories() {
     const cvImpl = CVRepositoryImpl()
     return {
       recruitmentSessionRepository: {
@@ -76,8 +78,10 @@ vi.mock('@/di/RepositoriesProvider', () => ({
         updateCvStatus: updateCvStatusMock,
       },
     }
-  },
-}))
+  }
+
+  return { useRepository: () => (repositories ??= createRepositories()) }
+})
 
 vi.mock('sonner', () => ({
   toast: {
