@@ -18,6 +18,7 @@ import { Route as AppRecruitmentSessionsRouteImport } from './routes/_app/recrui
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppOffersRouteImport } from './routes/_app/offers'
 import { Route as AppJobDescriptionsRouteImport } from './routes/_app/job-descriptions'
+import { Route as AppGeminiUsageRouteImport } from './routes/_app/gemini-usage'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
@@ -69,6 +70,11 @@ const AppJobDescriptionsRoute = AppJobDescriptionsRouteImport.update({
   path: '/job-descriptions',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppGeminiUsageRoute = AppGeminiUsageRouteImport.update({
+  id: '/gemini-usage',
+  path: '/gemini-usage',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -109,6 +115,7 @@ export interface FileRoutesByFullPath {
   '/503': typeof errors503Route
   '/admin': typeof AppAdminRoute
   '/dashboard': typeof AppDashboardRoute
+  '/gemini-usage': typeof AppGeminiUsageRoute
   '/job-descriptions': typeof AppJobDescriptionsRoute
   '/offers': typeof AppOffersRoute
   '/profile': typeof AppProfileRoute
@@ -125,6 +132,7 @@ export interface FileRoutesByTo {
   '/503': typeof errors503Route
   '/admin': typeof AppAdminRoute
   '/dashboard': typeof AppDashboardRoute
+  '/gemini-usage': typeof AppGeminiUsageRoute
   '/job-descriptions': typeof AppJobDescriptionsRoute
   '/offers': typeof AppOffersRoute
   '/profile': typeof AppProfileRoute
@@ -143,6 +151,7 @@ export interface FileRoutesById {
   '/(errors)/503': typeof errors503Route
   '/_app/admin': typeof AppAdminRoute
   '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/gemini-usage': typeof AppGeminiUsageRoute
   '/_app/job-descriptions': typeof AppJobDescriptionsRoute
   '/_app/offers': typeof AppOffersRoute
   '/_app/profile': typeof AppProfileRoute
@@ -161,6 +170,7 @@ export interface FileRouteTypes {
     | '/503'
     | '/admin'
     | '/dashboard'
+    | '/gemini-usage'
     | '/job-descriptions'
     | '/offers'
     | '/profile'
@@ -177,6 +187,7 @@ export interface FileRouteTypes {
     | '/503'
     | '/admin'
     | '/dashboard'
+    | '/gemini-usage'
     | '/job-descriptions'
     | '/offers'
     | '/profile'
@@ -194,6 +205,7 @@ export interface FileRouteTypes {
     | '/(errors)/503'
     | '/_app/admin'
     | '/_app/dashboard'
+    | '/_app/gemini-usage'
     | '/_app/job-descriptions'
     | '/_app/offers'
     | '/_app/profile'
@@ -277,6 +289,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppJobDescriptionsRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/gemini-usage': {
+      id: '/_app/gemini-usage'
+      path: '/gemini-usage'
+      fullPath: '/gemini-usage'
+      preLoaderRoute: typeof AppGeminiUsageRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/dashboard': {
       id: '/_app/dashboard'
       path: '/dashboard'
@@ -325,6 +344,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
   AppDashboardRoute: typeof AppDashboardRoute
+  AppGeminiUsageRoute: typeof AppGeminiUsageRoute
   AppJobDescriptionsRoute: typeof AppJobDescriptionsRoute
   AppOffersRoute: typeof AppOffersRoute
   AppProfileRoute: typeof AppProfileRoute
@@ -334,6 +354,7 @@ interface AppRouteRouteChildren {
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppAdminRoute: AppAdminRoute,
   AppDashboardRoute: AppDashboardRoute,
+  AppGeminiUsageRoute: AppGeminiUsageRoute,
   AppJobDescriptionsRoute: AppJobDescriptionsRoute,
   AppOffersRoute: AppOffersRoute,
   AppProfileRoute: AppProfileRoute,
