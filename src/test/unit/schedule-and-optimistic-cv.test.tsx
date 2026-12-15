@@ -51,31 +51,35 @@ vi.mock('@/presentation/provider/auth/auth-provider', () => ({
   }),
 }))
 
+const mockRepositories = vi.hoisted(() => ({
+  recruitmentSessionRepository: {
+    list: listSessionsMock,
+    options: sessionOptionsMock,
+    detail: vi.fn(),
+  },
+  availabilityRepository: {
+    listBySession: listBySessionMock,
+  },
+  emailTemplateRepository: {
+    list: listTemplatesMock,
+  },
+  interviewInvitationRepository: {
+    getPreview: getInvitationPreviewMock,
+    send: vi.fn(),
+  },
+  cvRepository: null as unknown as Record<string, unknown>,
+}))
+
 vi.mock('@/di/RepositoriesProvider', () => ({
   useRepository: () => {
-    const cvImpl = CVRepositoryImpl()
-    return {
-      recruitmentSessionRepository: {
-        list: listSessionsMock,
-        options: sessionOptionsMock,
-        detail: vi.fn(),
-      },
-      availabilityRepository: {
-        listBySession: listBySessionMock,
-      },
-      emailTemplateRepository: {
-        list: listTemplatesMock,
-      },
-      interviewInvitationRepository: {
-        getPreview: getInvitationPreviewMock,
-        send: vi.fn(),
-      },
-      cvRepository: {
-        ...cvImpl,
+    if (!mockRepositories.cvRepository) {
+      mockRepositories.cvRepository = {
+        ...CVRepositoryImpl(),
         updateInterviewSchedule: updateInterviewScheduleMock,
         updateCvStatus: updateCvStatusMock,
-      },
+      }
     }
+    return mockRepositories
   },
 }))
 
@@ -85,6 +89,22 @@ vi.mock('sonner', () => ({
     error: vi.fn(),
     info: vi.fn(),
   },
+}))
+
+vi.mock('@/presentation/features/cv/components/CVDetailModal', () => ({
+  default: () => null,
+}))
+vi.mock('@/presentation/features/cv/components/JdCvMatchModal', () => ({
+  JdCvMatchModal: () => null,
+}))
+vi.mock('@/presentation/features/cv/components/CvScoreDetailModal', () => ({
+  CvScoreDetailModal: () => null,
+}))
+vi.mock('@/presentation/features/cv/components/CvOcrReviewModal', () => ({
+  CvOcrReviewModal: () => null,
+}))
+vi.mock('@/presentation/components/UploadCvModal', () => ({
+  default: () => null,
 }))
 
 function renderWithQuery(ui: ReactNode) {

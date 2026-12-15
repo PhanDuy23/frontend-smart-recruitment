@@ -2,6 +2,8 @@ import { useState, useMemo } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useUsersList } from '@/presentation/hooks/users/useUsersManagement'
 import type { User } from '@/domain/models/Users'
+import { KpiCard } from '@/presentation/features/dashboard/components/shared/KpiCard'
+import { SvgDonutChart } from '@/presentation/features/dashboard/components/shared/SvgDonutChart'
 import '../../dashboard/components/hrm-dashboard.css'
 
 const ROLE_CONFIG: Record<string, { label: string; color: string }> = {
@@ -17,38 +19,8 @@ function getUserRoleName(user: User): string {
   return typeof role === 'string' ? role : role?.name || 'hr'
 }
 
-function KpiGlyph({
-  kind,
-}: {
-  kind: 'users' | 'check' | 'lock' | 'shield'
-}) {
-  const paths = {
-    users:
-      'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
-    check: 'M5 13l4 4L19 7',
-    lock: 'M7 11V7a5 5 0 0 1 10 0v4M5 11h14v10H5z',
-    shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
-  }
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d={paths[kind]} />
-    </svg>
-  )
-}
-
 export default function AdminDashboard() {
   const navigate = useNavigate()
-  const [hoveredRole, setHoveredRole] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'locked'>(
     'all',
   )
@@ -92,46 +64,16 @@ export default function AdminDashboard() {
     return counts
   }, [allUsers])
 
-  const pieSlices = useMemo(() => {
-    const list = Object.entries(ROLE_CONFIG).map(([roleKey, cfg]) => {
-      const count = roleBreakdown[roleKey] || 0
-      const percentage =
-        totalCount > 0 ? Math.round((count / totalCount) * 100) : 0
-      return {
+  const roleSlices = useMemo(
+    () =>
+      Object.entries(ROLE_CONFIG).map(([roleKey, cfg]) => ({
         key: roleKey,
         label: cfg.label,
-        count,
-        percentage,
+        count: roleBreakdown[roleKey] || 0,
         color: cfg.color,
-      }
-    })
-
-    const radius = 54
-    const circumference = 2 * Math.PI * radius
-    const nonZeroCount = list.filter((s) => s.count > 0).length
-    const gap = nonZeroCount > 1 ? 4 : 0
-
-    let accumulatedOffset = 0
-    return list.map((slice) => {
-      const arcLength =
-        totalCount > 0 ? (slice.count / totalCount) * circumference : 0
-      const visibleLength = Math.max(0, arcLength - gap)
-      const dashArray = `${visibleLength} ${Math.max(0, circumference - visibleLength)}`
-      const dashOffset = -accumulatedOffset
-      accumulatedOffset += arcLength
-
-      return {
-        ...slice,
-        dashArray,
-        dashOffset,
-      }
-    })
-  }, [roleBreakdown, totalCount])
-
-  const hoveredSlice = useMemo(() => {
-    if (!hoveredRole) return null
-    return pieSlices.find((s) => s.key === hoveredRole) || null
-  }, [hoveredRole, pieSlices])
+      })),
+    [roleBreakdown],
+  )
 
   const visibleUsers = useMemo(() => {
     const list =
@@ -252,25 +194,18 @@ export default function AdminDashboard() {
       {/* 4 Crisp White KPI Cards */}
       <section className="hrmc-kpis" aria-label="Chỉ số hiện tại">
         {kpis.map((k) => (
-          <button
+          <KpiCard
             key={k.id}
-            type="button"
+            title={k.title}
+            value={k.value}
+            note={k.note}
+            icon={k.icon}
+            semantic={k.semantic}
+            active={statusFilter === k.id}
             onClick={() => {
               void navigate({ to: '/admin' })
             }}
-            data-active={statusFilter === k.id}
-            className={`hrmc-kpi ${k.semantic}`}
-          >
-            <span className={`hrmc-icon ${k.semantic}`}>
-              <KpiGlyph kind={k.icon} />
-            </span>
-            <span className="hrmc-kpi-label">{k.title}</span>
-            <strong>{k.value}</strong>
-            <span className="hrmc-kpi-note">{k.note}</span>
-            <span className="hrmc-kpi-arrow" aria-hidden="true">
-              ↗
-            </span>
-          </button>
+          />
         ))}
       </section>
 
@@ -283,70 +218,12 @@ export default function AdminDashboard() {
             </div>
           </header>
 
-          <div className="hrmc-donut-svg-wrap">
-            <svg
-              width="180"
-              height="180"
-              viewBox="0 0 180 180"
-              style={{ overflow: 'visible' }}
-            >
-              <circle
-                cx="90"
-                cy="90"
-                r="54"
-                fill="transparent"
-                stroke="var(--hrmc-border)"
-                strokeWidth="20"
-              />
-              {pieSlices.map((slice) => {
-                if (slice.count === 0) return null
-                const isHovered = hoveredRole === slice.key
-                return (
-                  <circle
-                    key={slice.key}
-                    cx="90"
-                    cy="90"
-                    r="54"
-                    fill="transparent"
-                    stroke={slice.color}
-                    strokeWidth={isHovered ? 24 : 20}
-                    strokeDasharray={slice.dashArray}
-                    strokeDashoffset={slice.dashOffset}
-                    transform="rotate(-90 90 90)"
-                    style={{ cursor: 'pointer', transition: 'all 0.2s' }}
-                    onMouseEnter={() => setHoveredRole(slice.key)}
-                    onMouseLeave={() => setHoveredRole(null)}
-                  />
-                )
-              })}
-            </svg>
-            <div className="hrmc-donut-center">
-              <strong>
-                {hoveredSlice ? `${hoveredSlice.percentage}%` : totalCount}
-              </strong>
-              <span>
-                {hoveredSlice ? `${hoveredSlice.count} người` : 'Tài khoản'}
-              </span>
-            </div>
-          </div>
-
-          <ul className="hrmc-legend">
-            {pieSlices.map((slice) => (
-              <li
-                key={slice.key}
-                onMouseEnter={() => setHoveredRole(slice.key)}
-                onMouseLeave={() => setHoveredRole(null)}
-                style={{ cursor: 'pointer' }}
-              >
-                <span>
-                  <i style={{ background: slice.color }} />
-                  {slice.label}
-                </span>
-                <strong>{slice.count}</strong>
-                <small>{slice.percentage}%</small>
-              </li>
-            ))}
-          </ul>
+          <SvgDonutChart
+            slices={roleSlices}
+            total={totalCount}
+            defaultCenterLabel="Tài khoản"
+            formatHoverLabel={(slice) => `${slice.count} người`}
+          />
         </section>
 
         <section className="hrmc-panel hrmc-eight">

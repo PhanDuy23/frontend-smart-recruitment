@@ -1,7 +1,18 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { type ReactNode } from 'react'
 import { WeeklyScheduleCalendarModal } from '@/presentation/features/interviews/components/WeeklyScheduleCalendarModal'
 import type { CVDetail } from '@/domain/models/CV'
+
+function renderWithQuery(ui: ReactNode) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  return render(
+    <QueryClientProvider client={client}>{ui}</QueryClientProvider>,
+  )
+}
 
 const { optionsMock, usersGetMock, listBySessionMock } = vi.hoisted(() => ({
   optionsMock: vi.fn(),
@@ -100,7 +111,7 @@ it('loads interviewers from recruitmentSessionsApi.options without calling admin
   })
   listBySessionMock.mockResolvedValue([])
 
-  render(
+  renderWithQuery(
     <WeeklyScheduleCalendarModal
       isOpen={true}
       onClose={vi.fn()}
@@ -149,7 +160,7 @@ it('does not call /api/v1/users/ when options explicitly returns an empty interv
   })
   listBySessionMock.mockResolvedValue([])
 
-  render(
+  renderWithQuery(
     <WeeklyScheduleCalendarModal
       isOpen={true}
       onClose={vi.fn()}
@@ -211,7 +222,7 @@ it('parses interviewer availability slots across hours including minute rounding
   const cv = makeCv()
   cv.recruitment_session_id = 'sess-from-cv'
 
-  render(
+  renderWithQuery(
     <WeeklyScheduleCalendarModal
       isOpen={true}
       onClose={vi.fn()}

@@ -3,6 +3,7 @@ import { useRouter } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { AuthLayout } from '@/presentation/layouts/auth/auth-layout'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
+import { queryKeys } from '@/shared/queryKeys'
 import { useChangePassword } from '@/presentation/hooks/users/useUsersManagement'
 import { toast } from 'sonner'
 
@@ -58,7 +59,7 @@ export default function ForceChangePasswordPage() {
         })
       }
 
-      await queryClient.invalidateQueries({ queryKey: ['auth', 'me'] })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.auth.me() })
       await router.invalidate()
 
       toast.success(

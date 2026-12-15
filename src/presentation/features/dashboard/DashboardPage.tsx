@@ -1,18 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
-import JobDescriptionsPage from '@/presentation/features/job-descriptions'
-import EmailTemplateManagementPage from '@/presentation/features/email-templates/EmailTemplateManagementPage'
-import RecruitmentSessionsPage from '@/presentation/features/recruitment-sessions/RecruitmentSessionsPage'
-import InterviewSchedulePage from '@/presentation/features/interviews/InterviewSchedulePage'
-import OfferManagementPage from '@/presentation/features/offers/OfferManagementPage'
-import CvArchivePage from '@/presentation/features/archive/CvArchivePage'
-import HrDashboard from './components/HrDashboard'
-import HiringManagerDashboard from './components/HiringManagerDashboard'
-import AdminDashboard from '@/presentation/features/admin/components/AdminDashboard'
-import AdminPage from '@/presentation/features/admin'
-import { InterviewerDashboard } from './components/InterviewerDashboard'
-import { InterviewerAvailabilityView } from '@/presentation/features/interviews/components/InterviewerAvailabilityView'
 import { getRolePermissions } from '@/shared/permissions'
 import {
   workspaceSections,
@@ -20,8 +8,62 @@ import {
   type WorkspaceSection,
 } from './config'
 
+const JobDescriptionsPage = lazy(
+  () => import('@/presentation/features/job-descriptions'),
+)
+const EmailTemplateManagementPage = lazy(
+  () =>
+    import(
+      '@/presentation/features/email-templates/EmailTemplateManagementPage'
+    ),
+)
+const RecruitmentSessionsPage = lazy(
+  () =>
+    import(
+      '@/presentation/features/recruitment-sessions/RecruitmentSessionsPage'
+    ),
+)
+const InterviewSchedulePage = lazy(
+  () => import('@/presentation/features/interviews/InterviewSchedulePage'),
+)
+const OfferManagementPage = lazy(
+  () => import('@/presentation/features/offers/OfferManagementPage'),
+)
+const CvArchivePage = lazy(
+  () => import('@/presentation/features/archive/CvArchivePage'),
+)
+const HrDashboard = lazy(() => import('./components/HrDashboard'))
+const HiringManagerDashboard = lazy(
+  () => import('./components/HiringManagerDashboard'),
+)
+const AdminDashboard = lazy(
+  () => import('@/presentation/features/admin/components/AdminDashboard'),
+)
+const AdminPage = lazy(() => import('@/presentation/features/admin'))
+const InterviewerDashboard = lazy(() =>
+  import('./components/InterviewerDashboard').then((m) => ({
+    default: m.InterviewerDashboard,
+  })),
+)
+const InterviewerAvailabilityView = lazy(() =>
+  import(
+    '@/presentation/features/interviews/components/InterviewerAvailabilityView'
+  ).then((m) => ({ default: m.InterviewerAvailabilityView })),
+)
 const HrManagerDashboard = lazy(() => import('./components/HrManagerDashboard'))
 const HrKpiReportPage = lazy(() => import('../reports/HrKpiReportPage'))
+
+const renderLazy = (node: ReactNode, label = 'Đang tải…') => (
+  <Suspense
+    fallback={
+      <p className="ws-page" role="status">
+        {label}
+      </p>
+    }
+  >
+    {node}
+  </Suspense>
+)
 
 export default function DashboardPage({
   section,
@@ -54,56 +96,50 @@ export default function DashboardPage({
         </section>
       </main>
     )
-  if (section === 'requests') return <JobDescriptionsPage />
-  if (section === 'positions') return <RecruitmentSessionsPage />
-  if (section === 'talent') return <CvArchivePage />
-  if (section === 'interviews') return <InterviewSchedulePage />
-  if (section === 'offers') return <OfferManagementPage />
+  if (section === 'requests')
+    return renderLazy(<JobDescriptionsPage />, 'Đang tải mô tả công việc…')
+  if (section === 'positions')
+    return renderLazy(<RecruitmentSessionsPage />, 'Đang tải phiên tuyển dụng…')
+  if (section === 'talent')
+    return renderLazy(<CvArchivePage />, 'Đang tải kho hồ sơ…')
+  if (section === 'interviews')
+    return renderLazy(<InterviewSchedulePage />, 'Đang tải lịch phỏng vấn…')
+  if (section === 'offers')
+    return renderLazy(<OfferManagementPage />, 'Đang tải quản lý offer…')
   if (section === 'availability') {
-    return (
+    return renderLazy(
       <div className="rs-page">
         <InterviewerAvailabilityView />
-      </div>
+      </div>,
+      'Đang tải lịch rảnh…',
     )
   }
-  if (section === 'email_templates') return <EmailTemplateManagementPage />
+  if (section === 'email_templates')
+    return renderLazy(<EmailTemplateManagementPage />, 'Đang tải mẫu email…')
   if (section === 'reports' && isHrManager) {
-    return (
-      <Suspense fallback={<p className="ws-page" role="status">Đang tải báo cáo…</p>}>
-        <HrKpiReportPage />
-      </Suspense>
-    )
+    return renderLazy(<HrKpiReportPage />, 'Đang tải báo cáo…')
   }
-  if (section === 'admin' && isAdmin) return <AdminPage />
+  if (section === 'admin' && isAdmin)
+    return renderLazy(<AdminPage />, 'Đang tải quản trị…')
 
   if (isHrManager) {
-    return (
-      <Suspense
-        fallback={
-          <p className="ws-page" role="status">
-            Đang tải tổng quan tuyển dụng…
-          </p>
-        }
-      >
-        <HrManagerDashboard />
-      </Suspense>
-    )
+    return renderLazy(<HrManagerDashboard />, 'Đang tải tổng quan tuyển dụng…')
   }
 
   if (isAdmin) {
-    return <AdminDashboard />
+    return renderLazy(<AdminDashboard />, 'Đang tải tổng quan quản trị…')
   }
 
   if (isHiringManager) {
-    return <HiringManagerDashboard />
+    return renderLazy(<HiringManagerDashboard />, 'Đang tải tổng quan…')
   }
 
   if (isHr) {
-    return <HrDashboard />
+    return renderLazy(<HrDashboard />, 'Đang tải tổng quan…')
   }
 
   if (isInterviewer) {
-    return <InterviewerDashboard />
+    return renderLazy(<InterviewerDashboard />, 'Đang tải tổng quan…')
   }
 
   return (

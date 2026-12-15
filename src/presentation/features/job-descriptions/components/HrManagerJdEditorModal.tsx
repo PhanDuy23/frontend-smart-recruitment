@@ -13,18 +13,16 @@ import ExportJdPdfButton from './ExportJdPdfButton'
 import { toast } from 'sonner'
 import { RejectJdModal } from './RejectJdModal'
 import {
-  SCORING_WEIGHT_FIELDS,
-  degreeLabels,
-  formatExperienceRange,
   formatJdDate as date,
   jdFieldLabels as labels,
   jdLabels,
   jdValueLabels as valueLabels,
-  languageMinLevelLabels,
-  languageRequirementTypeLabels,
-  proficiencyLabels,
-  technicalFocusLabels,
 } from '../constants'
+import {
+  HrManagerJdCompletionForm,
+  type HrManagerJdFormState,
+} from './hrm-jd/HrManagerJdCompletionForm'
+import { HrManagerJdSummaryCard } from './hrm-jd/HrManagerJdSummaryCard'
 import '../jd.css'
 import '../jd-manager.css'
 
@@ -104,7 +102,7 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
       jd.application_instructions ||
       '',
   }
-  const [form, setForm] = useState(initial)
+  const [form, setForm] = useState<HrManagerJdFormState>(initial)
   const [tab, setTab] = useState<'form' | 'preview' | 'history'>(
     editable ? 'form' : 'preview',
   )
@@ -638,317 +636,25 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
               </section>
             ) : (
               <div className="jd-editor-grid hrm-editor-grid">
-                <div className="jd-main-fields">
-                  {/* 01. Điều kiện làm việc (read-only từ HM) */}
-                  <section>
-                    <h3>
-                      <span>01</span> Điều kiện làm việc (từ Hiring Manager)
-                    </h3>
-                    {(!hasWorkplace || !hasMustHaveSkills) && (
-                      <div
-                        role="alert"
-                        className="jd-error"
-                        style={{ marginBottom: '12px' }}
-                      >
-                        Hiring Manager chưa điền đủ thông tin bắt buộc (
-                        {[
-                          !hasWorkplace &&
-                            'Loại hình / Hình thức / Địa điểm làm việc',
-                          !hasMustHaveSkills && 'Ít nhất 1 kỹ năng bắt buộc',
-                        ]
-                          .filter(Boolean)
-                          .join(', ')}
-                        ). Hãy bấm <strong>Yêu cầu chỉnh sửa</strong> để Hiring
-                        Manager bổ sung trước khi hoàn thiện.
-                      </div>
-                    )}
-                    <div className="jd-two-fields">
-                      <label>
-                        Loại hình công việc
-                        <input
-                          type="text"
-                          readOnly
-                          disabled
-                          value={
-                            (empType && valueLabels[empType]) ||
-                            empType ||
-                            'Chưa thiết lập'
-                          }
-                        />
-                      </label>
-                      <label>
-                        Hình thức làm việc
-                        <input
-                          type="text"
-                          readOnly
-                          disabled
-                          value={
-                            (workMode && valueLabels[workMode]) ||
-                            workMode ||
-                            'Chưa thiết lập'
-                          }
-                        />
-                      </label>
-                    </div>
-                    <label>
-                      Địa điểm làm việc
-                      <input
-                        type="text"
-                        readOnly
-                        disabled
-                        value={workLocation || 'Chưa thiết lập'}
-                      />
-                    </label>
-                  </section>
+                <HrManagerJdCompletionForm
+                  form={form}
+                  editable={editable}
+                  busy={busy}
+                  hasWorkplace={hasWorkplace}
+                  hasMustHaveSkills={hasMustHaveSkills}
+                  empType={empType}
+                  workMode={workMode}
+                  workLocation={workLocation}
+                  onChangeField={set}
+                />
 
-                  {/* 02. Quyền lợi & đãi ngộ */}
-                  <section>
-                    <h3>
-                      <span>02</span> Quyền lợi & đãi ngộ
-                    </h3>
-                    <label>
-                      Quyền lợi dành cho ứng viên <em>*</em>
-                      <textarea
-                        rows={6}
-                        maxLength={20000}
-                        value={form.benefits}
-                        disabled={!editable || busy}
-                        onChange={(e) => set('benefits', e.target.value)}
-                        placeholder="Bảo hiểm, thưởng tháng 13, nghỉ phép, đào tạo và các chính sách đãi ngộ..."
-                      />
-                    </label>
-                  </section>
-
-                  {/* 03. Tiếp nhận hồ sơ & Liên hệ */}
-                  <section>
-                    <h3>
-                      <span>03</span> Tiếp nhận hồ sơ & Liên hệ
-                    </h3>
-                    <div className="jd-two-fields">
-                      <label>
-                        Email liên hệ <em>*</em>
-                        <input
-                          type="email"
-                          maxLength={255}
-                          value={form.contact_email}
-                          disabled={!editable || busy}
-                          onChange={(e) => set('contact_email', e.target.value)}
-                          placeholder="hr@company.com"
-                        />
-                      </label>
-                      <label>
-                        Số điện thoại liên hệ
-                        <input
-                          type="tel"
-                          maxLength={30}
-                          value={form.contact_phone}
-                          disabled={!editable || busy}
-                          onChange={(e) => set('contact_phone', e.target.value)}
-                          placeholder="+84 912 345 678"
-                        />
-                      </label>
-                    </div>
-                    <label>
-                      Hướng dẫn ứng tuyển <em>*</em>
-                      <textarea
-                        rows={3}
-                        maxLength={10000}
-                        value={form.application_instructions}
-                        disabled={!editable || busy}
-                        onChange={(e) =>
-                          set('application_instructions', e.target.value)
-                        }
-                        placeholder="Hướng dẫn ứng viên cách gửi CV..."
-                      />
-                    </label>
-                  </section>
-                </div>
-
-                {/* Right-hand HM Summary Card (Full JD v2 Read-only View) */}
-                <aside className="jd-editor-aside hrm-editor-aside">
-                  <div className="hrm-hm-card">
-                    <div className="hrm-hm-card-header">
-                      <div>
-                        <p className="ws-eyebrow">THÔNG TIN TỪ HIRING MANAGER</p>
-                        <h3 className="hrm-hm-title">{jd.role}</h3>
-                      </div>
-                      <div className="hrm-hm-badges">
-                        {jd.level && (
-                          <span className="hrm-badge level">{jd.level}</span>
-                        )}
-                        <span className="hrm-badge exp">
-                          {formatExperienceRange(
-                            minExp,
-                            maxExp,
-                            'Kinh nghiệm theo JD',
-                          )}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Must-have skills */}
-                    <div className="hrm-hm-section">
-                      <h4>Kỹ năng bắt buộc ({mustHaveSkills.length})</h4>
-                      <div className="hrm-hm-skills">
-                        {mustHaveSkills.length > 0 ? (
-                          mustHaveSkills.map((skill, idx) => (
-                            <span
-                              key={`${skill.canonical}-${idx}`}
-                              className="hrm-hm-skill-tag"
-                              title={`canonical: ${skill.canonical}`}
-                            >
-                              {skill.name}
-                              {skill.min_proficiency
-                                ? ` · ${proficiencyLabels[skill.min_proficiency]}`
-                                : ''}
-                            </span>
-                          ))
-                        ) : (
-                          <span className="hrm-empty-hint">
-                            Chưa có kỹ năng bắt buộc
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Nice-to-have skills */}
-                    {niceToHaveSkills.length > 0 && (
-                      <div className="hrm-hm-section">
-                        <h4>Kỹ năng ưu tiên ({niceToHaveSkills.length})</h4>
-                        <div className="hrm-hm-skills">
-                          {niceToHaveSkills.map((skill, idx) => (
-                            <span
-                              key={`${skill.canonical}-${idx}`}
-                              className="hrm-hm-skill-tag opacity-80"
-                            >
-                              {skill.name}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Domains & Technical focus */}
-                    {(jd.domains.length > 0 ||
-                      jd.technical_focus.length > 0) && (
-                      <div className="hrm-hm-section">
-                        <h4>Lĩnh vực & Trọng tâm kỹ thuật</h4>
-                        <div className="flex flex-wrap gap-1.5">
-                          {jd.domains.map((d) => (
-                            <span
-                              key={d}
-                              className="rounded-full bg-sky-500/15 border border-sky-500/30 px-2 py-0.5 text-[11px] font-medium text-sky-700 dark:text-sky-300"
-                            >
-                              {d}
-                            </span>
-                          ))}
-                          {jd.technical_focus.map((tf) => (
-                            <span
-                              key={tf}
-                              className="rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-0.5 text-[11px] text-slate-600 dark:text-slate-300"
-                            >
-                              {technicalFocusLabels[tf] || tf}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Education / Languages / Certifications */}
-                    {(jd.education.required_degree !== 'none' ||
-                      jd.education.preferred_majors.length > 0 ||
-                      jd.languages.length > 0 ||
-                      jd.certifications.required.length > 0 ||
-                      jd.certifications.preferred.length > 0) && (
-                      <div className="hrm-hm-section space-y-1.5 text-xs">
-                        <h4>Học vấn, Ngoại ngữ & Chứng chỉ</h4>
-                        {jd.education.required_degree !== 'none' && (
-                          <p className="text-slate-700 dark:text-slate-300">
-                            <strong>Bằng cấp:</strong>{' '}
-                            {degreeLabels[jd.education.required_degree]}
-                            {jd.education.is_strict ? ' (Bắt buộc)' : ''}
-                          </p>
-                        )}
-                        {jd.education.preferred_majors.length > 0 && (
-                          <p className="text-slate-700 dark:text-slate-300">
-                            <strong>Chuyên ngành:</strong>{' '}
-                            {jd.education.preferred_majors.join(', ')}
-                          </p>
-                        )}
-                        {jd.languages.length > 0 && (
-                          <div className="space-y-0.5">
-                            <strong className="text-slate-700 dark:text-slate-300">
-                              Ngoại ngữ:
-                            </strong>
-                            {jd.languages.map((l, i) => (
-                              <p
-                                key={i}
-                                className="text-slate-600 dark:text-slate-400 pl-2"
-                              >
-                                • {l.language} (
-                                {languageRequirementTypeLabels[
-                                  l.requirement_type
-                                ] || l.requirement_type}
-                                {l.min_level
-                                  ? ` · ${languageMinLevelLabels[l.min_level as keyof typeof languageMinLevelLabels] || l.min_level}`
-                                  : ''}
-                                )
-                              </p>
-                            ))}
-                          </div>
-                        )}
-                        {jd.certifications.required.length > 0 && (
-                          <p className="text-slate-700 dark:text-slate-300">
-                            <strong>Chứng chỉ bắt buộc:</strong>{' '}
-                            {jd.certifications.required.join(', ')}
-                          </p>
-                        )}
-                        {jd.certifications.preferred.length > 0 && (
-                          <p className="text-slate-700 dark:text-slate-300">
-                            <strong>Chứng chỉ ưu tiên:</strong>{' '}
-                            {jd.certifications.preferred.join(', ')}
-                          </p>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Scoring weights */}
-                    <div className="hrm-hm-section">
-                      <h4>Trọng số chấm điểm AI</h4>
-                      <div className="flex flex-wrap gap-1.5">
-                        {SCORING_WEIGHT_FIELDS.map(({ key, label }) => (
-                          <span
-                            key={key}
-                            className="rounded-md bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 text-[11px] text-slate-600 dark:text-slate-300"
-                          >
-                            {label}:{' '}
-                            <strong>
-                              {Math.round(
-                                (jd.scoring_weights?.[key] ?? 0) * 100,
-                              )}
-                              %
-                            </strong>
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="hrm-hm-section">
-                      <h4>Mô tả công việc & trách nhiệm</h4>
-                      <div className="hrm-hm-description">
-                        {jd.description ? (
-                          <p className="hrm-hm-text jd-preserve-lines">
-                            {jd.description}
-                          </p>
-                        ) : (
-                          <p className="hrm-empty-hint">
-                            Chưa có mô tả chi tiết
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </aside>
+                <HrManagerJdSummaryCard
+                  jd={jd}
+                  minExp={minExp}
+                  maxExp={maxExp}
+                  mustHaveSkills={mustHaveSkills}
+                  niceToHaveSkills={niceToHaveSkills}
+                />
               </div>
             )}
           </div>

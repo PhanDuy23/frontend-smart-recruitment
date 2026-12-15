@@ -1,6 +1,11 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useRepository } from '@/di/RepositoriesProvider'
-import { PdfHighlightViewer } from './PdfHighlightViewer'
+
+const PdfHighlightViewer = lazy(() =>
+  import('./PdfHighlightViewer').then((m) => ({
+    default: m.PdfHighlightViewer,
+  })),
+)
 
 interface CVFileViewerModalProps {
   isOpen: boolean
@@ -385,13 +390,23 @@ export default function CVFileViewerModal({
               )}
             </div>
           ) : !useIframeFallback && highlightTerms.length > 0 && (fileBlob || effectiveUrl) ? (
-            <PdfHighlightViewer
-              fileUrl={effectiveUrl || ''}
-              fileBlob={fileBlob}
-              fileName={fileName || 'cv-document.pdf'}
-              highlightTerms={highlightTerms}
-              onFallbackToIframe={() => setUseIframeFallback(true)}
-            />
+            <Suspense
+              fallback={
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-slate-50 dark:bg-[#0E1522]">
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    Đang tải trình xem PDF…
+                  </p>
+                </div>
+              }
+            >
+              <PdfHighlightViewer
+                fileUrl={effectiveUrl || ''}
+                fileBlob={fileBlob}
+                fileName={fileName || 'cv-document.pdf'}
+                highlightTerms={highlightTerms}
+                onFallbackToIframe={() => setUseIframeFallback(true)}
+              />
+            </Suspense>
           ) : (
             <>
               {isLoading && (

@@ -3,17 +3,17 @@ import { type CVDetail } from '@/domain/models/CV'
 import { type EmailTemplate } from '@/domain/models/EmailTemplate'
 import { useRepository } from '@/di/RepositoriesProvider'
 import { toast } from 'sonner'
+import { extractApiErrorMessage } from '@/shared/errors'
 import {
   renderTemplateBadges,
   KNOWN_TEMPLATE_VARIABLES,
-  createBadgeElement,
   textToDom,
   domToText,
+  insertVariableBadgeIntoEditor,
   interpolateVariables,
-  renderFilledPreview,
   formatMissingVariablesError,
-  extractApiErrorMessage,
 } from '@/presentation/features/email-templates/utils/renderTemplateBadges'
+import { EmailPreviewPanel } from '@/presentation/components/editor/EmailPreviewPanel'
 
 export interface SendInterviewInvitationModalProps {
   isOpen: boolean
@@ -204,27 +204,9 @@ export const SendInterviewInvitationModal: FC<SendInterviewInvitationModalProps>
 
   // Insert a badge into contentEditable editor at cursor
   const handleInsertVariable = (varKey: string, label: string) => {
-    if (editorRef.current) {
-      editorRef.current.focus()
-      const sel = window.getSelection()
-      if (sel && sel.rangeCount > 0) {
-        const range = sel.getRangeAt(0)
-        range.deleteContents()
-        const badge = createBadgeElement(varKey, label)
-        const space = document.createTextNode(' ')
-        range.insertNode(space)
-        range.insertNode(badge)
-        range.setStartAfter(space)
-        range.setEndAfter(space)
-        sel.removeAllRanges()
-        sel.addRange(range)
-      } else {
-        const badge = createBadgeElement(varKey, label)
-        editorRef.current.appendChild(badge)
-        editorRef.current.appendChild(document.createTextNode(' '))
-      }
-      const newText = domToText(editorRef.current)
-      setBody(newText)
+    const updated = insertVariableBadgeIntoEditor(editorRef.current, varKey, label)
+    if (updated !== null) {
+      setBody(updated)
     } else {
       setBody((prev) => `${prev} {{${varKey}}}`)
     }
@@ -584,70 +566,16 @@ export const SendInterviewInvitationModal: FC<SendInterviewInvitationModalProps>
                 </div>
               </div>
             ) : (
-              /* Mode 2: Xem trước thư mời đã điền đầy đủ dữ liệu */
-              <div
-                key="email-preview-mode"
-                className="flex flex-col rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/50 p-4 space-y-3"
-              >
-                {/* Simulated Email Metadata */}
-                <div className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/90 p-3.5 space-y-2 shadow-2xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
-                      <span className="font-bold text-slate-700 dark:text-slate-200">
-                        Người gửi:
-                      </span>
-                      <span className="font-mono text-emerald-700 dark:text-emerald-300 font-semibold">
-                        {resolvedVariables.company_name} &lt;
-                        {fromEmail || resolvedVariables.company_email || 'recruitment@smart-recruitment.vn'}
-                        &gt;
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                      <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
-                      <span className="font-medium text-emerald-700 dark:text-emerald-400">
-                        Xem trước
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                    <span className="font-bold text-slate-700 dark:text-slate-200">
-                      Người nhận:
-                    </span>
-                    <span className="font-mono font-medium text-slate-800 dark:text-slate-100">
-                      {candidateName} &lt;{recipient || 'ungvien@example.com'}&gt;
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                    <span className="font-bold text-slate-700 dark:text-slate-200">
-                      Tiêu đề:
-                    </span>
-                    <span className="font-semibold text-slate-900 dark:text-slate-100">
-                      {interpolateVariables(subject, resolvedVariables)}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Simulated Email Body with Filled Variables */}
-                <div className="min-h-[160px] max-h-[280px] rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-4 shadow-2xs overflow-y-auto">
-                  <div className="text-xs leading-relaxed text-slate-800 dark:text-slate-100 whitespace-pre-wrap font-sans">
-                    {renderFilledPreview(body, resolvedVariables)}
-                  </div>
-                </div>
-
-                {/* Quick Guide in Preview */}
-                <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">
-                  <span>
-                    * Phần nền xanh nhạt được điền tự động từ lịch hẹn.
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setEmailViewMode('edit')}
-                    className="text-emerald-600 hover:text-emerald-700 font-semibold hover:underline cursor-pointer"
-                  >
-                    Chỉnh sửa lại nội dung →
-                  </button>
-                </div>
-              </div>
+              <EmailPreviewPanel
+                senderText={`${resolvedVariables.company_name} <${fromEmail || resolvedVariables.company_email || 'recruitment@smart-recruitment.vn'}>`}
+                recipientText={`${candidateName} <${recipient || 'ungvien@example.com'}>`}
+                subject={subject}
+                body={body}
+                resolvedVariables={resolvedVariables}
+                showPreviewBadge
+                hintText="* Phần nền xanh nhạt được điền tự động từ lịch hẹn."
+                onEditClick={() => setEmailViewMode('edit')}
+              />
             )}
           </div>
 

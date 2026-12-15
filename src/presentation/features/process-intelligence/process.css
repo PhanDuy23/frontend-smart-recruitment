@@ -27,12 +27,12 @@
   padding: 0;
 }
 .dark .pi-page {
-  --pi-surface: #131926;
-  --pi-text: #f1f5f9;
-  --pi-muted: #94a3b8;
-  --pi-line: #222e42;
-  --pi-ink: #2DD4BF;
-  --pi-accent: #0D9488;
+  --pi-surface: var(--surface-dark-card, #131926);
+  --pi-text: var(--ws-text, #f1f5f9);
+  --pi-muted: var(--ws-text-muted, #94a3b8);
+  --pi-line: var(--border-dark-subtle, #222e42);
+  --pi-ink: var(--brand-accent-light, #2DD4BF);
+  --pi-accent: var(--ws-primary, #0D9488);
   color-scheme: dark;
 }
 .pi-page h1,

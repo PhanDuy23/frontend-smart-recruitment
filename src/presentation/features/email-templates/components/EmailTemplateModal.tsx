@@ -6,6 +6,13 @@ import {
 } from '@/domain/models/EmailTemplate'
 import { useRepository } from '@/di/RepositoriesProvider'
 import { toast } from 'sonner'
+import { extractApiErrorMessage } from '@/shared/errors'
+import {
+  createBadgeElement,
+  domToText,
+  insertVariableBadgeIntoEditor,
+  textToDom,
+} from '@/presentation/features/email-templates/utils/renderTemplateBadges'
 
 export interface EmailTemplateModalProps {
   isOpen: boolean
@@ -25,78 +32,6 @@ function DragGripIcon() {
       <circle cx="16" cy="18" r="2" />
     </svg>
   )
-}
-
-function createBadgeElement(key: string, label: string): HTMLSpanElement {
-  const span = document.createElement('span')
-  span.contentEditable = 'false'
-  span.setAttribute('data-template-var', key)
-  span.className =
-    'inline-flex items-center mx-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/80 align-baseline select-none cursor-default'
-  span.textContent = label
-  return span
-}
-
-function textToDom(text: string, variables: TemplateVariable[], container: HTMLElement) {
-  container.innerHTML = ''
-  if (!text) return
-
-  const varMap = new Map(variables.map((v) => [v.key, v.label]))
-  const lines = text.split('\n')
-
-  lines.forEach((line, index) => {
-    if (index > 0) {
-      container.appendChild(document.createElement('br'))
-    }
-    if (!line) return
-
-    const parts = line.split(/(\{\{[a-zA-Z0-9_-]+\}\})/g)
-    parts.forEach((part) => {
-      const match = part.match(/^\{\{([a-zA-Z0-9_-]+)\}\}$/)
-      if (match) {
-        const key = match[1]
-        const label = varMap.get(key) || key
-        container.appendChild(createBadgeElement(key, label))
-      } else if (part) {
-        container.appendChild(document.createTextNode(part))
-      }
-    })
-  })
-}
-
-function domToText(container: HTMLElement): string {
-  let result = ''
-
-  function traverse(node: Node) {
-    if (node.nodeType === Node.TEXT_NODE) {
-      result += node.textContent || ''
-    } else if (node.nodeType === Node.ELEMENT_NODE) {
-      const el = node as HTMLElement
-      if (el.hasAttribute('data-template-var')) {
-        const key = el.getAttribute('data-template-var')
-        result += `{{${key}}}`
-      } else if (el.tagName === 'BR') {
-        result += '\n'
-      } else if (el.tagName === 'DIV' || el.tagName === 'P') {
-        if (result.length > 0 && !result.endsWith('\n')) {
-          result += '\n'
-        }
-        for (let i = 0; i < el.childNodes.length; i++) {
-          traverse(el.childNodes[i])
-        }
-      } else {
-        for (let i = 0; i < el.childNodes.length; i++) {
-          traverse(el.childNodes[i])
-        }
-      }
-    }
-  }
-
-  for (let i = 0; i < container.childNodes.length; i++) {
-    traverse(container.childNodes[i])
-  }
-
-  return result
 }
 
 export const EmailTemplateModal: FC<EmailTemplateModalProps> = ({
@@ -178,7 +113,8 @@ export const EmailTemplateModal: FC<EmailTemplateModalProps> = ({
     setIsActive(template?.is_active ?? true)
 
     if (editorRef.current) {
-      textToDom(initialText, variables, editorRef.current)
+      const varMap = Object.fromEntries(variables.map((v) => [v.key, v.label]))
+      textToDom(initialText, varMap, editorRef.current)
     }
   }, [template, isOpen, variables.length])
 
@@ -209,27 +145,8 @@ export const EmailTemplateModal: FC<EmailTemplateModalProps> = ({
 
       const v = variables.find((x) => x.key === variableKey)
       const label = v ? v.label : variableKey
-      const badge = createBadgeElement(variableKey, label)
-      const space = document.createTextNode(' ')
-
-      editor.focus()
-      const sel = window.getSelection()
-      if (sel && sel.rangeCount > 0 && editor.contains(sel.getRangeAt(0).startContainer)) {
-        const range = sel.getRangeAt(0)
-        range.deleteContents()
-        range.insertNode(badge)
-        range.setStartAfter(badge)
-        range.insertNode(space)
-        range.setStartAfter(space)
-        range.collapse(true)
-        sel.removeAllRanges()
-        sel.addRange(range)
-      } else {
-        editor.appendChild(badge)
-        editor.appendChild(space)
-      }
-
-      setBody(domToText(editor))
+      const nextBody = insertVariableBadgeIntoEditor(editor, variableKey, label)
+      if (nextBody !== null) setBody(nextBody)
     }
   }
 
@@ -352,13 +269,8 @@ export const EmailTemplateModal: FC<EmailTemplateModalProps> = ({
       }
       onSuccess()
       onClose()
-    } catch (err: any) {
-      const msg =
-        err?.response?.data?.detail ||
-        err?.response?.data?.message ||
-        err?.message ||
-        'Không thể lưu mẫu email.'
-      toast.error(msg)
+    } catch (err: unknown) {
+      toast.error(extractApiErrorMessage(err, 'Không thể lưu mẫu email.'))
     } finally {
       setIsSubmitting(false)
     }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import HttpClient from '@/infrastructure/http/HttpClient'
+import { processIntelligenceApi } from '@/infrastructure/services/processIntelligenceApi'
+import { queryKeys } from '@/shared/queryKeys'
 import { getFormattedErrorMessage } from '@/application/dto/response/ErrorResponse'
 import { Bars } from './OperationsCharts'
 
@@ -80,22 +81,20 @@ export default function HandoffPanel({
   onApplied: () => void
   onKeep: () => void
 }) {
-  const url = 'api/v1/process-intelligence/operations/' + sessionId + '/handoff'
   const [selected, setSelected] = useState('')
   const [ack, setAck] = useState('')
   const plan = useQuery({
-    queryKey: ['session-handoff', sessionId],
+    queryKey: queryKeys.operations.handoff(sessionId),
     retry: false,
-    queryFn: async ({ signal }) =>
-      (await HttpClient.getAxiosInstance().get<{ data: Plan }>(url, { signal }))
-        .data.data,
+    queryFn: ({ signal }) =>
+      processIntelligenceApi.getHandoffPlan<Plan>(sessionId, signal),
   })
   const data = plan.data
   const choice =
     data?.choices.find((c) => c.id === selected) ?? data?.choices[0]
   const confirm = useMutation({
     mutationFn: async (c: Choice) =>
-      HttpClient.getAxiosInstance().post(url, {
+      processIntelligenceApi.confirmHandoff(sessionId, {
         hr_id: c.id,
         version: c.version,
         reviewed: true,

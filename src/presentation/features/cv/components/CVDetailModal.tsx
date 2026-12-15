@@ -1,39 +1,36 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  SKILL_TYPE_LABELS,
   getCvLevelLabel,
   isSoftSkillType,
   type Candidate,
   type CVDetail,
   type CvStatus,
-  type DepthEvaluation,
-  type SkillDetail,
-  type SkillType,
 } from '@/domain/models/CV'
 import {
-  CREDIBILITY_TIER_LABELS,
-  EMPLOYMENT_TYPE_LABELS,
-  GENDER_LABELS,
-  PROCESSING_STATUS_LABELS,
-  PROCESSING_STYLES,
-  PROFICIENCY_LABELS,
   STATUS_LABELS,
-  formatDate,
   formatDateTime,
-  formatFileSize,
-  formatMonth,
-  formatMonthsDuration,
-  formatYears,
   fromDatetimeLocalValue,
-  labelOf,
-  resolveCvFileUrl,
   toDatetimeLocalValue,
-  toNumber,
 } from '../cvHelpers'
 import CVFileViewerModal from './CVFileViewerModal'
 import { EditCandidateModal } from './EditCandidateModal'
 import { EditCvModal } from './EditCvModal'
 import { CvOcrReviewModal } from './CvOcrReviewModal'
+import {
+  EditIconButton,
+  ExtLink,
+  Icon,
+} from './detail/CvDetailPrimitives'
+import { CvOverviewTab } from './detail/CvOverviewTab'
+import {
+  CvEducationTab,
+  CvExperienceTab,
+} from './detail/CvExperienceEducationTabs'
+import {
+  CvCertificatesTab,
+  CvFilesTab,
+  CvProjectsTab,
+} from './detail/CvProjectsCertsFilesTabs'
 import { SendInterviewInvitationModal } from '@/presentation/features/interviews/components/SendInterviewInvitationModal'
 import { useRepository } from '@/di/RepositoriesProvider'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
@@ -76,275 +73,6 @@ const TAB_ORDER: TabKey[] = [
   'certificates',
   'files',
 ]
-
-// ── Building blocks ──────────────────────────────────────────────────────────
-const Card = ({
-  children,
-  className = '',
-}: {
-  children: ReactNode
-  className?: string
-}) => (
-  <div
-    className={`rounded-2xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-[#222E42] dark:bg-[#131926] ${className}`}
-  >
-    {children}
-  </div>
-)
-
-const CardTitle = ({
-  children,
-  dot = 'bg-stone-900 dark:bg-emerald-500',
-}: {
-  children: ReactNode
-  dot?: string
-}) => (
-  <h4 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-900 dark:text-white">
-    <span className={`h-2 w-2 rounded-full ${dot}`} />
-    {children}
-  </h4>
-)
-
-const Empty = ({ children }: { children: ReactNode }) => (
-  <div className="rounded-2xl border border-dashed border-stone-200 bg-white p-10 text-center text-xs text-stone-400 dark:border-[#222E42] dark:bg-[#131926] dark:text-slate-400">
-    {children}
-  </div>
-)
-
-const InfoRow = ({ label, value }: { label: string; value?: ReactNode }) => (
-  <div className="flex items-start justify-between gap-4 py-2.5">
-    <span className="shrink-0 text-xs text-stone-500 dark:text-slate-400">{label}</span>
-    <span className="text-right text-xs font-semibold text-stone-900 break-all dark:text-slate-200">
-      {value || (
-        <span className="font-normal italic text-stone-400 dark:text-slate-500">Chưa cập nhật</span>
-      )}
-    </span>
-  </div>
-)
-
-const TextBlock = ({ label, text }: { label: string; text?: string | null }) =>
-  text ? (
-    <div className="space-y-1">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-400 dark:text-slate-400">
-        {label}
-      </p>
-      <p className="whitespace-pre-line text-xs leading-relaxed text-stone-600 dark:text-slate-300">
-        {text}
-      </p>
-    </div>
-  ) : null
-
-const DateRange = ({
-  start,
-  end,
-  isCurrent,
-}: {
-  start?: string | null
-  end?: string | null
-  isCurrent?: boolean
-}) => {
-  const s = formatMonth(start)
-  const e = isCurrent ? 'Hiện tại' : formatMonth(end)
-  if (!s && !e) return null
-  return (
-    <span className="whitespace-nowrap rounded-lg bg-stone-100 px-2 py-1 text-[11px] font-medium text-stone-600 dark:bg-[#1C2638] dark:text-slate-300">
-      {s || '…'} – {e || '…'}
-    </span>
-  )
-}
-
-const ExtLink = ({ href, children }: { href: string; children: ReactNode }) => (
-  <a
-    href={href}
-    target="_blank"
-    rel="noreferrer"
-    className="inline-flex items-center gap-1 font-semibold text-stone-600 underline decoration-stone-300 underline-offset-2 hover:text-stone-900 hover:decoration-stone-900 dark:text-slate-300 dark:decoration-slate-600 dark:hover:text-white dark:hover:decoration-white"
-  >
-    {children} ↗
-  </a>
-)
-
-const Icon = ({ d }: { d: string }) => (
-  <svg
-    className="h-3.5 w-3.5 text-stone-400 dark:text-slate-400"
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-  >
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={d} />
-  </svg>
-)
-
-const SkillPill = ({ skill }: { skill: SkillDetail }) => {
-  const years = toNumber(skill.years_of_experience)
-  const durationLabel =
-    years !== null && years > 0
-      ? `${years}y`
-      : formatMonthsDuration(skill.months_of_experience)
-  const categoryKey = (skill.skill_type || '').toLowerCase() as SkillType
-  const categoryLabel =
-    categoryKey && categoryKey !== 'soft' && categoryKey !== 'other'
-      ? SKILL_TYPE_LABELS[categoryKey]
-      : undefined
-  const tooltipParts = [
-    categoryLabel ? `Nhóm: ${categoryLabel}` : null,
-    skill.description || null,
-    skill.canonical ? `canonical: ${skill.canonical}` : null,
-  ].filter(Boolean)
-  return (
-    <span
-      title={tooltipParts.length ? tooltipParts.join(' · ') : undefined}
-      className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-sm dark:border-[#222E42] dark:bg-[#101725] dark:text-slate-200"
-    >
-      {skill.name}
-      {durationLabel && (
-        <span className="rounded-full bg-stone-900 px-1.5 text-[10px] font-bold text-white dark:bg-emerald-600">
-          {durationLabel}
-        </span>
-      )}
-    </span>
-  )
-}
-
-const ScoreDots = ({ score }: { score: number }) => {
-  const clamped = Math.max(0, Math.min(5, Math.round(score)))
-  return (
-    <span className="inline-flex items-center gap-0.5" aria-hidden="true">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <span
-          key={n}
-          className={`h-1.5 w-3 rounded-full ${
-            n <= clamped
-              ? 'bg-emerald-600 dark:bg-emerald-400'
-              : 'bg-emerald-200/80 dark:bg-slate-700'
-          }`}
-        />
-      ))}
-    </span>
-  )
-}
-
-const DepthEvaluationBlock = ({
-  depth,
-}: {
-  depth?: DepthEvaluation | null
-}) => {
-  if (!depth) return null
-  return (
-    <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/45 dark:border-emerald-900/50 dark:bg-emerald-950/20 px-3.5 py-2.5 space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
-          Đánh giá chiều sâu AI
-        </span>
-        {depth.ownership_level && (
-          <span className="rounded-md border border-emerald-200 dark:border-emerald-800/70 bg-white/80 dark:bg-emerald-950/60 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-800 dark:text-emerald-200">
-            Mức độ làm chủ: {depth.ownership_level}
-          </span>
-        )}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11px] text-slate-600 dark:text-slate-300">
-        <span className="inline-flex items-center gap-1.5">
-          <span>Độ phức tạp:</span>
-          <strong className="text-slate-900 dark:text-slate-100">
-            {depth.technical_complexity_score}/5
-          </strong>
-          <ScoreDots score={depth.technical_complexity_score} />
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span>Tác động:</span>
-          <strong className="text-slate-900 dark:text-slate-100">
-            {depth.impact_score}/5
-          </strong>
-          <ScoreDots score={depth.impact_score} />
-        </span>
-      </div>
-
-      {depth.evidence_quote && (
-        <p className="border-l-2 border-emerald-500/70 pl-2.5 text-[11px] italic leading-relaxed text-slate-600 dark:text-slate-300">
-          &ldquo;{depth.evidence_quote}&rdquo;
-        </p>
-      )}
-    </div>
-  )
-}
-
-const EnrichmentTagsRow = ({
-  skills,
-  domains,
-  technicalFocus,
-}: {
-  skills?: string[]
-  domains?: string[]
-  technicalFocus?: string[]
-}) => {
-  const hasSkills = Boolean(skills && skills.length > 0)
-  const hasDomains = Boolean(domains && domains.length > 0)
-  const hasFocus = Boolean(technicalFocus && technicalFocus.length > 0)
-  if (!hasSkills && !hasDomains && !hasFocus) return null
-
-  return (
-    <div className="flex flex-wrap items-center gap-1.5 pt-1">
-      {skills?.map((s) => (
-        <span
-          key={`sk-${s}`}
-          className="rounded-md border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/30 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-300"
-        >
-          {s}
-        </span>
-      ))}
-      {domains?.map((d) => (
-        <span
-          key={`dm-${d}`}
-          className="rounded-md border border-teal-200/80 dark:border-teal-800/60 bg-teal-50/70 dark:bg-teal-950/30 px-2 py-0.5 text-[10.5px] font-semibold text-teal-700 dark:text-teal-300"
-        >
-          {d}
-        </span>
-      ))}
-      {technicalFocus?.map((tf) => (
-        <span
-          key={`tf-${tf}`}
-          className="rounded-md border border-slate-200/80 dark:border-[#2E3C54] bg-slate-100/80 dark:bg-[#1C2638] px-2 py-0.5 text-[10.5px] font-medium text-slate-700 dark:text-slate-300"
-        >
-          {tf.replace(/_/g, ' ')}
-        </span>
-      ))}
-    </div>
-  )
-}
-
-const EditIconButton = ({
-  onClick,
-  title = 'Chỉnh sửa',
-  disabled = false,
-}: {
-  onClick: () => void
-  title?: string
-  disabled?: boolean
-}) => (
-  <button
-    type="button"
-    disabled={disabled}
-    onClick={onClick}
-    title={disabled ? 'Hiring Manager chỉ có quyền xem hồ sơ' : title}
-    aria-label={title}
-    className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/80 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-stone-400"
-  >
-    <svg
-      className="w-3.5 h-3.5"
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke="currentColor"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={1.75}
-        d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-      />
-    </svg>
-  </button>
-)
 
 // ── Component ────────────────────────────────────────────────────────────────
 export default function CVDetailModal({
@@ -1188,427 +916,31 @@ export default function CVDetailModal({
               className="cv-tab-pane p-6 sm:p-8"
               aria-hidden={activeTab !== 'overview'}
             >
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-              <div className="space-y-6 lg:col-span-2">
-                <Card>
-                  <div className="flex items-center justify-between mb-2">
-                    <CardTitle>Tóm tắt hồ sơ</CardTitle>
-                    {!isReadOnly && (
-                      <EditIconButton
-                        onClick={() => {
-                          setDefaultTabEditCv('general')
-                          setIsEditCvOpen(true)
-                        }}
-                        title="Chỉnh sửa tóm tắt hồ sơ"
-                      />
-                    )}
-                  </div>
-                  <p className="whitespace-pre-line text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                    {cv.summary || 'Chưa có tóm tắt.'}
-                  </p>
-                </Card>
-
-                <Card>
-                  <div className="flex items-center justify-between mb-3">
-                    <CardTitle>
-                      Kỹ năng chuyên môn ({technicalSkills.length})
-                    </CardTitle>
-                    {!isReadOnly && (
-                      <EditIconButton
-                        onClick={() => {
-                          setDefaultTabEditCv('skills')
-                          setIsEditCvOpen(true)
-                        }}
-                        title="Chỉnh sửa kỹ năng chuyên môn"
-                      />
-                    )}
-                  </div>
-                  {technicalSkills.length ? (
-                    <div className="flex flex-wrap gap-2">
-                      {technicalSkills.map((s) => (
-                        <SkillPill key={s.cv_skill_id} skill={s} />
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-xs italic text-slate-400 dark:text-slate-500">
-                      Chưa có kỹ năng chuyên môn.
-                    </p>
-                  )}
-                </Card>
-
-                {cv.proven_skills && cv.proven_skills.length > 0 && (
-                  <Card>
-                    <div className="flex items-center justify-between mb-3">
-                      <CardTitle dot="bg-teal-500">
-                        Kỹ năng có bằng chứng thực tế ({cv.proven_skills.length})
-                      </CardTitle>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {cv.proven_skills.map((ps) => {
-                        const dur = formatMonthsDuration(ps.total_months_used)
-                        const counts = [
-                          ps.work_exp_count > 0
-                            ? `${ps.work_exp_count} công ty`
-                            : null,
-                          ps.project_count > 0
-                            ? `${ps.project_count} dự án`
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')
-                        return (
-                          <span
-                            key={ps.canonical}
-                            title={
-                              counts
-                                ? `Xuất hiện trong ${counts}`
-                                : undefined
-                            }
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200/80 dark:border-teal-800/60 bg-teal-50/50 dark:bg-teal-950/25 px-3 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-200"
-                          >
-                            <span>{ps.canonical}</span>
-                            {dur && (
-                              <span className="rounded-full bg-teal-600 dark:bg-teal-500 px-1.5 py-0.2 text-[10px] font-bold text-white">
-                                {dur}
-                              </span>
-                            )}
-                            {counts && (
-                              <span className="text-[10px] font-medium text-teal-700/80 dark:text-teal-300/80">
-                                ({counts})
-                              </span>
-                            )}
-                          </span>
-                        )
-                      })}
-                    </div>
-                  </Card>
-                )}
-
-                <Card>
-                  <div className="flex items-center justify-between mb-3">
-                    <CardTitle dot="bg-amber-500">
-                      Kỹ năng mềm ({softSkills.length})
-                    </CardTitle>
-                    {!isReadOnly && (
-                      <EditIconButton
-                        onClick={() => {
-                          setDefaultTabEditCv('skills')
-                          setIsEditCvOpen(true)
-                        }}
-                        title="Chỉnh sửa kỹ năng mềm"
-                      />
-                    )}
-                  </div>
-                  {softSkills.length ? (
-                    <div className="flex flex-wrap gap-2">
-                      {softSkills.map((s) => (
-                        <SkillPill key={s.cv_skill_id} skill={s} />
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-xs italic text-slate-400 dark:text-slate-500">
-                      Chưa có kỹ năng mềm.
-                    </p>
-                  )}
-                </Card>
-
-                <Card>
-                  <div className="flex items-center justify-between mb-3">
-                    <CardTitle dot="bg-sky-500">
-                      Ngoại ngữ ({languages.length})
-                    </CardTitle>
-                    {!isReadOnly && (
-                      <EditIconButton
-                        onClick={() => {
-                          setDefaultTabEditCv('languages')
-                          setIsEditCvOpen(true)
-                        }}
-                        title="Chỉnh sửa ngoại ngữ"
-                      />
-                    )}
-                  </div>
-                  {languages.length ? (
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                      {languages.map((l) => (
-                        <div
-                          key={l.cv_language_id}
-                          className="flex items-center justify-between rounded-xl border border-slate-100 dark:border-[#222E42] bg-slate-50/70 dark:bg-[#101725] px-3 py-2.5"
-                        >
-                          <div className="min-w-0">
-                            <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
-                              {l.name}
-                              {l.code && (
-                                <span className="ml-1.5 font-mono text-[10px] uppercase text-slate-400 dark:text-slate-500">
-                                  {l.code}
-                                </span>
-                              )}
-                            </p>
-                            {l.certificate && (
-                              <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                                {l.certificate}
-                              </p>
-                            )}
-                          </div>
-                          {l.proficiency && (
-                            <span className="shrink-0 rounded-md bg-white dark:bg-[#1C2638] border border-transparent dark:border-[#2E3C54] px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:text-slate-200 shadow-xs">
-                              {labelOf(PROFICIENCY_LABELS, l.proficiency)}
-                            </span>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-xs italic text-slate-400 dark:text-slate-500">
-                      Chưa ghi nhận ngoại ngữ.
-                    </p>
-                  )}
-                </Card>
-              </div>
-
-              <div className="space-y-6">
-                {/* CV v2 Red Flags Alert Card (only shown when any risk signal exists) */}
-                {cv.red_flags &&
-                  (cv.red_flags.job_hopping_detected ||
-                    cv.red_flags.employment_gaps_months > 0 ||
-                    cv.red_flags.keyword_stuffing_ratio >= 0.4) && (
-                    <Card className="border-amber-200/80 bg-amber-50/45 dark:border-amber-900/50 dark:bg-amber-950/20">
-                      <h4 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-                        Lưu ý &amp; Tín hiệu rủi ro
-                      </h4>
-                      <ul className="space-y-1.5 text-xs text-amber-900 dark:text-amber-200">
-                        {cv.red_flags.job_hopping_detected && (
-                          <li className="flex items-start gap-2">
-                            <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" />
-                            <span>Phát hiện dấu hiệu nhảy việc thường xuyên</span>
-                          </li>
-                        )}
-                        {cv.red_flags.employment_gaps_months > 0 && (
-                          <li className="flex items-start gap-2">
-                            <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
-                            <span>
-                              Khoảng trống việc làm:{' '}
-                              <strong>
-                                {formatMonthsDuration(
-                                  cv.red_flags.employment_gaps_months,
-                                )}
-                              </strong>
-                            </span>
-                          </li>
-                        )}
-                        {cv.red_flags.keyword_stuffing_ratio >= 0.4 && (
-                          <li className="flex items-start gap-2">
-                            <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
-                            <span>
-                              Tỷ lệ kỹ năng chưa có bằng chứng thực tế:{' '}
-                              <strong>
-                                {Math.round(
-                                  cv.red_flags.keyword_stuffing_ratio * 100,
-                                )}
-                                %
-                              </strong>
-                            </span>
-                          </li>
-                        )}
-                      </ul>
-                    </Card>
-                  )}
-
-                {/* CV v2 Experience Stats Card */}
-                {cv.experience_stats && (
-                  <Card>
-                    <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
-                      Phân tích thâm niên
-                    </h4>
-                    <div className="divide-y divide-slate-100 dark:divide-[#222E42]">
-                      <InfoRow
-                        label="Kinh nghiệm chính thức"
-                        value={
-                          formatMonthsDuration(
-                            cv.experience_stats.total_formal_exp_months,
-                          ) || '0 tháng'
-                        }
-                      />
-                      <InfoRow
-                        label="Thời gian thực tập"
-                        value={
-                          formatMonthsDuration(
-                            cv.experience_stats.total_internship_months,
-                          ) || '0 tháng'
-                        }
-                      />
-                      <InfoRow
-                        label="Thâm niên trung bình"
-                        value={
-                          formatMonthsDuration(
-                            cv.experience_stats.avg_tenure_months,
-                          ) || 'Chưa có'
-                        }
-                      />
-                    </div>
-                    {(cv.experience_stats.domains?.length > 0 ||
-                      cv.experience_stats.technical_focus?.length > 0) && (
-                      <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-[#222E42]">
-                        <EnrichmentTagsRow
-                          domains={cv.experience_stats.domains}
-                          technicalFocus={cv.experience_stats.technical_focus}
-                        />
-                      </div>
-                    )}
-                  </Card>
-                )}
-
-                {/* Evaluation Card */}
-                <Card>
-                  <div className="flex items-center justify-between mb-2">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                      Đánh giá phỏng vấn
-                    </h4>
-                    {!isEditingNote && allowEditEvaluation && (
-                      <EditIconButton
-                        onClick={() => setIsEditingNote(true)}
-                        title="Chỉnh sửa đánh giá"
-                      />
-                    )}
-                  </div>
-
-                  {isEditingNote ? (
-                    <div className="space-y-2 mt-2">
-                      <textarea
-                        rows={3}
-                        value={noteText}
-                        onChange={(e) => setNoteText(e.target.value)}
-                        placeholder="Nhập đánh giá phỏng vấn..."
-                        className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] p-2.5 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition leading-relaxed"
-                      />
-                      <div className="flex items-center justify-between gap-2 pt-1">
-                        {cv.note ? (
-                          <button
-                            type="button"
-                            onClick={handleDeleteNote}
-                            disabled={isSavingNote}
-                            className="text-[11px] text-rose-600 hover:text-rose-700 dark:text-rose-400 font-medium cursor-pointer"
-                          >
-                            Xóa đánh giá
-                          </button>
-                        ) : (
-                          <div />
-                        )}
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setNoteText(cv.note || '')
-                              setIsEditingNote(false)
-                            }}
-                            disabled={isSavingNote}
-                            className="px-2.5 py-1 rounded-lg text-xs text-slate-500 hover:bg-slate-100 dark:hover:bg-[#1E2638] transition cursor-pointer"
-                          >
-                            Hủy
-                          </button>
-                          <button
-                            type="button"
-                            onClick={handleSaveNote}
-                            disabled={isSavingNote}
-                            className="px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer"
-                          >
-                            {isSavingNote ? 'Đang lưu...' : 'Lưu'}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300 whitespace-pre-line mt-1">
-                      {cv.note || (
-                        <span className="italic text-slate-400 dark:text-slate-500">
-                          Chưa có đánh giá.
-                        </span>
-                      )}
-                    </p>
-                  )}
-                </Card>
-
-                <Card>
-                  <div className="flex items-center justify-between mb-2">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                      Thông tin hồ sơ
-                    </h4>
-                    {!isReadOnly && (
-                      <EditIconButton
-                        onClick={() => {
-                          setDefaultTabEditCv('general')
-                          setIsEditCvOpen(true)
-                        }}
-                        title="Chỉnh sửa thông tin hồ sơ"
-                      />
-                    )}
-                  </div>
-                  <div className="divide-y divide-slate-100 dark:divide-[#222E42]">
-                    <InfoRow
-                      label="Tổng kinh nghiệm"
-                      value={formatYears(
-                        cv.total_months_of_experience != null
-                          ? cv.total_months_of_experience / 12
-                          : cv.total_years_of_experience,
-                      )}
-                    />
-                    <InfoRow label="Cấp bậc" value={cvLevelLabel} />
-                    <InfoRow
-                      label="Ngày tạo"
-                      value={formatDateTime(cv.created_at)}
-                    />
-                    <InfoRow
-                      label="Cập nhật"
-                      value={formatDateTime(cv.updated_at)}
-                    />
-                  </div>
-                </Card>
-
-                <Card>
-                  <div className="flex items-center justify-between mb-2">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                      Thông tin ứng viên
-                    </h4>
-                    {!isReadOnly && (
-                      <EditIconButton
-                        onClick={() => setIsEditCandidateOpen(true)}
-                        title="Chỉnh sửa thông tin ứng viên"
-                      />
-                    )}
-                  </div>
-                  <div className="divide-y divide-slate-100 dark:divide-[#222E42]">
-                    <InfoRow label="Họ tên" value={candidate.full_name} />
-                    <InfoRow
-                      label="Giới tính"
-                      value={labelOf(GENDER_LABELS, candidate.gender)}
-                    />
-                    <InfoRow
-                      label="Ngày sinh"
-                      value={formatDate(candidate.date_of_birth)}
-                    />
-                    <InfoRow label="Email" value={candidate.email} />
-                    <InfoRow
-                      label="Điện thoại"
-                      value={candidate.phone_number}
-                    />
-                    <InfoRow label="Địa chỉ" value={candidate.address} />
-                  </div>
-                </Card>
-
-                {cv.cv_level?.description && (
-                  <Card>
-                    <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-                      Mô tả cấp bậc · {cv.cv_level.name}
-                    </h4>
-                    <p className="whitespace-pre-line text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                      {cv.cv_level.description}
-                    </p>
-                  </Card>
-                )}
-              </div>
+              <CvOverviewTab
+                cv={cv}
+                candidate={candidate}
+                technicalSkills={technicalSkills}
+                softSkills={softSkills}
+                languages={languages}
+                cvLevelLabel={cvLevelLabel}
+                isReadOnly={isReadOnly}
+                allowEditEvaluation={allowEditEvaluation}
+                isEditingNote={isEditingNote}
+                noteText={noteText}
+                isSavingNote={isSavingNote}
+                onSetIsEditingNote={setIsEditingNote}
+                onChangeNoteText={setNoteText}
+                onSaveNote={handleSaveNote}
+                onDeleteNote={handleDeleteNote}
+                onOpenEditCv={(defaultTab) => {
+                  setDefaultTabEditCv(defaultTab)
+                  setIsEditCvOpen(true)
+                }}
+                onOpenEditCandidate={() => setIsEditCandidateOpen(true)}
+              />
             </div>
-          </div>
 
-          {/* EXPERIENCE */}
+            {/* EXPERIENCE */}
             <div
               ref={(el) => {
                 paneRefs.current[1] = el
@@ -1619,128 +951,14 @@ export default function CVDetailModal({
               className="cv-tab-pane p-6 sm:p-8"
               aria-hidden={activeTab !== 'experience'}
             >
-              <div className="mx-auto max-w-4xl space-y-3">
-              {workExperiences.length ? (
-                <ol className="relative space-y-2.5 border-l-2 border-slate-200 dark:border-[#222E42] pl-6">
-                  {workExperiences.map((exp) => {
-                    const isExpanded = expandedExpIds.has(exp.id)
-                    const hasDetails = Boolean(
-                      exp.description ||
-                        exp.responsibilities ||
-                        exp.achievements ||
-                        exp.skills_canonical?.length ||
-                        exp.domains?.length ||
-                        exp.technical_focus?.length ||
-                        exp.depth_evaluation,
-                    )
-                    return (
-                      <li key={exp.id} className="relative">
-                        <span
-                          className={`absolute -left-[31px] top-5 h-3 w-3 rounded-full ring-4 ring-slate-50 dark:ring-[#0B0F17] ${exp.is_current ? 'bg-emerald-500' : 'bg-slate-400 dark:bg-slate-600'}`}
-                        />
-                        <div className="rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] shadow-xs overflow-hidden">
-                          <button
-                            type="button"
-                            onClick={() => hasDetails && toggleExp(exp.id)}
-                            aria-expanded={hasDetails ? isExpanded : undefined}
-                            className={`w-full text-left px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 transition ${
-                              hasDetails
-                                ? 'cursor-pointer hover:bg-slate-50/80 dark:hover:bg-[#172033]'
-                                : 'cursor-default'
-                            }`}
-                          >
-                            <div className="min-w-0 flex-1">
-                              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                                {exp.position || 'Vị trí công việc'}
-                              </h4>
-                              <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-                                {exp.company_name || 'Doanh nghiệp'}
-                                {exp.location && (
-                                  <span className="font-normal text-slate-400 dark:text-slate-500">
-                                    {' '}
-                                    · {exp.location}
-                                  </span>
-                                )}
-                              </p>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2 shrink-0">
-                              {exp.employment_type && (
-                                <span className="rounded-full border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#1E293B] px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:text-slate-200">
-                                  {labelOf(
-                                    EMPLOYMENT_TYPE_LABELS,
-                                    exp.employment_type,
-                                  )}
-                                </span>
-                              )}
-                              {exp.is_current && (
-                                <span className="rounded-full border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                                  Đang làm việc
-                                </span>
-                              )}
-                              <DateRange
-                                start={exp.start_date}
-                                end={exp.end_date}
-                                isCurrent={exp.is_current}
-                              />
-                              {formatMonthsDuration(exp.duration_months) && (
-                                <span className="whitespace-nowrap rounded-lg bg-slate-100 dark:bg-[#1C2638] px-2 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                                  {formatMonthsDuration(exp.duration_months)}
-                                </span>
-                              )}
-                              {hasDetails && (
-                                <svg
-                                  className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
-                                    isExpanded ? 'rotate-180' : ''
-                                  }`}
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  strokeWidth={2}
-                                  stroke="currentColor"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M19.5 8.25l-7.5 7.5-7.5-7.5"
-                                  />
-                                </svg>
-                              )}
-                            </div>
-                          </button>
-                          {hasDetails && isExpanded && (
-                            <div className="space-y-3 border-t border-slate-100 dark:border-[#1E2638] px-5 py-4">
-                              <TextBlock label="Mô tả" text={exp.description} />
-                              <TextBlock
-                                label="Trách nhiệm"
-                                text={exp.responsibilities}
-                              />
-                              <TextBlock
-                                label="Thành tích"
-                                text={exp.achievements}
-                              />
-                              <EnrichmentTagsRow
-                                skills={exp.skills_canonical}
-                                domains={exp.domains}
-                                technicalFocus={exp.technical_focus}
-                              />
-                              <DepthEvaluationBlock
-                                depth={exp.depth_evaluation}
-                              />
-                            </div>
-                          )}
-                        </div>
-                      </li>
-                    )
-                  })}
-                </ol>
-              ) : (
-                <Empty>
-                  Chưa có kinh nghiệm làm việc.
-                </Empty>
-              )}
+              <CvExperienceTab
+                workExperiences={workExperiences}
+                expandedExpIds={expandedExpIds}
+                onToggleExp={toggleExp}
+              />
             </div>
-          </div>
 
-          {/* EDUCATION */}
+            {/* EDUCATION */}
             <div
               ref={(el) => {
                 paneRefs.current[2] = el
@@ -1751,56 +969,10 @@ export default function CVDetailModal({
               className="cv-tab-pane p-6 sm:p-8"
               aria-hidden={activeTab !== 'education'}
             >
-              <div className="mx-auto max-w-4xl space-y-4">
-              {educations.length ? (
-                educations.map((edu) => {
-                  const gpa = toNumber(edu.gpa)
-                  return (
-                    <Card key={edu.id} className="space-y-2">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div>
-                          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                            {edu.institution || 'Cơ sở đào tạo'}
-                          </h4>
-                          <p className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
-                            {[edu.degree, edu.field_of_study]
-                              .filter(Boolean)
-                              .join(' · ') || 'Chưa rõ bằng cấp'}
-                          </p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          {edu.is_tech_major && (
-                            <span className="rounded-lg border border-sky-200/80 dark:border-sky-800/60 bg-sky-50 dark:bg-sky-950/40 px-2 py-1 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
-                              Chuyên ngành CNTT
-                            </span>
-                          )}
-                          {gpa !== null && (
-                            <span className="rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-                              GPA {gpa}
-                              {edu.gpa_scale ? ` / ${edu.gpa_scale}` : ''}
-                            </span>
-                          )}
-                          <DateRange
-                            start={edu.start_date}
-                            end={edu.end_date}
-                          />
-                        </div>
-                      </div>
-                      {edu.description && (
-                        <p className="whitespace-pre-line border-t border-slate-100 dark:border-[#222E42] pt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                          {edu.description}
-                        </p>
-                      )}
-                    </Card>
-                  )
-                })
-              ) : (
-                <Empty>Chưa có dữ liệu học vấn.</Empty>
-              )}
+              <CvEducationTab educations={educations} />
             </div>
-          </div>
 
-          {/* PROJECTS */}
+            {/* PROJECTS */}
             <div
               ref={(el) => {
                 paneRefs.current[3] = el
@@ -1811,124 +983,14 @@ export default function CVDetailModal({
               className="cv-tab-pane p-6 sm:p-8"
               aria-hidden={activeTab !== 'projects'}
             >
-              <div className="mx-auto max-w-4xl space-y-2.5">
-              {projects.length ? (
-                projects.map((p) => {
-                  const isExpanded = expandedProjectIds.has(p.id)
-                  const hasDetails = Boolean(
-                    p.description ||
-                      p.responsibilities ||
-                      p.achievements ||
-                      p.skills_canonical?.length ||
-                      p.domains?.length ||
-                      p.technical_focus?.length ||
-                      p.depth_evaluation ||
-                      p.project_url ||
-                      p.github_url,
-                  )
-                  return (
-                    <div
-                      key={p.id}
-                      className="rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] shadow-xs overflow-hidden"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => hasDetails && toggleProject(p.id)}
-                        aria-expanded={hasDetails ? isExpanded : undefined}
-                        className={`w-full text-left px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 transition ${
-                          hasDetails
-                            ? 'cursor-pointer hover:bg-slate-50/80 dark:hover:bg-[#172033]'
-                            : 'cursor-default'
-                        }`}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                            {p.name || 'Dự án'}
-                          </h4>
-                          {(p.role || p.team_size || p.has_public_repo) && (
-                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                              {p.role && (
-                                <span className="rounded-md bg-slate-100 dark:bg-[#1E293B] px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-                                  {p.role}
-                                </span>
-                              )}
-                              {p.team_size ? (
-                                <span className="rounded-md bg-slate-100 dark:bg-[#1E293B] px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-                                  Team {p.team_size} người
-                                </span>
-                              ) : null}
-                              {p.has_public_repo && (
-                                <span className="rounded-md border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                                  Public Repo
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          <DateRange start={p.start_date} end={p.end_date} />
-                          {formatMonthsDuration(p.duration_months) && (
-                            <span className="whitespace-nowrap rounded-lg bg-slate-100 dark:bg-[#1C2638] px-2 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                              {formatMonthsDuration(p.duration_months)}
-                            </span>
-                          )}
-                          {hasDetails && (
-                            <svg
-                              className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
-                                isExpanded ? 'rotate-180' : ''
-                              }`}
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              strokeWidth={2}
-                              stroke="currentColor"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M19.5 8.25l-7.5 7.5-7.5-7.5"
-                              />
-                            </svg>
-                          )}
-                        </div>
-                      </button>
-                      {hasDetails && isExpanded && (
-                        <div className="space-y-3 border-t border-slate-100 dark:border-[#1E2638] px-5 py-4">
-                          <TextBlock label="Mô tả" text={p.description} />
-                          <TextBlock
-                            label="Trách nhiệm"
-                            text={p.responsibilities}
-                          />
-                          <TextBlock label="Thành tích" text={p.achievements} />
-                          <EnrichmentTagsRow
-                            skills={p.skills_canonical}
-                            domains={p.domains}
-                            technicalFocus={p.technical_focus}
-                          />
-                          <DepthEvaluationBlock depth={p.depth_evaluation} />
-                          {(p.project_url || p.github_url) && (
-                            <div className="flex items-center gap-4 border-t border-slate-100 dark:border-[#222E42] pt-2 text-xs">
-                              {p.project_url && (
-                                <ExtLink href={p.project_url}>
-                                  Xem dự án
-                                </ExtLink>
-                              )}
-                              {p.github_url && (
-                                <ExtLink href={p.github_url}>GitHub</ExtLink>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )
-                })
-              ) : (
-                <Empty>Chưa ghi nhận dự án cụ thể.</Empty>
-              )}
+              <CvProjectsTab
+                projects={projects}
+                expandedProjectIds={expandedProjectIds}
+                onToggleProject={toggleProject}
+              />
             </div>
-          </div>
 
-          {/* CERTIFICATES */}
+            {/* CERTIFICATES */}
             <div
               ref={(el) => {
                 paneRefs.current[4] = el
@@ -1939,99 +1001,10 @@ export default function CVDetailModal({
               className="cv-tab-pane p-6 sm:p-8"
               aria-hidden={activeTab !== 'certificates'}
             >
-              <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 md:grid-cols-2">
-              {certificates.length ? (
-                certificates.map((c) => {
-                  const expired = c.expiration_date
-                    ? new Date(c.expiration_date) < new Date()
-                    : false
-                  return (
-                    <Card key={c.id} className="space-y-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                            {c.name || 'Chứng chỉ'}
-                          </h4>
-                          <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                            {c.issuing_organization || 'Chưa rõ tổ chức cấp'}
-                          </p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                          {c.credibility_tier && (
-                            <span
-                              className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                                c.credibility_tier === 'industry_recognized'
-                                  ? 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
-                                  : c.credibility_tier === 'course_completion'
-                                    ? 'border-sky-200 dark:border-sky-800/60 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300'
-                                    : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                              }`}
-                            >
-                              {labelOf(
-                                CREDIBILITY_TIER_LABELS,
-                                c.credibility_tier,
-                              )}
-                            </span>
-                          )}
-                          {c.expiration_date && (
-                            <span
-                              className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${expired ? 'border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300' : 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'}`}
-                            >
-                              {expired ? 'Hết hạn' : 'Còn hiệu lực'}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
-                        {c.issue_date && (
-                          <span>
-                            Ngày cấp:{' '}
-                            <b className="text-slate-700 dark:text-slate-200">
-                              {formatDate(c.issue_date)}
-                            </b>
-                          </span>
-                        )}
-                        {c.expiration_date && (
-                          <span>
-                            Hết hạn:{' '}
-                            <b className="text-slate-700 dark:text-slate-200">
-                              {formatDate(c.expiration_date)}
-                            </b>
-                          </span>
-                        )}
-                        {c.credential_id && (
-                          <span>
-                            Mã:{' '}
-                            <b className="font-mono text-slate-700 dark:text-slate-200">
-                              {c.credential_id}
-                            </b>
-                          </span>
-                        )}
-                      </div>
-                      {c.description && (
-                        <p className="whitespace-pre-line text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                          {c.description}
-                        </p>
-                      )}
-                      {c.credential_url && (
-                        <div className="border-t border-slate-100 dark:border-[#222E42] pt-2 text-xs">
-                          <ExtLink href={c.credential_url}>
-                            Xác minh chứng chỉ
-                          </ExtLink>
-                        </div>
-                      )}
-                    </Card>
-                  )
-                })
-              ) : (
-                <div className="md:col-span-2">
-                  <Empty>Chưa có thông tin chứng chỉ.</Empty>
-                </div>
-              )}
+              <CvCertificatesTab certificates={certificates} />
             </div>
-          </div>
 
-          {/* FILES */}
+            {/* FILES */}
             <div
               ref={(el) => {
                 paneRefs.current[5] = el
@@ -2042,146 +1015,16 @@ export default function CVDetailModal({
               className="cv-tab-pane p-6 sm:p-8"
               aria-hidden={activeTab !== 'files'}
             >
-              <div className="mx-auto max-w-4xl space-y-3">
-              {files.length ? (
-                files.map((f) => {
-                  const fileUrl = resolveCvFileUrl(f.file_path, cv.id)
-                  return (
-                    <div
-                      key={f.id}
-                      onClick={() =>
-                        setPreviewFile({
-                          name: f.file_name,
-                          url: fileUrl,
-                          size: f.file_size,
-                          cvId: cv.id,
-                        })
-                      }
-                      className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#131926] p-4 shadow-xs hover:border-emerald-500 dark:hover:border-emerald-500 transition cursor-pointer"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-950/40 text-[11px] font-bold uppercase text-rose-600 dark:text-rose-400 ring-1 ring-rose-200/50 dark:ring-rose-800/40 group-hover:bg-rose-100 dark:group-hover:bg-rose-900/60 transition">
-                          {f.file_type || 'PDF'}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="flex items-center gap-2 truncate text-sm font-semibold text-slate-900 dark:text-slate-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition">
-                            {f.file_name}
-                            {f.is_primary && (
-                              <span className="rounded-full bg-amber-100 dark:bg-amber-950/50 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
-                                Chính
-                              </span>
-                            )}
-                          </p>
-                          <p
-                            className="truncate text-[11px] text-slate-400 dark:text-slate-500"
-                            title={f.file_path}
-                          >
-                            {[
-                              formatFileSize(f.file_size),
-                              formatDateTime(f.created_at),
-                              f.file_path,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div
-                        className="flex items-center gap-2 shrink-0 self-end sm:self-auto"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <span
-                          className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${PROCESSING_STYLES[f.processing_status] ?? 'border-slate-200 dark:border-[#2E3C54] bg-slate-50 dark:bg-[#1E293B] text-slate-600 dark:text-slate-300'}`}
-                        >
-                          {labelOf(
-                            PROCESSING_STATUS_LABELS,
-                            f.processing_status,
-                          )}
-                        </span>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setPreviewFile({
-                              name: f.file_name,
-                              url: fileUrl,
-                              size: f.file_size,
-                              cvId: cv.id,
-                            })
-                          }
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-[#2E3C54] bg-slate-50 dark:bg-[#1C2638] px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:border-emerald-300 dark:hover:border-emerald-600 hover:text-emerald-700 dark:hover:text-emerald-300 transition cursor-pointer"
-                          title="Xem trước tệp này"
-                        >
-                          <svg
-                            className="h-3.5 w-3.5"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            strokeWidth={2}
-                            stroke="currentColor"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"
-                            />
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                            />
-                          </svg>
-                          Xem
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            try {
-                              toast.info('Đang tải tệp...')
-                              const blob = await cvRepository.downloadCvFile(cv.id)
-                              const blobUrl = URL.createObjectURL(blob)
-                              const a = document.createElement('a')
-                              a.href = blobUrl
-                              a.download = f.file_name || 'cv-document'
-                              document.body.appendChild(a)
-                              a.click()
-                              document.body.removeChild(a)
-                              setTimeout(() => URL.revokeObjectURL(blobUrl), 1000)
-                              toast.success('Tải tệp thành công!')
-                            } catch {
-                              toast.error('Không thể tải tệp CV từ máy chủ.')
-                            }
-                          }}
-                          className="inline-flex items-center rounded-lg border border-slate-200 dark:border-[#2E3C54] bg-white dark:bg-[#1C2638] p-1 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-[#253248] hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
-                          title="Tải tệp này về máy"
-                        >
-                          <svg
-                            className="h-4 w-4"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            strokeWidth={2}
-                            stroke="currentColor"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"
-                            />
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
-                  )
-                })
-              ) : (
-                <Empty>Không có file đính kèm.</Empty>
-              )}
+              <CvFilesTab
+                cvId={cv.id}
+                files={files}
+                onPreviewFile={setPreviewFile}
+                onDownloadFile={cvRepository.downloadCvFile}
+              />
             </div>
           </div>
         </div>
       </div>
-    </div>
 
       <CVFileViewerModal
         isOpen={!!previewFile}

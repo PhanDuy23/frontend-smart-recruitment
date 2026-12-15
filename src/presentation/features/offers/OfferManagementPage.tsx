@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRepository } from '@/di/RepositoriesProvider'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
-import { Endpoints } from '@/shared/endpoints'
+import { extractApiErrorMessage } from '@/shared/errors'
+import { queryKeys } from '@/shared/queryKeys'
 import { getRolePermissions } from '@/shared/permissions'
 import { type CVDetail, type CvStatus } from '@/domain/models/CV'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
@@ -64,7 +65,7 @@ export default function OfferManagementPage() {
   const [pageSize, setPageSize] = useState(10)
 
   const sessionsQuery = useQuery({
-    queryKey: ['offer-sessions'],
+    queryKey: queryKeys.sessions.offerList(),
     queryFn: async ({ signal }) => {
       const res = await recruitmentSessionRepository.list(
         { page: 1, page_size: 100 },
@@ -78,7 +79,7 @@ export default function OfferManagementPage() {
   const sessions = sessionsQuery.data ?? []
 
   const offerQueryKey = useMemo(
-    () => [Endpoints.CV.FILTER, 'offers', selectedSessionId] as const,
+    () => queryKeys.cvs.offers(selectedSessionId),
     [selectedSessionId],
   )
 
@@ -99,13 +100,12 @@ export default function OfferManagementPage() {
 
   useEffect(() => {
     if (offersQuery.isError) {
-      const err: any = offersQuery.error
-      const msg =
-        err?.response?.data?.detail ||
-        err?.response?.data?.message ||
-        err?.error?.message ||
-        'Không thể tải danh sách ứng viên cho quy trình Offer.'
-      toast.error(msg)
+      toast.error(
+        extractApiErrorMessage(
+          offersQuery.error,
+          'Không thể tải danh sách ứng viên cho quy trình Offer.',
+        ),
+      )
     }
   }, [offersQuery.isError, offersQuery.error])
 

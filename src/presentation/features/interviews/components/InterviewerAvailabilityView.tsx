@@ -1,97 +1,36 @@
 import {
-  useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
   type FC,
 } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRepository } from '@/di/RepositoriesProvider'
-import { type AvailabilitySchedule } from '@/domain/models/Availability'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
-import { type CVDetail } from '@/domain/models/CV'
-import HttpClient from '@/infrastructure/http/HttpClient'
-import { Endpoints } from '@/shared/endpoints'
+import { cvApi } from '@/infrastructure/services/cvApi'
+import {
+  CV_LIST_GC_TIME,
+  CV_LIST_STALE_TIME,
+} from '@/presentation/features/cv/cvQueryCache'
+import { queryKeys } from '@/shared/queryKeys'
 import { toast } from 'sonner'
+import { extractApiErrorMessage, isRequestCanceled } from '@/shared/errors'
+import {
+  DAY_LABELS,
+  INTERVIEW_HOURS as HOURS,
+  formatDateToIso,
+  formatDisplayDate,
+  getWeekDays,
+  parseEndHour,
+  parseStartHour,
+} from '../utils/calendarUtils'
 
 // ── Types & Constants ────────────────────────────────────────────────────────
 
 export interface InterviewerAvailabilityViewProps {
   sessions?: RecruitmentSession[]
   onScheduleChanged?: () => void
-}
-
-const HOURS = [
-  '07:00',
-  '08:00',
-  '09:00',
-  '10:00',
-  '11:00',
-  '12:00',
-  '13:00',
-  '14:00',
-  '15:00',
-  '16:00',
-  '17:00',
-  '18:00',
-  '19:00',
-  '20:00',
-  '21:00',
-  '22:00',
-]
-
-const DAY_LABELS = [
-  'Thứ Hai',
-  'Thứ Ba',
-  'Thứ Tư',
-  'Thứ Năm',
-  'Thứ Sáu',
-  'Thứ Bảy',
-  'Chủ Nhật',
-]
-
-function formatDateToIso(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
-
-function formatDisplayDate(d: Date): string {
-  const dd = String(d.getDate()).padStart(2, '0')
-  const mm = String(d.getMonth() + 1).padStart(2, '0')
-  const yyyy = d.getFullYear()
-  return `${dd}/${mm}/${yyyy}`
-}
-
-function getWeekDays(refDate: Date): Date[] {
-  const d = new Date(refDate)
-  const day = d.getDay()
-  // Monday is 1, Sunday is 0
-  const diffToMonday = day === 0 ? -6 : 1 - day
-  const monday = new Date(d)
-  monday.setDate(d.getDate() + diffToMonday)
-  monday.setHours(0, 0, 0, 0)
-
-  const days: Date[] = []
-  for (let i = 0; i < 7; i++) {
-    const nextDay = new Date(monday)
-    nextDay.setDate(monday.getDate() + i)
-    days.push(nextDay)
-  }
-  return days
-}
-
-function parseStartHour(timeStr: string): number {
-  if (!timeStr) return 0
-  const parts = timeStr.split(':')
-  return parseInt(parts[0], 10) || 0
-}
-
-function parseEndHour(timeStr: string): number {
-  if (!timeStr) return 0
-  const parts = timeStr.split(':')
-  const h = parseInt(parts[0], 10) || 0
-  const m = parseInt(parts[1], 10) || 0
-  return m > 0 ? h + 1 : h
 }
 
 /**
@@ -161,6 +100,7 @@ export const InterviewerAvailabilityView: FC<
   InterviewerAvailabilityViewProps
 > = ({ onScheduleChanged }) => {
   const { availabilityRepository } = useRepository()
+  const queryClient = useQueryClient()
 
   // Week navigation
   const [weekRef, setWeekRef] = useState<Date>(new Date())
@@ -168,15 +108,8 @@ export const InterviewerAvailabilityView: FC<
   const todayIso = useMemo(() => formatDateToIso(new Date()), [])
 
   // Schedules state
-  const [, setSchedules] = useState<AvailabilitySchedule[]>([])
   const [activeScheduleId, setActiveScheduleId] = useState<string | null>(null)
-  const [loading, setLoading] = useState<boolean>(true)
   const [isSaving, setIsSaving] = useState<boolean>(false)
-
-  // Candidate interviews state (to show booked appointments on the grid)
-  const [bookedInterviewsMap, setBookedInterviewsMap] = useState<
-    Map<string, string>
-  >(new Map())
 
   // Availability Keys state: Set of "YYYY-MM-DD_HH:00"
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set())
@@ -186,89 +119,90 @@ export const InterviewerAvailabilityView: FC<
   const [isDragging, setIsDragging] = useState<boolean>(false)
   const dragModeRef = useRef<'add' | 'remove'>('add')
 
-  // Fetch own schedules & candidate interviews
-  const fetchData = useCallback(
-    async (signal?: AbortSignal) => {
-      setLoading(true)
-      try {
-        // 1. Fetch own personal availability schedules (per person, not per session)
-        const list = await availabilityRepository.listMine(1, 100, signal)
-        if (signal?.aborted) return
+  const availabilityQuery = useQuery({
+    queryKey: queryKeys.availability.mine(),
+    queryFn: ({ signal }) => availabilityRepository.listMine(1, 100, signal),
+    staleTime: CV_LIST_STALE_TIME,
+    gcTime: CV_LIST_GC_TIME,
+    retry: false,
+  })
 
-        setSchedules(list)
+  const bookedCvsQuery = useQuery({
+    queryKey: queryKeys.cvs.availabilityOverlay(),
+    queryFn: async ({ signal }) => {
+      const res = await cvApi.filter(
+        { page: 1, page_size: 100, expand: 'summary' },
+        signal,
+      )
+      return res?.data || []
+    },
+    staleTime: CV_LIST_STALE_TIME,
+    gcTime: CV_LIST_GC_TIME,
+    retry: false,
+  })
 
-        const keys = new Set<string>()
-        const pad = (n: number) => String(n).padStart(2, '0')
+  const loading = availabilityQuery.isLoading
 
-        if (list.length > 0) {
-          setActiveScheduleId(list[0].id)
-          // Populate keys from existing schedules/slots
-          for (const sch of list) {
-            for (const slot of sch.slots || []) {
-              const startH = parseStartHour(slot.start_time)
-              const endH = parseEndHour(slot.end_time)
-              for (let h = startH; h < endH; h++) {
-                keys.add(`${slot.slot_date}_${pad(h)}:00`)
-              }
-            }
-          }
-        } else {
-          setActiveScheduleId(null)
-        }
-
-        setSelectedKeys(new Set(keys))
-        setInitialKeys(new Set(keys))
-
-        // 2. Fetch interviews booked for this interviewer to overlay on the calendar
-        try {
-          const client = HttpClient.getAxiosInstance()
-          const cvsRes = await client.post<{
-            success: boolean
-            data: CVDetail[]
-          }>(
-            Endpoints.CV.FILTER,
-            { page: 1, page_size: 100, expand: 'summary' },
-            { signal },
-          )
-          if (!signal?.aborted && cvsRes.data?.data) {
-            const bMap = new Map<string, string>()
-            for (const cv of cvsRes.data.data) {
-              if (cv.interview_schedule) {
-                const d = new Date(cv.interview_schedule)
-                if (!Number.isNaN(d.getTime())) {
-                  const dIso = formatDateToIso(d)
-                  const hStr = `${pad(d.getHours())}:00`
-                  const candName =
-                    cv.candidate?.full_name || cv.title || 'Ứng viên'
-                  bMap.set(`${dIso}_${hStr}`, candName)
-                }
-              }
-            }
-            setBookedInterviewsMap(bMap)
-          }
-        } catch {
-          // non-fatal if candidate fetch fails
-        }
-      } catch (err: any) {
-        if (!signal?.aborted) {
-          toast.error(
-            err?.error?.message || 'Không thể tải danh sách khung giờ rảnh.',
-          )
-        }
-      } finally {
-        if (!signal?.aborted) {
-          setLoading(false)
+  const bookedInterviewsMap = useMemo(() => {
+    const bMap = new Map<string, string>()
+    const pad = (n: number) => String(n).padStart(2, '0')
+    for (const cv of bookedCvsQuery.data ?? []) {
+      if (cv.interview_schedule) {
+        const d = new Date(cv.interview_schedule)
+        if (!Number.isNaN(d.getTime())) {
+          const dIso = formatDateToIso(d)
+          const hStr = `${pad(d.getHours())}:00`
+          const candName = cv.candidate?.full_name || cv.title || 'Ứng viên'
+          bMap.set(`${dIso}_${hStr}`, candName)
         }
       }
-    },
-    [availabilityRepository],
-  )
+    }
+    return bMap
+  }, [bookedCvsQuery.data])
 
   useEffect(() => {
-    const controller = new AbortController()
-    fetchData(controller.signal)
-    return () => controller.abort()
-  }, [fetchData])
+    const list = availabilityQuery.data
+    if (!list) return
+
+    const keys = new Set<string>()
+    const pad = (n: number) => String(n).padStart(2, '0')
+
+    if (list.length > 0) {
+      setActiveScheduleId(list[0].id)
+      for (const sch of list) {
+        for (const slot of sch.slots || []) {
+          const startH = parseStartHour(slot.start_time)
+          const endH = parseEndHour(slot.end_time)
+          for (let h = startH; h < endH; h++) {
+            keys.add(`${slot.slot_date}_${pad(h)}:00`)
+          }
+        }
+      }
+    } else {
+      setActiveScheduleId(null)
+    }
+
+    setSelectedKeys(new Set(keys))
+    setInitialKeys(new Set(keys))
+  }, [availabilityQuery.data])
+
+  useEffect(() => {
+    if (
+      availabilityQuery.isError &&
+      !isRequestCanceled(availabilityQuery.error)
+    ) {
+      toast.error(
+        extractApiErrorMessage(
+          availabilityQuery.error,
+          'Không thể tải danh sách khung giờ rảnh.',
+        ),
+      )
+    }
+  }, [
+    availabilityQuery.isError,
+    availabilityQuery.errorUpdatedAt,
+    availabilityQuery.error,
+  ])
 
   // Stop drag on window mouse up
   useEffect(() => {
@@ -421,14 +355,17 @@ export const InterviewerAvailabilityView: FC<
 
       setInitialKeys(new Set(selectedKeys))
       toast.success('Đã lưu thành công')
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.availability.mine(),
+      })
       onScheduleChanged?.()
-    } catch (err: any) {
-      const msg =
-        err?.response?.data?.detail ||
-        err?.response?.data?.message ||
-        err?.error?.message ||
-        'Không thể lưu lịch rảnh. Vui lòng thử lại.'
-      toast.error(msg)
+    } catch (err: unknown) {
+      toast.error(
+        extractApiErrorMessage(
+          err,
+          'Không thể lưu lịch rảnh. Vui lòng thử lại.',
+        ),
+      )
     } finally {
       setIsSaving(false)
     }

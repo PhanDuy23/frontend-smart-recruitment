@@ -2,15 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { useRepository } from '@/di/RepositoriesProvider'
-import HttpClient from '@/infrastructure/http/HttpClient'
-import { Endpoints } from '@/shared/endpoints'
+import { cvApi } from '@/infrastructure/services/cvApi'
+import { queryKeys } from '@/shared/queryKeys'
 import { getRolePermissions } from '@/shared/permissions'
 import { formatExperienceYears } from '@/shared/experience'
-import {
-  isSoftSkillType,
-  type CVDetail,
-  type CVFilterResponse,
-} from '@/domain/models/CV'
+import { isSoftSkillType, type CVDetail } from '@/domain/models/CV'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import { DataTablePagination } from '@/presentation/components/table'
 import { ChangeCvStatusModal } from '@/presentation/components/modal/ChangeCvStatusModal'
@@ -71,7 +67,7 @@ export default function CvArchivePage() {
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
 
   const sessionsQuery = useQuery({
-    queryKey: ['archive-sessions'],
+    queryKey: queryKeys.sessions.archiveList(),
     enabled: canAccess,
     queryFn: async ({ signal }) => {
       const res = await recruitmentSessionRepository.list(
@@ -94,7 +90,7 @@ export default function CvArchivePage() {
   }, [sessions])
 
   const archiveQueryKey = useMemo(
-    () => [Endpoints.CV.FILTER, 'archive', selectedSessionId] as const,
+    () => queryKeys.cvs.archive(selectedSessionId),
     [selectedSessionId],
   )
 
@@ -105,7 +101,6 @@ export default function CvArchivePage() {
     staleTime: CV_LIST_STALE_TIME,
     gcTime: CV_LIST_GC_TIME,
     queryFn: async ({ signal }) => {
-      const client = HttpClient.getAxiosInstance()
       const basePayload: Record<string, unknown> = {
         page: 1,
         page_size: 100,
@@ -117,37 +112,7 @@ export default function CvArchivePage() {
         basePayload.recruitment_session_id = selectedSessionId
       }
 
-      const firstRes = await client.post<CVFilterResponse<CVDetail>>(
-        Endpoints.CV.FILTER,
-        basePayload,
-        { signal },
-      )
-      const loaded: CVDetail[] = [...(firstRes.data?.data || [])]
-      const total = firstRes.data?.pagination?.total ?? loaded.length
-
-      if (total > 100) {
-        const totalPages = Math.min(Math.ceil(total / 100), 5)
-        const extraPages = Array.from(
-          { length: totalPages - 1 },
-          (_, idx) => idx + 2,
-        )
-        const rest = await Promise.all(
-          extraPages.map((p) =>
-            client
-              .post<CVFilterResponse<CVDetail>>(
-                Endpoints.CV.FILTER,
-                { ...basePayload, page: p },
-                { signal },
-              )
-              .catch(() => null),
-          ),
-        )
-        for (const res of rest) {
-          for (const item of res?.data?.data || []) {
-            loaded.push(item)
-          }
-        }
-      }
+      const loaded = await cvApi.filterAllPages(basePayload, signal)
 
       const deduped = new Map<string, CVDetail>()
       for (const cv of loaded) {

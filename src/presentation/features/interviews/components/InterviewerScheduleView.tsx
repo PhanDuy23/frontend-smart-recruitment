@@ -7,6 +7,12 @@ import CVDetailModal from '@/presentation/features/cv/components/CVDetailModal'
 import { DataTablePagination } from '@/presentation/components/table'
 import { InterviewEvaluationModal } from './InterviewEvaluationModal'
 import { InterviewModeBadge } from './InterviewModeBadge'
+import {
+  DAY_LABELS,
+  formatLocalDate,
+  formatScheduleFull,
+  getWeekDays,
+} from '../utils/calendarUtils'
 
 export interface InterviewerScheduleViewProps {
   cvs: CVDetail[]
@@ -21,54 +27,6 @@ export interface InterviewerScheduleViewProps {
 
 type FilterTab = 'ALL' | 'TODAY' | 'UPCOMING' | 'COMPLETED'
 type ViewMode = 'LIST' | 'CALENDAR'
-
-function formatScheduleFull(isoDate: string): string {
-  const d = new Date(isoDate)
-  if (Number.isNaN(d.getTime())) return 'Thời gian không hợp lệ'
-  const hours = String(d.getHours()).padStart(2, '0')
-  const minutes = String(d.getMinutes()).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  const month = String(d.getMonth() + 1).padStart(2, '0')
-  const year = d.getFullYear()
-  return `${hours}:${minutes} - ${day}/${month}/${year}`
-}
-
-function formatLocalDate(d: Date | string | null | undefined): string {
-  if (!d) return ''
-  const dateObj = typeof d === 'string' ? new Date(d) : d
-  if (Number.isNaN(dateObj.getTime())) return ''
-  const y = dateObj.getFullYear()
-  const m = String(dateObj.getMonth() + 1).padStart(2, '0')
-  const day = String(dateObj.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
-}
-
-function getWeekDays(refDate: Date): Date[] {
-  const d = new Date(refDate)
-  const day = d.getDay()
-  const diffToMonday = day === 0 ? -6 : 1 - day
-  const monday = new Date(d)
-  monday.setDate(d.getDate() + diffToMonday)
-  monday.setHours(0, 0, 0, 0)
-
-  const days: Date[] = []
-  for (let i = 0; i < 7; i++) {
-    const nextDay = new Date(monday)
-    nextDay.setDate(monday.getDate() + i)
-    days.push(nextDay)
-  }
-  return days
-}
-
-const DAY_LABELS = [
-  'Thứ Hai',
-  'Thứ Ba',
-  'Thứ Tư',
-  'Thứ Năm',
-  'Thứ Sáu',
-  'Thứ Bảy',
-  'Chủ Nhật',
-]
 
 export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
   cvs,

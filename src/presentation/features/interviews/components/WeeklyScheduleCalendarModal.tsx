@@ -1,57 +1,30 @@
 import { useEffect, useMemo, useRef, useState, type FC } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useRepository } from '@/di/RepositoriesProvider'
 import { type CVDetail } from '@/domain/models/CV'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import { type EmailTemplate } from '@/domain/models/EmailTemplate'
-import {
-  type AvailabilitySchedule,
-  type AvailabilitySlot,
-} from '@/domain/models/Availability'
+import { type AvailabilitySlot } from '@/domain/models/Availability'
 import { recruitmentSessionsApi } from '@/infrastructure/services/recruitmentSessionsApi'
-import HttpClient from '@/infrastructure/http/HttpClient'
+import { usersApi } from '@/infrastructure/services/usersApi'
+import { queryKeys } from '@/shared/queryKeys'
 import { toast } from 'sonner'
+import { extractApiErrorMessage } from '@/shared/errors'
 import {
-  renderTemplateBadges,
+  formatDateToIso,
+  getWeekDays,
+} from '../utils/calendarUtils'
+import {
   KNOWN_TEMPLATE_VARIABLES,
-  createBadgeElement,
   textToDom,
-  domToText,
+  insertVariableBadgeIntoEditor,
   interpolateVariables,
-  renderFilledPreview,
   formatMissingVariablesError,
-  extractApiErrorMessage,
 } from '@/presentation/features/email-templates/utils/renderTemplateBadges'
+import { WeeklyScheduleGridTab } from './weekly/WeeklyScheduleGridTab'
+import { WeeklyEmailInviteTab } from './weekly/WeeklyEmailInviteTab'
 
 // ── Types & Constants ────────────────────────────────────────────────────────
-
-const QUICK_VARIABLES = [
-  { key: 'candidate_name', label: 'Tên ứng viên' },
-  { key: 'interview_schedule', label: 'Thời gian PV' },
-  { key: 'company_name', label: 'Tên công ty' },
-  { key: 'position', label: 'Vị trí' },
-  { key: 'interview_mode', label: 'Hình thức PV' },
-  { key: 'interview_location', label: 'Địa điểm / Link' },
-  { key: 'company_signature', label: 'Chữ ký công ty' },
-]
-
-const HOURS = [
-  '07:00',
-  '08:00',
-  '09:00',
-  '10:00',
-  '11:00',
-  '12:00',
-  '13:00',
-  '14:00',
-  '15:00',
-  '16:00',
-  '17:00',
-  '18:00',
-  '19:00',
-  '20:00',
-  '21:00',
-  '22:00',
-]
 
 export interface WeeklyScheduleCalendarModalProps {
   isOpen: boolean
@@ -75,39 +48,6 @@ export interface WeeklyScheduleCalendarModalProps {
 const DEFAULT_ONLINE_LOCATION = 'https://meet.google.com/abc-defg-hij'
 const DEFAULT_OFFLINE_LOCATION =
   'Tầng 8, Tòa nhà Innovation, 123 Phố Duy Tân, Cầu Giấy, Hà Nội'
-
-function formatDateToIso(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
-
-function getWeekDays(refDate: Date): Date[] {
-  const d = new Date(refDate)
-  const day = d.getDay()
-  // Monday is 1, Sunday is 0
-  const diffToMonday = day === 0 ? -6 : 1 - day
-  const monday = new Date(d)
-  monday.setDate(d.getDate() + diffToMonday)
-  monday.setHours(0, 0, 0, 0)
-
-  const days: Date[] = []
-  for (let i = 0; i < 7; i++) {
-    const nextDay = new Date(monday)
-    nextDay.setDate(monday.getDate() + i)
-    days.push(nextDay)
-  }
-  return days
-}
-
-const DAY_LABELS = [
-  'Thứ Hai',
-  'Thứ Ba',
-  'Thứ Tư',
-  'Thứ Năm',
-  'Thứ Sáu',
-  'Thứ Bảy',
-  'Chủ Nhật',
-]
 
 export const WeeklyScheduleCalendarModal: FC<
   WeeklyScheduleCalendarModalProps
@@ -145,13 +85,40 @@ export const WeeklyScheduleCalendarModal: FC<
 
   // Interviewer Selection State
   const [selectedInterviewerId, setSelectedInterviewerId] = useState<string>('')
-  const [sessionSchedules, setSessionSchedules] = useState<AvailabilitySchedule[]>([])
-  const [optionInterviewers, setOptionInterviewers] = useState<
-    Array<{ id: string; fullname: string; email: string }>
-  >([])
-  const [loadingInterviewers, setLoadingInterviewers] = useState(false)
-  const [interviewersError, setInterviewersError] = useState<string | null>(null)
-  const [loadingSchedules, setLoadingSchedules] = useState(false)
+  const targetSessionId = session?.id || cv?.recruitment_session_id || ''
+
+  const interviewersQuery = useQuery({
+    queryKey: ['weekly-modal-interviewers'],
+    enabled: isOpen,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const opts = await recruitmentSessionsApi.options(signal)
+      if (Array.isArray(opts?.interviewers)) {
+        return opts.interviewers
+      }
+      return usersApi.listInterviewers(signal)
+    },
+  })
+
+  const sessionSchedulesQuery = useQuery({
+    queryKey: queryKeys.availability.bySession(targetSessionId),
+    enabled: isOpen && Boolean(targetSessionId),
+    retry: false,
+    queryFn: ({ signal }) =>
+      availabilityRepository.listBySession(targetSessionId, signal),
+  })
+
+  const optionInterviewers = interviewersQuery.data ?? []
+  const loadingInterviewers = interviewersQuery.isLoading
+  const interviewersError = interviewersQuery.isError
+    ? extractApiErrorMessage(
+        interviewersQuery.error,
+        'Không tải được danh sách người phỏng vấn.',
+      )
+    : null
+  const sessionSchedules = sessionSchedulesQuery.data ?? []
+  const loadingSchedules =
+    sessionSchedulesQuery.isLoading || interviewersQuery.isLoading
 
   // Email State (Tab 2: Soạn thư mời)
   const [templates, setTemplates] = useState<EmailTemplate[]>([])
@@ -361,84 +328,6 @@ export const WeeklyScheduleCalendarModal: FC<
       textToDom(body, KNOWN_TEMPLATE_VARIABLES, editorRef.current)
     }
   }, [activeTab, emailViewMode])
-
-  // Load schedules and interviewers from API (strictly session-specific, never logged-in HR's own)
-  useEffect(() => {
-    if (!isOpen) return
-
-    const controller = new AbortController()
-    const fetchSchedulesAndInterviewers = async () => {
-      setLoadingSchedules(true)
-      setLoadingInterviewers(true)
-      setInterviewersError(null)
-      setSessionSchedules([])
-      try {
-        // 1. Load interviewers from session options (available to HR, HR Manager, Hiring Manager)
-        try {
-          const opts = await recruitmentSessionsApi.options(controller.signal)
-          if (controller.signal.aborted) return
-          if (Array.isArray(opts?.interviewers)) {
-            setOptionInterviewers(opts.interviewers)
-          } else {
-            // Fallback only when backend omits `interviewers` (admin-only endpoint)
-            const client = HttpClient.getAxiosInstance()
-            const usersRes = await client.get<any>('/api/v1/users/', { signal: controller.signal })
-            const allUsers = usersRes.data?.data?.items || (Array.isArray(usersRes.data?.data) ? usersRes.data.data : [])
-            const itUsers = allUsers.filter((u: any) => {
-              const r = String(u.role?.name || u.role?.value || u.role || '').toLowerCase()
-              return r.includes('interviewer') || r.includes('phỏng vấn')
-            })
-            if (!controller.signal.aborted) {
-              setOptionInterviewers(
-                itUsers.map((u: any) => ({
-                  id: u.id,
-                  fullname: u.fullname || u.email,
-                  email: u.email,
-                })),
-              )
-            }
-          }
-        } catch (err: any) {
-          if (!controller.signal.aborted) {
-            setOptionInterviewers([])
-            setInterviewersError(
-              err?.response?.data?.detail ||
-                err?.message ||
-                'Không tải được danh sách người phỏng vấn.',
-            )
-          }
-        } finally {
-          if (!controller.signal.aborted) {
-            setLoadingInterviewers(false)
-          }
-        }
-
-        // 2. Load availability schedules using session id (fallback to cv.recruitment_session_id)
-        const targetSessionId = session?.id || cv?.recruitment_session_id
-        if (targetSessionId) {
-          try {
-            const schedules = await availabilityRepository.listBySession(
-              targetSessionId,
-              controller.signal,
-            )
-            if (!controller.signal.aborted) {
-              setSessionSchedules(schedules || [])
-            }
-          } catch {
-            // non-fatal if session has no availability
-          }
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoadingSchedules(false)
-          setLoadingInterviewers(false)
-        }
-      }
-    }
-
-    fetchSchedulesAndInterviewers()
-    return () => controller.abort()
-  }, [isOpen, session?.id, cv?.recruitment_session_id, availabilityRepository])
 
   // Today marker
   const todayIso = formatDateToIso(new Date())
@@ -666,8 +555,10 @@ export const WeeklyScheduleCalendarModal: FC<
       })
       // Chuyển trực tiếp sang tab Soạn thư mời
       setActiveTab('email')
-    } catch (err: any) {
-      toast.error(err?.error?.message || 'Không thể đặt lịch phỏng vấn.')
+    } catch (err: unknown) {
+      toast.error(
+        extractApiErrorMessage(err, 'Không thể đặt lịch phỏng vấn.'),
+      )
     } finally {
       setIsSubmitting(false)
     }
@@ -790,36 +681,16 @@ export const WeeklyScheduleCalendarModal: FC<
   }
 
   const handleInsertVariable = (variableKey: string, label: string) => {
-    const editor = editorRef.current
-    if (!editor) {
-      setBody((prev) => prev + `{{${variableKey}}}`)
-      return
-    }
-
-    const badge = createBadgeElement(variableKey, label)
-    const space = document.createTextNode(' ')
-
-    editor.focus()
-    const sel = window.getSelection()
-    if (
-      sel &&
-      sel.rangeCount > 0 &&
-      editor.contains(sel.getRangeAt(0).startContainer)
-    ) {
-      const range = sel.getRangeAt(0)
-      range.deleteContents()
-      range.insertNode(badge)
-      range.setStartAfter(badge)
-      range.insertNode(space)
-      range.setStartAfter(space)
-      range.collapse(true)
-      sel.removeAllRanges()
-      sel.addRange(range)
+    const updated = insertVariableBadgeIntoEditor(
+      editorRef.current,
+      variableKey,
+      label,
+    )
+    if (updated !== null) {
+      setBody(updated)
     } else {
-      editor.appendChild(badge)
-      editor.appendChild(space)
+      setBody((prev) => prev + `{{${variableKey}}}`)
     }
-    setBody(domToText(editor))
   }
 
   // Clear booking
@@ -836,8 +707,10 @@ export const WeeklyScheduleCalendarModal: FC<
         interview_location: null,
       })
       onClose()
-    } catch (err: any) {
-      toast.error(err?.error?.message || 'Không thể hủy lịch phỏng vấn.')
+    } catch (err: unknown) {
+      toast.error(
+        extractApiErrorMessage(err, 'Không thể hủy lịch phỏng vấn.'),
+      )
     } finally {
       setIsSubmitting(false)
     }
@@ -937,719 +810,72 @@ export const WeeklyScheduleCalendarModal: FC<
 
         {/* ── Main Layout: Calendar Table (Left/Center) + Booking Panel (Right) ── */}
         {activeTab === 'schedule' && (
-          <div className="flex flex-1 overflow-hidden flex-col lg:flex-row">
-          {/* 1. 7-Day Calendar Grid (matching media_1794672410382_4f3aba7d.png) */}
-          <div className="flex-1 overflow-auto border-r border-stone-200 dark:border-slate-800 p-4">
-            {/* Legend / Guidance badges */}
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="flex items-center gap-1.5 font-medium text-stone-600 dark:text-slate-300">
-                  <span className="h-3 w-3 rounded border border-emerald-500 bg-emerald-500/20" />
-                  {selectedInterviewer
-                    ? `Lịch rảnh: ${selectedInterviewer.name}`
-                    : 'Lịch rảnh PV (chưa chọn PV viên)'}
-                </span>
-                <span className="flex items-center gap-1.5 font-medium text-stone-600 dark:text-slate-300">
-                  <span className="h-3 w-3 rounded border border-indigo-400 bg-indigo-500/20" />
-                  Đã có lịch PV khác
-                </span>
-                <span className="flex items-center gap-1.5 font-medium text-stone-600 dark:text-slate-300">
-                  <span className="h-3 w-3 rounded border border-amber-500 bg-amber-500/30" />
-                  Lịch hiện tại của ứng viên
-                </span>
-                <span className="flex items-center gap-1.5 font-medium text-stone-600 dark:text-slate-300">
-                  <span className="h-3 w-3 rounded ring-2 ring-emerald-600 bg-emerald-500/40" />
-                  Đang chọn
-                </span>
-              </div>
-
-              {loadingSchedules && (
-                <span className="text-[11px] text-emerald-600 animate-pulse font-medium">
-                  Đang tải danh sách lịch phỏng vấn...
-                </span>
-              )}
-            </div>
-
-            {/* The 7-Day Table */}
-            <div className="min-w-[760px] overflow-hidden rounded-2xl border border-stone-300 bg-white shadow-sm dark:border-slate-700 dark:bg-[#0f172a]">
-              <table className="w-full border-collapse text-xs table-fixed">
-                <thead>
-                  <tr className="border-b border-stone-300 bg-stone-100/90 dark:border-slate-700 dark:bg-slate-800">
-                    {/* 7 Days Columns */}
-                    {weekDays.map((dayDate, i) => {
-                      const dayIso = formatDateToIso(dayDate)
-                      const isToday = dayIso === todayIso
-                      const isColSelected = dayIso === selectedDate
-                      const dateShort = `${String(dayDate.getDate()).padStart(2, '0')}/${String(dayDate.getMonth() + 1).padStart(2, '0')}`
-
-                      return (
-                        <th
-                          key={dayIso}
-                          className={`py-3 px-2 text-center border-r border-stone-200 dark:border-slate-700 transition ${
-                            isColSelected
-                              ? 'bg-emerald-50/80 dark:bg-emerald-950/40'
-                              : ''
-                          }`}
-                        >
-                          <p className="text-[11px] font-bold text-stone-900 dark:text-white uppercase tracking-wider">
-                            {DAY_LABELS[i]}
-                          </p>
-                          <div className="mt-0.5 flex items-center justify-center gap-1">
-                            <span
-                              className={`text-sm font-bold ${
-                                isToday
-                                  ? 'rounded-full bg-emerald-600 px-2 py-0.5 text-white'
-                                  : 'text-stone-900 dark:text-white'
-                              }`}
-                            >
-                              {dateShort}
-                            </span>
-                          </div>
-                        </th>
-                      )
-                    })}
-
-                    {/* Right-hand teal column header (GIỜ) */}
-                    <th className="w-16 py-3 px-1 text-center bg-[#0F766E] text-white font-bold tracking-wider text-[11px]">
-                      GIỜ
-                    </th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {HOURS.map((hour) => {
-                    return (
-                      <tr
-                        key={hour}
-                        className="border-b border-stone-200 dark:border-slate-800/80 hover:bg-stone-50/40 dark:hover:bg-slate-800/20"
-                      >
-                        {/* 7 Days cells for this hour */}
-                        {weekDays.map((dayDate) => {
-                          const dayIso = formatDateToIso(dayDate)
-                          const slotKey = `${dayIso}_${hour}`
-                          const isAvailable = availSlotsSet.has(slotKey)
-                          const canSelectSlot = Boolean(selectedInterviewerId && isAvailable)
-                          const bookedCandidate = bookedSlotsMap.get(slotKey)
-                          const isCurrentCandidate =
-                            dayIso === currentCandidateScheduleIso &&
-                            hour === currentCandidateScheduleHour
-                          const isSelected =
-                            dayIso === selectedDate && hour === selectedHour
-
-                          return (
-                            <td
-                              key={slotKey}
-                              aria-disabled={!canSelectSlot}
-                              title={
-                                !selectedInterviewerId
-                                  ? 'Vui lòng chọn người phỏng vấn trước'
-                                  : !canSelectSlot
-                                    ? 'Ngoài lịch rảnh của người phỏng vấn'
-                                    : `Chọn khung giờ ${hour} ngày ${dayIso}`
-                              }
-                              onClick={() => {
-                                if (!canSelectSlot) return
-                                setSelectedDate(dayIso)
-                                setSelectedHour(hour)
-                              }}
-                              className={`relative h-12 border-r border-stone-200 p-1 transition select-none dark:border-slate-800 ${
-                                isSelected
-                                  ? 'bg-emerald-500/25 ring-2 ring-inset ring-emerald-600 font-bold cursor-pointer dark:bg-emerald-900/50'
-                                  : isCurrentCandidate
-                                    ? `bg-amber-100/90 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200 ${canSelectSlot ? 'cursor-pointer hover:bg-amber-200/80' : 'cursor-not-allowed'}`
-                                    : bookedCandidate
-                                      ? `bg-indigo-50/80 dark:bg-indigo-950/40 ${canSelectSlot ? 'cursor-pointer hover:bg-indigo-100/80' : 'cursor-not-allowed'}`
-                                      : canSelectSlot
-                                        ? 'bg-emerald-500/10 hover:bg-emerald-500/20 cursor-pointer dark:bg-emerald-950/30'
-                                        : 'bg-stone-100/60 cursor-not-allowed opacity-60 dark:bg-slate-900/50'
-                              }`}
-                            >
-                              {/* Cell Content / Badges */}
-                              {isSelected ? (
-                                <div className="flex h-full w-full flex-col items-center justify-center rounded-md bg-emerald-600 text-[10px] font-bold text-white shadow-xs">
-                                  <span>✓ Chọn</span>
-                                  <span>{hour}</span>
-                                </div>
-                              ) : isCurrentCandidate ? (
-                                <div className="flex h-full w-full flex-col justify-center rounded-md border border-amber-400 bg-amber-200/60 px-1 text-[10px] font-bold text-amber-900 dark:border-amber-700 dark:bg-amber-900/60 dark:text-amber-200">
-                                  <span className="truncate">★ Lịch hẹn</span>
-                                  <span className="text-[9px] opacity-80">
-                                    của ứng viên
-                                  </span>
-                                </div>
-                              ) : bookedCandidate ? (
-                                <div
-                                  className="flex h-full w-full flex-col justify-center rounded-md border border-indigo-200 bg-indigo-100/70 px-1 text-[10px] font-medium text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
-                                  title={`Đã có lịch: ${bookedCandidate}`}
-                                >
-                                  <span className="truncate font-semibold">
-                                    Đã có lịch
-                                  </span>
-                                  <span className="truncate text-[9px] opacity-80">
-                                    {bookedCandidate}
-                                  </span>
-                                </div>
-                              ) : isAvailable ? (
-                                <div className="flex h-full w-full items-center justify-center rounded-md border border-dashed border-emerald-400 bg-emerald-100/40 text-[10px] font-semibold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-                                  <span>Lịch rảnh PV</span>
-                                </div>
-                              ) : (
-                                <div className="h-full w-full" />
-                              )}
-                            </td>
-                          )
-                        })}
-
-                        {/* Right-hand Teal Hour Column */}
-                        <td className="w-16 bg-[#0D9488] text-white text-center font-bold text-xs py-2 tracking-wide select-none border-b border-white/15">
-                          {hour}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* 2. Booking Details & API Form Panel (Right Side) */}
-          <div className="w-full lg:w-96 shrink-0 bg-stone-50 p-6 overflow-y-auto border-t lg:border-t-0 border-stone-200 dark:border-slate-800 dark:bg-[#0f172a]">
-            <div className="space-y-5">
-              {/* Candidate Card Summary */}
-              <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-xs dark:border-slate-700 dark:bg-slate-800/80">
-                <p className="text-[11px] font-bold text-stone-400 dark:text-slate-400 uppercase tracking-wide">
-                  HỒ SƠ ỨNG VIÊN
-                </p>
-                <h3 className="mt-1 text-base font-bold text-stone-900 dark:text-white">
-                  {cv.candidate?.full_name || 'Ứng viên'}
-                </h3>
-                <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                  {cv.title || 'Vị trí ứng tuyển'}
-                </p>
-                <div className="mt-2 space-y-1 text-xs text-stone-600 dark:text-slate-300">
-                  {cv.candidate?.email && (
-                    <p className="truncate">✉ {cv.candidate.email}</p>
-                  )}
-                  {cv.candidate?.phone_number && (
-                    <p>📞 {cv.candidate.phone_number}</p>
-                  )}
-                </div>
-              </div>
-
-              {/* Interviewer Assignment Section */}
-              <div>
-                <select
-                  aria-label="Chọn người phỏng vấn"
-                  value={selectedInterviewerId}
-                  onChange={(e) => setSelectedInterviewerId(e.target.value)}
-                  disabled={loadingInterviewers && interviewersList.length === 0}
-                  className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-xs font-medium text-stone-800 focus:border-emerald-600 focus:outline-none disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                >
-                  <option value="">
-                    {loadingInterviewers && interviewersList.length === 0
-                      ? '-- Đang tải người phỏng vấn... --'
-                      : '-- Chọn Người phỏng vấn --'}
-                  </option>
-                  {interviewersList.map((it) => (
-                    <option key={it.id} value={it.id}>
-                      {it.name}
-                      {it.email ? ` (${it.email})` : ''}
-                      {it.slotCount > 0 ? ` — ${it.slotCount} khung rảnh` : ''}
-                    </option>
-                  ))}
-                </select>
-                {selectedInterviewer && (
-                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                    {availSlotsSet.size > 0 ? (
-                      <>
-                        <span className="font-medium text-emerald-700 dark:text-emerald-300">
-                          {hasAvailInVisibleWeek
-                            ? `Có ${availSlotsSet.size} giờ rảnh`
-                            : `Có ${availSlotsSet.size} giờ rảnh (tuần khác)`}
-                        </span>
-                        {!hasAvailInVisibleWeek && earliestAvailDate && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setCurrentWeekRef(
-                                new Date(`${earliestAvailDate}T00:00:00`),
-                              )
-                            }
-                            className="font-semibold text-emerald-600 hover:underline dark:text-emerald-400 cursor-pointer"
-                          >
-                            Tới ngày {earliestAvailDate.slice(8, 10)}/
-                            {earliestAvailDate.slice(5, 7)} →
-                          </button>
-                        )}
-                      </>
-                    ) : (
-                      <span className="text-stone-500 dark:text-slate-400">
-                        Phỏng vấn viên này chưa khai báo lịch rảnh.
-                      </span>
-                    )}
-                  </div>
-                )}
-                {interviewersError ? (
-                  <p className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">
-                    {interviewersError}
-                  </p>
-                ) : (
-                  !loadingInterviewers &&
-                  interviewersList.length === 0 && (
-                    <p className="mt-1 text-[11px] text-stone-500 dark:text-slate-400">
-                      Chưa có tài khoản phỏng vấn viên nào đang hoạt động.
-                    </p>
-                  )
-                )}
-              </div>
-
-              {/* Booking Slot Information */}
-              <div className="space-y-4">
-                {/* Selected Date & Start Time */}
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 dark:border-emerald-900/60 dark:bg-emerald-950/40">
-                  <p className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 uppercase">
-                    Thời gian phỏng vấn đã chọn:
-                  </p>
-                  <p className="mt-1 text-base font-bold text-emerald-900 dark:text-emerald-200">
-                    {selectedHour || 'Chưa chọn giờ'}
-                  </p>
-                  <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                    {selectedDate
-                      ? new Date(`${selectedDate}T00:00:00`).toLocaleDateString(
-                          'vi-VN',
-                          {
-                            weekday: 'long',
-                            day: '2-digit',
-                            month: '2-digit',
-                            year: 'numeric',
-                          },
-                        )
-                      : selectedInterviewerId
-                        ? 'Chọn ô "Lịch rảnh PV" trên bảng lịch'
-                        : 'Chọn người phỏng vấn trước'}
-                  </p>
-                </div>
-
-                {/* Interview Mode Selector */}
-                <div className="space-y-2 rounded-xl border border-stone-200 bg-white p-3.5 dark:border-slate-700 dark:bg-slate-800/80">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-stone-600 dark:text-slate-300">
-                    Hình thức phỏng vấn
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setInterviewMode('ONLINE')
-                        if (
-                          !interviewLocation.trim() ||
-                          interviewLocation === DEFAULT_OFFLINE_LOCATION
-                        ) {
-                          setInterviewLocation(DEFAULT_ONLINE_LOCATION)
-                        }
-                      }}
-                      className={`rounded-lg border px-2.5 py-2 text-xs font-bold transition cursor-pointer ${
-                        interviewMode === 'ONLINE'
-                          ? 'border-teal-600 bg-teal-50 text-teal-800 dark:border-teal-500 dark:bg-teal-950/50 dark:text-teal-200'
-                          : 'border-stone-200 bg-white text-stone-600 hover:bg-stone-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
-                      }`}
-                    >
-                      Trực tuyến (Online)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setInterviewMode('OFFLINE')
-                        if (
-                          !interviewLocation.trim() ||
-                          interviewLocation === DEFAULT_ONLINE_LOCATION
-                        ) {
-                          setInterviewLocation(DEFAULT_OFFLINE_LOCATION)
-                        }
-                      }}
-                      className={`rounded-lg border px-2.5 py-2 text-xs font-bold transition cursor-pointer ${
-                        interviewMode === 'OFFLINE'
-                          ? 'border-teal-600 bg-teal-50 text-teal-800 dark:border-teal-500 dark:bg-teal-950/50 dark:text-teal-200'
-                          : 'border-stone-200 bg-white text-stone-600 hover:bg-stone-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
-                      }`}
-                    >
-                      Trực tiếp (Offline)
-                    </button>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-stone-500 dark:text-slate-400 mb-1">
-                      {interviewMode === 'ONLINE'
-                        ? 'Link họp trực tuyến'
-                        : 'Địa điểm phỏng vấn'}
-                    </label>
-                    <input
-                      type="text"
-                      value={interviewLocation}
-                      onChange={(e) => setInterviewLocation(e.target.value)}
-                      placeholder={
-                        interviewMode === 'ONLINE'
-                          ? 'https://meet.google.com/...'
-                          : 'Địa chỉ văn phòng...'
-                      }
-                      className="w-full rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs text-stone-800 focus:border-teal-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                    />
-                  </div>
-                </div>
-
-                {/* Action buttons */}
-                <div className="pt-2 space-y-2">
-                  <button
-                    type="button"
-                    disabled={isSubmitting || !isSelectedSlotValid}
-                    onClick={handleConfirmBooking}
-                    className="w-full rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white shadow-md hover:bg-emerald-500 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed text-center"
-                  >
-                    {isSubmitting
-                      ? 'Đang lưu...'
-                      : 'Xác nhận đặt lịch'}
-                  </button>
-
-                  {cv.interview_schedule && (
-                    <button
-                      type="button"
-                      disabled={isSubmitting}
-                      onClick={handleCancelBooking}
-                      className="w-full rounded-xl border border-rose-200 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/40 transition cursor-pointer disabled:opacity-50"
-                    >
-                      Hủy lịch hiện tại
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+          <WeeklyScheduleGridTab
+            cv={cv}
+            weekDays={weekDays}
+            todayIso={todayIso}
+            selectedDate={selectedDate}
+            selectedHour={selectedHour}
+            selectedInterviewerId={selectedInterviewerId}
+            selectedInterviewer={selectedInterviewer}
+            interviewersList={interviewersList}
+            loadingInterviewers={loadingInterviewers}
+            interviewersError={interviewersError}
+            loadingSchedules={loadingSchedules}
+            availSlotsSet={availSlotsSet}
+            bookedSlotsMap={bookedSlotsMap}
+            currentCandidateScheduleIso={currentCandidateScheduleIso}
+            currentCandidateScheduleHour={currentCandidateScheduleHour}
+            hasAvailInVisibleWeek={hasAvailInVisibleWeek}
+            earliestAvailDate={earliestAvailDate}
+            interviewMode={interviewMode}
+            interviewLocation={interviewLocation}
+            isSubmitting={isSubmitting}
+            isSelectedSlotValid={isSelectedSlotValid}
+            defaultOnlineLocation={DEFAULT_ONLINE_LOCATION}
+            defaultOfflineLocation={DEFAULT_OFFLINE_LOCATION}
+            onSelectSlot={(dayIso, hour) => {
+              setSelectedDate(dayIso)
+              setSelectedHour(hour)
+            }}
+            onChangeInterviewerId={setSelectedInterviewerId}
+            onJumpToDate={setCurrentWeekRef}
+            onChangeInterviewMode={setInterviewMode}
+            onChangeInterviewLocation={setInterviewLocation}
+            onConfirmBooking={handleConfirmBooking}
+            onCancelBooking={handleCancelBooking}
+          />
         )}
 
         {/* ── Tab 2: Soạn thư mời phỏng vấn ── */}
         {activeTab === 'email' && (
-          <div className="flex flex-1 flex-col min-h-0 overflow-hidden bg-white dark:bg-[#0B0F17]">
-            <div className="flex-1 overflow-y-auto p-6 space-y-5 min-h-0">
-            {/* 1. Thông báo lịch hẹn đã chọn */}
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/40">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
-                    Lịch phỏng vấn đã chọn:
-                  </p>
-                  <h4 className="mt-0.5 text-base font-bold text-emerald-950 dark:text-emerald-100">
-                    {selectedDate && selectedHour
-                      ? `${selectedHour} — ${new Date(`${selectedDate}T00:00:00`).toLocaleDateString(
-                          'vi-VN',
-                          {
-                            weekday: 'long',
-                            day: '2-digit',
-                            month: '2-digit',
-                            year: 'numeric',
-                          },
-                        )}`
-                      : cv?.interview_schedule
-                        ? resolvedVariables.interview_schedule
-                        : 'Chưa chọn'}
-                  </h4>
-                  <p className="text-xs text-emerald-700 dark:text-emerald-400">
-                    Ứng viên:{' '}
-                    <strong>{cv.candidate?.full_name || 'Ứng viên'}</strong> (
-                    {recipient || 'Chưa có email'})
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('schedule')}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:bg-slate-800 dark:text-emerald-300 transition cursor-pointer"
-                >
-                  ← Đổi lại lịch
-                </button>
-              </div>
-            </div>
-
-            {/* 2. Chọn mẫu thư mời */}
-            <div>
-              <label className="block text-xs font-bold text-stone-700 dark:text-slate-300 mb-1.5">
-                Mẫu thư mời:
-              </label>
-              <select
-                aria-label="Chọn mẫu thư mời"
-                value={selectedTemplateId}
-                onChange={(e) => setSelectedTemplateId(e.target.value)}
-                disabled={loadingTemplates}
-                className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-xs font-medium text-stone-800 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              >
-                {templates.map((tpl) => (
-                  <option key={tpl.id} value={tpl.id}>
-                    {tpl.name} {tpl.is_default ? '★ (Mặc định)' : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* 3. Người nhận & Tiêu đề */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-stone-700 dark:text-slate-300 mb-1.5">
-                  Email người nhận:
-                </label>
-                <input
-                  type="email"
-                  value={recipient}
-                  onChange={(e) => setRecipient(e.target.value)}
-                  placeholder="candidate@example.com"
-                  className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-xs font-medium text-stone-800 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-stone-700 dark:text-slate-300 mb-1.5">
-                  Tiêu đề email:
-                </label>
-                {emailViewMode === 'edit' ? (
-                  <div key="subject-edit">
-                    <input
-                      type="text"
-                      value={subject}
-                      onChange={(e) => setSubject(e.target.value)}
-                      placeholder="Thư mời phỏng vấn..."
-                      className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-xs font-medium text-stone-800 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 font-mono"
-                    />
-                    {/\{\{\s*([a-zA-Z0-9_-]+)\s*\}\}/.test(subject) && (
-                      <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-stone-500 dark:text-slate-400">
-                        <span className="font-medium text-stone-400">Thẻ biến:</span>
-                        {renderTemplateBadges(subject)}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div
-                    key="subject-preview"
-                    className="w-full rounded-xl border border-emerald-200 bg-emerald-50/50 dark:border-emerald-900/60 dark:bg-emerald-950/30 px-3 py-2.5 text-xs font-bold text-emerald-950 dark:text-emerald-100"
-                  >
-                    {interpolateVariables(subject, resolvedVariables)}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* 4. Nội dung email & Chế độ xem trước */}
-            <div className="flex flex-col space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-3">
-                  <label className="text-xs font-bold text-stone-700 dark:text-slate-300">
-                    Nội dung thư mời:
-                  </label>
-                  {/* View Mode Toggle: Soạn thảo (Thẻ biến) vs Xem trước (Điền dữ liệu) */}
-                  <div className="inline-flex rounded-lg border border-stone-200 bg-stone-100 p-0.5 dark:border-slate-700 dark:bg-slate-800">
-                    <button
-                      type="button"
-                      onClick={() => setEmailViewMode('edit')}
-                      className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
-                        emailViewMode === 'edit'
-                          ? 'bg-white text-emerald-800 shadow-2xs dark:bg-slate-900 dark:text-emerald-300'
-                          : 'text-stone-500 hover:text-stone-700 dark:text-slate-400 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      Soạn thảo (Thẻ biến)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEmailViewMode('preview')}
-                      className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition cursor-pointer flex items-center gap-1.5 ${
-                        emailViewMode === 'preview'
-                          ? 'bg-emerald-600 text-white shadow-2xs'
-                          : 'text-stone-500 hover:text-stone-700 dark:text-slate-400 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      <span>Xem trước (Điền dữ liệu)</span>
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 animate-pulse" />
-                    </button>
-                  </div>
-                </div>
-
-                {emailViewMode === 'edit' && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleQuickFillGoogleMeet}
-                      className="text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 hover:underline cursor-pointer"
-                    >
-                      + Chèn Google Meet
-                    </button>
-                    <span className="text-stone-300 dark:text-slate-600">|</span>
-                    <button
-                      type="button"
-                      onClick={handleQuickFillOffice}
-                      className="text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 hover:underline cursor-pointer"
-                    >
-                      + Chèn địa chỉ VP
-                    </button>
-                    <span className="text-stone-300 dark:text-slate-600">|</span>
-                    <button
-                      type="button"
-                      onClick={handleFillAllData}
-                      className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
-                      title="Thay thế toàn bộ biến bằng dữ liệu thật vào khung soạn thảo"
-                    >
-                      + Điền sẵn dữ liệu
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Mode 1: Soạn thảo với Badge trực tiếp */}
-              {emailViewMode === 'edit' ? (
-                <div key="email-edit-mode" className="flex flex-col space-y-2">
-                  <div
-                    key="email-editor"
-                    ref={editorRef}
-                    contentEditable
-                    suppressContentEditableWarning
-                    onInput={() => {
-                      if (editorRef.current) {
-                        setBody(domToText(editorRef.current))
-                      }
-                    }}
-                    className="w-full min-h-[220px] max-h-[380px] rounded-xl border border-stone-200 bg-white p-3.5 text-xs leading-relaxed text-stone-800 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 overflow-y-auto whitespace-pre-wrap font-sans"
-                  />
-                  {/* Quick Variable Insert Chips */}
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs pt-1">
-                    <span className="text-[11px] font-medium text-stone-400">
-                      Chèn nhanh biến:
-                    </span>
-                    {QUICK_VARIABLES.map((v) => (
-                      <button
-                        key={v.key}
-                        type="button"
-                        onClick={() => handleInsertVariable(v.key, v.label)}
-                        className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-stone-100 hover:bg-emerald-50 text-stone-600 hover:text-emerald-700 border border-stone-200 hover:border-emerald-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 transition cursor-pointer"
-                      >
-                        + {v.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                /* Mode 2: Xem trước thư mời đã điền đầy đủ dữ liệu */
-                <div
-                  key="email-preview-mode"
-                  className="flex flex-col rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50/60 dark:bg-slate-900/50 p-4 space-y-3"
-                >
-                  {/* Simulated Email Metadata */}
-                  <div className="rounded-xl border border-stone-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/90 p-3.5 space-y-2 shadow-2xs">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <div className="flex items-center gap-2 text-stone-600 dark:text-slate-300">
-                        <span className="font-bold text-stone-700 dark:text-slate-200">
-                          Người gửi:
-                        </span>
-                        <span className="font-mono text-emerald-700 dark:text-emerald-300 font-semibold">
-                          {resolvedVariables.company_name} &lt;
-                          {resolvedVariables.company_email ||
-                            'recruitment@smart-recruitment.vn'}
-                          &gt;
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-[11px] text-stone-500">
-                        <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
-                        <span className="font-medium text-emerald-700 dark:text-emerald-400">
-                          Xem trước
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 text-xs text-stone-600 dark:text-slate-300">
-                      <span className="font-bold text-stone-700 dark:text-slate-200">
-                        Người nhận:
-                      </span>
-                      <span className="font-mono text-stone-800 dark:text-slate-100 font-semibold">
-                        {resolvedVariables.candidate_name} &lt;
-                        {recipient || 'Chưa có email'}&gt;
-                      </span>
-                    </div>
-                    <div className="flex items-baseline gap-2 text-xs border-t border-stone-100 dark:border-slate-700/60 pt-2">
-                      <span className="font-bold text-stone-700 dark:text-slate-200 shrink-0">
-                        Tiêu đề:
-                      </span>
-                      <span className="font-bold text-stone-900 dark:text-white">
-                        {interpolateVariables(subject, resolvedVariables)}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Simulated Email Body with Filled Variables */}
-                  <div className="min-h-[200px] max-h-[360px] rounded-xl border border-stone-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-4 shadow-2xs overflow-y-auto">
-                    <div className="text-xs leading-relaxed text-stone-800 dark:text-slate-100 whitespace-pre-wrap font-sans">
-                      {renderFilledPreview(body, resolvedVariables)}
-                    </div>
-                  </div>
-
-                  {/* Quick Guide in Preview */}
-                  <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-slate-400 pt-1">
-                    <span>
-                      * Phần nền xanh nhạt được điền tự động từ hồ sơ và lịch hẹn.
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setEmailViewMode('edit')}
-                      className="text-emerald-600 hover:text-emerald-700 font-semibold hover:underline cursor-pointer"
-                    >
-                      Chỉnh sửa lại nội dung →
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-            </div>
-
-            {/* 5. Footer Buttons */}
-            <div className="shrink-0 flex items-center justify-between border-t border-stone-200 bg-white px-6 py-4 dark:border-slate-800 dark:bg-[#0B0F17]">
-              <button
-                type="button"
-                onClick={() => setActiveTab('schedule')}
-                className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 transition cursor-pointer"
-              >
-                ← Quay lại chọn lịch
-              </button>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 transition cursor-pointer"
-                >
-                  Để sau
-                </button>
-                <button
-                  type="button"
-                  disabled={isSendingEmail}
-                  onClick={handleSendEmail}
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-md hover:bg-emerald-500 active:scale-95 transition cursor-pointer disabled:opacity-50"
-                >
-                  {isSendingEmail ? (
-                    <>
-                      <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      Đang gửi thư mời...
-                    </>
-                  ) : (
-                    <>
-                      <svg
-                        className="w-4 h-4"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                        />
-                      </svg>
-                      Gửi thư mời phỏng vấn
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
+          <WeeklyEmailInviteTab
+            cv={cv}
+            selectedDate={selectedDate}
+            selectedHour={selectedHour}
+            resolvedVariables={resolvedVariables}
+            templates={templates}
+            selectedTemplateId={selectedTemplateId}
+            loadingTemplates={loadingTemplates}
+            recipient={recipient}
+            subject={subject}
+            body={body}
+            emailViewMode={emailViewMode}
+            isSendingEmail={isSendingEmail}
+            editorRef={editorRef}
+            onBackToSchedule={() => setActiveTab('schedule')}
+            onChangeTemplateId={setSelectedTemplateId}
+            onChangeRecipient={setRecipient}
+            onChangeSubject={setSubject}
+            onChangeBody={setBody}
+            onChangeEmailViewMode={setEmailViewMode}
+            onQuickFillGoogleMeet={handleQuickFillGoogleMeet}
+            onQuickFillOffice={handleQuickFillOffice}
+            onFillAllData={handleFillAllData}
+            onInsertVariable={handleInsertVariable}
+            onClose={onClose}
+            onSendEmail={handleSendEmail}
+          />
         )}
       </div>
     </div>

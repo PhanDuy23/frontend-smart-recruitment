@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { getFormattedErrorMessage } from '@/application/dto/response/ErrorResponse'
-import HttpClient from '@/infrastructure/http/HttpClient'
+import { processIntelligenceApi } from '@/infrastructure/services/processIntelligenceApi'
+import { queryKeys } from '@/shared/queryKeys'
 
-const endpoint = 'api/v1/process-intelligence/investigations'
 const objectives = {
   coordination: 'Điểm nghẽn này có cần xem xét bàn giao phiên?',
   queue: 'Hồ sơ đang chờ ở đâu?',
@@ -127,13 +127,6 @@ const number = (value?: number | null) =>
   value == null
     ? 'Chưa đủ dữ liệu'
     : value.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
-async function read<T>(path: string, signal: AbortSignal) {
-  const response = await HttpClient.getAxiosInstance().get<{ data: T }>(
-    endpoint + path,
-    { signal },
-  )
-  return response.data.data
-}
 
 function EvidenceDetails({
   item,
@@ -307,21 +300,23 @@ export default function InvestigationPanel({
   ]
   const requestedIds = scoped
   const request = useQuery({
-    queryKey: ['pi-investigation', runId],
-    queryFn: ({ signal }) => read<Run>('/' + runId, signal),
+    queryKey: queryKeys.processIntelligence.investigation(runId),
+    queryFn: ({ signal }) =>
+      processIntelligenceApi.getInvestigation<Run>('/' + runId, signal),
     enabled: !!runId,
     retry: false,
     refetchInterval: (query) =>
       query.state.data?.status === 'running' ? 1500 : false,
   })
   const history = useQuery({
-    queryKey: ['pi-investigation-history'],
-    queryFn: ({ signal }) => read<Recent[]>('', signal),
+    queryKey: queryKeys.processIntelligence.investigationHistory(),
+    queryFn: ({ signal }) =>
+      processIntelligenceApi.getInvestigation<Recent[]>('', signal),
     retry: false,
   })
   const start = useMutation({
     mutationFn: async (id: string) =>
-      HttpClient.getAxiosInstance().post(endpoint, {
+      processIntelligenceApi.startInvestigation({
         run_id: id,
         objective,
         stage,
@@ -334,8 +329,7 @@ export default function InvestigationPanel({
     },
   })
   const cancel = useMutation({
-    mutationFn: async () =>
-      HttpClient.getAxiosInstance().post(endpoint + '/' + runId + '/cancel'),
+    mutationFn: async () => processIntelligenceApi.cancelInvestigation(runId),
     onSuccess: () => {
       void request.refetch()
     },
