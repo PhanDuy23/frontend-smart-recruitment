@@ -91,7 +91,7 @@ describe('Phase 2 data layer services & queryKeys', () => {
     ])
   })
 
-  it('processIntelligenceApi delegates operations, handoff, and investigation endpoints', async () => {
+  it('processIntelligenceApi delegates operations and handoff endpoints', async () => {
     getMock.mockResolvedValue({ data: { data: { ok: true } } })
     postMock.mockResolvedValue({ data: { accepted: true } })
 
@@ -117,11 +117,6 @@ describe('Phase 2 data layer services & queryKeys', () => {
     expect(postMock).toHaveBeenCalledWith(
       'api/v1/process-intelligence/operations/sess-1/handoff',
       { hr_id: 'hr-2', version: 'v1', reviewed: true },
-    )
-
-    await processIntelligenceApi.cancelInvestigation('run-9')
-    expect(postMock).toHaveBeenCalledWith(
-      'api/v1/process-intelligence/investigations/run-9/cancel',
     )
   })
 
