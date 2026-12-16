@@ -93,7 +93,7 @@ export const SessionDetailModal: FC<SessionDetailModalProps> = ({
             </div>
 
             <div className="rs-detail-item">
-              <div className="rs-detail-label">Hạn cam kết SLA</div>
+              <div className="rs-detail-label">Hạn hoàn thành</div>
               <div className="rs-detail-val">
                 {formatDate(session.sla_due_at)}
               </div>

@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { downloadJdPdf } from '@/infrastructure/services/jdPdfApi'
 import { hmJdError } from '@/infrastructure/services/hmJdApi'
@@ -34,6 +35,9 @@ export default function ExportJdPdfButton({ jd }: { jd?: HmJd }) {
       link.remove()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     },
+    onError: (err: unknown) => {
+      toast.error(hmJdError(err))
+    },
   })
   if (
     (jd?.status !== 'COMPLETED' && jd?.status !== 'APPROVED') ||
@@ -50,11 +54,6 @@ export default function ExportJdPdfButton({ jd }: { jd?: HmJd }) {
       >
         {exportPdf.isPending ? 'Đang tạo PDF...' : '↓ Xuất PDF'}
       </button>
-      {exportPdf.error && (
-        <span className="jd-export-error" role="alert">
-          {hmJdError(exportPdf.error)}
-        </span>
-      )}
     </div>
   )
 }

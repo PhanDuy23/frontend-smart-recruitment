@@ -332,25 +332,6 @@ export const WeeklyScheduleCalendarModal: FC<
   // Today marker
   const todayIso = formatDateToIso(new Date())
 
-  // Fast mapping of booked slots for other candidates
-  // key: "YYYY-MM-DD_HH:00" -> Candidate Name
-  const bookedSlotsMap = useMemo(() => {
-    const map = new Map<string, string>()
-    if (!cv) return map
-    for (const other of otherBookedCvs) {
-      if (other.id !== cv.id && other.interview_schedule) {
-        const d = new Date(other.interview_schedule)
-        if (!Number.isNaN(d.getTime())) {
-          const dateStr = formatDateToIso(d)
-          const pad = (n: number) => String(n).padStart(2, '0')
-          const key = `${dateStr}_${pad(d.getHours())}:00`
-          map.set(key, other.candidate?.full_name || 'Ứng viên khác')
-        }
-      }
-    }
-    return map
-  }, [otherBookedCvs, cv])
-
   // Aggregate interviewers list ONLY from valid interviewers in optionInterviewers
   const interviewersList = useMemo(() => {
     const map = new Map<
@@ -436,6 +417,70 @@ export const WeeklyScheduleCalendarModal: FC<
     }
     return set
   }, [availSlots])
+
+  // Fast mapping of booked slots belonging to the selected interviewer
+  // key: "YYYY-MM-DD_HH:00" -> Candidate Name
+  const bookedSlotsMap = useMemo(() => {
+    const map = new Map<string, string>()
+    if (!cv || !selectedInterviewerId) return map
+
+    const selectedTokens = [
+      selectedInterviewer?.id,
+      selectedInterviewer?.name,
+      selectedInterviewer?.email,
+    ]
+      .filter((v): v is string => Boolean(v && v.trim()))
+      .map((v) => v.trim().toLowerCase())
+
+    const otherInterviewerTokens = interviewersList
+      .filter((i) => i.id.toLowerCase() !== selectedInterviewerId.toLowerCase())
+      .flatMap((i) => [i.id, i.name, i.email])
+      .filter((v): v is string => Boolean(v && v.trim()))
+      .map((v) => v.trim().toLowerCase())
+
+    const pad = (n: number) => String(n).padStart(2, '0')
+    for (const other of otherBookedCvs) {
+      if (other.id === cv.id || !other.interview_schedule) continue
+
+      const d = new Date(other.interview_schedule)
+      if (Number.isNaN(d.getTime())) continue
+
+      const noteLower = (other.note || '').toLowerCase()
+      const explicitlyMatchedSelected =
+        Boolean(noteLower) &&
+        selectedTokens.some((tok) => noteLower.includes(tok))
+
+      const dateStr = formatDateToIso(d)
+      const key = `${dateStr}_${pad(d.getHours())}:00`
+
+      if (!explicitlyMatchedSelected) {
+        if (
+          targetSessionId &&
+          other.recruitment_session_id &&
+          other.recruitment_session_id !== targetSessionId
+        ) {
+          continue
+        }
+        const assignedToAnother =
+          Boolean(noteLower) &&
+          otherInterviewerTokens.some((tok) => noteLower.includes(tok))
+        if (assignedToAnother || !availSlotsSet.has(key)) {
+          continue
+        }
+      }
+
+      map.set(key, other.candidate?.full_name || 'Ứng viên khác')
+    }
+    return map
+  }, [
+    otherBookedCvs,
+    cv,
+    selectedInterviewerId,
+    selectedInterviewer,
+    interviewersList,
+    targetSessionId,
+    availSlotsSet,
+  ])
 
   const earliestAvailDate = useMemo(() => {
     const dates = availSlots

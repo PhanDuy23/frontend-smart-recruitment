@@ -70,7 +70,6 @@ export default function CVFileViewerModal({
         })
         .catch(async (err) => {
           if (!active) return
-          console.error('Failed to load CV file blob:', err)
           let msg =
             err?.response?.data?.detail ||
             err?.message ||
@@ -389,7 +388,7 @@ export default function CVFileViewerModal({
                 />
               )}
             </div>
-          ) : !useIframeFallback && highlightTerms.length > 0 && (fileBlob || effectiveUrl) ? (
+          ) : !useIframeFallback && (fileBlob || effectiveUrl) ? (
             <Suspense
               fallback={
                 <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-slate-50 dark:bg-[#0E1522]">

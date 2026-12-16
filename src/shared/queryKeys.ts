@@ -54,16 +54,7 @@ export const queryKeys = {
   },
   operations: {
     snapshot: () => ['recruitment-operations'] as const,
-    signals: () => ['operations-process-signals'] as const,
     handoff: (sessionId: string) => ['session-handoff', sessionId] as const,
-  },
-  processIntelligence: {
-    portfolio: () => ['pi-portfolio'] as const,
-    sessionChoices: () => ['pi-session-choices'] as const,
-    group: (scope: string | readonly string[]) => ['pi-group', scope] as const,
-    session: (id: string) => ['pi-session', id] as const,
-    investigation: (runId: string) => ['pi-investigation', runId] as const,
-    investigationHistory: () => ['pi-investigation-history'] as const,
   },
   jds: {
     hmAll: () => ['hm-jds'] as const,

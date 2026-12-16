@@ -3,6 +3,7 @@ import {
   SCORING_WEIGHT_FIELDS,
   degreeLabels,
   formatExperienceRange,
+  getJdLevelBadgeClass,
   languageMinLevelLabels,
   languageRequirementTypeLabels,
   proficiencyLabels,
@@ -33,7 +34,13 @@ export function HrManagerJdSummaryCard({
             <h3 className="hrm-hm-title">{jd.role}</h3>
           </div>
           <div className="hrm-hm-badges">
-            {jd.level && <span className="hrm-badge level">{jd.level}</span>}
+            {jd.level && (
+              <span
+                className={`inline-flex items-center rounded-lg border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${getJdLevelBadgeClass(jd.level)}`}
+              >
+                {jd.level}
+              </span>
+            )}
             <span className="hrm-badge exp">
               {formatExperienceRange(minExp, maxExp, 'Kinh nghiệm theo JD')}
             </span>

@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { getCvLevelLabel, type CVDetail } from '@/domain/models/CV'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import { DataTablePagination } from '@/presentation/components/table'
+import { resolveCvPositionLabel } from '@/presentation/features/cv/cvHelpers'
 import { formatScheduleFull } from '../utils/calendarUtils'
 import { InterviewModeBadge } from './InterviewModeBadge'
 import { getCandidateInterviewCategory } from '../InterviewSchedulePage'
@@ -24,7 +25,6 @@ export interface InterviewCandidatesTableProps {
   onResetFilters: () => void
   onSelectCv: (cv: CVDetail) => void
   onScheduleCv: (cv: CVDetail) => void
-  onEvaluateCv: (cv: CVDetail) => void
   onDirectInterviewDecision: (
     cv: CVDetail,
     targetStatus: 'INTERVIEW_PASSED' | 'INTERVIEW_FAILED',
@@ -48,7 +48,6 @@ export const InterviewCandidatesTable: FC<InterviewCandidatesTableProps> = ({
   onResetFilters,
   onSelectCv,
   onScheduleCv,
-  onEvaluateCv,
   onDirectInterviewDecision,
 }) => {
   if (loading) {
@@ -65,10 +64,7 @@ export const InterviewCandidatesTable: FC<InterviewCandidatesTableProps> = ({
   if (!selectedSessionId) {
     return (
       <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-stone-200 bg-white p-16 text-center shadow-xs dark:border-[#222E42] dark:bg-[#131926]">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-2xl text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400">
-          📋
-        </div>
-        <h3 className="mt-4 text-base font-bold text-stone-800 dark:text-white">
+        <h3 className="text-base font-bold text-stone-800 dark:text-white">
           Chọn phiên tuyển dụng
         </h3>
         <p className="mt-1.5 max-w-md text-xs text-stone-500 dark:text-slate-400">
@@ -81,10 +77,7 @@ export const InterviewCandidatesTable: FC<InterviewCandidatesTableProps> = ({
   if (filteredCvs.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-stone-200 bg-white p-16 text-center shadow-xs dark:border-[#222E42] dark:bg-[#131926]">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-stone-100 text-2xl dark:bg-slate-800">
-          📅
-        </div>
-        <h3 className="mt-4 text-base font-bold text-stone-800 dark:text-white">
+        <h3 className="text-base font-bold text-stone-800 dark:text-white">
           {cvs.length === 0
             ? 'Chưa có ứng viên vào vòng phỏng vấn'
             : 'Không có ứng viên phù hợp'}
@@ -175,7 +168,11 @@ export const InterviewCandidatesTable: FC<InterviewCandidatesTableProps> = ({
                   >
                     <div className="space-y-1">
                       <p className="font-semibold text-stone-800 group-hover/pos:text-emerald-600 dark:text-slate-200 dark:group-hover/pos:text-emerald-400 transition-colors">
-                        {cv.title || 'Vị trí chưa cập nhật'}
+                        {resolveCvPositionLabel(
+                          cv.title,
+                          candidate?.full_name,
+                          session?.jd_role,
+                        ) || 'Vị trí chưa cập nhật'}
                       </p>
                       <div className="flex flex-wrap items-center gap-1.5">
                         {sessionLabel && (
@@ -299,7 +296,9 @@ export const InterviewCandidatesTable: FC<InterviewCandidatesTableProps> = ({
 
                       {isHiringManager &&
                         (() => {
+                          const isScheduled = Boolean(cv.interview_schedule)
                           const hasEvaluation = Boolean(cv.note?.trim())
+                          const canDecide = isScheduled && hasEvaluation
                           const isUpdatingRow = updatingStatusCvId === cv.id
                           const isRowPassed = statusLower === 'interview_passed'
                           const isRowFailed = statusLower === 'interview_failed'
@@ -307,19 +306,7 @@ export const InterviewCandidatesTable: FC<InterviewCandidatesTableProps> = ({
                             <>
                               <button
                                 type="button"
-                                onClick={() => onEvaluateCv(cv)}
-                                className="inline-flex items-center rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-stone-700 shadow-xs hover:border-emerald-600 hover:text-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500 dark:hover:text-emerald-400 transition cursor-pointer"
-                                title={
-                                  hasEvaluation
-                                    ? 'Cập nhật đánh giá phỏng vấn'
-                                    : 'Điền đánh giá phỏng vấn'
-                                }
-                              >
-                                {hasEvaluation ? 'Sửa đánh giá' : 'Đánh giá'}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={!hasEvaluation || isUpdatingRow}
+                                disabled={!canDecide || isUpdatingRow}
                                 onClick={() =>
                                   void onDirectInterviewDecision(
                                     cv,
@@ -327,9 +314,11 @@ export const InterviewCandidatesTable: FC<InterviewCandidatesTableProps> = ({
                                   )
                                 }
                                 title={
-                                  hasEvaluation
-                                    ? 'Chuyển trạng thái sang Đạt phỏng vấn'
-                                    : 'Cần có đánh giá phỏng vấn trước khi chuyển trạng thái'
+                                  !isScheduled
+                                    ? 'Ứng viên chưa được đặt lịch phỏng vấn'
+                                    : hasEvaluation
+                                      ? 'Chuyển trạng thái sang Đạt phỏng vấn'
+                                      : 'Cần có đánh giá phỏng vấn trước khi chuyển trạng thái'
                                 }
                                 className={`inline-flex items-center rounded-xl border px-2.5 py-1.5 text-[11px] font-bold shadow-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                                   isRowPassed
@@ -341,7 +330,7 @@ export const InterviewCandidatesTable: FC<InterviewCandidatesTableProps> = ({
                               </button>
                               <button
                                 type="button"
-                                disabled={!hasEvaluation || isUpdatingRow}
+                                disabled={!canDecide || isUpdatingRow}
                                 onClick={() =>
                                   void onDirectInterviewDecision(
                                     cv,
@@ -349,9 +338,11 @@ export const InterviewCandidatesTable: FC<InterviewCandidatesTableProps> = ({
                                   )
                                 }
                                 title={
-                                  hasEvaluation
-                                    ? 'Chuyển trạng thái sang Không đạt phỏng vấn'
-                                    : 'Cần có đánh giá phỏng vấn trước khi chuyển trạng thái'
+                                  !isScheduled
+                                    ? 'Ứng viên chưa được đặt lịch phỏng vấn'
+                                    : hasEvaluation
+                                      ? 'Chuyển trạng thái sang Không đạt phỏng vấn'
+                                      : 'Cần có đánh giá phỏng vấn trước khi chuyển trạng thái'
                                 }
                                 className={`inline-flex items-center rounded-xl border px-2.5 py-1.5 text-[11px] font-bold shadow-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                                   isRowFailed

@@ -67,6 +67,15 @@ const mockRepositories = vi.hoisted(() => ({
     getPreview: getInvitationPreviewMock,
     send: vi.fn(),
   },
+  emailCvRepository: {
+    connection: vi.fn().mockResolvedValue({
+      connected: true,
+      mailbox: 'hr@gmail.com',
+      requires_reconnect: false,
+    }),
+    startOAuth: vi.fn(),
+    sync: vi.fn(),
+  },
   cvRepository: null as unknown as Record<string, unknown>,
 }))
 

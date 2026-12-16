@@ -104,7 +104,7 @@ describe('Phase 1 shared utilities & primitives', () => {
       variant: 'good',
     })
     expect(getCountdownBadge(null)).toEqual({
-      text: 'Chưa đặt SLA',
+      text: 'Chưa đặt hạn',
       variant: 'neutral',
     })
 
@@ -117,8 +117,8 @@ describe('Phase 1 shared utilities & primitives', () => {
 
   it('SvgDonutChart renders center summary, legend, and updates on hover', () => {
     const slices = [
-      { key: 'on_track', label: 'Đúng hạn SLA', count: 3, color: '#0D9488' },
-      { key: 'overdue', label: 'Quá hạn SLA', count: 1, color: '#DC2626' },
+      { key: 'on_track', label: 'Đúng hạn', count: 3, color: '#0D9488' },
+      { key: 'overdue', label: 'Quá hạn', count: 1, color: '#DC2626' },
     ]
     const { container } = render(
       <SvgDonutChart
@@ -131,10 +131,10 @@ describe('Phase 1 shared utilities & primitives', () => {
 
     expect(screen.getByText('4')).toBeTruthy()
     expect(screen.getByText('Phiên tuyển dụng')).toBeTruthy()
-    expect(screen.getByText('Đúng hạn SLA')).toBeTruthy()
+    expect(screen.getByText('Đúng hạn')).toBeTruthy()
     expect(screen.getByText('75%')).toBeTruthy()
 
-    const firstLegendItem = screen.getByText('Đúng hạn SLA').closest('li')!
+    const firstLegendItem = screen.getByText('Đúng hạn').closest('li')!
     fireEvent.mouseEnter(firstLegendItem)
     expect(screen.getByText('3 phiên')).toBeTruthy()
 

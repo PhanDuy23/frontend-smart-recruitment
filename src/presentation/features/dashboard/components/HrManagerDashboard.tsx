@@ -1,473 +1,640 @@
-import { lazy, Suspense, useState } from 'react'
+import { useState, useMemo } from 'react'
+import { KpiGlyph } from './shared/KpiGlyph'
+import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { processIntelligenceApi } from '@/infrastructure/services/processIntelligenceApi'
-import { queryKeys } from '@/shared/queryKeys'
-import HandoffPanel from '../../process-intelligence/HandoffPanel'
-import InvestigationPanel from '../../process-intelligence/InvestigationPanel'
-import { OperationsDrawer } from '../../process-intelligence/OperationsDrawer'
-import {
-  deriveOperationsMetrics,
-  formatOperationsDate,
-  stages,
-  type SignalSession,
-  type Snapshot,
-} from '../../process-intelligence/operationsModel'
-import {
-  BRAND_GREEN,
-  Glyph,
-  Message,
-  formatSessionCode,
-} from './hrm/OperationsSubComponents'
-import { MonitoringTab } from './hrm/MonitoringTab'
-import { CoordinationTab } from './hrm/CoordinationTab'
-import '../../process-intelligence/process.css'
-import '../../process-intelligence/operations.css'
-import '../../process-intelligence/operations-design.css'
-import './hrm-dashboard.css'
+import ResourceAllocation from '../../process-intelligence/ResourceAllocation'
+import { Distribution } from '../../process-intelligence/AllocationCharts'
+import { useRepository } from '@/di/RepositoriesProvider'
+import { hrManagerJdApi } from '@/infrastructure/services/hrManagerJdApi'
+import type { RecruitmentSession } from '@/domain/models/RecruitmentSession'
+import type { HmJd } from '@/domain/models/HmJd'
+import { GmailSyncBar } from '../../recruitment-sessions/components/GmailSyncBar'
+import { formatDate } from '@/presentation/features/recruitment-sessions/helpers'
 
-const ProcessExplorer = lazy(
-  () => import('../../process-intelligence/ProcessExplorer'),
-)
+export type TimePeriod = 'week' | 'month' | 'year' | 'all'
 
-export default function HrManagerDashboard() {
-  const [view, setView] = useState<'overview' | 'history'>('overview')
-  const [activeTab, setActiveTab] = useState<'monitoring' | 'coordination'>(
-    'monitoring',
-  )
-  const [activeKpi, setActiveKpi] = useState<
-    'open' | 'alerts' | 'bottlenecks' | 'pending' | null
-  >(null)
-  const [onlyAlerts, setOnlyAlerts] = useState(false)
-  const [selected, setSelected] = useState<string>()
-  const [expandedHrs, setExpandedHrs] = useState<string[]>([])
-  const [handoffOpen, setHandoffOpen] = useState(false)
-  const [transferSession, setTransferSession] = useState('')
-  const [notice, setNotice] = useState('')
-  const [step, setStep] = useState<'detail' | 'investigate' | 'handoff'>(
-    'detail',
-  )
-  const [investigated, setInvestigated] = useState('')
-  const [explorerId, setExplorerId] = useState<string>()
+/**
+ * Validates remaining SLA days:
+ * Target date is sla_due_at or application_deadline.
+ * Difference in full days relative to now.
+ */
+function getSlaRemainingDays(
+  session: RecruitmentSession,
+  now: Date,
+): number | null {
+  const targetDateStr = session.sla_due_at || session.application_deadline
+  if (!targetDateStr) return null
+  const target = new Date(targetDateStr)
+  if (Number.isNaN(target.getTime())) return null
 
-  const query = useQuery({
-    queryKey: queryKeys.operations.snapshot(),
-    queryFn: ({ signal }) =>
-      processIntelligenceApi.getOperations<Snapshot>(signal),
-  })
-  const snapshot = query.data
+  // Calculate full-day difference
+  const diffMs = target.getTime() - now.getTime()
+  return Math.ceil(diffMs / (1000 * 60 * 60 * 24))
+}
 
-  const signals = useQuery({
-    queryKey: queryKeys.operations.signals(),
-    enabled: !!snapshot?.sessions,
-    retry: false,
-    queryFn: ({ signal }) =>
-      processIntelligenceApi.getOperationsSignals<{
-        sessions: SignalSession[]
-      }>(signal),
-  })
+/**
+ * Checks whether an ISO date string falls into the given time period.
+ */
+function isInTimePeriod(
+  dateStr: string | null | undefined,
+  period: TimePeriod,
+  now: Date,
+): boolean {
+  if (period === 'all') return true
+  if (!dateStr) return false
+  const d = new Date(dateStr)
+  if (Number.isNaN(d.getTime())) return false
 
-  const {
-    mined,
-    sessions,
-    alerts,
-    bottlenecks,
-    otherAlerts,
-    missingHistory,
-    stageKeys,
-    stageLabels,
-    queueTotals,
-    rankedStaff,
-    suggested,
-    firstSuggested,
-  } = deriveOperationsMetrics(snapshot, signals.data?.sessions)
-
-  const visible = onlyAlerts ? alerts : sessions
-  const activeId = visible.some((s) => s.id === selected)
-    ? selected
-    : visible[0]?.id
-  const activeSession = visible.find((s) => s.id === activeId)
-
-  const totalPendingCvs = queueTotals.reduce((a, b) => a + b, 0)
-  const stageChartData = stageLabels.map((label, i) => ({
-    name: label,
-    count: queueTotals[i],
-    fill: BRAND_GREEN,
-  }))
-
-  const statusDonut = [
-    {
-      name: 'Điểm nghẽn',
-      count: signals.data ? bottlenecks.length : 0,
-      fill: '#dc2626',
-      unknown: !signals.data,
-    },
-    { name: 'Cảnh báo khác', count: otherAlerts, fill: '#d97706' },
-    { name: 'Thiếu lịch sử', count: missingHistory, fill: '#CBD5E1' },
-    {
-      name: 'Chưa có cảnh báo',
-      count: Math.max(0, sessions.length - alerts.length - missingHistory),
-      fill: BRAND_GREEN,
-    },
-  ]
-
-  const staffChartData = rankedStaff.map((hr) => {
-    const row: Record<string, string | number> = {
-      name: hr.fullname,
-      sessions: hr.sessions,
-    }
-    stageKeys.forEach((key) => {
-      row[stages[key]] = hr.queues[key]
-    })
-    return row
-  })
-
-  function openExplorer(id?: string) {
-    setExplorerId(id)
-    setView('history')
+  if (period === 'year') {
+    return d.getFullYear() === now.getFullYear()
   }
 
-  function refresh() {
-    void query.refetch()
-    if (snapshot?.sessions) void signals.refetch()
-  }
-
-  const chartTooltip = {
-    backgroundColor: 'var(--hrmc-card)',
-    border: '1px solid var(--hrmc-border)',
-    color: 'var(--hrmc-text)',
-    borderRadius: 8,
-    fontSize: 12,
-  }
-
-  if (view === 'history') {
+  if (period === 'month') {
     return (
-      <main className="ws-page hrmc">
-        <div className="hrmc-heading">
-          <div>
-            <h1>Phân tích quy trình</h1>
-          </div>
-          <div className="hrmc-toolbar">
-            <button
-              type="button"
-              className="hrmc-button"
-              onClick={() => setView('overview')}
-            >
-              ← Quay lại tổng quan
-            </button>
-          </div>
-        </div>
-        <Suspense fallback={<Message text="Đang tải phân tích quy trình…" />}>
-          <ProcessExplorer initialSessionId={explorerId} />
-        </Suspense>
-      </main>
+      d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
     )
   }
 
-  const staffChartHeight = Math.max(200, rankedStaff.length * 52 + 76)
-  const isRefreshing = query.isFetching || signals.isFetching
+  if (period === 'week') {
+    const current = new Date(now)
+    const day = current.getDay()
+    // Monday as start of week (in Vietnam/ISO)
+    const diffToMonday = current.getDate() - day + (day === 0 ? -6 : 1)
+    const startOfWeek = new Date(current.setDate(diffToMonday))
+    startOfWeek.setHours(0, 0, 0, 0)
 
-  const kpis = [
-    {
-      id: 'open' as const,
-      title: 'Phiên đang mở',
-      value: snapshot?.sessions ? sessions.length : '—',
-      icon: 'briefcase' as const,
-      semantic: 'brand' as const,
-      click: () => {
-        setActiveKpi('open')
-        setActiveTab('monitoring')
-        setOnlyAlerts(false)
-        document
-          .getElementById('hrmc-sessions')
-          ?.scrollIntoView({ behavior: 'smooth' })
-      },
-    },
-    {
-      id: 'alerts' as const,
-      title: 'Cần chú ý',
-      value: snapshot ? alerts.length : '—',
-      icon: 'clock' as const,
-      semantic: snapshot && alerts.length > 0 ? ('warning' as const) : ('neutral' as const),
-      click: () => {
-        setActiveKpi('alerts')
-        setActiveTab('monitoring')
-        setOnlyAlerts(true)
-        document
-          .getElementById('hrmc-sessions')
-          ?.scrollIntoView({ behavior: 'smooth' })
-      },
-    },
-    {
-      id: 'bottlenecks' as const,
-      title: 'Điểm nghẽn',
-      value: signals.data ? bottlenecks.length : '—',
-      icon: 'file' as const,
-      semantic:
-        signals.data && bottlenecks.length > 0
-          ? ('danger' as const)
-          : ('neutral' as const),
-      click: () => {
-        setActiveKpi('bottlenecks')
-        setActiveTab('monitoring')
-        setOnlyAlerts(true)
-        document
-          .getElementById('hrmc-sessions')
-          ?.scrollIntoView({ behavior: 'smooth' })
-      },
-    },
-    {
-      id: 'pending' as const,
-      title: 'CV đang chờ',
-      value: snapshot ? totalPendingCvs : '—',
-      icon: 'check' as const,
-      semantic: 'deep-teal' as const,
-      click: () => {
-        setActiveKpi('pending')
-        setActiveTab('monitoring')
-        document
-          .getElementById('hrmc-stages')
-          ?.scrollIntoView({ behavior: 'smooth' })
-      },
-    },
-  ]
+    const endOfWeek = new Date(startOfWeek)
+    endOfWeek.setDate(startOfWeek.getDate() + 6)
+    endOfWeek.setHours(23, 59, 59, 999)
 
-  const activeSessionCode = activeSession
-    ? formatSessionCode(activeSession.intake_code, activeSession.id)
-    : null
+    return d >= startOfWeek && d <= endOfWeek
+  }
+
+  return true
+}
+
+function getCountdownBadge(days: number | null) {
+  if (days === null) {
+    return {
+      text: 'Chưa đặt SLA',
+      cls: 'bg-slate-500/10 text-slate-500 border border-slate-500/20',
+    }
+  }
+  if (days < 0) {
+    return {
+      text: `Quá hạn ${Math.abs(days)} ngày`,
+      cls: 'bg-rose-500/15 text-rose-700 border border-rose-500/30',
+    }
+  }
+  if (days === 0) {
+    return {
+      text: 'Hết hạn hôm nay',
+      cls: 'bg-rose-500/15 text-rose-700 border border-rose-500/30 animate-pulse',
+    }
+  }
+  if (days <= 2) {
+    return {
+      text: `Còn ${days} ngày (Khẩn)`,
+      cls: 'bg-rose-500/15 text-rose-700 border border-rose-500/30',
+    }
+  }
+  if (days <= 5) {
+    return {
+      text: `Còn ${days} ngày`,
+      cls: 'bg-amber-500/15 text-amber-700 border border-amber-500/30',
+    }
+  }
+  return {
+    text: `Còn ${days} ngày`,
+    cls: 'bg-emerald-500/15 text-emerald-700 border border-emerald-500/30',
+  }
+}
+
+export default function HrManagerDashboard() {
+  const { recruitmentSessionRepository } = useRepository()
+  const [period, setPeriod] = useState<TimePeriod>('month')
+  const [activeTableTab, setActiveTableTab] = useState<
+    'all' | 'expiring' | 'pending_jds' | 'missed' | 'completed'
+  >('all')
+
+  // Query Recruitment Sessions (fetch up to 100 recent sessions)
+  const sessionsQuery = useQuery({
+    queryKey: ['hrm-dashboard-sessions'],
+    queryFn: ({ signal }) =>
+      recruitmentSessionRepository.list({ page_size: 100 }, signal),
+    staleTime: 60000,
+  })
+
+  // Query JDs / Job requests (fetch up to 100 recent JDs)
+  const jdsQuery = useQuery({
+    queryKey: ['hrm-dashboard-jds'],
+    queryFn: ({ signal }) =>
+      hrManagerJdApi.list({ page: 1, page_size: 100, search: '' }, signal),
+    staleTime: 60000,
+  })
+
+  const isLoading = sessionsQuery.isLoading || jdsQuery.isLoading
+  const now = useMemo(() => new Date(), [])
+
+  // Filter raw lists client-side based on period without needing backend API
+  const filteredSessions = useMemo(() => {
+    const list = sessionsQuery.data?.items || []
+    if (period === 'all') return list
+    return list.filter(
+      (s) =>
+        isInTimePeriod(s.created_at, period, now) ||
+        isInTimePeriod(s.sla_due_at, period, now) ||
+        isInTimePeriod(s.application_deadline, period, now) ||
+        isInTimePeriod(s.updated_at, period, now),
+    )
+  }, [sessionsQuery.data?.items, period, now])
+
+  const filteredJds = useMemo(() => {
+    const list = jdsQuery.data?.items || []
+    if (period === 'all') return list
+    return list.filter(
+      (j) =>
+        isInTimePeriod(j.created_at, period, now) ||
+        isInTimePeriod(j.updated_at, period, now),
+    )
+  }, [jdsQuery.data?.items, period, now])
+
+  // 1. Số lượng yêu cầu tuyển dụng cần duyệt (PENDING_COMPLETION)
+  const pendingJds = useMemo(() => {
+    return filteredJds.filter(
+      (j) =>
+        j.status === 'PENDING_COMPLETION' ||
+        (j.status as string) === 'PENDING_APPROVAL' ||
+        (j.status as string) === 'SUBMITTED',
+    )
+  }, [filteredJds])
+
+  // 2. Các phiên sắp hết hạn (tự validate SLA còn dưới 5 ngày: 0 <= remainingDays <= 5)
+  const expiringSoonSessions = useMemo(() => {
+    return filteredSessions.filter((s) => {
+      if (s.status !== 'OPEN') return false
+      const remainingDays = getSlaRemainingDays(s, now)
+      return remainingDays !== null && remainingDays >= 0 && remainingDays <= 5
+    })
+  }, [filteredSessions, now])
+
+  // 3. Số lượng phiên hoàn thành (đã đóng hoặc đạt đủ chỉ tiêu)
+  const completedSessions = useMemo(() => {
+    return filteredSessions.filter((s) => {
+      const isClosed = s.status === 'CLOSED'
+      const isQuotaMet = s.hired_count >= s.headcount && s.headcount > 0
+      return isClosed || isQuotaMet
+    })
+  }, [filteredSessions])
+
+  // 4. Số lượng phiên đã miss (trễ SLA và chỉ tiêu không đủ)
+  const missedSessions = useMemo(() => {
+    return filteredSessions.filter((s) => {
+      const remainingDays = getSlaRemainingDays(s, now)
+      const isOverdue = remainingDays !== null && remainingDays < 0
+      const isQuotaNotMet = s.hired_count < s.headcount
+      return isOverdue && isQuotaNotMet
+    })
+  }, [filteredSessions, now])
+
+  const groups = [
+    {
+      id: 'pending_jds',
+      title: 'Yêu cầu tuyển dụng cần duyệt',
+      hint: 'JD chờ xử lý',
+      color: 'blue',
+      count: pendingJds.length,
+    },
+    {
+      id: 'expiring',
+      title: 'Phiên sắp hết hạn SLA',
+      hint: 'Còn 0–5 ngày',
+      color: 'amber',
+      count: expiringSoonSessions.length,
+    },
+    {
+      id: 'completed',
+      title: 'Phiên đã hoàn thành',
+      hint: 'Đủ chỉ tiêu hoặc đã đóng',
+      color: 'green',
+      count: completedSessions.length,
+    },
+    {
+      id: 'missed',
+      title: 'Phiên đã miss SLA',
+      hint: 'Quá hạn, chưa đủ chỉ tiêu',
+      color: 'rose',
+      count: missedSessions.length,
+    },
+  ] as const
+  const palette = ['#4c82e8', '#edaa42', '#24b49b', '#dc6583']
+  const names = ['Đang tuyển', 'Sắp hết hạn', 'Hoàn thành', 'Trễ hạn']
+  const done = new Set(completedSessions.map((s) => s.id))
+  const late = new Set(missedSessions.map((s) => s.id))
+  const near = new Set(expiringSoonSessions.map((s) => s.id))
+  const bucket = (id: string) =>
+    done.has(id) ? 2 : late.has(id) ? 3 : near.has(id) ? 1 : 0
+  const counts = [0, 0, 0, 0]
+  filteredSessions.forEach((s) => counts[bucket(s.id)]++)
+  const lists = {
+    all: filteredSessions,
+    expiring: expiringSoonSessions,
+    missed: missedSessions,
+    completed: completedSessions,
+  }
+  const group = groups.find((g) => g.id === activeTableTab)
+  return (
+    <ResourceAllocation
+      overview={(risk) => (
+        <main className="ws-page hr-overview">
+          <header className="hero">
+            <div className="row">
+              <div>
+                <h1>Tổng quan tuyển dụng</h1>
+                <p>
+                  Theo dõi yêu cầu tuyển dụng, tiến độ hoàn thành và thời hạn
+                  SLA.
+                </p>
+              </div>
+              <div className="row">
+                <Link to="/recruitment-sessions">Quản lý phiên</Link>
+                <select
+                  aria-label="Khoảng thời gian"
+                  value={period}
+                  onChange={(e) => setPeriod(e.target.value as TimePeriod)}
+                >
+                  <option value="week">Tuần này</option>
+                  <option value="month">Tháng này</option>
+                  <option value="year">Năm nay</option>
+                  <option value="all">Tất cả</option>
+                </select>
+              </div>
+            </div>
+          </header>
+          <GmailSyncBar canReconnect />
+          {(sessionsQuery.isError || jdsQuery.isError) && (
+            <p role="alert">
+              Không tải được danh sách tuyển dụng.{' '}
+              <button
+                onClick={() => {
+                  void sessionsQuery.refetch()
+                  void jdsQuery.refetch()
+                }}
+              >
+                Thử lại
+              </button>
+            </p>
+          )}
+          <div className="grid metrics">
+            {groups.map((g) => (
+              <button
+                key={g.id}
+                aria-pressed={activeTableTab === g.id}
+                className={
+                  'metric ' +
+                  g.color +
+                  (activeTableTab === g.id ? ' active' : '')
+                }
+                onClick={() => setActiveTableTab(g.id)}
+              >
+                <div className="row">
+                  <span className="label">{g.title}</span>
+                  <KpiGlyph
+                    kind={
+                      g.id === 'pending_jds'
+                        ? 'file'
+                        : g.id === 'completed'
+                          ? 'check'
+                          : 'clock'
+                    }
+                  />
+                </div>
+                <div className="num">
+                  {isLoading ||
+                  (g.id === 'pending_jds'
+                    ? jdsQuery.isError
+                    : sessionsQuery.isError)
+                    ? '—'
+                    : g.count}
+                </div>
+                <small>{g.hint} · Xem danh sách</small>
+              </button>
+            ))}
+          </div>
+          {risk}
+          <div className="grid charts">
+            <section className="card">
+              <h2>Tình trạng phiên tuyển dụng</h2>
+              <p className="muted">Phân nhóm theo tiến độ và SLA</p>
+              <Distribution
+                rows={names.map((label, i) => ({
+                  label,
+                  value: counts[i],
+                  color: palette[i],
+                }))}
+                unit="Tổng phiên"
+              />
+            </section>
+            <section className="card">
+              <h2>Tiến độ tuyển dụng theo vị trí</h2>
+              <p className="muted">Số đã tuyển so với chỉ tiêu</p>
+              <div className="bars">
+                {filteredSessions.slice(0, 6).map((s) => (
+                  <div className="barrow" key={s.id}>
+                    <span>{s.jd_role}</span>
+                    <div className="track">
+                      <i
+                        style={{
+                          width:
+                            Math.min(
+                              100,
+                              (s.hired_count / Math.max(1, s.headcount)) * 100,
+                            ) + '%',
+                          background: palette[bucket(s.id)],
+                        }}
+                      />
+                    </div>
+                    <b>
+                      {s.hired_count}/{s.headcount}
+                    </b>
+                  </div>
+                ))}
+                {!filteredSessions.length && (
+                  <p className="empty">Chưa có dữ liệu phiên.</p>
+                )}
+              </div>
+            </section>
+          </div>
+          <section className="card">
+            <h2>{group?.title ?? 'Danh sách phiên tuyển dụng'}</h2>
+            <div className="filters">
+              <button
+                className={activeTableTab === 'all' ? 'active' : ''}
+                onClick={() => setActiveTableTab('all')}
+              >
+                Tất cả phiên
+              </button>
+              {groups.map((g) => (
+                <button
+                  key={g.id}
+                  className={activeTableTab === g.id ? 'active' : ''}
+                  onClick={() => setActiveTableTab(g.id)}
+                >
+                  {g.title}
+                </button>
+              ))}
+            </div>
+            <div className="tablewrap">
+              {activeTableTab === 'pending_jds' ? (
+                <PendingJdsTable
+                  jds={pendingJds}
+                  emptyMessage="Không có yêu cầu phù hợp."
+                />
+              ) : (
+                <SessionsTable
+                  sessions={lists[activeTableTab]}
+                  now={now}
+                  emptyMessage="Không có phiên phù hợp."
+                />
+              )}
+            </div>
+          </section>
+        </main>
+      )}
+    />
+  )
+}
+function SessionsTable({
+  sessions,
+  emptyMessage,
+  now,
+}: {
+  sessions: RecruitmentSession[]
+  emptyMessage: string
+  now: Date
+}) {
+  if (sessions.length === 0) {
+    return (
+      <div className="py-12 px-6 text-center text-slate-400 text-xs">
+        <svg
+          className="mx-auto h-8 w-8 text-slate-300 mb-2"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.5"
+            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+          />
+        </svg>
+        <p>{emptyMessage}</p>
+      </div>
+    )
+  }
 
   return (
-    <main className="ws-page hrmc">
-      {/* Slim SaaS Top Header */}
-      <header className="hrmc-topbar">
-        <div className="hrmc-topbar-left">
-          <nav
-            className="hrmc-tabs"
-            role="tablist"
-            aria-label="Phân hệ điều phối tuyển dụng"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'monitoring'}
-              data-active={activeTab === 'monitoring'}
-              onClick={() => setActiveTab('monitoring')}
-              className="hrmc-tab"
-            >
-              Giám sát tuyển dụng
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'coordination'}
-              data-active={activeTab === 'coordination'}
-              onClick={() => setActiveTab('coordination')}
-              className="hrmc-tab"
-            >
-              Điều phối HR
-            </button>
-          </nav>
-        </div>
-        <div className="hrmc-topbar-right">
-          {snapshot?.as_of && (
-            <span className="hrmc-updated">
-              Cập nhật {formatOperationsDate(snapshot.as_of)}
-            </span>
-          )}
-          <button
-            type="button"
-            className="hrmc-button"
-            onClick={refresh}
-            disabled={isRefreshing}
-          >
-            <span className={isRefreshing ? 'hrmc-spin' : ''}>
-              <Glyph kind="refresh" />
-            </span>
-            {isRefreshing ? 'Đang làm mới…' : 'Làm mới'}
-          </button>
-        </div>
-      </header>
+    <table className="w-full text-left text-xs border-collapse">
+      <thead>
+        <tr className="border-b border-slate-200/80 bg-slate-50/70 text-xs font-bold uppercase tracking-wider text-slate-900">
+          <th className="px-5 py-3.5">Vị trí tuyển dụng</th>
+          <th className="px-4 py-3.5">HR Phụ trách</th>
+          <th className="px-4 py-3.5">Tiến độ chỉ tiêu</th>
+          <th className="px-4 py-3.5">Hạn SLA</th>
+          <th className="px-4 py-3.5">Tình trạng SLA</th>
+          <th className="px-5 py-3.5 text-right">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-slate-200/70">
+        {sessions.map((s) => {
+          const remainingDays = getSlaRemainingDays(s, now)
+          const badge = getCountdownBadge(remainingDays)
+          const hired = s.hired_count || 0
+          const headcount = s.headcount || 1
+          const progressPercent = Math.min(
+            100,
+            Math.round((hired / headcount) * 100),
+          )
 
-      <section className="hrmc-kpis" aria-label="Chỉ số hiện tại">
-        {kpis.map((k) => (
-          <button
-            key={k.title}
-            type="button"
-            onClick={k.click}
-            data-active={activeKpi === k.id}
-            className={`hrmc-kpi ${k.semantic}`}
+          return (
+            <tr
+              key={s.id}
+              className="hover:bg-slate-50/50 transition duration-100"
+            >
+              {/* Position Name (Avatar removed) */}
+              <td className="px-5 py-3.5">
+                <div>
+                  <span className="font-semibold text-slate-900 block text-[13px]">
+                    {s.jd_role || 'Vị trí tuyển dụng'}
+                  </span>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    {s.jd_level && (
+                      <span className="rounded bg-slate-100 px-1.5 py-0.2 text-[10px] font-medium text-slate-600">
+                        {s.jd_level}
+                      </span>
+                    )}
+                    <span className="font-mono text-[11px] text-slate-400">
+                      #{s.intake_code || s.id.slice(0, 8)}
+                    </span>
+                  </div>
+                </div>
+              </td>
+
+              {/* Assigned HR (Avatar removed) */}
+              <td className="px-4 py-3.5">
+                <span className="text-slate-700 font-medium">
+                  {s.assigned_hr_name || (
+                    <i className="text-slate-400">Chưa gán HR</i>
+                  )}
+                </span>
+              </td>
+
+              {/* Progress */}
+              <td className="px-4 py-3.5 min-w-[140px]">
+                <div className="flex items-center justify-between text-[11px] mb-1">
+                  <span className="font-medium text-slate-600">
+                    {hired}/{headcount} đã tuyển
+                  </span>
+                  <span className="font-bold text-slate-700">
+                    {progressPercent}%
+                  </span>
+                </div>
+                <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all bg-emerald-600"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+              </td>
+
+              {/* SLA Due Date */}
+              <td className="px-4 py-3.5 text-slate-600 font-mono text-xs">
+                {formatDate(s.sla_due_at || s.application_deadline)}
+              </td>
+
+              {/* SLA Countdown Badge */}
+              <td className="px-4 py-3.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-500/20 uppercase tracking-wider">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  {badge.text}
+                </span>
+              </td>
+
+              {/* Action Button */}
+              <td className="px-5 py-3.5 text-right">
+                <Link
+                  to="/recruitment-sessions"
+                  search={{ session_id: s.id }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-semibold shadow-xs transition"
+                >
+                  Chi tiết ↗
+                </Link>
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
+  )
+}
+
+function PendingJdsTable({
+  jds,
+  emptyMessage,
+}: {
+  jds: HmJd[]
+  emptyMessage: string
+}) {
+  if (jds.length === 0) {
+    return (
+      <div className="py-12 px-6 text-center text-slate-400 text-xs">
+        <svg
+          className="mx-auto h-8 w-8 text-slate-300 mb-2"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.5"
+            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+          />
+        </svg>
+        <p>{emptyMessage}</p>
+      </div>
+    )
+  }
+
+  return (
+    <table className="w-full text-left text-xs border-collapse">
+      <thead>
+        <tr className="border-b border-slate-200/80 bg-slate-50/70 text-xs font-bold uppercase tracking-wider text-slate-900">
+          <th className="px-5 py-3.5">Vị trí yêu cầu</th>
+          <th className="px-4 py-3.5">Hiring Manager</th>
+          <th className="px-4 py-3.5">Ngày gửi yêu cầu</th>
+          <th className="px-4 py-3.5">Trạng thái</th>
+          <th className="px-5 py-3.5 text-right">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-slate-200/70">
+        {jds.map((j) => (
+          <tr
+            key={j.id}
+            className="hover:bg-slate-50/50 transition duration-100"
           >
-            <span className={`hrmc-icon ${k.semantic}`}>
-              <Glyph kind={k.icon} />
-            </span>
-            <span className="hrmc-kpi-label">{k.title}</span>
-            <strong>{k.value}</strong>
-            <span className="hrmc-kpi-arrow" aria-hidden="true">
-              ↗
-            </span>
-          </button>
+            {/* Role Title (Avatar removed) */}
+            <td className="px-5 py-3.5">
+              <div>
+                <span className="font-semibold text-slate-900 block text-[13px]">
+                  {j.role || 'Yêu cầu tuyển dụng'}
+                </span>
+                <div className="flex items-center gap-2 mt-0.5">
+                  {j.level && (
+                    <span className="rounded bg-slate-100 px-1.5 py-0.2 text-[10px] font-medium text-slate-600">
+                      {j.level}
+                    </span>
+                  )}
+                  {j.work_location && (
+                    <span className="text-[11px] text-slate-400">
+                      {j.work_location}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </td>
+
+            {/* Creator / Hiring Manager */}
+            <td className="px-4 py-3.5 text-slate-700">
+              {j.created_by || 'Hiring Manager'}
+            </td>
+
+            {/* Created date */}
+            <td className="px-4 py-3.5 text-slate-500 font-mono text-xs">
+              {formatDate(j.created_at)}
+            </td>
+
+            {/* Status */}
+            <td className="px-4 py-3.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-500/20 uppercase tracking-wider">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                Chờ duyệt &amp; bổ sung
+              </span>
+            </td>
+
+            {/* Action */}
+            <td className="px-5 py-3.5 text-right">
+              <Link
+                to="/job-descriptions"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-semibold shadow-xs transition"
+              >
+                Phê duyệt &amp; Hoàn thiện ↗
+              </Link>
+            </td>
+          </tr>
         ))}
-      </section>
-
-      {notice && (
-        <p role="status" className="hrmc-notice">
-          {notice}
-        </p>
-      )}
-      {query.isError && (
-        <p role="alert" className="hrmc-error">
-          Không tải được dữ liệu điều phối.{' '}
-          <button type="button" onClick={refresh}>
-            Thử lại
-          </button>
-        </p>
-      )}
-      {signals.isError && (
-        <p className="hrmc-error">
-          Chưa đọc được nhật ký quy trình. Vẫn có thể xem hạn tuyển và điều phối
-          HR.
-        </p>
-      )}
-      {!snapshot && query.isLoading && (
-        <p role="status" className="hrmc-message">
-          Đang kiểm tra phiên mở và phân công HR…
-        </p>
-      )}
-
-      {snapshot && activeTab === 'monitoring' && (
-        <MonitoringTab
-          totalPendingCvs={totalPendingCvs}
-          alerts={alerts}
-          sessions={sessions}
-          visible={visible}
-          activeId={activeId}
-          activeSession={activeSession}
-          activeSessionCode={activeSessionCode}
-          mined={mined}
-          onlyAlerts={onlyAlerts}
-          signalsIsFetching={signals.isFetching}
-          signalsIsSuccess={signals.isSuccess}
-          stageChartData={stageChartData}
-          statusDonut={statusDonut}
-          chartTooltip={chartTooltip}
-          onChangeOnlyAlerts={(next) => {
-            setOnlyAlerts(next)
-            setStep('detail')
-          }}
-          onSelectSession={(id) => {
-            setSelected(id)
-            setStep('detail')
-          }}
-          onInvestigate={(id) => {
-            setInvestigated(id)
-            setStep('investigate')
-          }}
-          onHandoff={() => setStep('handoff')}
-          onCompareStaff={() => {
-            setActiveTab('coordination')
-            setTimeout(() => {
-              document
-                .getElementById('hrmc-hr-workload')
-                ?.scrollIntoView({ behavior: 'smooth' })
-            }, 50)
-          }}
-          onOpenExplorer={openExplorer}
-        />
-      )}
-
-      {snapshot && activeTab === 'coordination' && (
-        <CoordinationTab
-          rankedStaff={rankedStaff}
-          staffChartData={staffChartData}
-          staffChartHeight={staffChartHeight}
-          stageLabels={stageLabels}
-          chartTooltip={chartTooltip}
-          suggested={suggested}
-          firstSuggested={firstSuggested}
-          sessions={snapshot.sessions ?? []}
-          transferSession={transferSession}
-          expandedHrs={expandedHrs}
-          onChangeTransferSession={setTransferSession}
-          onOpenHandoff={() => setHandoffOpen(true)}
-          onToggleExpandHr={(hrId) =>
-            setExpandedHrs((ids) =>
-              ids.includes(hrId)
-                ? ids.filter((id) => id !== hrId)
-                : [...ids, hrId],
-            )
-          }
-          onOpenExplorer={() => openExplorer()}
-        />
-      )}
-
-      {activeSession && investigated === activeSession.id && (
-        <OperationsDrawer
-          title="Điều tra bằng AI"
-          subtitle={activeSession.title}
-          open={step === 'investigate'}
-          close={() => setStep('detail')}
-        >
-          <InvestigationPanel
-            key={activeSession.id}
-            coordination
-            focus={activeSession.id}
-            ids={[activeSession.id]}
-            initialStage={
-              mined
-                .get(activeSession.id)
-                ?.stage_signals.find((r) => r.bottleneck)?.stage
-            }
-            peers={(signals.data?.sessions ?? [])
-              .filter(
-                (r) =>
-                  r.id !== activeSession.id &&
-                  r.jd === mined.get(activeSession.id)?.jd,
-              )
-              .map((r) => ({
-                id: r.id,
-                title: `${r.title} · ${r.id.slice(-8)}`,
-              }))}
-            openSession={openExplorer}
-            reviewHandoff={() => setStep('handoff')}
-          />
-        </OperationsDrawer>
-      )}
-
-      {activeSession && step === 'handoff' && (
-        <OperationsDrawer
-          title="Xem phương án bàn giao"
-          subtitle={activeSession.title}
-          close={() => setStep('detail')}
-        >
-          <HandoffPanel
-            key={activeSession.id}
-            sessionId={activeSession.id}
-            onKeep={() => setStep('detail')}
-            onApplied={() => {
-              setNotice(`Đã cập nhật HR phụ trách phiên ${activeSession.title}`)
-              setStep('detail')
-              void query.refetch()
-            }}
-          />
-        </OperationsDrawer>
-      )}
-
-      {transferSession && handoffOpen && (
-        <OperationsDrawer
-          title="Xem phương án bàn giao"
-          close={() => setHandoffOpen(false)}
-        >
-          <HandoffPanel
-            key={transferSession}
-            sessionId={transferSession}
-            onKeep={() => setHandoffOpen(false)}
-            onApplied={() => {
-              setNotice('Đã cập nhật HR phụ trách phiên.')
-              setHandoffOpen(false)
-              void query.refetch()
-            }}
-          />
-        </OperationsDrawer>
-      )}
-    </main>
+      </tbody>
+    </table>
   )
 }

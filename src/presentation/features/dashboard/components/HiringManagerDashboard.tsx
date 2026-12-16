@@ -533,7 +533,7 @@ function ActiveSessionsTable({
           <th>HR phụ trách</th>
           <th>Chỉ tiêu / Tiến độ</th>
           <th>Hồ sơ ứng viên</th>
-          <th>Hạn SLA</th>
+          <th>Hạn</th>
           <th>
             <span className="sr-only">Thao tác</span>
           </th>

@@ -5,7 +5,7 @@ import { gmailError } from '@/infrastructure/services/gmailApi'
 import { toast } from 'sonner'
 
 interface GmailSyncBarProps {
-  onSynced?: () => void
+  canReconnect?: boolean
 }
 
 function formatSyncTime(iso?: string | null): string {
@@ -22,16 +22,21 @@ function formatSyncTime(iso?: string | null): string {
   })
 }
 
-export const GmailSyncBar: FC<GmailSyncBarProps> = ({ onSynced }) => {
+export const GmailSyncBar: FC<GmailSyncBarProps> = ({
+  canReconnect = false,
+}) => {
   const { emailCvRepository } = useRepository()
   const [connection, setConnection] = useState<GmailConnection | null>(null)
   const [loading, setLoading] = useState(true)
   const [connecting, setConnecting] = useState(false)
-  const [syncing, setSyncing] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   const fetchConnection = useCallback(
     async (signal?: AbortSignal) => {
+      if (!emailCvRepository?.connection) {
+        if (!signal?.aborted) setLoading(false)
+        return
+      }
       try {
         setErrorMsg(null)
         const data = await emailCvRepository.connection(signal)
@@ -70,26 +75,6 @@ export const GmailSyncBar: FC<GmailSyncBarProps> = ({ onSynced }) => {
     }
   }
 
-  const handleSync = async () => {
-    setSyncing(true)
-    try {
-      const res = await emailCvRepository.sync(20)
-      const parts = [
-        `Đã quét ${res.messages_scanned} email`,
-        `nhận ${res.imported} CV mới`,
-        `bỏ qua ${res.skipped}`,
-      ]
-      if (res.failed > 0) parts.push(`lỗi ${res.failed}`)
-      toast.success(`${parts.join(' • ')}.`)
-      await fetchConnection()
-      onSynced?.()
-    } catch (err: unknown) {
-      toast.error(gmailError(err))
-    } finally {
-      setSyncing(false)
-    }
-  }
-
   const isConnected = Boolean(
     connection?.connected && !connection?.requires_reconnect,
   )
@@ -98,8 +83,12 @@ export const GmailSyncBar: FC<GmailSyncBarProps> = ({ onSynced }) => {
     connection?.auto_sync?.last_checked_at ||
     null
 
+  if (!canReconnect && (loading || (isConnected && !errorMsg))) {
+    return null
+  }
+
   return (
-    <div className="mb-4 rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
+    <div className="rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-3 min-w-0">
         <div
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
@@ -182,47 +171,42 @@ export const GmailSyncBar: FC<GmailSyncBarProps> = ({ onSynced }) => {
               <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                 {connection?.configured === false
                   ? 'Backend chưa cấu hình thông số Gmail OAuth.'
-                  : 'Kết nối Gmail để tự động nhận và phân loại CV theo phiên.'}
+                  : canReconnect
+                    ? 'Kết nối Gmail để tự động nhận và phân loại CV theo phiên.'
+                    : 'Gmail tuyển dụng đang mất kết nối. Vui lòng thông báo HR Manager để kết nối lại.'}
               </p>
             </>
           )}
         </div>
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
-        {!loading && isConnected ? (
-          <button
-            type="button"
-            disabled={syncing}
-            onClick={handleSync}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-50"
-          >
-            <svg
-              className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`}
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2.2}
+      {canReconnect && !loading && connection?.configured !== false && (
+        <div className="flex items-center gap-2 shrink-0">
+          {!isConnected ? (
+            <button
+              type="button"
+              disabled={connecting}
+              onClick={handleConnect}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-50"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-              />
-            </svg>
-            {syncing ? 'Đang quét mail...' : 'Quét mail mới'}
-          </button>
-        ) : !loading && connection?.configured !== false ? (
-          <button
-            type="button"
-            disabled={connecting}
-            onClick={handleConnect}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-50"
-          >
-            {connecting ? 'Đang chuyển hướng...' : 'Kết nối Gmail'}
-          </button>
-        ) : null}
-      </div>
+              {connecting
+                ? 'Đang chuyển hướng...'
+                : connection?.requires_reconnect
+                  ? 'Kết nối lại Gmail'
+                  : 'Kết nối Gmail'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={connecting}
+              onClick={handleConnect}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] hover:bg-slate-50 dark:hover:bg-[#1A2333] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-xs transition cursor-pointer disabled:opacity-50"
+            >
+              {connecting ? 'Đang chuyển hướng...' : 'Kết nối lại Gmail'}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }

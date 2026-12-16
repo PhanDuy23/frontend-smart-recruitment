@@ -11,6 +11,10 @@ import { getRolePermissions } from '@/shared/permissions'
 import { hmJdApi } from '@/infrastructure/services/hmJdApi'
 import { hrManagerJdApi } from '@/infrastructure/services/hrManagerJdApi'
 import {
+  getMissingJdFieldsForApproval,
+  isValidContactEmail,
+} from '@/presentation/features/job-descriptions/constants'
+import {
   type CreateSessionPayload,
   type RecruitmentSession,
   type SessionFormOptions,
@@ -30,8 +34,8 @@ import UploadCvModal from '@/presentation/components/UploadCvModal'
 import { useSessionCvList } from './hooks/useSessionCvList'
 import {
   CreateSessionModal,
-  GmailSyncBar,
   SessionCardList,
+  SessionCvStatusCharts,
   SessionCvTable,
   SessionDetailBanner,
   SessionDetailModal,
@@ -137,6 +141,8 @@ export default function RecruitmentSessionsPage({
     setCvPageSize,
     sessionCvs,
     totalCvs,
+    statusCounts,
+    isLoadingStatusCounts,
     loadingCvs,
     isFetchingCvs,
     isCvFilterError,
@@ -318,6 +324,7 @@ export default function RecruitmentSessionsPage({
             contact_email: fullJd.contact_email,
             contact_phone: fullJd.contact_phone,
             application_instructions: fullJd.application_instructions,
+            scoring_weights: fullJd.scoring_weights,
             status: fullJd.status,
           }
         : detail.job_description
@@ -431,7 +438,59 @@ export default function RecruitmentSessionsPage({
   }
 
   const handleCreateSessionSubmit = async (payload: CreateSessionPayload) => {
+    let errorToasted = false
     try {
+      const selectedJd = options.jds.find((j) => j.id === payload.jd_id)
+      let autoApproved = false
+
+      if (isHrManager && selectedJd && selectedJd.status === 'COMPLETED') {
+        const jdDetail = await hrManagerJdApi.detail(payload.jd_id)
+        const missing = getMissingJdFieldsForApproval({
+          role: jdDetail.role,
+          level: jdDetail.level,
+          description: jdDetail.description,
+          mustHaveSkillsCount:
+            jdDetail.skills_config?.must_have_skills?.length ?? 0,
+          employmentType:
+            jdDetail.workplace?.employment_type ?? jdDetail.employment_type,
+          workMode: jdDetail.workplace?.work_mode ?? jdDetail.work_mode,
+          workLocation:
+            jdDetail.workplace?.work_location ?? jdDetail.work_location,
+          benefits: jdDetail.benefits,
+          contactEmail:
+            jdDetail.contact_info?.contact_email ?? jdDetail.contact_email,
+          applicationInstructions:
+            jdDetail.contact_info?.application_instructions ??
+            jdDetail.application_instructions,
+        })
+        if (missing.length > 0) {
+          toast.error(
+            `JD chưa đủ thông tin để phê duyệt và mở phiên. Cần bổ sung: ${missing.join(', ')}.`,
+          )
+          errorToasted = true
+          throw new Error('JD_INCOMPLETE')
+        }
+
+        const contactEmail =
+          jdDetail.contact_info?.contact_email ?? jdDetail.contact_email ?? ''
+        if (!isValidContactEmail(contactEmail)) {
+          toast.error('Email liên hệ của JD không đúng định dạng.')
+          errorToasted = true
+          throw new Error('JD_INVALID_EMAIL')
+        }
+
+        await hrManagerJdApi.approve(payload.jd_id)
+        autoApproved = true
+        void queryClient.invalidateQueries({ queryKey: ['hrm-jds'] })
+        void queryClient.invalidateQueries({ queryKey: ['hm-jds'] })
+        void queryClient.invalidateQueries({
+          queryKey: ['hrm-jd-session-summaries'],
+        })
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.sessions.options(),
+        })
+      }
+
       const created = await recruitmentSessionRepository.create(payload)
       void queryClient.invalidateQueries({
         queryKey: queryKeys.operations.snapshot(),
@@ -441,12 +500,16 @@ export default function RecruitmentSessionsPage({
         (prev = []) => [created, ...prev],
       )
       toast.success(
-        `Đã mở phiên tuyển dụng mới #${created.intake_code || created.jd_role} thành công!`,
+        autoApproved
+          ? `Đã phê duyệt JD và mở phiên tuyển dụng #${created.intake_code || created.jd_role} thành công!`
+          : `Đã mở phiên tuyển dụng mới #${created.intake_code || created.jd_role} thành công!`,
       )
     } catch (err: unknown) {
-      toast.error(
-        extractApiErrorMessage(err, 'Không thể tạo phiên tuyển dụng mới.'),
-      )
+      if (!errorToasted) {
+        toast.error(
+          extractApiErrorMessage(err, 'Không thể tạo phiên tuyển dụng mới.'),
+        )
+      }
       throw err
     }
   }
@@ -463,14 +526,6 @@ export default function RecruitmentSessionsPage({
       {/* VIEW 1: SESSION LIST */}
       {!activeSession && (
         <section>
-          {isHrManager && (
-            <GmailSyncBar
-              onSynced={() => {
-                handleRefresh()
-              }}
-            />
-          )}
-
           <SessionFilterBar
             sessionSearch={sessionSearch}
             setSessionSearch={setSessionSearch}
@@ -499,15 +554,6 @@ export default function RecruitmentSessionsPage({
       {/* VIEW 2: ACTIVE SESSION CV LIST */}
       {activeSession && (
         <section className="space-y-4">
-          {isHrManager && (
-            <GmailSyncBar
-              onSynced={() => {
-                handleRefresh()
-                refetchSessionCvs()
-              }}
-            />
-          )}
-
           <SessionDetailBanner
             activeSession={activeSession}
             onOpenJdModal={handleOpenJdModal}
@@ -521,6 +567,12 @@ export default function RecruitmentSessionsPage({
             onChange={handleCvFiltersChange}
             onRefresh={() => refetchSessionCvs()}
             isFetching={isFetchingCvs}
+          />
+
+          <SessionCvStatusCharts
+            selectedStatuses={cvFilters.statuses}
+            statusCounts={statusCounts}
+            loading={isLoadingStatusCounts}
           />
 
           {isCvFilterError && (

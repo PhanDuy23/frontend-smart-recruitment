@@ -25,25 +25,6 @@ import { toast } from 'sonner'
 
 type ArchiveSortBy = 'updated_at' | 'final_score' | 'experience' | 'name'
 
-function ArchiveIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="3" y="4" width="18" height="4" rx="1" />
-      <path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8" />
-      <path d="M10 12h4" />
-    </svg>
-  )
-}
-
 export default function CvArchivePage() {
   const { user } = useAuth()
   const { recruitmentSessionRepository, cvRepository } = useRepository()
@@ -273,51 +254,6 @@ export default function CvArchivePage() {
 
   return (
     <main className="rs-page space-y-4">
-      {/* Header */}
-      <div className="rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 flex items-center justify-center text-amber-700 dark:text-amber-300 shrink-0">
-            <ArchiveIcon />
-          </div>
-          <div>
-            <h1 className="text-lg font-bold text-slate-900 dark:text-white">
-              Kho lưu trữ hồ sơ ứng viên
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Hồ sơ ở trạng thái Lưu trữ từ các phiên bạn phụ trách.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-500 dark:text-slate-400">
-            <strong className="text-slate-800 dark:text-slate-100">
-              {filteredCvs.length}
-            </strong>{' '}
-            hồ sơ
-          </span>
-          <button
-            type="button"
-            disabled={archiveQuery.isFetching}
-            onClick={() => {
-              void sessionsQuery.refetch()
-              void archiveQuery.refetch()
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#1A2333] transition cursor-pointer disabled:opacity-50"
-          >
-            <span>↻</span> Làm mới
-          </button>
-        </div>
-      </div>
-
-      {/* Note about cross-session assignment */}
-      <div className="rounded-xl border border-sky-200/80 dark:border-sky-900/50 bg-sky-50/70 dark:bg-sky-950/25 px-4 py-2.5 text-xs text-sky-800 dark:text-sky-200 flex items-start gap-2">
-        <span className="shrink-0 font-bold">ℹ</span>
-        <span>
-          Có thể khôi phục hồ sơ về phiên gốc; để dùng cho phiên mới, hãy tải CV xuống và tải lên phiên đó.
-        </span>
-      </div>
-
       {/* Filter Toolbar */}
       <div className="rounded-2xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] p-4 shadow-xs flex flex-wrap items-center gap-2.5">
         <div className="relative min-w-[240px] flex-1">
@@ -379,6 +315,18 @@ export default function CvArchivePage() {
             {sortDir === 'asc' ? 'Tăng' : 'Giảm'}
           </button>
         </div>
+
+        <button
+          type="button"
+          disabled={archiveQuery.isFetching}
+          onClick={() => {
+            void sessionsQuery.refetch()
+            void archiveQuery.refetch()
+          }}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#1A2333] transition cursor-pointer disabled:opacity-50"
+        >
+          <span>↻</span> Làm mới
+        </button>
       </div>
 
       {/* Table Panel */}

@@ -1,148 +1,174 @@
-import { type FC } from 'react'
+import { useMemo, useState, type FC } from 'react'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
-import { type OfferStatus, type OfferMetricsData } from '@/domain/models/Offer'
+import { type OfferStatus } from '@/domain/models/Offer'
+import {
+  AdvancedFilterButton,
+  AdvancedFilterDrawer,
+  FilterCheckboxGrid,
+  FilterChipsBar,
+  FilterDrawerSection,
+  SessionFilterSelect,
+  toggleMultiValue,
+  type FilterChipItem,
+  type FilterOptionItem,
+} from '@/presentation/components/modal/AdvancedFilterDrawer'
 
-export type OfferCvStatusFilter = 'INTERVIEW_PASSED' | 'HIRED' | 'ALL'
+export type OfferCvStatusValue = 'INTERVIEW_PASSED' | 'HIRED'
+export type OfferCvStatusFilter = OfferCvStatusValue | 'ALL'
+export type OfferStatusValue = Exclude<OfferStatus, 'ALL'>
 
 export interface OfferFilterBarProps {
   sessions: RecruitmentSession[]
   selectedSessionId: string
   onSelectSessionId: (id: string) => void
-  cvStatusFilter: OfferCvStatusFilter
-  onSelectCvStatusFilter: (status: OfferCvStatusFilter) => void
-  statusFilter: OfferStatus
-  onSelectStatusFilter: (status: OfferStatus) => void
+  cvStatusFilters: OfferCvStatusValue[]
+  onSelectCvStatusFilters: (statuses: OfferCvStatusValue[]) => void
+  statusFilters: OfferStatusValue[]
+  onSelectStatusFilters: (statuses: OfferStatusValue[]) => void
   searchTerm: string
   onSearchTermChange: (term: string) => void
-  metrics: OfferMetricsData
-  cvCounts: { passed: number; hired: number }
   loading: boolean
   onRefresh: () => void
+}
+
+const CV_STATUS_LABELS: Record<OfferCvStatusValue, string> = {
+  INTERVIEW_PASSED: 'Đã đạt phỏng vấn',
+  HIRED: 'Đã tuyển',
+}
+
+const OFFER_STATUS_LABELS: Record<OfferStatusValue, string> = {
+  PENDING_OFFER: 'Chờ thiết lập Offer',
+  OFFER_SET: 'Đã có Offer',
+  OFFER_SENT: 'Đã gửi thư Offer',
+  ACCEPTED: 'Đã tiếp nhận',
+  REJECTED: 'Từ chối',
+  CANCELLED: 'Đã hủy Offer',
 }
 
 export const OfferFilterBar: FC<OfferFilterBarProps> = ({
   sessions,
   selectedSessionId,
   onSelectSessionId,
-  cvStatusFilter,
-  onSelectCvStatusFilter,
-  statusFilter,
-  onSelectStatusFilter,
+  cvStatusFilters,
+  onSelectCvStatusFilters,
+  statusFilters,
+  onSelectStatusFilters,
   searchTerm,
   onSearchTermChange,
-  metrics,
-  cvCounts,
   loading,
   onRefresh,
 }) => {
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
+  const [draftSessionId, setDraftSessionId] = useState(selectedSessionId)
+  const [draftCvStatuses, setDraftCvStatuses] =
+    useState<OfferCvStatusValue[]>(cvStatusFilters)
+  const [draftOfferStatuses, setDraftOfferStatuses] =
+    useState<OfferStatusValue[]>(statusFilters)
+
+  const openDrawer = () => {
+    setDraftSessionId(selectedSessionId)
+    setDraftCvStatuses(cvStatusFilters)
+    setDraftOfferStatuses(statusFilters)
+    setIsDrawerOpen(true)
+  }
+
+  const applyDrawer = () => {
+    onSelectSessionId(draftSessionId)
+    onSelectCvStatusFilters(draftCvStatuses)
+    onSelectStatusFilters(draftOfferStatuses)
+    setIsDrawerOpen(false)
+  }
+
+  const chips = useMemo<FilterChipItem[]>(() => {
+    const items: FilterChipItem[] = []
+    if (selectedSessionId && selectedSessionId !== 'ALL') {
+      const found = sessions.find((s) => s.id === selectedSessionId)
+      const label = found
+        ? `#${found.intake_code || found.jd_role}`
+        : selectedSessionId.slice(0, 8)
+      items.push({
+        key: 'session',
+        label: `Phiên: ${label}`,
+        onRemove: () => onSelectSessionId('ALL'),
+      })
+    }
+    for (const status of cvStatusFilters) {
+      items.push({
+        key: `cv-status-${status}`,
+        label: `Hồ sơ: ${CV_STATUS_LABELS[status]}`,
+        onRemove: () =>
+          onSelectCvStatusFilters(cvStatusFilters.filter((s) => s !== status)),
+      })
+    }
+    for (const status of statusFilters) {
+      items.push({
+        key: `offer-status-${status}`,
+        label: `Offer: ${OFFER_STATUS_LABELS[status]}`,
+        onRemove: () =>
+          onSelectStatusFilters(statusFilters.filter((s) => s !== status)),
+      })
+    }
+    return items
+  }, [
+    selectedSessionId,
+    sessions,
+    cvStatusFilters,
+    statusFilters,
+    onSelectSessionId,
+    onSelectCvStatusFilters,
+    onSelectStatusFilters,
+  ])
+
+  const cvStatusOptions: FilterOptionItem<OfferCvStatusValue>[] = [
+    {
+      value: 'INTERVIEW_PASSED',
+      label: CV_STATUS_LABELS.INTERVIEW_PASSED,
+    },
+    {
+      value: 'HIRED',
+      label: CV_STATUS_LABELS.HIRED,
+    },
+  ]
+
+  const offerStatusOptions: FilterOptionItem<OfferStatusValue>[] = [
+    {
+      value: 'PENDING_OFFER',
+      label: OFFER_STATUS_LABELS.PENDING_OFFER,
+    },
+    {
+      value: 'OFFER_SET',
+      label: OFFER_STATUS_LABELS.OFFER_SET,
+    },
+    {
+      value: 'OFFER_SENT',
+      label: OFFER_STATUS_LABELS.OFFER_SENT,
+    },
+    {
+      value: 'ACCEPTED',
+      label: OFFER_STATUS_LABELS.ACCEPTED,
+    },
+    {
+      value: 'REJECTED',
+      label: OFFER_STATUS_LABELS.REJECTED,
+    },
+    {
+      value: 'CANCELLED',
+      label: OFFER_STATUS_LABELS.CANCELLED,
+    },
+  ]
+
   return (
     <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-xs mb-6 dark:border-[#222E42] dark:bg-[#131926]">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* Session Selector */}
-        <div className="flex items-center gap-2 min-w-[240px] flex-1 max-w-sm">
-          <span className="text-xs font-semibold text-stone-600 dark:text-slate-300 shrink-0">
-            Phiên:
-          </span>
-          <select
-            value={selectedSessionId}
-            onChange={(e) => onSelectSessionId(e.target.value)}
-            className="w-full rounded-xl border border-stone-200 bg-white py-2 pl-3 pr-8 text-xs font-semibold text-stone-800 shadow-xs transition hover:border-stone-300 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:[color-scheme:dark] cursor-pointer"
-          >
-            <option
-              value=""
-              className="bg-white text-stone-500 dark:bg-[#131926] dark:text-slate-400"
-            >
-              -- Chọn phiên tuyển dụng --
-            </option>
-            <option
-              value="ALL"
-              className="bg-white text-stone-900 dark:bg-[#131926] dark:text-slate-100"
-            >
-              Tất cả phiên tuyển dụng ({sessions.length})
-            </option>
-            {sessions.map((s) => (
-              <option
-                key={s.id}
-                value={s.id}
-                className="bg-white text-stone-900 dark:bg-[#131926] dark:text-slate-100"
-              >
-                #{s.intake_code || s.jd_role} - {s.jd_role || 'Vị trí'} (
-                {s.status === 'OPEN' ? 'Mở' : 'Đóng'})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* CV Status Filter (Default: Đã đạt phỏng vấn) */}
-        <div className="flex items-center gap-2 min-w-[190px] flex-1 max-w-xs">
-          <span className="text-xs font-semibold text-stone-600 dark:text-slate-300 shrink-0">
-            Hồ sơ:
-          </span>
-          <select
-            aria-label="Lọc trạng thái hồ sơ"
-            value={cvStatusFilter}
-            onChange={(e) =>
-              onSelectCvStatusFilter(e.target.value as OfferCvStatusFilter)
-            }
-            disabled={!selectedSessionId}
-            className="w-full rounded-xl border border-stone-200 bg-white py-2 pl-3 pr-8 text-xs font-semibold text-stone-800 shadow-xs transition hover:border-stone-300 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:[color-scheme:dark] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <option value="INTERVIEW_PASSED">
-              Đã đạt phỏng vấn ({selectedSessionId ? cvCounts.passed : 0})
-            </option>
-            <option value="HIRED">
-              Đã tuyển ({selectedSessionId ? cvCounts.hired : 0})
-            </option>
-            <option value="ALL">
-              Tất cả ({selectedSessionId ? metrics.total : 0})
-            </option>
-          </select>
-        </div>
-
-        {/* Status Select Filter */}
-        <div className="flex items-center gap-2 min-w-[200px] flex-1 max-w-xs">
-          <span className="text-xs font-semibold text-stone-600 dark:text-slate-300 shrink-0">
-            Offer:
-          </span>
-          <select
-            value={statusFilter}
-            onChange={(e) => onSelectStatusFilter(e.target.value as OfferStatus)}
-            disabled={!selectedSessionId}
-            className="w-full rounded-xl border border-stone-200 bg-white py-2 pl-3 pr-8 text-xs font-semibold text-stone-800 shadow-xs transition hover:border-stone-300 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:[color-scheme:dark] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <option value="ALL">
-              Tất cả ({selectedSessionId ? metrics.total : 0})
-            </option>
-            <option value="PENDING_OFFER">
-              Chờ thiết lập Offer ({selectedSessionId ? metrics.pending : 0})
-            </option>
-            <option value="OFFER_SET">
-              Đã có Offer ({selectedSessionId ? metrics.set : 0})
-            </option>
-            <option value="OFFER_SENT">
-              Đã gửi thư Offer ({selectedSessionId ? metrics.sent : 0})
-            </option>
-            <option value="ACCEPTED">
-              Đã tiếp nhận ({selectedSessionId ? metrics.accepted : 0})
-            </option>
-            <option value="REJECTED">
-              Từ chối ({selectedSessionId ? metrics.rejected : 0})
-            </option>
-            <option value="CANCELLED">
-              Đã hủy Offer ({selectedSessionId ? metrics.cancelled : 0})
-            </option>
-          </select>
-        </div>
-
+      <div className="flex flex-wrap items-center gap-2.5">
         {/* Search Box */}
-        <div className="relative min-w-[220px] flex-1 max-w-sm">
+        <div className="relative min-w-[220px] flex-1">
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => onSearchTermChange(e.target.value)}
             disabled={!selectedSessionId}
             placeholder="Tìm theo tên, email, SĐT, vị trí..."
-            className="w-full rounded-xl border border-stone-200 bg-white py-2 pl-9 pr-3 text-xs font-medium text-stone-800 placeholder-stone-400 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:placeholder-slate-500 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full rounded-xl border border-stone-200 bg-white py-2 pl-9 pr-8 text-xs font-medium text-stone-800 placeholder-stone-400 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:placeholder-slate-500 disabled:opacity-50 disabled:cursor-not-allowed"
           />
           <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 dark:text-slate-500">
             <svg
@@ -163,12 +189,20 @@ export const OfferFilterBar: FC<OfferFilterBarProps> = ({
             <button
               type="button"
               onClick={() => onSearchTermChange('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-stone-400 hover:text-stone-600 dark:hover:text-slate-200"
+              aria-label="Xóa tìm kiếm"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-stone-400 hover:text-stone-600 dark:hover:text-slate-200 cursor-pointer"
             >
               ✕
             </button>
           )}
         </div>
+
+        <AdvancedFilterButton
+          id="offer-advanced-filter-toggle"
+          activeCount={chips.length}
+          isOpen={isDrawerOpen}
+          onClick={openDrawer}
+        />
 
         {/* Refresh Action */}
         <button
@@ -193,6 +227,65 @@ export const OfferFilterBar: FC<OfferFilterBarProps> = ({
           <span>Làm mới</span>
         </button>
       </div>
+
+      <FilterChipsBar
+        chips={chips}
+        onClearAll={() => {
+          onSelectSessionId('ALL')
+          onSelectCvStatusFilters([])
+          onSelectStatusFilters([])
+        }}
+      />
+
+      <AdvancedFilterDrawer
+        isOpen={isDrawerOpen}
+        subtitle="Lọc ứng viên Offer theo phiên, trạng thái hồ sơ và trạng thái Offer"
+        onClose={() => setIsDrawerOpen(false)}
+        onApply={applyDrawer}
+      >
+        <FilterDrawerSection
+          title="Phiên tuyển dụng"
+          hasSelection={Boolean(draftSessionId && draftSessionId !== 'ALL')}
+          onClear={() => setDraftSessionId('ALL')}
+        >
+          <SessionFilterSelect
+            ariaLabel="Chọn phiên tuyển dụng"
+            sessions={sessions}
+            value={draftSessionId}
+            onChange={setDraftSessionId}
+            includeEmptyOption={true}
+            showStatus={true}
+          />
+        </FilterDrawerSection>
+
+        <FilterDrawerSection
+          title="Trạng thái hồ sơ"
+          hasSelection={draftCvStatuses.length > 0}
+          onClear={() => setDraftCvStatuses([])}
+        >
+          <FilterCheckboxGrid
+            options={cvStatusOptions}
+            selected={draftCvStatuses}
+            onToggle={(val) =>
+              setDraftCvStatuses((prev) => toggleMultiValue(prev, val))
+            }
+          />
+        </FilterDrawerSection>
+
+        <FilterDrawerSection
+          title="Trạng thái Offer"
+          hasSelection={draftOfferStatuses.length > 0}
+          onClear={() => setDraftOfferStatuses([])}
+        >
+          <FilterCheckboxGrid
+            options={offerStatusOptions}
+            selected={draftOfferStatuses}
+            onToggle={(val) =>
+              setDraftOfferStatuses((prev) => toggleMultiValue(prev, val))
+            }
+          />
+        </FilterDrawerSection>
+      </AdvancedFilterDrawer>
     </div>
   )
 }

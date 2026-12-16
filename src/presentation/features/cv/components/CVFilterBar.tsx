@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   CV_SORT_FIELDS,
   type CvSortField,
-  type CvStatus,
   type JdCvMatchAggregate,
 } from '@/domain/models/CV'
 import {
@@ -15,7 +14,7 @@ import {
   countAdvancedFilters,
   type CVFilterFormState,
 } from '../cvHelpers'
-import { ChevronDown, Select } from './filter/CvFilterPrimitives'
+import { ChevronDown, StatusMultiSelect } from './filter/CvFilterPrimitives'
 import { CvAdvancedFilterPanel } from './filter/CvAdvancedFilterPanel'
 
 interface CVFilterBarProps {
@@ -114,7 +113,7 @@ export default function CVFilterBar({
       ...draft,
       skills: draft.skills.filter((s) => s.name.trim() !== ''),
       search: value.search,
-      status: value.status,
+      statuses: value.statuses,
       processingStatus: value.processingStatus,
       sortField: value.sortField,
       sortOrder: value.sortOrder,
@@ -143,12 +142,19 @@ export default function CVFilterBar({
         label: `Tìm kiếm: "${value.search}"`,
         clear: { search: '' },
       })
-    if (value.status && value.status !== DEFAULT_FILTER_STATE.status)
+    const statusesChanged =
+      value.statuses.length !== DEFAULT_FILTER_STATE.statuses.length ||
+      value.statuses.some((s) => !DEFAULT_FILTER_STATE.statuses.includes(s))
+    if (statusesChanged) {
       c.push({
-        key: 'status',
-        label: `Trạng thái: ${STATUS_LABELS[value.status]}`,
-        clear: { status: DEFAULT_FILTER_STATE.status },
+        key: 'statuses',
+        label:
+          value.statuses.length === 0
+            ? 'Trạng thái: Tất cả'
+            : `Trạng thái: ${value.statuses.map((s) => STATUS_LABELS[s]).join(', ')}`,
+        clear: { statuses: [...DEFAULT_FILTER_STATE.statuses] },
       })
+    }
     if (value.title)
       c.push({
         key: 'title',
@@ -227,7 +233,7 @@ export default function CVFilterBar({
   return (
     <div className="space-y-3">
       {/* ── Row 1: search + quick filters ── */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 max-w-full">
+      <div className="flex flex-wrap items-center gap-2 max-w-full">
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -293,15 +299,15 @@ export default function CVFilterBar({
           </div>
         </form>
 
-        <Select<CvStatus>
+        <StatusMultiSelect
           id="cv-status-select"
           ariaLabel="Lọc theo trạng thái hồ sơ"
-          value={value.status}
-          defaultValue={DEFAULT_FILTER_STATE.status}
-          onChange={(v) => patch({ status: v })}
+          values={value.statuses}
+          defaultValues={DEFAULT_FILTER_STATE.statuses}
           options={FILTERABLE_CV_STATUSES}
           labels={STATUS_LABELS}
-          className="min-w-[165px] shrink-0"
+          onChange={(next) => patch({ statuses: next })}
+          className="min-w-[185px] shrink-0"
         />
 
         {/* Sort field + aggregate type (for AI Matching) + order */}
@@ -385,7 +391,9 @@ export default function CVFilterBar({
           id="cv-advanced-filter-toggle"
           type="button"
           onClick={() => setIsAdvancedOpen((o) => !o)}
-          className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold shadow-xs transition cursor-pointer shrink-0 ${
+          title="Bộ lọc nâng cao"
+          aria-label="Bộ lọc nâng cao"
+          className={`flex items-center gap-1 rounded-xl border px-2.5 py-2 text-xs font-semibold shadow-xs transition cursor-pointer shrink-0 ${
             isAdvancedOpen || advancedCount
               ? 'border-emerald-600 dark:border-emerald-500 bg-emerald-600 text-white hover:bg-emerald-700'
               : 'border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#1A2333]'
@@ -404,9 +412,8 @@ export default function CVFilterBar({
               d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
             />
           </svg>
-          Bộ lọc nâng cao
           {advancedCount > 0 && (
-            <span className="ml-0.5 rounded-full bg-amber-400 px-1.5 text-[10px] font-bold text-slate-900">
+            <span className="rounded-full bg-amber-400 px-1.5 text-[10px] font-bold text-slate-900">
               {advancedCount}
             </span>
           )}
@@ -442,7 +449,6 @@ export default function CVFilterBar({
           errors={errors}
           hasErrors={hasErrors}
           onPatchDraft={patchDraft}
-          onResetDraft={() => setDraft({ ...DEFAULT_FILTER_STATE })}
           onClose={() => setIsAdvancedOpen(false)}
           onApply={applyDraft}
         />

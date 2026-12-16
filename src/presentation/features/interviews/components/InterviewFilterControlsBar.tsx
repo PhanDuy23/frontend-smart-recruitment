@@ -1,32 +1,42 @@
-import type { FC } from 'react'
+import { useMemo, useState, type FC } from 'react'
 import type { RecruitmentSession } from '@/domain/models/RecruitmentSession'
+import {
+  AdvancedFilterButton,
+  AdvancedFilterDrawer,
+  FilterCheckboxGrid,
+  FilterChipsBar,
+  FilterDrawerSection,
+  SessionFilterSelect,
+  toggleMultiValue,
+  type FilterChipItem,
+  type FilterOptionItem,
+} from '@/presentation/components/modal/AdvancedFilterDrawer'
 
-export type InterviewStatusTab =
-  | 'ALL'
+export type InterviewStatusValue =
   | 'PENDING_APPROVAL'
   | 'WAITING_SCHEDULE'
   | 'SCHEDULED'
   | 'INTERVIEWED'
 
-export interface InterviewPipelineMetrics {
-  total: number
-  pendingApproval: number
-  waitingSchedule: number
-  scheduled: number
-  interviewed: number
-}
+export type InterviewStatusTab = 'ALL' | InterviewStatusValue
 
 export interface InterviewFilterControlsBarProps {
   sessions: RecruitmentSession[]
   selectedSessionId: string
-  statusFilter: InterviewStatusTab
+  statusFilters: InterviewStatusValue[]
   searchTerm: string
   loading: boolean
-  metrics: InterviewPipelineMetrics
   onChangeSessionId: (id: string) => void
-  onChangeStatusFilter: (tab: InterviewStatusTab) => void
+  onChangeStatusFilters: (tabs: InterviewStatusValue[]) => void
   onChangeSearchTerm: (term: string) => void
   onRefresh: () => void
+}
+
+const INTERVIEW_STATUS_LABELS: Record<InterviewStatusValue, string> = {
+  PENDING_APPROVAL: 'Chờ duyệt',
+  WAITING_SCHEDULE: 'Chờ đặt lịch',
+  SCHEDULED: 'Đã đặt lịch',
+  INTERVIEWED: 'Đã phỏng vấn',
 }
 
 export const InterviewFilterControlsBar: FC<
@@ -34,113 +44,92 @@ export const InterviewFilterControlsBar: FC<
 > = ({
   sessions,
   selectedSessionId,
-  statusFilter,
+  statusFilters,
   searchTerm,
   loading,
-  metrics,
   onChangeSessionId,
-  onChangeStatusFilter,
+  onChangeStatusFilters,
   onChangeSearchTerm,
   onRefresh,
 }) => {
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
+  const [draftSessionId, setDraftSessionId] = useState(selectedSessionId)
+  const [draftStatuses, setDraftStatuses] =
+    useState<InterviewStatusValue[]>(statusFilters)
+
+  const openDrawer = () => {
+    setDraftSessionId(selectedSessionId)
+    setDraftStatuses(statusFilters)
+    setIsDrawerOpen(true)
+  }
+
+  const applyDrawer = () => {
+    onChangeSessionId(draftSessionId)
+    onChangeStatusFilters(draftStatuses)
+    setIsDrawerOpen(false)
+  }
+
+  const chips = useMemo<FilterChipItem[]>(() => {
+    const items: FilterChipItem[] = []
+    if (selectedSessionId && selectedSessionId !== 'ALL') {
+      const found = sessions.find((s) => s.id === selectedSessionId)
+      const label = found
+        ? `#${found.intake_code || found.jd_role}`
+        : selectedSessionId.slice(0, 8)
+      items.push({
+        key: 'session',
+        label: `Phiên: ${label}`,
+        onRemove: () => onChangeSessionId('ALL'),
+      })
+    }
+    for (const status of statusFilters) {
+      items.push({
+        key: `status-${status}`,
+        label: `Trạng thái: ${INTERVIEW_STATUS_LABELS[status]}`,
+        onRemove: () =>
+          onChangeStatusFilters(statusFilters.filter((s) => s !== status)),
+      })
+    }
+    return items
+  }, [
+    selectedSessionId,
+    sessions,
+    statusFilters,
+    onChangeSessionId,
+    onChangeStatusFilters,
+  ])
+
+  const statusOptions: FilterOptionItem<InterviewStatusValue>[] = [
+    {
+      value: 'PENDING_APPROVAL',
+      label: INTERVIEW_STATUS_LABELS.PENDING_APPROVAL,
+    },
+    {
+      value: 'WAITING_SCHEDULE',
+      label: INTERVIEW_STATUS_LABELS.WAITING_SCHEDULE,
+    },
+    {
+      value: 'SCHEDULED',
+      label: INTERVIEW_STATUS_LABELS.SCHEDULED,
+    },
+    {
+      value: 'INTERVIEWED',
+      label: INTERVIEW_STATUS_LABELS.INTERVIEWED,
+    },
+  ]
+
   return (
     <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-xs mb-6 dark:border-[#222E42] dark:bg-[#131926]">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* Session Selector */}
-        <div className="flex items-center gap-2 min-w-[240px] flex-1 max-w-sm">
-          <span className="text-xs font-semibold text-stone-600 dark:text-slate-300 shrink-0">
-            Phiên:
-          </span>
-          <select
-            value={selectedSessionId}
-            onChange={(e) => onChangeSessionId(e.target.value)}
-            style={{ colorScheme: 'dark' }}
-            className="w-full rounded-xl border border-stone-200 bg-white py-2 pl-3 pr-8 text-xs font-semibold text-stone-800 shadow-xs transition hover:border-stone-300 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:[color-scheme:dark] cursor-pointer"
-          >
-            <option
-              value=""
-              className="bg-white text-stone-500 dark:bg-[#131926] dark:text-slate-400"
-            >
-              -- Chọn phiên tuyển dụng --
-            </option>
-            <option
-              value="ALL"
-              className="bg-white text-stone-900 dark:bg-[#131926] dark:text-slate-100"
-            >
-              Tất cả phiên tuyển dụng ({sessions.length})
-            </option>
-            {sessions.map((s) => (
-              <option
-                key={s.id}
-                value={s.id}
-                className="bg-white text-stone-900 dark:bg-[#131926] dark:text-slate-100"
-              >
-                #{s.intake_code || s.jd_role} - {s.jd_role || 'Vị trí'} (
-                {s.status === 'OPEN' ? 'Mở' : 'Đóng'})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Status Select Filter (như phiên) */}
-        <div className="flex items-center gap-2 min-w-[200px] flex-1 max-w-xs">
-          <span className="text-xs font-semibold text-stone-600 dark:text-slate-300 shrink-0">
-            Trạng thái:
-          </span>
-          <select
-            value={statusFilter}
-            onChange={(e) =>
-              onChangeStatusFilter(e.target.value as InterviewStatusTab)
-            }
-            disabled={!selectedSessionId}
-            style={{ colorScheme: 'dark' }}
-            className="w-full rounded-xl border border-stone-200 bg-white py-2 pl-3 pr-8 text-xs font-semibold text-stone-800 shadow-xs transition hover:border-stone-300 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:[color-scheme:dark] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <option
-              value="ALL"
-              className="bg-white text-stone-900 dark:bg-[#131926] dark:text-slate-100"
-            >
-              Tất cả trạng thái {selectedSessionId ? `(${metrics.total})` : ''}
-            </option>
-            <option
-              value="PENDING_APPROVAL"
-              className="bg-white text-stone-900 dark:bg-[#131926] dark:text-slate-100"
-            >
-              Chờ duyệt{' '}
-              {selectedSessionId ? `(${metrics.pendingApproval})` : ''}
-            </option>
-            <option
-              value="WAITING_SCHEDULE"
-              className="bg-white text-stone-900 dark:bg-[#131926] dark:text-slate-100"
-            >
-              Chờ đặt lịch{' '}
-              {selectedSessionId ? `(${metrics.waitingSchedule})` : ''}
-            </option>
-            <option
-              value="SCHEDULED"
-              className="bg-white text-stone-900 dark:bg-[#131926] dark:text-slate-100"
-            >
-              Đã đặt lịch {selectedSessionId ? `(${metrics.scheduled})` : ''}
-            </option>
-            <option
-              value="INTERVIEWED"
-              className="bg-white text-stone-900 dark:bg-[#131926] dark:text-slate-100"
-            >
-              Đã phỏng vấn{' '}
-              {selectedSessionId ? `(${metrics.interviewed})` : ''}
-            </option>
-          </select>
-        </div>
-
+      <div className="flex flex-wrap items-center gap-2.5">
         {/* Search Box */}
-        <div className="relative min-w-[220px] flex-1 max-w-sm">
+        <div className="relative min-w-[220px] flex-1">
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => onChangeSearchTerm(e.target.value)}
             disabled={!selectedSessionId}
             placeholder="Tìm theo tên, email, SĐT, vị trí..."
-            className="w-full rounded-xl border border-stone-200 bg-white py-2 pl-9 pr-3 text-xs font-medium text-stone-800 placeholder-stone-400 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:placeholder-slate-500 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full rounded-xl border border-stone-200 bg-white py-2 pl-9 pr-8 text-xs font-medium text-stone-800 placeholder-stone-400 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:placeholder-slate-500 disabled:opacity-50 disabled:cursor-not-allowed"
           />
           <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 dark:text-slate-500">
             <svg
@@ -161,12 +150,20 @@ export const InterviewFilterControlsBar: FC<
             <button
               type="button"
               onClick={() => onChangeSearchTerm('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-stone-400 hover:text-stone-600 dark:hover:text-slate-200"
+              aria-label="Xóa tìm kiếm"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-stone-400 hover:text-stone-600 dark:hover:text-slate-200 cursor-pointer"
             >
               ✕
             </button>
           )}
         </div>
+
+        <AdvancedFilterButton
+          id="interview-advanced-filter-toggle"
+          activeCount={chips.length}
+          isOpen={isDrawerOpen}
+          onClick={openDrawer}
+        />
 
         {/* Refresh Action */}
         <button
@@ -191,6 +188,50 @@ export const InterviewFilterControlsBar: FC<
           <span>Làm mới</span>
         </button>
       </div>
+
+      <FilterChipsBar
+        chips={chips}
+        onClearAll={() => {
+          onChangeSessionId('ALL')
+          onChangeStatusFilters([])
+        }}
+      />
+
+      <AdvancedFilterDrawer
+        isOpen={isDrawerOpen}
+        subtitle="Lọc ứng viên phỏng vấn theo phiên tuyển dụng và trạng thái"
+        onClose={() => setIsDrawerOpen(false)}
+        onApply={applyDrawer}
+      >
+        <FilterDrawerSection
+          title="Phiên tuyển dụng"
+          hasSelection={Boolean(draftSessionId && draftSessionId !== 'ALL')}
+          onClear={() => setDraftSessionId('ALL')}
+        >
+          <SessionFilterSelect
+            ariaLabel="Chọn phiên tuyển dụng"
+            sessions={sessions}
+            value={draftSessionId}
+            onChange={setDraftSessionId}
+            includeEmptyOption={true}
+            showStatus={true}
+          />
+        </FilterDrawerSection>
+
+        <FilterDrawerSection
+          title="Trạng thái phỏng vấn"
+          hasSelection={draftStatuses.length > 0}
+          onClear={() => setDraftStatuses([])}
+        >
+          <FilterCheckboxGrid
+            options={statusOptions}
+            selected={draftStatuses}
+            onToggle={(val) =>
+              setDraftStatuses((prev) => toggleMultiValue(prev, val))
+            }
+          />
+        </FilterDrawerSection>
+      </AdvancedFilterDrawer>
     </div>
   )
 }
