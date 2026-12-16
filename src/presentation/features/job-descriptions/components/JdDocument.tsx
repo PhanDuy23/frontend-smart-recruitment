@@ -7,8 +7,10 @@ import type {
   MustHaveSkillDTO,
   NiceToHaveSkillDTO,
   ScoringWeightsDTO,
+  SkillOrGroupDTO,
   WorkMode,
 } from '@/domain/models/HmJd'
+import { formatOrBranchSkills } from '../skillOrGroupHelpers'
 import {
   SCORING_WEIGHT_FIELDS,
   degreeLabels,
@@ -76,6 +78,7 @@ export interface JdDocumentDraft {
   max_experience_months?: number | null
   must_have_skills?: MustHaveSkillDTO[]
   nice_to_have_skills?: NiceToHaveSkillDTO[]
+  skill_or_groups?: SkillOrGroupDTO[]
   skills?: string[]
   domains?: string[]
   technical_focus?: string[]
@@ -124,6 +127,8 @@ export default function JdDocument({
     draft.must_have_skills ?? jd?.skills_config?.must_have_skills ?? []
   const niceToHave =
     draft.nice_to_have_skills ?? jd?.skills_config?.nice_to_have_skills ?? []
+  const skillOrGroups =
+    draft.skill_or_groups ?? jd?.skills_config?.skill_or_groups ?? []
   const domains = draft.domains ?? jd?.domains ?? []
   const technicalFocus = draft.technical_focus ?? jd?.technical_focus ?? []
   const education = draft.education ?? jd?.education
@@ -253,6 +258,25 @@ export default function JdDocument({
             </div>
           ) : (
             <p className="jd-doc-placeholder">Chưa bổ sung kỹ năng bắt buộc</p>
+          )}
+
+          {skillOrGroups.length > 0 && (
+            <div className="mt-3 space-y-2">
+              <p className="font-semibold text-xs uppercase tracking-wide opacity-75">
+                Nhóm kỹ năng OR (đạt một nhánh / nhóm)
+              </p>
+              <ul>
+                {skillOrGroups.map((group, idx) => (
+                  <li key={`${group.group_name}-${idx}`}>
+                    <strong>{group.group_name}:</strong>{' '}
+                    {group.options
+                      .map(formatOrBranchSkills)
+                      .filter(Boolean)
+                      .join(' — hoặc — ')}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
           {niceToHave.length > 0 && (

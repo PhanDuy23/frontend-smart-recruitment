@@ -6,6 +6,7 @@ import {
   type DecimalValue,
   type Gender,
   type JdCvMatchAggregate,
+  type ScorePenaltyDetail,
   type SortOrder,
 } from '@/domain/models/CV'
 
@@ -36,6 +37,40 @@ export const PROCESSING_STATUS_LABELS: Record<CvProcessingStatus, string> = {
   completed: 'Hoàn tất',
   failed: 'Thất bại',
   review_required: 'Cần kiểm tra',
+}
+
+export function isCvProcessingFailed(cv: {
+  processing_status?: string | null
+  primary_file?: { processing_status?: string | null } | null
+  files?: { processing_status?: string | null }[] | null
+}): boolean {
+  const normalized = (status?: string | null) =>
+    (status || '').trim().toLowerCase()
+  if (normalized(cv.processing_status) === 'failed') return true
+  if (normalized(cv.primary_file?.processing_status) === 'failed') return true
+  return (
+    cv.files?.some((f) => normalized(f.processing_status) === 'failed') ??
+    false
+  )
+}
+
+export function getCvProcessingErrorReason(cv: {
+  error_reason?: string | null
+  primary_file?: { error_reason?: string | null } | null
+  files?: { processing_status?: string | null; error_reason?: string | null }[] | null
+}): string | null {
+  const pick = (value?: string | null) => value?.trim() || null
+  const fromCv = pick(cv.error_reason)
+  if (fromCv) return fromCv
+  const fromPrimary = pick(cv.primary_file?.error_reason)
+  if (fromPrimary) return fromPrimary
+  for (const file of cv.files ?? []) {
+    if ((file.processing_status || '').toLowerCase() === 'failed') {
+      const fromFile = pick(file.error_reason)
+      if (fromFile) return fromFile
+    }
+  }
+  return null
 }
 
 export const GENDER_LABELS: Record<Gender, string> = {
@@ -262,14 +297,66 @@ export const resolveCvPositionLabel = (
   return role || null
 }
 
-/** Prefer pre-penalty weighted score when breakdown is available, falling back to final_score. */
+const penaltyAmount = (value?: number | null) => {
+  const n = Number(value ?? 0)
+  return Number.isFinite(n) ? n : 0
+}
+
+/** Sum of numeric fields in `score.penalty`. */
+export function getScorePenaltyTotal(
+  penalty?: ScorePenaltyDetail | null,
+): number {
+  if (!penalty) return 0
+  return (
+    penaltyAmount(penalty.missing_must_have_penalty) +
+    penaltyAmount(penalty.exp_range_penalty) +
+    penaltyAmount(penalty.hard_constraint_penalty) +
+    penaltyAmount(penalty.job_hopping_penalty) +
+    penaltyAmount(penalty.employment_gap_penalty) +
+    penaltyAmount(penalty.keyword_stuffing_penalty)
+  )
+}
+
+export function hasScorePenaltyDetail(
+  penalty?: ScorePenaltyDetail | null,
+): boolean {
+  return getScorePenaltyTotal(penalty) > 0.0001
+}
+
+/**
+ * Penalty / tech labels like `or:Backend Stack` = missing an entire OR skill group,
+ * not each language in the group.
+ */
+export function formatScoringSkillRef(label: string): string {
+  const trimmed = label.trim()
+  if (!trimmed) return trimmed
+  if (trimmed.toLowerCase().startsWith('or:')) {
+    const name = trimmed.slice(3).trim() || trimmed
+    return `Nhóm OR «${name}» (thiếu cả nhóm — cần đạt ít nhất một nhánh)`
+  }
+  return trimmed
+}
+
+export function formatScoringSkillRefList(labels: string[]): string {
+  return labels.map(formatScoringSkillRef).join(', ')
+}
+
+/** Humanize `or:…` tokens inside free-text scoring reasons. */
+export function formatScoringReasonText(text: string): string {
+  return text.replace(
+    /\bor:([^\s,;]+)/gi,
+    (_, name: string) => `nhóm OR «${name.trim()}»`,
+  )
+}
+
+/** List/badge score: `score.final_score` (sau penalty), fallback top-level `final_score`. */
 export const getDisplayCvScore = (
   cv?: {
-    score?: { weighted_sum?: number | null; final_score?: number | null } | null
+    score?: { final_score?: number | null } | null
     final_score?: number | null
   } | null,
 ): number | null => {
-  const raw = cv?.score?.weighted_sum ?? cv?.score?.final_score ?? cv?.final_score
+  const raw = cv?.score?.final_score ?? cv?.final_score
   if (raw === null || raw === undefined) return null
   const num = Number(raw)
   return Number.isFinite(num) ? num : null

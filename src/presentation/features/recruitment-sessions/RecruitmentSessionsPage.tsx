@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  recruitmentSessionDetailRoute,
+  recruitmentSessionsIndexRoute,
+} from '@/shared/recruitmentSessionRoutes'
 import { queryKeys } from '@/shared/queryKeys'
 import {
   CV_LIST_GC_TIME,
@@ -20,7 +25,7 @@ import {
   type SessionFormOptions,
   type SessionJdDetail,
 } from '@/domain/models/RecruitmentSession'
-import { type CVDetail } from '@/domain/models/CV'
+import { type CVDetail, type CvStatus } from '@/domain/models/CV'
 import CVFilterBar from '@/presentation/features/cv/components/CVFilterBar'
 import CVDetailModal from '@/presentation/features/cv/components/CVDetailModal'
 import { JdCvMatchModal } from '@/presentation/features/cv/components/JdCvMatchModal'
@@ -35,7 +40,6 @@ import { useSessionCvList } from './hooks/useSessionCvList'
 import {
   CreateSessionModal,
   SessionCardList,
-  SessionCvStatusCharts,
   SessionCvTable,
   SessionDetailBanner,
   SessionDetailModal,
@@ -49,8 +53,9 @@ export default function RecruitmentSessionsPage({
   initialHrId,
 }: { initialSessionId?: string; initialHrId?: string } = {}) {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { recruitmentSessionRepository } = useRepository()
+  const { recruitmentSessionRepository, cvRepository } = useRepository()
 
   const perms = getRolePermissions(user?.role)
   const isHrManager = perms.isHrManager
@@ -119,13 +124,7 @@ export default function RecruitmentSessionsPage({
     hrs: [],
   }
 
-  // Active Session for CV List View
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(
-    initialSessionId ?? null,
-  )
-  useEffect(() => {
-    setActiveSessionId(initialSessionId ?? null)
-  }, [initialSessionId])
+  const activeSessionId = initialSessionId ?? null
   const activeSession = useMemo(
     () => sessions.find((s) => s.id === activeSessionId) || null,
     [sessions, activeSessionId],
@@ -141,8 +140,6 @@ export default function RecruitmentSessionsPage({
     setCvPageSize,
     sessionCvs,
     totalCvs,
-    statusCounts,
-    isLoadingStatusCounts,
     loadingCvs,
     isFetchingCvs,
     isCvFilterError,
@@ -235,12 +232,15 @@ export default function RecruitmentSessionsPage({
   // Handlers
   const handleOpenSessionCvs = (sessionId: string) => {
     resetCvFilters()
-    setActiveSessionId(sessionId)
+    void navigate({
+      to: recruitmentSessionDetailRoute,
+      params: { sessionId },
+    })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const handleBackToSessions = () => {
-    setActiveSessionId(null)
+    void navigate({ to: recruitmentSessionsIndexRoute })
   }
 
   const handleRefresh = () => {
@@ -569,12 +569,6 @@ export default function RecruitmentSessionsPage({
             isFetching={isFetchingCvs}
           />
 
-          <SessionCvStatusCharts
-            selectedStatuses={cvFilters.statuses}
-            statusCounts={statusCounts}
-            loading={isLoadingStatusCounts}
-          />
-
           {isCvFilterError && (
             <div className="flex items-center justify-between rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/40 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-300">
               <span>
@@ -620,6 +614,12 @@ export default function RecruitmentSessionsPage({
             onOpenJdMatchModal={(cv) => setJdMatchCv(cv)}
             onOpenOcrReview={(cv) => setReviewingOcrCv(cv)}
             onOpenStatusModal={(cvs) => setStatusModalCvs(cvs)}
+            onCvStatusChange={async (cv, status: CvStatus) => {
+              await cvRepository.updateCvStatus(cv.id, status)
+              applyCvChangeLocally([cv.id], status)
+              void sessionsQuery.refetch()
+            }}
+            statusStage="screening"
             readOnly={isHiringManager}
           />
         </section>

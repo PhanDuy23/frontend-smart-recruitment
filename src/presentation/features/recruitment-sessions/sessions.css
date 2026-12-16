@@ -612,6 +612,232 @@
   background: #fafcff;
 }
 
+/* Session CV list table — density, summary/error, processing pills */
+.rs-session-cv-table {
+  table-layout: fixed;
+}
+
+.rs-session-cv-table th,
+.rs-session-cv-table td {
+  vertical-align: top;
+}
+
+.rs-session-cv-table .rs-session-cv-col-summary,
+.rs-session-cv-table .rs-session-cv-cell--summary {
+  width: 28%;
+  min-width: 200px;
+}
+
+.rs-session-cv-table .rs-session-cv-cell--candidate {
+  width: 22%;
+  min-width: 180px;
+}
+
+.rs-session-cv-row--failed td {
+  background: linear-gradient(
+    90deg,
+    rgba(254, 242, 242, 0.55) 0%,
+    rgba(255, 255, 255, 0) 42%
+  );
+}
+
+.rs-session-cv-row--failed:hover td {
+  background: linear-gradient(
+    90deg,
+    rgba(254, 226, 226, 0.65) 0%,
+    rgba(250, 252, 255, 1) 48%
+  );
+}
+
+.rs-session-cv-candidate-name {
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: #0f172a;
+  line-height: 1.35;
+  transition: color 0.15s ease;
+}
+
+.rs-session-cv-row:hover .rs-session-cv-candidate-name {
+  color: #059669;
+}
+
+.rs-session-cv-candidate-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: #64748b;
+  max-width: 260px;
+}
+
+.rs-session-cv-meta-sep {
+  opacity: 0.55;
+  user-select: none;
+}
+
+.rs-session-cv-interview-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #0f766e;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+}
+
+.rs-session-cv-summary {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: #475569;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.rs-session-cv-summary-empty {
+  font-size: 11px;
+  font-style: italic;
+  color: #94a3b8;
+}
+
+.rs-session-cv-error {
+  padding: 8px 9px;
+  border-radius: 10px;
+  border: 1px solid #fecdd3;
+  background: linear-gradient(135deg, #fff1f2 0%, #ffffff 70%);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04);
+}
+
+.rs-session-cv-error-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #be123c;
+  margin-bottom: 4px;
+}
+
+.rs-session-cv-error-text {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  font-weight: 500;
+  color: #9f1239;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.rs-session-cv-proc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px 4px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.rs-session-cv-proc-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.rs-session-cv-proc--pending {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+.rs-session-cv-proc--pending .rs-session-cv-proc-dot {
+  background: #3b82f6;
+}
+
+.rs-session-cv-proc--processing {
+  background: #ecfeff;
+  color: #0e7490;
+  border-color: #a5f3fc;
+}
+.rs-session-cv-proc--processing .rs-session-cv-proc-dot {
+  background: #06b6d4;
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.22);
+}
+
+.rs-session-cv-proc--completed {
+  background: #f0fdf4;
+  color: #15803d;
+  border-color: #bbf7d0;
+}
+.rs-session-cv-proc--completed .rs-session-cv-proc-dot {
+  background: #22c55e;
+}
+
+.rs-session-cv-proc--failed {
+  background: #fff1f2;
+  color: #be123c;
+  border-color: #fecdd3;
+}
+.rs-session-cv-proc--failed .rs-session-cv-proc-dot {
+  background: #f43f5e;
+}
+
+.rs-session-cv-proc--review {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
+}
+.rs-session-cv-proc--review .rs-session-cv-proc-dot {
+  background: #f59e0b;
+}
+
+.rs-session-cv-status-select {
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  padding: 6px 28px 6px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #0f172a;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+  cursor: pointer;
+}
+
+.rs-session-cv-status-select:hover:not(:disabled) {
+  border-color: #94a3b8;
+}
+
+.rs-session-cv-status-select:focus {
+  outline: none;
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.18);
+}
+
+.rs-session-cv-status-select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .rs-candidate-name {
   font-weight: 600;
   color: #0f172a;
@@ -1213,6 +1439,80 @@
 .dark .rs-table tr:hover td,
 .dark .rs-data-table tr:hover td {
   background: #182235;
+}
+
+.dark .rs-session-cv-candidate-name {
+  color: #f1f5f9;
+}
+
+.dark .rs-session-cv-row:hover .rs-session-cv-candidate-name {
+  color: #34d399;
+}
+
+.dark .rs-session-cv-candidate-meta {
+  color: #94a3b8;
+}
+
+.dark .rs-session-cv-interview-chip {
+  color: #5eead4;
+  background: rgba(19, 78, 74, 0.35);
+  border-color: rgba(45, 212, 191, 0.35);
+}
+
+.dark .rs-session-cv-summary {
+  color: #cbd5e1;
+}
+
+.dark .rs-session-cv-summary-empty {
+  color: #64748b;
+}
+
+.dark .rs-session-cv-error {
+  border-color: rgba(244, 63, 94, 0.35);
+  background: linear-gradient(
+    135deg,
+    rgba(76, 5, 25, 0.45) 0%,
+    rgba(19, 25, 38, 0.9) 72%
+  );
+}
+
+.dark .rs-session-cv-error-label {
+  color: #fda4af;
+}
+
+.dark .rs-session-cv-error-text {
+  color: #fecdd3;
+}
+
+.dark .rs-session-cv-row--failed td {
+  background: linear-gradient(
+    90deg,
+    rgba(76, 5, 25, 0.35) 0%,
+    rgba(19, 25, 38, 0) 48%
+  );
+}
+
+.dark .rs-session-cv-row--failed:hover td {
+  background: linear-gradient(
+    90deg,
+    rgba(136, 19, 55, 0.42) 0%,
+    rgba(24, 34, 53, 1) 52%
+  );
+}
+
+.dark .rs-session-cv-status-select {
+  background: #1a2234;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+.dark .rs-session-cv-status-select:hover:not(:disabled) {
+  border-color: #475569;
+}
+
+.dark .rs-session-cv-status-select:focus {
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
 }
 
 .dark .rs-skill-pill {

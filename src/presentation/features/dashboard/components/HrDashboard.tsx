@@ -195,10 +195,14 @@ export default function HrDashboard() {
       onClick: () => {
         const targetId =
           sessionsWithPendingCv[0]?.id || activeAssignedSessions[0]?.id
-        void navigate({
-          to: '/recruitment-sessions',
-          search: targetId ? { session_id: targetId } : {},
-        })
+        void navigate(
+          targetId
+            ? {
+                to: '/recruitment-sessions/$sessionId',
+                params: { sessionId: targetId },
+              }
+            : { to: '/recruitment-sessions' },
+        )
       },
     },
     {
@@ -221,10 +225,14 @@ export default function HrDashboard() {
       semantic: expiringSoonSessions.length > 0 ? 'danger' : 'neutral',
       onClick: () => {
         const targetId = expiringSoonSessions[0]?.id
-        void navigate({
-          to: '/recruitment-sessions',
-          search: targetId ? { session_id: targetId } : {},
-        })
+        void navigate(
+          targetId
+            ? {
+                to: '/recruitment-sessions/$sessionId',
+                params: { sessionId: targetId },
+              }
+            : { to: '/recruitment-sessions' },
+        )
       },
     },
   ]
@@ -584,8 +592,8 @@ function HrSessionsTable({
 
               <td>
                 <Link
-                  to="/recruitment-sessions"
-                  search={{ session_id: s.id }}
+                  to="/recruitment-sessions/$sessionId"
+                  params={{ sessionId: s.id }}
                   aria-label={`Mở phiên ${s.jd_role || ''}`}
                 >
                   ↗

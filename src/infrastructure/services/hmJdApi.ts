@@ -10,6 +10,7 @@ import type {
   MustHaveSkillDTO,
   NiceToHaveSkillDTO,
   ScoringWeightsDTO,
+  SkillOrGroupDTO,
 } from '@/domain/models/HmJd'
 import {
   DEFAULT_SCORING_WEIGHTS,
@@ -61,6 +62,40 @@ function normalizeMustHaveSkills(raw: any): MustHaveSkillDTO[] {
       }))
   }
   return []
+}
+
+function normalizeSkillOrGroups(raw: any): SkillOrGroupDTO[] {
+  const list = raw?.skills_config?.skill_or_groups
+  if (!Array.isArray(list)) return []
+  return list
+    .map((group: any): SkillOrGroupDTO | null => {
+      const groupName = String(group?.group_name || '').trim()
+      if (!groupName) return null
+      const minMatchRaw = Number(group?.min_match)
+      const min_match =
+        Number.isFinite(minMatchRaw) && minMatchRaw > 0 ? minMatchRaw : 1
+      const options = Array.isArray(group?.options)
+        ? group.options
+            .map((branch: unknown) =>
+              Array.isArray(branch)
+                ? branch
+                    .map((s) => String(s || '').trim())
+                    .filter(Boolean)
+                    .slice(0, 20)
+                : [],
+            )
+            .filter((branch: string[]) => branch.length > 0)
+            .slice(0, 20)
+        : []
+      if (!options.length) return null
+      return {
+        group_name: groupName.slice(0, 100),
+        min_match,
+        options,
+      }
+    })
+    .filter((x): x is SkillOrGroupDTO => x !== null)
+    .slice(0, 30)
 }
 
 function normalizeNiceToHaveSkills(raw: any): NiceToHaveSkillDTO[] {
@@ -179,6 +214,7 @@ export function normalizeJdResponse(raw: any): HmJd {
 
   const mustHaveSkills = normalizeMustHaveSkills(raw)
   const niceToHaveSkills = normalizeNiceToHaveSkills(raw)
+  const skillOrGroups = normalizeSkillOrGroups(raw)
   const flatSkills: string[] = Array.isArray(raw.skills_config?.skills)
     ? raw.skills_config.skills
     : Array.isArray(raw.skills)
@@ -227,6 +263,7 @@ export function normalizeJdResponse(raw: any): HmJd {
     skills_config: {
       must_have_skills: mustHaveSkills,
       nice_to_have_skills: niceToHaveSkills,
+      ...(skillOrGroups.length ? { skill_or_groups: skillOrGroups } : {}),
       skills: flatSkills,
     },
     domains: Array.isArray(raw.domains)
@@ -298,6 +335,29 @@ export function toJdV2Payload(body: HmJdInput) {
     .filter((x): x is NonNullable<typeof x> => x !== null)
     .slice(0, 100)
 
+  const skillOrGroups = (body.skills_config?.skill_or_groups || [])
+    .map((group) => {
+      const group_name = String(group.group_name || '').trim().slice(0, 100)
+      if (!group_name) return null
+      const min_match =
+        Number.isFinite(group.min_match) && group.min_match > 0
+          ? Math.min(10, Math.floor(group.min_match))
+          : 1
+      const options = (group.options || [])
+        .map((branch) =>
+          (branch || [])
+            .map((s) => String(s || '').trim().slice(0, 100))
+            .filter(Boolean)
+            .slice(0, 20),
+        )
+        .filter((branch) => branch.length > 0)
+        .slice(0, 20)
+      if (!options.length) return null
+      return { group_name, min_match, options }
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null)
+    .slice(0, 30)
+
   const languages = (body.languages || [])
     .map((lang) => {
       const name = lang.language.trim().slice(0, 100)
@@ -331,6 +391,7 @@ export function toJdV2Payload(body: HmJdInput) {
     skills_config: {
       must_have_skills: mustHaveSkills,
       nice_to_have_skills: niceToHaveSkills,
+      skill_or_groups: skillOrGroups,
     },
     domains: (body.domains || [])
       .map((d) => d.trim())
@@ -379,6 +440,7 @@ export function toJdV2Payload(body: HmJdInput) {
 export function normalizeAutoFillResponse(raw: any): AutoFillJdResponse {
   const mustHaveSkills = normalizeMustHaveSkills(raw)
   const niceToHaveSkills = normalizeNiceToHaveSkills(raw)
+  const skillOrGroups = normalizeSkillOrGroups(raw)
   return {
     role: raw?.role ?? '',
     level: raw?.level ?? null,
@@ -402,6 +464,7 @@ export function normalizeAutoFillResponse(raw: any): AutoFillJdResponse {
     skills_config: {
       must_have_skills: mustHaveSkills,
       nice_to_have_skills: niceToHaveSkills,
+      ...(skillOrGroups.length ? { skill_or_groups: skillOrGroups } : {}),
       skills: [
         ...mustHaveSkills.map((s) => s.name),
         ...niceToHaveSkills.map((s) => s.name),

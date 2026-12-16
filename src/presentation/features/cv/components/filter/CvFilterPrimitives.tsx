@@ -30,6 +30,8 @@ export function Select<T extends string>({
   defaultValue = '',
   ariaLabel,
   className = '',
+  disabled = false,
+  dense = false,
 }: {
   id: string
   value: T | ''
@@ -40,16 +42,22 @@ export function Select<T extends string>({
   defaultValue?: T | ''
   ariaLabel?: string
   className?: string
+  disabled?: boolean
+  /** Compact padding for dense table/toolbar rows */
+  dense?: boolean
 }) {
   const isActive = Boolean(value) && value !== defaultValue
+  const sizeCls = dense ? 'py-1.5 pl-2 pr-7 text-[11px]' : 'py-2 pl-3 pr-8 text-xs'
   return (
     <div className={`relative ${className}`}>
       <select
         id={id}
         aria-label={ariaLabel}
         value={value}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.value as T | '')}
-        className={`w-full appearance-none rounded-xl border py-2 pl-3 pr-8 text-xs font-semibold shadow-xs transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-600/15 dark:[color-scheme:dark] ${
+        onClick={(e) => e.stopPropagation()}
+        className={`w-full appearance-none rounded-xl border ${sizeCls} font-semibold shadow-xs transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-600/15 dark:[color-scheme:dark] disabled:opacity-50 disabled:cursor-not-allowed ${
           isActive
             ? 'border-emerald-600 dark:border-emerald-500 bg-emerald-50/50 dark:bg-[#0E1D2D] text-emerald-900 dark:text-emerald-200'
             : 'border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-[#2E3C54] focus:border-emerald-600 dark:focus:border-emerald-500'

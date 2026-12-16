@@ -313,7 +313,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const section =
     location.pathname === '/job-descriptions'
       ? 'requests'
-      : location.pathname === '/recruitment-sessions'
+      : location.pathname === '/recruitment-sessions' ||
+          location.pathname.startsWith('/recruitment-sessions/')
         ? 'positions'
         : location.pathname === '/offers'
           ? 'offers'
@@ -423,7 +424,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 item.id === 'requests'
                   ? location.pathname === '/job-descriptions'
                   : item.id === 'positions'
-                    ? section === 'positions' || location.pathname === '/recruitment-sessions'
+                    ? section === 'positions' ||
+                      location.pathname === '/recruitment-sessions' ||
+                      location.pathname.startsWith('/recruitment-sessions/')
                     : item.id === 'offers'
                       ? section === 'offers' || location.pathname === '/offers'
                       : item.id === 'admin'

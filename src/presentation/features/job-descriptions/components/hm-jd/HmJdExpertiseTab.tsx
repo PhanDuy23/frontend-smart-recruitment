@@ -18,6 +18,7 @@ import {
   sumScoringWeightsPercent,
 } from '../../constants'
 import { TagInputRow, type FormState } from './HmJdFormHelpers'
+import { SkillOrGroupsPanel } from './SkillOrGroupsPanel'
 
 const WEIGHT_BAR_COLORS: Record<keyof FormState['scoring_weights'], string> = {
   tech_skills: '#0D9488',
@@ -262,6 +263,8 @@ export function HmJdExpertiseTab({
               </p>
             )}
           </div>
+
+          <SkillOrGroupsPanel groups={form.skill_or_groups} />
 
           {/* Nice-to-have skills */}
           <div className="space-y-2 mb-4">

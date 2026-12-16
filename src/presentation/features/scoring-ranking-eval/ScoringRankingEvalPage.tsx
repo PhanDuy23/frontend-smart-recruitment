@@ -408,8 +408,8 @@ export default function ScoringRankingEvalPage({
                         >
                           <td className="px-4 py-2">
                             <Link
-                              to="/recruitment-sessions"
-                              search={{ session_id: sessionId }}
+                              to="/recruitment-sessions/$sessionId"
+                              params={{ sessionId }}
                               className="font-mono text-[11px] text-teal-700 dark:text-teal-300 hover:underline"
                               onClick={(e) => e.stopPropagation()}
                             >

@@ -15,7 +15,6 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthForceChangePasswordRouteImport } from './routes/auth/force-change-password'
 import { Route as AppScoringRankingEvalRouteImport } from './routes/_app/scoring-ranking-eval'
-import { Route as AppRecruitmentSessionsRouteImport } from './routes/_app/recruitment-sessions'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppOffersRouteImport } from './routes/_app/offers'
 import { Route as AppJobDescriptionsRouteImport } from './routes/_app/job-descriptions'
@@ -27,6 +26,9 @@ import { Route as errors503RouteImport } from './routes/(errors)/503'
 import { Route as errors500RouteImport } from './routes/(errors)/500'
 import { Route as errors404RouteImport } from './routes/(errors)/404'
 import { Route as errors403RouteImport } from './routes/(errors)/403'
+import { Route as AppRecruitmentSessionsRouteRouteImport } from './routes/_app/recruitment-sessions/route'
+import { Route as AppRecruitmentSessionsIndexRouteImport } from './routes/_app/recruitment-sessions/index'
+import { Route as AppRecruitmentSessionsSessionIdRouteImport } from './routes/_app/recruitment-sessions/$sessionId'
 
 const AuthRouteRoute = AuthRouteRouteImport.update({
   id: '/auth',
@@ -55,11 +57,6 @@ const AuthForceChangePasswordRoute = AuthForceChangePasswordRouteImport.update({
 const AppScoringRankingEvalRoute = AppScoringRankingEvalRouteImport.update({
   id: '/scoring-ranking-eval',
   path: '/scoring-ranking-eval',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppRecruitmentSessionsRoute = AppRecruitmentSessionsRouteImport.update({
-  id: '/recruitment-sessions',
-  path: '/recruitment-sessions',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppProfileRoute = AppProfileRouteImport.update({
@@ -117,10 +114,29 @@ const errors403Route = errors403RouteImport.update({
   path: '/403',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppRecruitmentSessionsRouteRoute =
+  AppRecruitmentSessionsRouteRouteImport.update({
+    id: '/recruitment-sessions',
+    path: '/recruitment-sessions',
+    getParentRoute: () => AppRouteRoute,
+  } as any)
+const AppRecruitmentSessionsIndexRoute =
+  AppRecruitmentSessionsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppRecruitmentSessionsRouteRoute,
+  } as any)
+const AppRecruitmentSessionsSessionIdRoute =
+  AppRecruitmentSessionsSessionIdRouteImport.update({
+    id: '/$sessionId',
+    path: '/$sessionId',
+    getParentRoute: () => AppRecruitmentSessionsRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRouteRouteWithChildren
+  '/recruitment-sessions': typeof AppRecruitmentSessionsRouteRouteWithChildren
   '/403': typeof errors403Route
   '/404': typeof errors404Route
   '/500': typeof errors500Route
@@ -132,10 +148,11 @@ export interface FileRoutesByFullPath {
   '/job-descriptions': typeof AppJobDescriptionsRoute
   '/offers': typeof AppOffersRoute
   '/profile': typeof AppProfileRoute
-  '/recruitment-sessions': typeof AppRecruitmentSessionsRoute
   '/scoring-ranking-eval': typeof AppScoringRankingEvalRoute
   '/auth/force-change-password': typeof AuthForceChangePasswordRoute
   '/auth/login': typeof AuthLoginRoute
+  '/recruitment-sessions/$sessionId': typeof AppRecruitmentSessionsSessionIdRoute
+  '/recruitment-sessions/': typeof AppRecruitmentSessionsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -151,16 +168,18 @@ export interface FileRoutesByTo {
   '/job-descriptions': typeof AppJobDescriptionsRoute
   '/offers': typeof AppOffersRoute
   '/profile': typeof AppProfileRoute
-  '/recruitment-sessions': typeof AppRecruitmentSessionsRoute
   '/scoring-ranking-eval': typeof AppScoringRankingEvalRoute
   '/auth/force-change-password': typeof AuthForceChangePasswordRoute
   '/auth/login': typeof AuthLoginRoute
+  '/recruitment-sessions/$sessionId': typeof AppRecruitmentSessionsSessionIdRoute
+  '/recruitment-sessions': typeof AppRecruitmentSessionsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteRouteWithChildren
   '/auth': typeof AuthRouteRouteWithChildren
+  '/_app/recruitment-sessions': typeof AppRecruitmentSessionsRouteRouteWithChildren
   '/(errors)/403': typeof errors403Route
   '/(errors)/404': typeof errors404Route
   '/(errors)/500': typeof errors500Route
@@ -172,16 +191,18 @@ export interface FileRoutesById {
   '/_app/job-descriptions': typeof AppJobDescriptionsRoute
   '/_app/offers': typeof AppOffersRoute
   '/_app/profile': typeof AppProfileRoute
-  '/_app/recruitment-sessions': typeof AppRecruitmentSessionsRoute
   '/_app/scoring-ranking-eval': typeof AppScoringRankingEvalRoute
   '/auth/force-change-password': typeof AuthForceChangePasswordRoute
   '/auth/login': typeof AuthLoginRoute
+  '/_app/recruitment-sessions/$sessionId': typeof AppRecruitmentSessionsSessionIdRoute
+  '/_app/recruitment-sessions/': typeof AppRecruitmentSessionsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/auth'
+    | '/recruitment-sessions'
     | '/403'
     | '/404'
     | '/500'
@@ -193,10 +214,11 @@ export interface FileRouteTypes {
     | '/job-descriptions'
     | '/offers'
     | '/profile'
-    | '/recruitment-sessions'
     | '/scoring-ranking-eval'
     | '/auth/force-change-password'
     | '/auth/login'
+    | '/recruitment-sessions/$sessionId'
+    | '/recruitment-sessions/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -212,15 +234,17 @@ export interface FileRouteTypes {
     | '/job-descriptions'
     | '/offers'
     | '/profile'
-    | '/recruitment-sessions'
     | '/scoring-ranking-eval'
     | '/auth/force-change-password'
     | '/auth/login'
+    | '/recruitment-sessions/$sessionId'
+    | '/recruitment-sessions'
   id:
     | '__root__'
     | '/'
     | '/_app'
     | '/auth'
+    | '/_app/recruitment-sessions'
     | '/(errors)/403'
     | '/(errors)/404'
     | '/(errors)/500'
@@ -232,10 +256,11 @@ export interface FileRouteTypes {
     | '/_app/job-descriptions'
     | '/_app/offers'
     | '/_app/profile'
-    | '/_app/recruitment-sessions'
     | '/_app/scoring-ranking-eval'
     | '/auth/force-change-password'
     | '/auth/login'
+    | '/_app/recruitment-sessions/$sessionId'
+    | '/_app/recruitment-sessions/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -290,13 +315,6 @@ declare module '@tanstack/react-router' {
       path: '/scoring-ranking-eval'
       fullPath: '/scoring-ranking-eval'
       preLoaderRoute: typeof AppScoringRankingEvalRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/recruitment-sessions': {
-      id: '/_app/recruitment-sessions'
-      path: '/recruitment-sessions'
-      fullPath: '/recruitment-sessions'
-      preLoaderRoute: typeof AppRecruitmentSessionsRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/profile': {
@@ -376,10 +394,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof errors403RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/recruitment-sessions': {
+      id: '/_app/recruitment-sessions'
+      path: '/recruitment-sessions'
+      fullPath: '/recruitment-sessions'
+      preLoaderRoute: typeof AppRecruitmentSessionsRouteRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/recruitment-sessions/': {
+      id: '/_app/recruitment-sessions/'
+      path: '/'
+      fullPath: '/recruitment-sessions/'
+      preLoaderRoute: typeof AppRecruitmentSessionsIndexRouteImport
+      parentRoute: typeof AppRecruitmentSessionsRouteRoute
+    }
+    '/_app/recruitment-sessions/$sessionId': {
+      id: '/_app/recruitment-sessions/$sessionId'
+      path: '/$sessionId'
+      fullPath: '/recruitment-sessions/$sessionId'
+      preLoaderRoute: typeof AppRecruitmentSessionsSessionIdRouteImport
+      parentRoute: typeof AppRecruitmentSessionsRouteRoute
+    }
   }
 }
 
+interface AppRecruitmentSessionsRouteRouteChildren {
+  AppRecruitmentSessionsSessionIdRoute: typeof AppRecruitmentSessionsSessionIdRoute
+  AppRecruitmentSessionsIndexRoute: typeof AppRecruitmentSessionsIndexRoute
+}
+
+const AppRecruitmentSessionsRouteRouteChildren: AppRecruitmentSessionsRouteRouteChildren =
+  {
+    AppRecruitmentSessionsSessionIdRoute: AppRecruitmentSessionsSessionIdRoute,
+    AppRecruitmentSessionsIndexRoute: AppRecruitmentSessionsIndexRoute,
+  }
+
+const AppRecruitmentSessionsRouteRouteWithChildren =
+  AppRecruitmentSessionsRouteRoute._addFileChildren(
+    AppRecruitmentSessionsRouteRouteChildren,
+  )
+
 interface AppRouteRouteChildren {
+  AppRecruitmentSessionsRouteRoute: typeof AppRecruitmentSessionsRouteRouteWithChildren
   AppAdminRoute: typeof AppAdminRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppExtractionAccuracyRoute: typeof AppExtractionAccuracyRoute
@@ -387,11 +443,12 @@ interface AppRouteRouteChildren {
   AppJobDescriptionsRoute: typeof AppJobDescriptionsRoute
   AppOffersRoute: typeof AppOffersRoute
   AppProfileRoute: typeof AppProfileRoute
-  AppRecruitmentSessionsRoute: typeof AppRecruitmentSessionsRoute
   AppScoringRankingEvalRoute: typeof AppScoringRankingEvalRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
+  AppRecruitmentSessionsRouteRoute:
+    AppRecruitmentSessionsRouteRouteWithChildren,
   AppAdminRoute: AppAdminRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppExtractionAccuracyRoute: AppExtractionAccuracyRoute,
@@ -399,7 +456,6 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppJobDescriptionsRoute: AppJobDescriptionsRoute,
   AppOffersRoute: AppOffersRoute,
   AppProfileRoute: AppProfileRoute,
-  AppRecruitmentSessionsRoute: AppRecruitmentSessionsRoute,
   AppScoringRankingEvalRoute: AppScoringRankingEvalRoute,
 }
 
