@@ -15,10 +15,9 @@ import {
 } from '@/presentation/features/cv/cvQueryCache'
 import { WeeklyScheduleCalendarModal } from './components/WeeklyScheduleCalendarModal'
 import { InterviewerScheduleView } from './components/InterviewerScheduleView'
-import { InterviewEvaluationModal } from './components/InterviewEvaluationModal'
 import {
   InterviewFilterControlsBar,
-  type InterviewStatusTab as StatusTab,
+  type InterviewStatusValue,
 } from './components/InterviewFilterControlsBar'
 import { InterviewCandidatesTable } from './components/InterviewCandidatesTable'
 import { SendInterviewInvitationModal } from './components/SendInterviewInvitationModal'
@@ -82,12 +81,14 @@ export default function InterviewSchedulePage() {
 
   // State
   const [selectedSessionId, setSelectedSessionId] = useState<string>('')
-  const [statusFilter, setStatusFilter] = useState<StatusTab>('WAITING_SCHEDULE')
+  const [statusFilters, setStatusFilters] = useState<InterviewStatusValue[]>([
+    'WAITING_SCHEDULE',
+  ])
   const [searchTerm, setSearchTerm] = useState('')
 
   const sessionsQuery = useQuery({
     queryKey: queryKeys.sessions.interviewList(),
-    enabled: !isAdmin && !isInterviewer,
+    enabled: !isAdmin,
     queryFn: async ({ signal }) => {
       const res = await recruitmentSessionRepository.list(
         { page: 1, page_size: 100 },
@@ -189,7 +190,6 @@ export default function InterviewSchedulePage() {
   // Action modals
   const [selectedCv, setSelectedCv] = useState<CVDetail | null>(null)
   const [schedulingCv, setSchedulingCv] = useState<CVDetail | null>(null)
-  const [evaluatingCv, setEvaluatingCv] = useState<CVDetail | null>(null)
   const [updatingStatusCvId, setUpdatingStatusCvId] = useState<string | null>(null)
   const [invitationModalCv, setInvitationModalCv] = useState<CVDetail | null>(null)
 
@@ -297,6 +297,10 @@ export default function InterviewSchedulePage() {
     cv: CVDetail,
     targetStatus: 'INTERVIEW_PASSED' | 'INTERVIEW_FAILED',
   ) => {
+    if (!cv.interview_schedule) {
+      toast.error('Ứng viên chưa được đặt lịch phỏng vấn.')
+      return
+    }
     if (!cv.note?.trim()) {
       toast.error('Cần có đánh giá phỏng vấn trước khi chuyển trạng thái.')
       return
@@ -368,46 +372,22 @@ export default function InterviewSchedulePage() {
       }
 
       // Status Tab filter: Chờ duyệt, chờ đặt lịch, đã đặt lịch, đã phỏng vấn
-      if (statusFilter === 'ALL') return true
+      if (statusFilters.length === 0) return true
       const cat = getCandidateInterviewCategory(cv)
-      return cat === statusFilter
+      return statusFilters.includes(cat)
     })
-  }, [cvs, searchTerm, statusFilter, sessionMap])
+  }, [cvs, searchTerm, statusFilters, sessionMap])
 
   // Reset page when filters change
   useEffect(() => {
     setPage(1)
-  }, [searchTerm, statusFilter, selectedSessionId])
+  }, [searchTerm, statusFilters, selectedSessionId])
 
   // Paginated list
   const paginatedCvs = useMemo(() => {
     const start = (page - 1) * pageSize
     return filteredCvs.slice(start, start + pageSize)
   }, [filteredCvs, page, pageSize])
-
-  // Metrics based on the 4 pipeline stages
-  const metrics = useMemo(() => {
-    let pendingApproval = 0
-    let waitingSchedule = 0
-    let scheduled = 0
-    let interviewed = 0
-
-    for (const c of cvs) {
-      const cat = getCandidateInterviewCategory(c)
-      if (cat === 'PENDING_APPROVAL') pendingApproval++
-      else if (cat === 'WAITING_SCHEDULE') waitingSchedule++
-      else if (cat === 'SCHEDULED') scheduled++
-      else if (cat === 'INTERVIEWED') interviewed++
-    }
-
-    return {
-      total: cvs.length,
-      pendingApproval,
-      waitingSchedule,
-      scheduled,
-      interviewed,
-    }
-  }, [cvs])
 
   // ── Render for Admin: Không có quyền truy cập lịch phỏng vấn ──
   if (isAdmin) {
@@ -459,12 +439,11 @@ export default function InterviewSchedulePage() {
       <InterviewFilterControlsBar
         sessions={sessions}
         selectedSessionId={selectedSessionId}
-        statusFilter={statusFilter}
+        statusFilters={statusFilters}
         searchTerm={searchTerm}
         loading={loading}
-        metrics={metrics}
         onChangeSessionId={setSelectedSessionId}
-        onChangeStatusFilter={setStatusFilter}
+        onChangeStatusFilters={setStatusFilters}
         onChangeSearchTerm={setSearchTerm}
         onRefresh={handleRefresh}
       />
@@ -486,11 +465,10 @@ export default function InterviewSchedulePage() {
         onPageSizeChange={setPageSize}
         onResetFilters={() => {
           setSearchTerm('')
-          setStatusFilter('ALL')
+          setStatusFilters([])
         }}
         onSelectCv={setSelectedCv}
         onScheduleCv={setSchedulingCv}
-        onEvaluateCv={setEvaluatingCv}
         onDirectInterviewDecision={handleDirectInterviewDecision}
       />
 
@@ -514,10 +492,15 @@ export default function InterviewSchedulePage() {
       {/* ── CV Full Detail Modal ── */}
       <CVDetailModal
         cv={selectedCv}
+        session={
+          selectedCv?.recruitment_session_id
+            ? sessionMap.get(selectedCv.recruitment_session_id) || null
+            : null
+        }
         isOpen={Boolean(selectedCv)}
         statusStage="interview"
         readOnly={isReadOnlyCv}
-        canEditEvaluation={isHiringManager}
+        canEditEvaluation={false}
         canChangeStatus={false}
         onClose={() => setSelectedCv(null)}
         headerActions={
@@ -548,20 +531,15 @@ export default function InterviewSchedulePage() {
               )}
 
               {isHiringManager && (() => {
+                const isScheduled = Boolean(selectedCv.interview_schedule)
                 const hasEvaluation = Boolean(selectedCv.note?.trim())
+                const canDecide = isScheduled && hasEvaluation
                 const isUpdatingRow = updatingStatusCvId === selectedCv.id
                 return (
                   <>
                     <button
                       type="button"
-                      onClick={() => setEvaluatingCv(selectedCv)}
-                      className="inline-flex h-9 items-center rounded-xl border border-stone-200 bg-white px-3 text-xs font-bold text-stone-700 shadow-xs hover:border-emerald-600 hover:text-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 transition cursor-pointer"
-                    >
-                      {hasEvaluation ? 'Sửa đánh giá' : 'Đánh giá'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!hasEvaluation || isUpdatingRow}
+                      disabled={!canDecide || isUpdatingRow}
                       onClick={() =>
                         void handleDirectInterviewDecision(
                           selectedCv,
@@ -569,9 +547,11 @@ export default function InterviewSchedulePage() {
                         )
                       }
                       title={
-                        hasEvaluation
-                          ? 'Chuyển trạng thái sang Đạt phỏng vấn'
-                          : 'Cần có đánh giá phỏng vấn trước khi chuyển trạng thái'
+                        !isScheduled
+                          ? 'Ứng viên chưa được đặt lịch phỏng vấn'
+                          : hasEvaluation
+                            ? 'Chuyển trạng thái sang Đạt phỏng vấn'
+                            : 'Cần có đánh giá phỏng vấn trước khi chuyển trạng thái'
                       }
                       className="inline-flex h-9 items-center rounded-xl border border-emerald-300 bg-emerald-50 px-3 text-xs font-bold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     >
@@ -579,7 +559,7 @@ export default function InterviewSchedulePage() {
                     </button>
                     <button
                       type="button"
-                      disabled={!hasEvaluation || isUpdatingRow}
+                      disabled={!canDecide || isUpdatingRow}
                       onClick={() =>
                         void handleDirectInterviewDecision(
                           selectedCv,
@@ -587,9 +567,11 @@ export default function InterviewSchedulePage() {
                         )
                       }
                       title={
-                        hasEvaluation
-                          ? 'Chuyển trạng thái sang Không đạt phỏng vấn'
-                          : 'Cần có đánh giá phỏng vấn trước khi chuyển trạng thái'
+                        !isScheduled
+                          ? 'Ứng viên chưa được đặt lịch phỏng vấn'
+                          : hasEvaluation
+                            ? 'Chuyển trạng thái sang Không đạt phỏng vấn'
+                            : 'Cần có đánh giá phỏng vấn trước khi chuyển trạng thái'
                       }
                       className="inline-flex h-9 items-center rounded-xl border border-rose-300 bg-rose-50 px-3 text-xs font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-700 dark:bg-rose-950/40 dark:text-rose-300 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     >
@@ -607,17 +589,6 @@ export default function InterviewSchedulePage() {
             prev.map((item) => (item.id === updated.id ? updated : item)),
           )
         }}
-        onOpenScheduleModal={
-          canManageSchedule ? (cv) => setSchedulingCv(cv) : undefined
-        }
-      />
-
-      {/* ── Interview Evaluation Modal ── */}
-      <InterviewEvaluationModal
-        isOpen={Boolean(evaluatingCv)}
-        cv={evaluatingCv}
-        onClose={() => setEvaluatingCv(null)}
-        onSaved={handleEvaluationSaved}
       />
 
       {/* ── Send Interview Invitation Email Modal ── */}

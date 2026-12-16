@@ -41,6 +41,9 @@
   padding: 20px 16px 16px;
   overflow-y: auto;
   overflow-x: hidden;
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.22) transparent;
   transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1), padding 0.2s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.22s ease;
   z-index: 40;
 }
@@ -167,8 +170,39 @@
 /* Nav list */
 .ws-sidebar nav.ws-nav {
   flex: 1;
-  padding: 6px 0;
+  min-height: 0;
+  padding: 6px 2px 6px 0;
   overflow-y: auto;
+  overflow-x: hidden;
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.22) transparent;
+}
+
+.ws-sidebar::-webkit-scrollbar,
+.ws-sidebar nav.ws-nav::-webkit-scrollbar {
+  width: 5px;
+}
+
+.ws-sidebar::-webkit-scrollbar-track,
+.ws-sidebar nav.ws-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ws-sidebar::-webkit-scrollbar-thumb,
+.ws-sidebar nav.ws-nav::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 9999px;
+}
+
+.ws-sidebar::-webkit-scrollbar-thumb:hover,
+.ws-sidebar nav.ws-nav::-webkit-scrollbar-thumb:hover {
+  background: rgba(20, 184, 166, 0.45);
+}
+
+.ws-sidebar::-webkit-scrollbar-button,
+.ws-sidebar nav.ws-nav::-webkit-scrollbar-button {
+  display: none;
 }
 
 .ws-nav-group {

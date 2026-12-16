@@ -17,6 +17,7 @@ import {
 import {
   DEFAULT_FILTER_STATE,
   buildFilterRequest,
+  expandSelectedStatuses,
   type CVFilterFormState,
 } from '@/presentation/features/cv/cvHelpers'
 
@@ -71,6 +72,64 @@ export function useSessionCvList({
   }, [cvFilterResponse])
 
   const basicCvIds = useMemo(() => basicCvs.map((cv) => cv.id), [basicCvs])
+  const totalCvs = cvFilterResponse?.pagination?.total ?? 0
+
+  const needsStatsQuery = Boolean(
+    activeSessionId &&
+      cvFilterResponse &&
+      cvFilters.statuses.length !== 1 &&
+      (cvPage > 1 || basicCvs.length < totalCvs),
+  )
+
+  const statsFilterRequest: CVFilterRequest = useMemo(
+    () => ({
+      ...buildFilterRequest(cvFilters, 1, 100, activeSessionId ?? undefined),
+      expand: 'basic',
+      sort: { field: 'created_at', order: 'desc' },
+    }),
+    [cvFilters, activeSessionId],
+  )
+
+  const { data: statsResponse, isFetching: isFetchingStats } =
+    cvRepository.filter(statsFilterRequest, {
+      enabled: needsStatsQuery,
+      retry: 0,
+      staleTime: CV_LIST_STALE_TIME,
+      gcTime: CV_LIST_GC_TIME,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+    })
+
+  const statusCounts = useMemo<Record<CvStatus, number>>(() => {
+    const counts: Record<CvStatus, number> = {
+      DRAFT: 0,
+      ACTIVE: 0,
+      ARCHIVED: 0,
+      CV_PASSED: 0,
+      CV_FAILED: 0,
+      INTERVIEW_PASSED: 0,
+      INTERVIEW_FAILED: 0,
+      HIRED: 0,
+    }
+    if (cvFilters.statuses.length === 1) {
+      counts[cvFilters.statuses[0]] = totalCvs
+      return counts
+    }
+    const sourceItems = needsStatsQuery
+      ? (statsResponse?.data ?? basicCvs)
+      : basicCvs
+    const seen = new Set<string>()
+    for (const item of sourceItems) {
+      if (!item.id || seen.has(item.id)) continue
+      seen.add(item.id)
+      const upper = String(item.status || '').toUpperCase() as CvStatus
+      const normalized: CvStatus = upper === 'DRAFT' ? 'ACTIVE' : upper
+      if (normalized in counts) {
+        counts[normalized] += 1
+      }
+    }
+    return counts
+  }, [cvFilters.statuses, totalCvs, needsStatsQuery, statsResponse, basicCvs])
 
   const phase2HydrateRequest: CVFilterRequest = useMemo(
     () => ({
@@ -140,26 +199,35 @@ export function useSessionCvList({
         'POST',
         phase2HydrateRequest,
       ] as const
+      const statsQueryKey = [
+        Endpoints.CV.FILTER,
+        'POST',
+        statsFilterRequest,
+      ] as const
 
       const prevBasic =
         queryClient.getQueryData<CVFilterResponse<CVDetail>>(cvFilterQueryKey)
       const prevHydrated =
         queryClient.getQueryData<CVFilterResponse<CVDetail>>(hydrateQueryKey)
+      const prevStats =
+        queryClient.getQueryData<CVFilterResponse<CVDetail>>(statsQueryKey)
 
       const resolvedStatus = (updatedCv?.status ?? nextStatus) as
         | CvStatus
         | undefined
-      const filterStatusUpper = String(cvFilters.status || '').toUpperCase()
+      const expandedFilterUpper = new Set(
+        expandSelectedStatuses(cvFilters.statuses).map((s) =>
+          String(s).toUpperCase(),
+        ),
+      )
       const nextStatusUpper = resolvedStatus
         ? String(resolvedStatus).toUpperCase()
         : ''
 
       const matchesCurrentStatusFilter =
         !resolvedStatus ||
-        filterStatusUpper === '' ||
-        (filterStatusUpper === 'ACTIVE'
-          ? nextStatusUpper === 'ACTIVE' || nextStatusUpper === 'DRAFT'
-          : nextStatusUpper === filterStatusUpper)
+        expandedFilterUpper.size === 0 ||
+        expandedFilterUpper.has(nextStatusUpper)
 
       // Mark background caches stale first so freshly written setQueryData below stays valid.
       invalidateCvListCaches(queryClient, {
@@ -259,6 +327,16 @@ export function useSessionCvList({
         })
       }
 
+      if (prevStats) {
+        const nextStatsData = matchesCurrentStatusFilter
+          ? prevStats.data.map(patchItem)
+          : prevStats.data.filter((item) => !idSet.has(item.id))
+        queryClient.setQueryData<CVFilterResponse<CVDetail>>(statsQueryKey, {
+          ...prevStats,
+          data: nextStatsData,
+        })
+      }
+
       if (activeSessionId && nextStatusUpper) {
         let pendingDelta = 0
         let hiredDelta = 0
@@ -297,15 +375,14 @@ export function useSessionCvList({
     [
       activeSessionId,
       cvFilterRequestBody,
-      cvFilters.status,
+      cvFilters.statuses,
       phase2HydrateRequest,
+      statsFilterRequest,
       queryClient,
       sessionCvs,
       sessionsQueryKey,
     ],
   )
-
-  const totalCvs = cvFilterResponse?.pagination?.total ?? 0
 
   const handleCvFiltersChange = useCallback((next: CVFilterFormState) => {
     setCvFilters(next)
@@ -326,6 +403,8 @@ export function useSessionCvList({
     setCvPageSize,
     sessionCvs,
     totalCvs,
+    statusCounts,
+    isLoadingStatusCounts: loadingCvs || (needsStatsQuery && isFetchingStats),
     loadingCvs,
     isFetchingCvs,
     isCvFilterError,

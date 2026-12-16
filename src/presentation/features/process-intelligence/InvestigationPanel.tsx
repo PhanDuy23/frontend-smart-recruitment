@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { getFormattedErrorMessage } from '@/application/dto/response/ErrorResponse'
 import { processIntelligenceApi } from '@/infrastructure/services/processIntelligenceApi'
 import { queryKeys } from '@/shared/queryKeys'
@@ -327,11 +328,21 @@ export default function InvestigationPanel({
       setRunId(id)
       void history.refetch()
     },
+    onError: (err) => {
+      toast.error(
+        getFormattedErrorMessage(err, 'Không thể bắt đầu lượt điều tra.'),
+      )
+    },
   })
   const cancel = useMutation({
     mutationFn: async () => processIntelligenceApi.cancelInvestigation(runId),
     onSuccess: () => {
       void request.refetch()
+    },
+    onError: (err) => {
+      toast.error(
+        getFormattedErrorMessage(err, 'Không thể dừng lượt điều tra.'),
+      )
     },
   })
   const run = request.data
@@ -486,10 +497,10 @@ export default function InvestigationPanel({
           </select>
         </label>
       )}
-      {(start.isError || request.isError || cancel.isError) && (
+      {request.isError && (
         <p role="alert">
           {getFormattedErrorMessage(
-            start.error ?? request.error ?? cancel.error,
+            request.error,
             'Không thể tải lượt điều tra.',
           )}
         </p>

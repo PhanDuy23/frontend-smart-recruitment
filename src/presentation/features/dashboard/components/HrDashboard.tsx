@@ -14,6 +14,7 @@ import {
 } from './shared/dashboardMetrics'
 import { KpiCard } from './shared/KpiCard'
 import { SvgDonutChart } from './shared/SvgDonutChart'
+import { GmailSyncBar } from '../../recruitment-sessions/components/GmailSyncBar'
 import './hrm-dashboard.css'
 
 export type { TimePeriod }
@@ -145,7 +146,7 @@ export default function HrDashboard() {
     return [
       {
         key: 'on_track',
-        label: 'Đúng hạn SLA',
+        label: 'Đúng hạn',
         count: onTrackCount,
         color: '#0D9488',
       },
@@ -157,13 +158,13 @@ export default function HrDashboard() {
       },
       {
         key: 'warning',
-        label: 'SLA < 5 ngày',
+        label: 'Hạn < 5 ngày',
         count: warningCount,
         color: '#D97706',
       },
       {
         key: 'overdue',
-        label: 'Quá hạn SLA',
+        label: 'Quá hạn',
         count: overdueCount,
         color: '#DC2626',
       },
@@ -213,9 +214,9 @@ export default function HrDashboard() {
     },
     {
       id: 'expiring' as const,
-      title: 'Phiên sắp chạm SLA',
+      title: 'Phiên sắp hết hạn',
       value: isLoading ? '—' : expiringSoonSessions.length,
-      note: 'SLA < 5 ngày',
+      note: 'Hạn < 5 ngày',
       icon: 'clock' as const,
       semantic: expiringSoonSessions.length > 0 ? 'danger' : 'neutral',
       onClick: () => {
@@ -289,6 +290,8 @@ export default function HrDashboard() {
         </div>
       </header>
 
+      <GmailSyncBar canReconnect={false} />
+
       {/* 4 Crisp White KPI Cards */}
       <section className="hrmc-kpis" aria-label="Chỉ số hiện tại">
         {kpis.map((k) => (
@@ -310,7 +313,7 @@ export default function HrDashboard() {
         <section className="hrmc-panel hrmc-four">
           <header className="hrmc-panel-head">
             <div className="hrmc-panel-title-wrap">
-              <h2>Tình trạng SLA</h2>
+              <h2>Tình trạng hạn</h2>
             </div>
           </header>
 
@@ -426,7 +429,7 @@ export default function HrDashboard() {
               onClick={() => setActiveTableTab('expiring')}
               className="hrmc-tab"
             >
-              Sắp hết hạn SLA ({expiringSoonSessions.length})
+              Sắp hết hạn ({expiringSoonSessions.length})
             </button>
             <button
               type="button"
@@ -462,7 +465,7 @@ export default function HrDashboard() {
             <HrSessionsTable
               sessions={expiringSoonSessions}
               now={now}
-              emptyMessage="Không có phiên nào sắp hết hạn SLA."
+              emptyMessage="Không có phiên nào sắp hết hạn."
             />
           )}
 
@@ -501,7 +504,7 @@ function HrSessionsTable({
           <th>Hiring Manager</th>
           <th>Tiến độ tuyển dụng</th>
           <th>Hồ sơ ứng viên</th>
-          <th>Thời hạn SLA</th>
+          <th>Thời hạn</th>
           <th>
             <span className="sr-only">Thao tác</span>
           </th>

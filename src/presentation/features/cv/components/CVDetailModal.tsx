@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import {
   getCvLevelLabel,
   isSoftSkillType,
@@ -6,21 +7,13 @@ import {
   type CVDetail,
   type CvStatus,
 } from '@/domain/models/CV'
-import {
-  STATUS_LABELS,
-  formatDateTime,
-  fromDatetimeLocalValue,
-  toDatetimeLocalValue,
-} from '../cvHelpers'
+import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
+import { STATUS_LABELS, resolveCvPositionLabel } from '../cvHelpers'
 import CVFileViewerModal from './CVFileViewerModal'
 import { EditCandidateModal } from './EditCandidateModal'
 import { EditCvModal } from './EditCvModal'
 import { CvOcrReviewModal } from './CvOcrReviewModal'
-import {
-  EditIconButton,
-  ExtLink,
-  Icon,
-} from './detail/CvDetailPrimitives'
+import { ExtLink, Icon } from './detail/CvDetailPrimitives'
 import { CvOverviewTab } from './detail/CvOverviewTab'
 import {
   CvEducationTab,
@@ -31,17 +24,18 @@ import {
   CvFilesTab,
   CvProjectsTab,
 } from './detail/CvProjectsCertsFilesTabs'
-import { SendInterviewInvitationModal } from '@/presentation/features/interviews/components/SendInterviewInvitationModal'
 import { useRepository } from '@/di/RepositoriesProvider'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import {
   getAvailableCvStatuses,
   type CvStatusStage,
 } from '@/presentation/components/modal/ChangeCvStatusModal'
+import { normalizeNullableText } from '@/shared/helpers'
 import { toast } from 'sonner'
 
 interface CVDetailModalProps {
   cv: CVDetail | null
+  session?: RecruitmentSession | null
   isOpen: boolean
   onClose: () => void
   onApprove?: (cv: CVDetail) => void
@@ -50,7 +44,6 @@ interface CVDetailModalProps {
   screeningResult?: 'PENDING' | 'PASSED' | 'REJECTED' | null
   onUpdateCv?: (updatedCv: CVDetail) => void
   headerActions?: ReactNode
-  onOpenScheduleModal?: (cv: CVDetail) => void
   readOnly?: boolean
   statusStage?: CvStatusStage
   canEditEvaluation?: boolean
@@ -77,6 +70,7 @@ const TAB_ORDER: TabKey[] = [
 // ── Component ────────────────────────────────────────────────────────────────
 export default function CVDetailModal({
   cv: initialCv,
+  session,
   isOpen,
   onClose,
   onApprove,
@@ -85,7 +79,6 @@ export default function CVDetailModal({
   screeningResult,
   onUpdateCv,
   headerActions,
-  onOpenScheduleModal,
   readOnly = false,
   statusStage,
   canEditEvaluation,
@@ -96,13 +89,20 @@ export default function CVDetailModal({
   const userRoleName = (
     typeof user?.role === 'string' ? user.role : user?.role?.name || ''
   ).toLowerCase()
+  const isInterviewerRole =
+    userRoleName === 'interviewer' ||
+    userRoleName === 'technical_interviewer' ||
+    userRoleName.includes('interviewer') ||
+    userRoleName.includes('phỏng vấn')
   const isReadOnly =
     readOnly ||
     userRoleName === 'hiring_manager' ||
     userRoleName.includes('hiring_manager')
-  const allowEditEvaluation = canEditEvaluation ?? !isReadOnly
   const allowChangeStatus = canChangeStatus ?? !isReadOnly
   const [currentCv, setCurrentCv] = useState<CVDetail | null>(initialCv)
+  const allowEditEvaluation = Boolean(
+    currentCv?.interview_schedule && (canEditEvaluation ?? isInterviewerRole),
+  )
   const [activeTab, setActiveTab] = useState<TabKey>('overview')
   const paneRefs = useRef<(HTMLDivElement | null)[]>([])
   const isTransitioningRef = useRef(false)
@@ -257,12 +257,6 @@ export default function CVDetailModal({
   const [noteText, setNoteText] = useState('')
   const [isSavingNote, setIsSavingNote] = useState(false)
 
-  // Interview Schedule state
-  const [isEditingSchedule, setIsEditingSchedule] = useState(false)
-  const [scheduleInput, setScheduleInput] = useState('')
-  const [isSavingSchedule, setIsSavingSchedule] = useState(false)
-  const [isInvitationModalOpen, setIsInvitationModalOpen] = useState(false)
-
   // Status transition state
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false)
 
@@ -296,8 +290,6 @@ export default function CVDetailModal({
     setCurrentCv(initialCv)
     setNoteText(initialCv?.note || '')
     setIsEditingNote(false)
-    setScheduleInput(toDatetimeLocalValue(initialCv?.interview_schedule))
-    setIsEditingSchedule(false)
   }, [initialCv])
 
   // Auto-fetch fresh full CV detail when modal is opened (skip if already hydrated by Phase 2)
@@ -316,7 +308,6 @@ export default function CVDetailModal({
             score: fresh.score ?? initialCv.score ?? null,
           })
           setNoteText(fresh.note || '')
-          setScheduleInput(toDatetimeLocalValue(fresh.interview_schedule))
         }
       })
       .catch(() => {
@@ -354,6 +345,10 @@ export default function CVDetailModal({
 
   const handleSaveNote = async () => {
     if (!cv) return
+    if (!cv.interview_schedule) {
+      toast.error('Chỉ được đánh giá ứng viên đã được đặt lịch phỏng vấn.')
+      return
+    }
     setIsSavingNote(true)
     try {
       const clean = noteText.trim() || null
@@ -378,6 +373,10 @@ export default function CVDetailModal({
 
   const handleDeleteNote = async () => {
     if (!cv) return
+    if (!cv.interview_schedule) {
+      toast.error('Chỉ được đánh giá ứng viên đã được đặt lịch phỏng vấn.')
+      return
+    }
     setIsSavingNote(true)
     try {
       const res = await cvRepository.updateCvNote(cv.id, null)
@@ -396,46 +395,6 @@ export default function CVDetailModal({
     } finally {
       setIsSavingNote(false)
     }
-  }
-
-  const handleSaveSchedule = async (isoOrNull: string | null) => {
-    if (!cv) return
-    setIsSavingSchedule(true)
-    try {
-      const res = await cvRepository.updateInterviewSchedule(cv.id, isoOrNull)
-      const nextCv: CVDetail = {
-        ...cv,
-        interview_schedule: res.interview_schedule,
-      }
-      setCurrentCv(nextCv)
-      setIsEditingSchedule(false)
-      toast.success(
-        isoOrNull
-          ? 'Đã cập nhật lịch hẹn phỏng vấn!'
-          : 'Đã hủy lịch hẹn phỏng vấn.',
-      )
-      if (isoOrNull) {
-        setIsInvitationModalOpen(true)
-      }
-      onUpdateCv?.(nextCv)
-    } catch (err: any) {
-      toast.error(
-        err?.response?.data?.detail ||
-          err?.error?.message ||
-          'Không thể cập nhật lịch phỏng vấn.',
-      )
-    } finally {
-      setIsSavingSchedule(false)
-    }
-  }
-
-  const handleScheduleSubmit = () => {
-    const iso = fromDatetimeLocalValue(scheduleInput)
-    if (!iso) {
-      toast.error('Vui lòng chọn ngày và giờ hợp lệ.')
-      return
-    }
-    handleSaveSchedule(iso)
   }
 
   const handleStatusChange = async (newStatus: CvStatus) => {
@@ -482,7 +441,12 @@ export default function CVDetailModal({
   const availableTargetStatuses = getAvailableCvStatuses(cv, statusStage)
   const technicalSkills = skills.filter((s) => !isSoftSkillType(s.skill_type))
   const softSkills = skills.filter((s) => isSoftSkillType(s.skill_type))
-  const cvLevelLabel = getCvLevelLabel(cv)
+  const cvLevelLabel = getCvLevelLabel(cv) || session?.jd_level || null
+  const positionLabel = resolveCvPositionLabel(
+    cv.title,
+    candidate.full_name,
+    session?.jd_role,
+  )
   const isSessionScreening = Boolean(onApprove || onReject)
 
   const tabs: Array<{ key: TabKey; label: string; count?: number }> = [
@@ -498,7 +462,7 @@ export default function CVDetailModal({
     { key: 'files', label: 'Tệp CV', count: files.length },
   ]
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -530,9 +494,24 @@ export default function CVDetailModal({
                   )}
                 </div>
 
-                <p className="text-sm font-medium text-stone-600 dark:text-slate-300">
-                  {cv.title || 'Chưa cập nhật vị trí ứng tuyển'}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-sm font-medium text-stone-600 dark:text-slate-300">
+                    {positionLabel || 'Chưa cập nhật vị trí ứng tuyển'}
+                  </p>
+                  {session && (
+                    <span
+                      className="inline-flex items-center rounded-md border border-stone-200 bg-stone-100 px-2 py-0.5 text-[11px] font-semibold text-stone-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      title={session.jd_role || undefined}
+                    >
+                      #{session.intake_code || session.jd_role}
+                    </span>
+                  )}
+                  {cvLevelLabel && (
+                    <span className="inline-flex items-center rounded-md border border-emerald-200/80 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
+                      {cvLevelLabel}
+                    </span>
+                  )}
+                </div>
 
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs text-stone-500 dark:text-slate-400">
                   {candidate.email && (
@@ -553,12 +532,10 @@ export default function CVDetailModal({
                       {candidate.phone_number}
                     </a>
                   )}
-                  {candidate.address && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Icon d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                      {candidate.address}
-                    </span>
-                  )}
+                  <span className="inline-flex items-center gap-1.5">
+                    <Icon d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    {normalizeNullableText(candidate.address) || 'Không có địa chỉ'}
+                  </span>
                   {candidate.linked_in_url && (
                     <ExtLink href={candidate.linked_in_url}>LinkedIn</ExtLink>
                   )}
@@ -573,144 +550,6 @@ export default function CVDetailModal({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              {/* Compact Interview Schedule in Header (Hidden in session screening context) */}
-              {!isSessionScreening && (
-                <div className="rounded-xl border border-teal-200/80 bg-teal-50/40 dark:border-teal-900/50 dark:bg-teal-950/25 px-3 py-1.5 flex items-center gap-2.5">
-                  {isEditingSchedule ? (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <input
-                        type="datetime-local"
-                        value={scheduleInput}
-                        onChange={(e) => setScheduleInput(e.target.value)}
-                        aria-label="Chọn ngày và giờ phỏng vấn"
-                        className="text-xs rounded-lg border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-2 py-1 text-slate-800 dark:text-slate-100 focus:outline-none focus:border-teal-500 font-medium"
-                      />
-                      <button
-                        type="button"
-                        onClick={handleScheduleSubmit}
-                        disabled={isSavingSchedule}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-teal-600 hover:bg-teal-700 text-white transition cursor-pointer disabled:opacity-50"
-                      >
-                        {isSavingSchedule ? '...' : 'Lưu'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setScheduleInput(
-                            toDatetimeLocalValue(cv.interview_schedule),
-                          )
-                          setIsEditingSchedule(false)
-                        }}
-                        disabled={isSavingSchedule}
-                        className="px-2 py-1 rounded-lg text-[11px] text-slate-500 hover:bg-slate-200/60 dark:hover:bg-[#1E2638] transition cursor-pointer"
-                      >
-                        Hủy
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-teal-100/90 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300">
-                        <svg
-                          className="w-3.5 h-3.5"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                          />
-                        </svg>
-                      </div>
-                      <div className="min-w-0 leading-tight">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
-                          Lịch hẹn phỏng vấn
-                        </p>
-                        {cv.interview_schedule ? (
-                          <p className="text-xs font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap">
-                            {formatDateTime(cv.interview_schedule)}
-                          </p>
-                        ) : (
-                          <p className="text-xs italic text-slate-400 dark:text-slate-500 whitespace-nowrap">
-                            Chưa đặt lịch
-                          </p>
-                        )}
-                      </div>
-                      {!isReadOnly && (
-                        <div className="flex items-center gap-1 pl-1 border-l border-teal-200/70 dark:border-teal-800/50">
-                          {cv.interview_schedule && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => setIsInvitationModalOpen(true)}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-emerald-600 hover:bg-emerald-100/70 dark:text-emerald-400 dark:hover:bg-emerald-900/40 transition cursor-pointer"
-                                title="Gửi thư mời phỏng vấn qua Gmail"
-                                aria-label="Gửi thư mời phỏng vấn qua Gmail"
-                              >
-                                <svg
-                                  className="h-3.5 w-3.5"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  strokeWidth={2}
-                                  stroke="currentColor"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"
-                                  />
-                                </svg>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleSaveSchedule(null)}
-                                disabled={isSavingSchedule}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-100/70 dark:text-rose-400 dark:hover:bg-rose-900/40 transition cursor-pointer disabled:opacity-40"
-                                title="Hủy lịch phỏng vấn"
-                                aria-label="Hủy lịch phỏng vấn"
-                              >
-                                <svg
-                                  className="h-3.5 w-3.5"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  strokeWidth={2}
-                                  stroke="currentColor"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M6 18L18 6M6 6l12 12"
-                                  />
-                                </svg>
-                              </button>
-                            </>
-                          )}
-                          <EditIconButton
-                            onClick={() => {
-                              if (onOpenScheduleModal && cv) {
-                                onOpenScheduleModal(cv)
-                              } else {
-                                setScheduleInput(
-                                  toDatetimeLocalValue(cv.interview_schedule),
-                                )
-                                setIsEditingSchedule(true)
-                              }
-                            }}
-                            title={
-                              cv.interview_schedule
-                                ? 'Đổi lịch phỏng vấn'
-                                : 'Đặt lịch phỏng vấn'
-                            }
-                          />
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              )}
-
               {headerActions ? (
                 headerActions
               ) : (
@@ -1064,17 +903,7 @@ export default function CVDetailModal({
           setIsOcrReviewOpen(false)
         }}
       />
-
-      <SendInterviewInvitationModal
-        isOpen={isInvitationModalOpen}
-        cv={currentCv}
-        onClose={() => setIsInvitationModalOpen(false)}
-        onSuccess={() => {
-          if (currentCv) {
-            onUpdateCv?.(currentCv)
-          }
-        }}
-      />
-    </div>
+    </div>,
+    document.body,
   )
 }

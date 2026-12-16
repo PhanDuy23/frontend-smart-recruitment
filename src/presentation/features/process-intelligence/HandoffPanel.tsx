@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { processIntelligenceApi } from '@/infrastructure/services/processIntelligenceApi'
 import { queryKeys } from '@/shared/queryKeys'
 import { getFormattedErrorMessage } from '@/application/dto/response/ErrorResponse'
@@ -100,7 +101,13 @@ export default function HandoffPanel({
         reviewed: true,
       }),
     onSuccess: onApplied,
-    onError: () => {
+    onError: (err) => {
+      toast.error(
+        getFormattedErrorMessage(
+          err,
+          'Không thể phân công. Kiểm tra lại phương án trước khi xác nhận.',
+        ),
+      )
       setAck('')
       void plan.refetch()
     },
@@ -189,6 +196,11 @@ export default function HandoffPanel({
                         pending(data.source),
                         '#9daac1',
                       ],
+                    ] as [string, number, string][])
+                  : []),
+                [choice.name + ' · trước', pending(choice.before), '#9daac1'],
+                ...(data.source && data.after_source
+                  ? ([
                       [
                         (data.session.hr_name ?? 'HR hiện tại') + ' · sau',
                         pending(data.after_source),
@@ -196,7 +208,6 @@ export default function HandoffPanel({
                       ],
                     ] as [string, number, string][])
                   : []),
-                [choice.name + ' · trước', pending(choice.before), '#9daac1'],
                 [choice.name + ' · sau', pending(choice.after), '#14B8A6'],
               ]}
             />
@@ -255,14 +266,6 @@ export default function HandoffPanel({
               {confirm.isPending ? 'Đang ghi nhận…' : 'Xác nhận phân công'}
             </button>
           </div>
-          {confirm.isError && (
-            <p role="alert">
-              {getFormattedErrorMessage(
-                confirm.error,
-                'Không thể phân công. Kiểm tra lại phương án trước khi xác nhận.',
-              )}
-            </p>
-          )}
         </>
       )}
       <button className="ro-link" disabled={confirm.isPending} onClick={onKeep}>

@@ -14,7 +14,11 @@ import { monthsToYearsInput, yearsToMonths } from '@/shared/experience'
 import ExportJdPdfButton from './ExportJdPdfButton'
 import { toast } from 'sonner'
 import { ConfirmModal } from '@/presentation/components/modal/ConfirmModal'
-import { toCanonicalSkill } from '../constants'
+import {
+  scoringWeightsFromPercent,
+  sumScoringWeightsPercent,
+  toCanonicalSkill,
+} from '../constants'
 import {
   buildBaseline,
   splitTokens,
@@ -108,20 +112,9 @@ function JdForm({
   const cache = useQueryClient()
   const baseline = buildBaseline(initial)
   const [form, setForm] = useState<FormState>(baseline)
-  const [localError, setLocalError] = useState('')
   const [confirmSend, setConfirmSend] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  // Track which description was already parsed by AI (or already saved with expertise)
-  const initialHasExpertise = Boolean(
-    initial &&
-      ((initial.skills_config?.must_have_skills?.length || 0) > 0 ||
-        (initial.domains?.length || 0) > 0 ||
-        (initial.technical_focus?.length || 0) > 0),
-  )
-  const [lastParsedDesc, setLastParsedDesc] = useState<string>(
-    initialHasExpertise ? (initial?.description || '').trim() : '',
-  )
   const [hasAiExtracted, setHasAiExtracted] = useState(false)
 
   // Quick-add input buffers
@@ -153,48 +146,59 @@ function JdForm({
   }
 
   const buildInput = (): HmJdInput | null => {
-    setLocalError('')
     const minMonths = yearsToMonths(form.minYears)
     const maxMonths = yearsToMonths(form.maxYears)
     if (!form.role.trim()) {
-      setLocalError('Nhập tên vị trí tuyển dụng.')
+      toast.error('Nhập tên vị trí tuyển dụng.')
       setView('basic')
       return null
     }
     if (form.minYears.trim() !== '' && minMonths === null) {
-      setLocalError('Kinh nghiệm tối thiểu phải là số năm hợp lệ (không âm).')
+      toast.error('Kinh nghiệm tối thiểu phải là số năm hợp lệ (không âm).')
       setView('expertise')
       return null
     }
     if (form.maxYears.trim() !== '' && maxMonths === null) {
-      setLocalError('Kinh nghiệm tối đa phải là số năm hợp lệ (không âm).')
+      toast.error('Kinh nghiệm tối đa phải là số năm hợp lệ (không âm).')
       setView('expertise')
       return null
     }
     if (minMonths !== null && maxMonths !== null && maxMonths < minMonths) {
-      setLocalError(
+      toast.error(
         'Kinh nghiệm tối đa phải lớn hơn hoặc bằng kinh nghiệm tối thiểu.',
       )
       setView('expertise')
       return null
     }
     if (form.must_have_skills.length > 100) {
-      setLocalError('Kỹ năng bắt buộc tối đa 100 mục.')
+      toast.error('Kỹ năng bắt buộc tối đa 100 mục.')
       setView('expertise')
       return null
     }
     if (form.nice_to_have_skills.length > 100) {
-      setLocalError('Kỹ năng ưu tiên tối đa 100 mục.')
+      toast.error('Kỹ năng ưu tiên tối đa 100 mục.')
       setView('expertise')
       return null
     }
     if (form.domains.length > 20) {
-      setLocalError('Lĩnh vực (domains) tối đa 20 mục.')
+      toast.error('Lĩnh vực (domains) tối đa 20 mục.')
       setView('expertise')
       return null
     }
     if (form.technical_focus.length > 30) {
-      setLocalError('Trọng tâm kỹ thuật tối đa 30 mục.')
+      toast.error('Trọng tâm kỹ thuật tối đa 30 mục.')
+      setView('expertise')
+      return null
+    }
+    const weightValues = Object.values(form.scoring_weights)
+    const hasInvalidWeight = weightValues.some(
+      (v) => !Number.isFinite(v) || v < 0 || v > 100,
+    )
+    const totalWeight = sumScoringWeightsPercent(form.scoring_weights)
+    if (hasInvalidWeight || totalWeight !== 100) {
+      toast.error(
+        `Tổng trọng số chấm điểm phải bằng 100% (hiện tại: ${totalWeight}%).`,
+      )
       setView('expertise')
       return null
     }
@@ -241,6 +245,7 @@ function JdForm({
         required: form.cert_required,
         preferred: form.cert_preferred,
       },
+      scoring_weights: scoringWeightsFromPercent(form.scoring_weights),
     }
   }
 
@@ -262,16 +267,12 @@ function JdForm({
   })
 
   const send = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (payload: HmJdInput) => {
       let targetId = initial?.id
       if (!initial) {
-        const payload = buildInput()
-        if (!payload) throw new Error('Dữ liệu JD chưa hợp lệ.')
         const created = await hmJdApi.create(payload)
         targetId = created.id
       } else if (dirty) {
-        const payload = buildInput()
-        if (!payload) throw new Error('Dữ liệu JD chưa hợp lệ.')
         await hmJdApi.update(initial.id, payload)
       }
       return hmJdApi.submit(targetId!)
@@ -308,8 +309,7 @@ function JdForm({
   const autoFill = useMutation({
     mutationFn: (description: string) => hmJdApi.autoFill(description),
     retry: false,
-    onSuccess: (extracted, descriptionSent) => {
-      setLastParsedDesc(descriptionSent)
+    onSuccess: (extracted) => {
       setHasAiExtracted(true)
       setForm((prev) => ({
         ...prev,
@@ -423,22 +423,6 @@ function JdForm({
     value: FormState[K],
   ) => {
     setForm((f) => ({ ...f, [key]: value }))
-    setLocalError('')
-  }
-
-  // Transition Step 1 -> Step 2 (auto-runs AI extract if description changed & >= 10 chars)
-  const goToExpertiseStep = (forceAutoExtract = false) => {
-    setLocalError('')
-    setView('expertise')
-    const desc = form.description.trim()
-    if (
-      editable &&
-      !autoFill.isPending &&
-      desc.length >= 10 &&
-      (forceAutoExtract || desc !== lastParsedDesc)
-    ) {
-      autoFill.mutate(desc)
-    }
   }
 
   // Skill helpers
@@ -543,8 +527,6 @@ function JdForm({
   const previewMinMonths = yearsToMonths(form.minYears)
   const previewMaxMonths = yearsToMonths(form.maxYears)
   const descTrimmed = form.description.trim()
-  const needsAiParse =
-    editable && descTrimmed.length >= 10 && descTrimmed !== lastParsedDesc
 
   return (
     <div
@@ -648,7 +630,7 @@ function JdForm({
               <button
                 type="button"
                 className={view === 'expertise' ? 'active' : ''}
-                onClick={() => goToExpertiseStep(false)}
+                onClick={() => setView('expertise')}
               >
                 2. Thông tin chuyên môn
                 {form.must_have_skills.length > 0 && (
@@ -680,7 +662,9 @@ function JdForm({
                 form={form}
                 editable={editable}
                 busy={busy}
+                isAutoFilling={autoFill.isPending}
                 updateField={updateField}
+                onAutoFill={(desc) => autoFill.mutate(desc)}
               />
             ) : (
               /* TAB 2 (STEP 2): THÔNG TIN CHUYÊN MÔN (AI PARSED + EDITABLE) */
@@ -713,17 +697,6 @@ function JdForm({
               />
             )}
           </div>
-
-          {(localError || save.error || send.error || remove.error) && (
-            <div
-              role="alert"
-              className="jd-error"
-              style={{ margin: '8px 30px 0' }}
-            >
-              {localError ||
-                hmJdError(save.error || send.error || remove.error)}
-            </div>
-          )}
 
           <footer className="jd-dialog-footer">
             <ExportJdPdfButton jd={initial} />
@@ -790,11 +763,9 @@ function JdForm({
                       type="button"
                       className="ws-button"
                       disabled={busy}
-                      onClick={() => goToExpertiseStep(false)}
+                      onClick={() => setView('expertise')}
                     >
-                      {needsAiParse
-                        ? 'Tiếp tục & Phân tích AI →'
-                        : 'Tiếp tục →'}
+                      Tiếp tục →
                     </button>
                   ) : (
                     <button
@@ -831,7 +802,14 @@ function JdForm({
         cancelText="Quay lại"
         variant="primary"
         isLoading={send.isPending}
-        onConfirm={() => send.mutate()}
+        onConfirm={() => {
+          const payload = buildInput()
+          if (!payload) {
+            setConfirmSend(false)
+            return
+          }
+          send.mutate(payload)
+        }}
         onClose={() => setConfirmSend(false)}
       />
 

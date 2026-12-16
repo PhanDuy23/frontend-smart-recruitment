@@ -57,7 +57,7 @@ export function getCountdownBadge(days: number | null): {
   variant: 'good' | 'warning' | 'danger' | 'neutral'
 } {
   if (days === null) {
-    return { text: 'Chưa đặt SLA', variant: 'neutral' }
+    return { text: 'Chưa đặt hạn', variant: 'neutral' }
   }
   if (days < 0) {
     return { text: `Quá hạn ${Math.abs(days)} ngày`, variant: 'danger' }

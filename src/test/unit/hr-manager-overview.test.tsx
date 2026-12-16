@@ -15,6 +15,11 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
+vi.mock(
+  '@/presentation/features/recruitment-sessions/components/GmailSyncBar',
+  () => ({ GmailSyncBar: () => null }),
+)
+
 vi.mock('recharts', () => ({
   ResponsiveContainer: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="recharts-responsive">{children}</div>

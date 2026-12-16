@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { getCvLevelLabel, type CVDetail } from '@/domain/models/CV'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import { DataTablePagination } from '@/presentation/components/table'
+import { resolveCvPositionLabel } from '@/presentation/features/cv/cvHelpers'
 import {
   type OfferCandidateRow,
   type OfferRecordStatus,
@@ -206,7 +207,11 @@ export const OfferTable: FC<OfferTableProps> = ({
                   >
                     <div className="space-y-1">
                       <p className="font-semibold text-stone-800 group-hover/pos:text-emerald-600 dark:text-slate-200 dark:group-hover/pos:text-emerald-400 transition-colors">
-                        {cv.title || session?.jd_role || 'Vị trí chưa cập nhật'}
+                        {resolveCvPositionLabel(
+                          cv.title,
+                          candidate?.full_name,
+                          session?.jd_role,
+                        ) || 'Vị trí chưa cập nhật'}
                       </p>
                       <div className="flex flex-wrap items-center gap-1.5">
                         {sessionLabel && (

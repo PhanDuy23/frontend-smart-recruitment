@@ -9,9 +9,7 @@ import { type CVDetail, type CvStatus } from '@/domain/models/CV'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import {
   type OfferCandidateRow,
-  type OfferMetricsData,
   type OfferRecord,
-  type OfferStatus,
 } from '@/domain/models/Offer'
 import CVDetailModal from '@/presentation/features/cv/components/CVDetailModal'
 import {
@@ -23,7 +21,8 @@ import { ChangeCvStatusModal } from '@/presentation/components/modal/ChangeCvSta
 import { SetOfferModal } from './components/SetOfferModal'
 import {
   OfferFilterBar,
-  type OfferCvStatusFilter,
+  type OfferCvStatusValue,
+  type OfferStatusValue,
 } from './components/OfferFilterBar'
 import { OfferTable } from './components/OfferTable'
 import { toast } from 'sonner'
@@ -40,9 +39,10 @@ export default function OfferManagementPage() {
 
   // State
   const [selectedSessionId, setSelectedSessionId] = useState<string>('')
-  const [cvStatusFilter, setCvStatusFilter] =
-    useState<OfferCvStatusFilter>('INTERVIEW_PASSED')
-  const [statusFilter, setStatusFilter] = useState<OfferStatus>('ALL')
+  const [cvStatusFilters, setCvStatusFilters] = useState<OfferCvStatusValue[]>([
+    'INTERVIEW_PASSED',
+  ])
+  const [statusFilters, setStatusFilters] = useState<OfferStatusValue[]>([])
   const [searchTerm, setSearchTerm] = useState('')
 
   // Action modals
@@ -152,10 +152,10 @@ export default function OfferManagementPage() {
     const q = searchTerm.trim().toLowerCase()
     return rows.filter(({ cv, offer }) => {
       const cvStatusUpper = (cv.status || '').toUpperCase()
-      if (cvStatusFilter === 'INTERVIEW_PASSED' && cvStatusUpper !== 'INTERVIEW_PASSED') {
-        return false
-      }
-      if (cvStatusFilter === 'HIRED' && cvStatusUpper !== 'HIRED') {
+      if (
+        cvStatusFilters.length > 0 &&
+        !cvStatusFilters.includes(cvStatusUpper as OfferCvStatusValue)
+      ) {
         return false
       }
 
@@ -182,60 +182,20 @@ export default function OfferManagementPage() {
         }
       }
 
-      if (statusFilter === 'ALL') return true
-      const rowStatus = offer?.status ?? 'PENDING_OFFER'
-      return rowStatus === statusFilter
+      if (statusFilters.length === 0) return true
+      const rowStatus = (offer?.status ?? 'PENDING_OFFER') as OfferStatusValue
+      return statusFilters.includes(rowStatus)
     })
-  }, [rows, cvStatusFilter, searchTerm, statusFilter, sessionMap])
+  }, [rows, cvStatusFilters, searchTerm, statusFilters, sessionMap])
 
   useEffect(() => {
     setPage(1)
-  }, [searchTerm, statusFilter, cvStatusFilter, selectedSessionId])
+  }, [searchTerm, statusFilters, cvStatusFilters, selectedSessionId])
 
   const paginatedRows = useMemo(() => {
     const start = (page - 1) * pageSize
     return filteredRows.slice(start, start + pageSize)
   }, [filteredRows, page, pageSize])
-
-  const metrics = useMemo<OfferMetricsData>(() => {
-    let pending = 0
-    let set = 0
-    let sent = 0
-    let accepted = 0
-    let rejected = 0
-    let cancelled = 0
-
-    for (const { offer } of rows) {
-      const st = offer?.status ?? 'PENDING_OFFER'
-      if (st === 'PENDING_OFFER') pending++
-      else if (st === 'OFFER_SET') set++
-      else if (st === 'OFFER_SENT') sent++
-      else if (st === 'ACCEPTED') accepted++
-      else if (st === 'REJECTED') rejected++
-      else if (st === 'CANCELLED') cancelled++
-    }
-
-    return {
-      total: rows.length,
-      pending,
-      set,
-      sent,
-      accepted,
-      rejected,
-      cancelled,
-    }
-  }, [rows])
-
-  const cvCounts = useMemo(() => {
-    let passed = 0
-    let hired = 0
-    for (const { cv } of rows) {
-      const s = (cv.status || '').toUpperCase()
-      if (s === 'INTERVIEW_PASSED') passed++
-      else if (s === 'HIRED') hired++
-    }
-    return { passed, hired }
-  }, [rows])
 
   return (
     <div className="rs-page">
@@ -244,14 +204,12 @@ export default function OfferManagementPage() {
         sessions={sessions}
         selectedSessionId={selectedSessionId}
         onSelectSessionId={setSelectedSessionId}
-        cvStatusFilter={cvStatusFilter}
-        onSelectCvStatusFilter={setCvStatusFilter}
-        statusFilter={statusFilter}
-        onSelectStatusFilter={setStatusFilter}
+        cvStatusFilters={cvStatusFilters}
+        onSelectCvStatusFilters={setCvStatusFilters}
+        statusFilters={statusFilters}
+        onSelectStatusFilters={setStatusFilters}
         searchTerm={searchTerm}
         onSearchTermChange={setSearchTerm}
-        metrics={metrics}
-        cvCounts={cvCounts}
         loading={loading}
         onRefresh={handleRefresh}
       />
@@ -288,8 +246,8 @@ export default function OfferManagementPage() {
         onOpenChangeStatus={setStatusModalCv}
         onClearFilter={() => {
           setSearchTerm('')
-          setStatusFilter('ALL')
-          setCvStatusFilter('ALL')
+          setStatusFilters([])
+          setCvStatusFilters([])
         }}
         readOnly={isHiringManager}
       />
@@ -299,6 +257,11 @@ export default function OfferManagementPage() {
         isOpen={!!selectedCv}
         onClose={() => setSelectedCv(null)}
         cv={selectedCv}
+        session={
+          selectedCv?.recruitment_session_id
+            ? sessionMap.get(selectedCv.recruitment_session_id) || null
+            : null
+        }
         statusStage="offer"
         readOnly={isHiringManager}
         onUpdateCv={(updated) => {

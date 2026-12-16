@@ -6,18 +6,22 @@ import type {
   LanguageRequirementDTO,
   MustHaveSkillDTO,
   NiceToHaveSkillDTO,
+  ScoringWeightsDTO,
   WorkMode,
 } from '@/domain/models/HmJd'
 import {
+  SCORING_WEIGHT_FIELDS,
   degreeLabels,
   employmentTypeLabels,
   formatExperienceRange,
   languageMinLevelLabels,
   languageRequirementTypeLabels,
   proficiencyLabels,
+  scoringWeightsToPercent,
   technicalFocusLabels,
   workModeLabels,
 } from '../constants'
+import { normalizeNullableText } from '@/shared/helpers'
 
 export const JD_LEVELS = [
   'Intern',
@@ -81,6 +85,7 @@ export interface JdDocumentDraft {
   employment_type?: EmploymentType | null
   work_mode?: WorkMode | null
   work_location?: string | null
+  scoring_weights?: ScoringWeightsDTO
 }
 
 export default function JdDocument({
@@ -98,8 +103,9 @@ export default function JdDocument({
     jd?.employment_type
   const workMode =
     draft.work_mode ?? jd?.workplace?.work_mode ?? jd?.work_mode
-  const workLocation =
-    draft.work_location ?? jd?.workplace?.work_location ?? jd?.work_location
+  const workLocation = normalizeNullableText(
+    draft.work_location ?? jd?.workplace?.work_location ?? jd?.work_location,
+  )
 
   const minExp =
     draft.min_experience_months !== undefined
@@ -123,6 +129,7 @@ export default function JdDocument({
   const education = draft.education ?? jd?.education
   const languages = draft.languages ?? jd?.languages ?? []
   const certifications = draft.certifications ?? jd?.certifications
+  const scoringWeights = draft.scoring_weights ?? jd?.scoring_weights
 
   const hasQualifications = Boolean(
     (education &&
@@ -176,8 +183,7 @@ export default function JdDocument({
           <div className="jd-doc-full">
             <dt>Địa điểm</dt>
             <dd>
-              {workLocation ||
-                (workMode === 'REMOTE' ? 'Làm việc từ xa' : 'Chưa bổ sung')}
+              {workLocation || 'Không có địa chỉ'}
             </dd>
           </div>
           {domains.length > 0 && (
@@ -187,6 +193,40 @@ export default function JdDocument({
             </div>
           )}
         </dl>
+
+        {scoringWeights && (() => {
+          const weightsPercent = scoringWeightsToPercent(scoringWeights)
+          return (
+            <div className="my-4 rounded-xl border border-slate-200/80 dark:border-[#222E42] bg-slate-50/70 dark:bg-[#0E1522] px-4 py-3">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2">
+                Trọng số chấm điểm AI
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1.5">
+                {SCORING_WEIGHT_FIELDS.map(({ key, label }) => {
+                  const pct = weightsPercent[key]
+                  return (
+                    <div key={key} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-slate-600 dark:text-slate-300">
+                          {label}
+                        </span>
+                        <strong className="tabular-nums text-slate-900 dark:text-slate-100">
+                          {pct}%
+                        </strong>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
+                        <div
+                          className="h-full rounded-full bg-teal-600 dark:bg-teal-400"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )
+        })()}
 
         <section>
           <h2>1. Nhiệm vụ & trách nhiệm</h2>

@@ -183,7 +183,7 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
               </div>
               <div className="rs-form-group">
                 <label htmlFor="rs-create-sla" className="rs-form-label">
-                  Cam kết SLA hoàn thành
+                  Hạn hoàn thành
                 </label>
                 <input
                   id="rs-create-sla"
