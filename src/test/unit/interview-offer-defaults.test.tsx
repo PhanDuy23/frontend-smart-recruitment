@@ -6,6 +6,17 @@ import InterviewSchedulePage from '@/presentation/features/interviews/InterviewS
 import OfferManagementPage from '@/presentation/features/offers/OfferManagementPage'
 import { OfferRepositoryImpl } from '@/infrastructure/repositories/OfferRepositoryImpl'
 
+function openFilters() {
+  fireEvent.click(screen.getByRole('button', { name: 'Bộ lọc nâng cao' }))
+}
+
+function selectSession(name: RegExp) {
+  openFilters()
+  fireEvent.click(screen.getByLabelText('Chọn phiên tuyển dụng'))
+  fireEvent.click(screen.getByRole('option', { name }))
+  fireEvent.click(screen.getByRole('button', { name: 'Áp dụng bộ lọc' }))
+}
+
 function renderWithQuery(ui: ReactNode) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -136,12 +147,8 @@ describe('Interview & Offer default filters and optimized queries', () => {
       expect(listSessionsMock).toHaveBeenCalledTimes(1)
     })
 
-    const selects = screen.getAllByRole('combobox')
-    // Second select is status filter, defaulting to WAITING_SCHEDULE
-    expect((selects[1] as HTMLSelectElement).value).toBe('WAITING_SCHEDULE')
-
-    // Switch session selector to ALL -> must trigger only 1 CV filter request (no N+1 per session, no expand=full)
-    fireEvent.change(selects[0], { target: { value: 'ALL' } })
+    expect(screen.getByTitle(/Bỏ lọc:.*Chờ đặt lịch/)).toBeTruthy()
+    selectSession(/Tất cả phiên tuyển dụng/)
 
     expect(await screen.findByText('Nguyen Van Cho')).toBeTruthy()
     expect(screen.queryByText('Tran Van Lich')).toBeNull()
@@ -156,11 +163,11 @@ describe('Interview & Offer default filters and optimized queries', () => {
     expect(body.cv?.statuses).not.toContain('CV_FAILED')
 
     // Switching to s-1 then back to ALL reuses cached ALL result without extra request
-    fireEvent.change(selects[0], { target: { value: 's-1' } })
+    selectSession(/BE-1/)
     await waitFor(() => {
       expect(postMock).toHaveBeenCalledTimes(2)
     })
-    fireEvent.change(selects[0], { target: { value: 'ALL' } })
+    selectSession(/Tất cả phiên tuyển dụng/)
     expect(await screen.findByText('Nguyen Van Cho')).toBeTruthy()
     expect(postMock).toHaveBeenCalledTimes(2)
   })
@@ -205,13 +212,8 @@ describe('Interview & Offer default filters and optimized queries', () => {
       expect(listSessionsMock).toHaveBeenCalledTimes(1)
     })
 
-    const cvStatusSelect = screen.getByLabelText(
-      'Lọc trạng thái hồ sơ',
-    ) as HTMLSelectElement
-    expect(cvStatusSelect.value).toBe('INTERVIEW_PASSED')
-
-    const sessionSelect = screen.getAllByRole('combobox')[0]
-    fireEvent.change(sessionSelect, { target: { value: 'ALL' } })
+    expect(screen.getByTitle(/Bỏ lọc:.*Đã đạt phỏng vấn/)).toBeTruthy()
+    selectSession(/Tất cả phiên tuyển dụng/)
 
     expect(await screen.findByText('Le Dat PV')).toBeTruthy()
     expect(screen.queryByText('Pham Da Tuyen')).toBeNull()
@@ -226,7 +228,10 @@ describe('Interview & Offer default filters and optimized queries', () => {
     expect(getMock.mock.calls[0][1]?.params?.session_id).toBe('s-1')
 
     // Switching CV status filter to HIRED shows Pham Da Tuyen without re-fetching
-    fireEvent.change(cvStatusSelect, { target: { value: 'HIRED' } })
+    openFilters()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Đã đạt phỏng vấn' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Đã tuyển' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Áp dụng bộ lọc' }))
     expect(await screen.findByText('Pham Da Tuyen')).toBeTruthy()
     expect(postMock).toHaveBeenCalledTimes(1)
   })
