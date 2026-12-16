@@ -98,6 +98,9 @@ export const Endpoints = {
       `${Prefix}/notifications/${encodeURIComponent(id)}/read`,
     WS_PATH: `/${Prefix}/notifications/ws`,
   },
+  Scoring: {
+    RANKING_EVAL: `${Prefix}/scoring/ranking-eval`,
+  },
   Offers: {
     ROOT: `${Prefix}/offers`,
     METRICS: `${Prefix}/offers/metrics`,

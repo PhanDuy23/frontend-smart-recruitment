@@ -11,6 +11,7 @@ import { getRolePermissions } from '@/shared/permissions'
 import { queryKeys } from '@/shared/queryKeys'
 import type { RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import { getSessionExtractionAccuracy } from '@/infrastructure/services/extractionAccuracyApi'
+import { CvAiEvalSectionHeader } from '@/presentation/features/ai-eval/CvAiEvalSectionHeader'
 import { VerticalBars } from '@/presentation/features/gemini-usage/GeminiUsageCharts'
 import {
   DualRateBars,
@@ -153,7 +154,12 @@ export default function ExtractionAccuracyPage({
 
   if (!canManageCvs) {
     return (
-      <main className="ws-page font-sans">
+      <main className="ws-page font-sans space-y-6">
+        <CvAiEvalSectionHeader
+          activeTab="extraction-accuracy"
+          title="Độ chính xác trích xuất CV"
+          subtitle="So sánh snapshot AI (baseline) với profile HR đã hiệu chỉnh"
+        />
         <p className="text-sm text-slate-600 dark:text-slate-300">
           Báo cáo độ chính xác extract chỉ dành cho HR / HR Manager.
         </p>
@@ -163,15 +169,22 @@ export default function ExtractionAccuracyPage({
 
   return (
     <main className="ws-page font-sans space-y-6">
-      <PageHeader
-        sessionId={sessionId}
-        sessions={sessions}
-        sessionsLoading={sessionsQuery.isLoading}
-        onSessionChange={handleSessionChange}
-        monthsTolerance={monthsTolerance}
-        onMonthsToleranceChange={setMonthsTolerance}
-        isFetching={query.isFetching}
-        onRefresh={() => void query.refetch()}
+      <CvAiEvalSectionHeader
+        activeTab="extraction-accuracy"
+        title="Độ chính xác trích xuất CV"
+        subtitle="So sánh snapshot AI (baseline) với profile HR đã hiệu chỉnh"
+        toolbar={
+          <ExtractionAccuracyToolbar
+            sessionId={sessionId}
+            sessions={sessions}
+            sessionsLoading={sessionsQuery.isLoading}
+            onSessionChange={handleSessionChange}
+            monthsTolerance={monthsTolerance}
+            onMonthsToleranceChange={setMonthsTolerance}
+            isFetching={query.isFetching}
+            onRefresh={() => void query.refetch()}
+          />
+        }
       />
 
       {!sessionId ? (
@@ -391,7 +404,7 @@ export default function ExtractionAccuracyPage({
   )
 }
 
-function PageHeader({
+function ExtractionAccuracyToolbar({
   sessionId,
   sessions,
   sessionsLoading,
@@ -411,16 +424,7 @@ function PageHeader({
   onRefresh: () => void
 }) {
   return (
-    <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          Độ chính xác trích xuất CV
-        </h1>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          So sánh snapshot AI (baseline) với profile HR đã hiệu chỉnh
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
+    <>
         <label className="flex flex-col gap-1 text-xs text-slate-600 dark:text-slate-300 min-w-[220px]">
           <span className="font-semibold">Phiên tuyển dụng</span>
           <select
@@ -461,8 +465,7 @@ function PageHeader({
         >
           {isFetching ? 'Đang tải...' : '↻ Làm mới'}
         </button>
-      </div>
-    </div>
+    </>
   )
 }
 

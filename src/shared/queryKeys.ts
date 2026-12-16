@@ -81,4 +81,19 @@ export const queryKeys = {
         monthsTolerance,
       ] as const,
   },
+  scoringRankingEval: {
+    session: (
+      sessionId: string,
+      k: number,
+      positiveThreshold: number,
+    ) =>
+      [
+        Endpoints.Scoring.RANKING_EVAL,
+        sessionId,
+        k,
+        positiveThreshold,
+      ] as const,
+    sessionCvs: (sessionId: string) =>
+      [Endpoints.CV.FILTER, 'scoring-ranking-eval-cvs', sessionId] as const,
+  },
 }

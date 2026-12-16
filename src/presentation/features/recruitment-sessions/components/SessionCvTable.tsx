@@ -8,6 +8,8 @@ import { DataTablePagination, SortableTh } from '@/presentation/components/table
 import {
   formatDateTime,
   getDisplayCvScore,
+  labelOf,
+  PROCESSING_STATUS_LABELS,
 } from '@/presentation/features/cv/cvHelpers'
 
 interface SessionCvTableProps {
@@ -35,18 +37,14 @@ interface SessionCvTableProps {
   readOnly?: boolean
 }
 
-export const renderCvStatusBadge = (status?: string) => {
-  const labels: Record<string, string> = {
-    CV_PASSED: 'Đạt vòng CV',
-    CV_FAILED: 'Không đạt vòng CV',
-    INTERVIEW_PASSED: 'Đạt phỏng vấn',
-    INTERVIEW_FAILED: 'Không đạt phỏng vấn',
-    HIRED: 'Đã tuyển',
-    ACTIVE: 'Đang xử lý',
-    ARCHIVED: 'Lưu trữ',
-    DRAFT: 'Đang xử lý',
-  }
-  const label = labels[(status || '').toUpperCase()] || 'Chờ xử lý'
+export const renderCvProcessingStatusBadge = (
+  processingStatus?: string | null,
+) => {
+  const normalized = (processingStatus || 'pending').toLowerCase()
+  const label =
+    labelOf(PROCESSING_STATUS_LABELS, normalized) ||
+    processingStatus ||
+    'Chờ xử lý'
   return (
     <span className="text-xs font-medium text-slate-800 dark:text-white">
       {label}
@@ -402,7 +400,7 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                       )}
                     </td>
                     <td style={{ whiteSpace: 'nowrap' }}>
-                      {renderCvStatusBadge(cv.status)}
+                      {renderCvProcessingStatusBadge(procStatus)}
                     </td>
                     {!readOnly && (
                       <td

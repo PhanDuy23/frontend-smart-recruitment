@@ -14,6 +14,7 @@ import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthForceChangePasswordRouteImport } from './routes/auth/force-change-password'
+import { Route as AppScoringRankingEvalRouteImport } from './routes/_app/scoring-ranking-eval'
 import { Route as AppRecruitmentSessionsRouteImport } from './routes/_app/recruitment-sessions'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppOffersRouteImport } from './routes/_app/offers'
@@ -50,6 +51,11 @@ const AuthForceChangePasswordRoute = AuthForceChangePasswordRouteImport.update({
   id: '/force-change-password',
   path: '/force-change-password',
   getParentRoute: () => AuthRouteRoute,
+} as any)
+const AppScoringRankingEvalRoute = AppScoringRankingEvalRouteImport.update({
+  id: '/scoring-ranking-eval',
+  path: '/scoring-ranking-eval',
+  getParentRoute: () => AppRouteRoute,
 } as any)
 const AppRecruitmentSessionsRoute = AppRecruitmentSessionsRouteImport.update({
   id: '/recruitment-sessions',
@@ -127,6 +133,7 @@ export interface FileRoutesByFullPath {
   '/offers': typeof AppOffersRoute
   '/profile': typeof AppProfileRoute
   '/recruitment-sessions': typeof AppRecruitmentSessionsRoute
+  '/scoring-ranking-eval': typeof AppScoringRankingEvalRoute
   '/auth/force-change-password': typeof AuthForceChangePasswordRoute
   '/auth/login': typeof AuthLoginRoute
 }
@@ -145,6 +152,7 @@ export interface FileRoutesByTo {
   '/offers': typeof AppOffersRoute
   '/profile': typeof AppProfileRoute
   '/recruitment-sessions': typeof AppRecruitmentSessionsRoute
+  '/scoring-ranking-eval': typeof AppScoringRankingEvalRoute
   '/auth/force-change-password': typeof AuthForceChangePasswordRoute
   '/auth/login': typeof AuthLoginRoute
 }
@@ -165,6 +173,7 @@ export interface FileRoutesById {
   '/_app/offers': typeof AppOffersRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/recruitment-sessions': typeof AppRecruitmentSessionsRoute
+  '/_app/scoring-ranking-eval': typeof AppScoringRankingEvalRoute
   '/auth/force-change-password': typeof AuthForceChangePasswordRoute
   '/auth/login': typeof AuthLoginRoute
 }
@@ -185,6 +194,7 @@ export interface FileRouteTypes {
     | '/offers'
     | '/profile'
     | '/recruitment-sessions'
+    | '/scoring-ranking-eval'
     | '/auth/force-change-password'
     | '/auth/login'
   fileRoutesByTo: FileRoutesByTo
@@ -203,6 +213,7 @@ export interface FileRouteTypes {
     | '/offers'
     | '/profile'
     | '/recruitment-sessions'
+    | '/scoring-ranking-eval'
     | '/auth/force-change-password'
     | '/auth/login'
   id:
@@ -222,6 +233,7 @@ export interface FileRouteTypes {
     | '/_app/offers'
     | '/_app/profile'
     | '/_app/recruitment-sessions'
+    | '/_app/scoring-ranking-eval'
     | '/auth/force-change-password'
     | '/auth/login'
   fileRoutesById: FileRoutesById
@@ -272,6 +284,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth/force-change-password'
       preLoaderRoute: typeof AuthForceChangePasswordRouteImport
       parentRoute: typeof AuthRouteRoute
+    }
+    '/_app/scoring-ranking-eval': {
+      id: '/_app/scoring-ranking-eval'
+      path: '/scoring-ranking-eval'
+      fullPath: '/scoring-ranking-eval'
+      preLoaderRoute: typeof AppScoringRankingEvalRouteImport
+      parentRoute: typeof AppRouteRoute
     }
     '/_app/recruitment-sessions': {
       id: '/_app/recruitment-sessions'
@@ -369,6 +388,7 @@ interface AppRouteRouteChildren {
   AppOffersRoute: typeof AppOffersRoute
   AppProfileRoute: typeof AppProfileRoute
   AppRecruitmentSessionsRoute: typeof AppRecruitmentSessionsRoute
+  AppScoringRankingEvalRoute: typeof AppScoringRankingEvalRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
@@ -380,6 +400,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppOffersRoute: AppOffersRoute,
   AppProfileRoute: AppProfileRoute,
   AppRecruitmentSessionsRoute: AppRecruitmentSessionsRoute,
+  AppScoringRankingEvalRoute: AppScoringRankingEvalRoute,
 }
 
 const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
