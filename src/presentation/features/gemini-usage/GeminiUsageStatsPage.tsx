@@ -9,6 +9,7 @@ import {
   ProfileDepthLineChart,
   VerticalBars,
 } from './GeminiUsageCharts'
+import { CvAiEvalSectionHeader } from '@/presentation/features/ai-eval/CvAiEvalSectionHeader'
 import {
   aggregateOperationsByType,
   aggregatePipelineTiming,
@@ -110,26 +111,25 @@ export default function GeminiUsageStatsPage() {
 
   return (
     <main className="ws-page font-sans space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Thống kê token Gemini — xử lý CV
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            {data
-              ? `Model ${data.model} · ${data.cv_files_with_usage} file CV có ghi nhận usage`
-              : 'Tổng hợp từ extraction_report (llm)'}
-          </p>
-        </div>
-        <button
-          type="button"
-          disabled={query.isFetching}
-          onClick={() => void query.refetch()}
-          className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#131926] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#1C2538] transition cursor-pointer disabled:opacity-50 self-start sm:self-auto"
-        >
-          {query.isFetching ? 'Đang tải...' : '↻ Làm mới'}
-        </button>
-      </div>
+      <CvAiEvalSectionHeader
+        activeTab="gemini-usage"
+        title="Thống kê token Gemini — xử lý CV"
+        subtitle={
+          data
+            ? `Model ${data.model} · ${data.cv_files_with_usage} file CV có ghi nhận usage`
+            : 'Tổng hợp từ extraction_report (llm)'
+        }
+        toolbar={
+          <button
+            type="button"
+            disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+            className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#131926] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#1C2538] transition cursor-pointer disabled:opacity-50"
+          >
+            {query.isFetching ? 'Đang tải...' : '↻ Làm mới'}
+          </button>
+        }
+      />
 
       {query.isLoading ? (
         <div

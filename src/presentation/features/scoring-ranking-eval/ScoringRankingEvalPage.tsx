@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+﻿import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -8,6 +8,7 @@ import {
   CV_LIST_GC_TIME,
   CV_LIST_STALE_TIME,
 } from '@/presentation/features/cv/cvQueryCache'
+import { CvAiEvalSectionHeader } from '@/presentation/features/ai-eval/CvAiEvalSectionHeader'
 import { formatSessionOptionLabel } from '@/presentation/features/extraction-accuracy/extractionAccuracyModel'
 import { VerticalBars } from '@/presentation/features/gemini-usage/GeminiUsageCharts'
 import type {
@@ -107,17 +108,14 @@ export default function ScoringRankingEvalPage({
     queryKey: queryKeys.scoringRankingEval.sessionCvs(sessionId ?? ''),
     enabled: Boolean(sessionId) && canManageCvs,
     queryFn: ({ signal }) =>
-      cvApi
-        .filter(
-          {
-            recruitment_session_id: sessionId!,
-            page: 1,
-            page_size: 200,
-            expand: 'basic',
-          },
-          signal,
-        )
-        .then((res) => res.data ?? []),
+      cvApi.filterAllPages(
+        {
+          recruitment_session_id: sessionId!,
+          page_size: 100,
+          expand: 'basic',
+        },
+        signal,
+      ),
     staleTime: CV_LIST_STALE_TIME,
   })
 
@@ -196,13 +194,30 @@ export default function ScoringRankingEvalPage({
     return map
   }, [dashboard?.per_cv_detail])
 
-  const detailRow = detailCvId ? perCvById.get(detailCvId) ?? null : null
+  const detailRow = useMemo(() => {
+    if (!detailCvId || !dashboard) return null
+    const comparison = dashboard.ranking_comparison.find(
+      (r) => r.cv_id === detailCvId,
+    )
+    const perCv = perCvById.get(detailCvId)
+    if (!comparison && !perCv) return null
+    // per_cv_detail thường chỉ có score_detail; hạng/nhãn nằm ở ranking_comparison.
+    if (comparison) {
+      return { ...comparison, score_detail: perCv?.score_detail ?? null }
+    }
+    return perCv ?? null
+  }, [detailCvId, dashboard, perCvById])
 
   const ndcgCards = dashboard ? ndcgMetricEntries(dashboard.overview) : []
 
   if (!canManageCvs) {
     return (
-      <main className="ws-page font-sans">
+      <main className="ws-page font-sans space-y-6">
+        <CvAiEvalSectionHeader
+          activeTab="scoring-ranking-eval"
+          title="Đo kết quả chấm điểm / xếp hạng"
+          subtitle="API scoring-ranking-eval — NDCG, MRR, so sánh hạng hệ thống vs nhãn chuyên gia"
+        />
         <p className="text-sm text-slate-600 dark:text-slate-300">
           Đánh giá chấm điểm / xếp hạng chỉ dành cho HR / HR Manager.
         </p>
@@ -212,17 +227,24 @@ export default function ScoringRankingEvalPage({
 
   return (
     <main className="ws-page font-sans space-y-6">
-      <PageHeader
-        sessionId={sessionId}
-        sessions={sessions}
-        sessionsLoading={sessionsQuery.isLoading}
-        onSessionChange={handleSessionChange}
-        k={k}
-        positiveThreshold={positiveThreshold}
-        onKChange={setK}
-        onPositiveThresholdChange={setPositiveThreshold}
-        isFetching={evalQuery.isFetching}
-        onRefresh={() => void evalQuery.refetch()}
+      <CvAiEvalSectionHeader
+        activeTab="scoring-ranking-eval"
+        title="Đo kết quả chấm điểm / xếp hạng"
+        subtitle="API scoring-ranking-eval — NDCG, MRR, so sánh hạng hệ thống vs nhãn chuyên gia"
+        toolbar={
+          <ScoringRankingEvalToolbar
+            sessionId={sessionId}
+            sessions={sessions}
+            sessionsLoading={sessionsQuery.isLoading}
+            onSessionChange={handleSessionChange}
+            k={k}
+            positiveThreshold={positiveThreshold}
+            onKChange={setK}
+            onPositiveThresholdChange={setPositiveThreshold}
+            isFetching={evalQuery.isFetching}
+            onRefresh={() => void evalQuery.refetch()}
+          />
+        }
       />
 
       {!sessionId ? (
@@ -484,7 +506,7 @@ export default function ScoringRankingEvalPage({
   )
 }
 
-function PageHeader({
+function ScoringRankingEvalToolbar({
   sessionId,
   sessions,
   sessionsLoading,
@@ -508,72 +530,61 @@ function PageHeader({
   onRefresh: () => void
 }) {
   return (
-    <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          Đo kết quả chấm điểm / xếp hạng
-        </h1>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          API scoring-ranking-eval — NDCG, MRR, so sánh hạng hệ thống vs nhãn
-          chuyên gia
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="flex flex-col gap-1 text-xs text-slate-600 dark:text-slate-300 min-w-[220px]">
-          <span className="font-semibold">Phiên tuyển dụng</span>
-          <select
-            value={sessionId ?? ''}
-            disabled={sessionsLoading}
-            onChange={(e) => onSessionChange(e.target.value)}
-            className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#131926] px-3 py-2 text-xs text-slate-800 dark:text-slate-100 cursor-pointer disabled:opacity-50"
-          >
-            <option value="">
-              {sessionsLoading ? 'Đang tải phiên…' : '— Chọn phiên —'}
-            </option>
-            {sessions.map((s) => (
-              <option key={s.id} value={s.id}>
-                {formatSessionOptionLabel(s)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-slate-600 dark:text-slate-300 w-20">
-          <span className="font-semibold">K (NDCG)</span>
-          <input
-            type="number"
-            min={1}
-            max={100}
-            value={k}
-            onChange={(e) => onKChange(Number(e.target.value) || DEFAULT_K)}
-            className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#131926] px-2 py-2 text-xs"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-slate-600 dark:text-slate-300 w-24">
-          <span className="font-semibold">Ngưỡng +</span>
-          <input
-            type="number"
-            min={0}
-            max={3}
-            step={0.5}
-            value={positiveThreshold}
-            onChange={(e) =>
-              onPositiveThresholdChange(
-                Number(e.target.value) ?? DEFAULT_POSITIVE_THRESHOLD,
-              )
-            }
-            className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#131926] px-2 py-2 text-xs"
-          />
-        </label>
-        <button
-          type="button"
-          disabled={!sessionId || isFetching}
-          onClick={onRefresh}
-          className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#131926] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#1C2538] transition cursor-pointer disabled:opacity-50"
+    <>
+      <label className="flex flex-col gap-1 text-xs text-slate-600 dark:text-slate-300 min-w-[220px]">
+        <span className="font-semibold">Phiên tuyển dụng</span>
+        <select
+          value={sessionId ?? ''}
+          disabled={sessionsLoading}
+          onChange={(e) => onSessionChange(e.target.value)}
+          className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#131926] px-3 py-2 text-xs text-slate-800 dark:text-slate-100 cursor-pointer disabled:opacity-50"
         >
-          {isFetching ? 'Đang tải...' : '↻ Làm mới'}
-        </button>
-      </div>
-    </div>
+          <option value="">
+            {sessionsLoading ? 'Đang tải phiên…' : '— Chọn phiên —'}
+          </option>
+          {sessions.map((s) => (
+            <option key={s.id} value={s.id}>
+              {formatSessionOptionLabel(s)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-xs text-slate-600 dark:text-slate-300 w-20">
+        <span className="font-semibold">K (NDCG)</span>
+        <input
+          type="number"
+          min={1}
+          max={100}
+          value={k}
+          onChange={(e) => onKChange(Number(e.target.value) || DEFAULT_K)}
+          className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#131926] px-2 py-2 text-xs"
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-xs text-slate-600 dark:text-slate-300 w-24">
+        <span className="font-semibold">Ngưỡng +</span>
+        <input
+          type="number"
+          min={0}
+          max={3}
+          step={0.5}
+          value={positiveThreshold}
+          onChange={(e) =>
+            onPositiveThresholdChange(
+              Number(e.target.value) ?? DEFAULT_POSITIVE_THRESHOLD,
+            )
+          }
+          className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#131926] px-2 py-2 text-xs"
+        />
+      </label>
+      <button
+        type="button"
+        disabled={!sessionId || isFetching}
+        onClick={onRefresh}
+        className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#131926] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#1C2538] transition cursor-pointer disabled:opacity-50"
+      >
+        {isFetching ? 'Đang tải...' : '↻ Làm mới'}
+      </button>
+    </>
   )
 }
 

@@ -54,18 +54,17 @@ export function CvRankingScoreDetailDrawer({
           <Metric label="Điểm hệ thống" value={formatFinalScore(row.final_score)} />
           <Metric
             label="Nhãn chuyên gia"
-            value={`${row.relevance} — ${row.relevance_label}`}
+            value={formatRelevance(row.relevance, row.relevance_label)}
           />
-          <Metric label="Hạng hệ thống" value={String(row.system_rank)} />
-          <Metric label="Hạng lý tưởng" value={String(row.ideal_rank)} />
           <Metric
-            label="Lệch hạng"
-            value={
-              row.rank_delta === 0
-                ? '0'
-                : `${row.rank_delta > 0 ? '+' : ''}${row.rank_delta}`
-            }
+            label="Hạng hệ thống"
+            value={formatOptionalInt(row.system_rank)}
           />
+          <Metric
+            label="Hạng lý tưởng"
+            value={formatOptionalInt(row.ideal_rank)}
+          />
+          <Metric label="Lệch hạng" value={formatRankDelta(row.rank_delta)} />
           <Metric
             label="Điều kiện"
             value={row.disqualified ? 'Không đạt' : 'Đạt'}
@@ -119,6 +118,21 @@ export function CvRankingScoreDetailDrawer({
       </aside>
     </div>
   )
+}
+
+function formatRelevance(relevance: number | undefined, label: string | undefined) {
+  const r = relevance != null ? String(relevance) : '—'
+  return label ? `${r} — ${label}` : r
+}
+
+function formatOptionalInt(value: number | undefined) {
+  return value != null && Number.isFinite(value) ? String(value) : '—'
+}
+
+function formatRankDelta(delta: number | undefined) {
+  if (delta == null || !Number.isFinite(delta)) return '—'
+  if (delta === 0) return '0'
+  return `${delta > 0 ? '+' : ''}${delta}`
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
