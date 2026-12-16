@@ -228,10 +228,14 @@ export default function HiringManagerDashboard() {
           activeSessions.find((s) => (s.pending_cv_count || 0) > 0) ||
           activeSessions[0]
         )?.id
-        void navigate({
-          to: '/recruitment-sessions',
-          search: targetId ? { session_id: targetId } : {},
-        })
+        void navigate(
+          targetId
+            ? {
+                to: '/recruitment-sessions/$sessionId',
+                params: { sessionId: targetId },
+              }
+            : { to: '/recruitment-sessions' },
+        )
       },
     },
     {
@@ -593,8 +597,8 @@ function ActiveSessionsTable({
 
               <td>
                 <Link
-                  to="/recruitment-sessions"
-                  search={{ session_id: s.id }}
+                  to="/recruitment-sessions/$sessionId"
+                  params={{ sessionId: s.id }}
                   aria-label={`Mở phiên ${s.jd_role || ''}`}
                 >
                   ↗

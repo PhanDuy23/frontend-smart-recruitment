@@ -41,6 +41,7 @@ export function HmJdDocumentTab({
         max_experience_months: previewMaxMonths,
         must_have_skills: form.must_have_skills,
         nice_to_have_skills: form.nice_to_have_skills,
+        skill_or_groups: form.skill_or_groups,
         domains: form.domains,
         technical_focus: form.technical_focus,
         education: {

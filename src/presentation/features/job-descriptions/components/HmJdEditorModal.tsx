@@ -225,6 +225,7 @@ function JdForm({
           name: s.name.trim(),
           canonical: s.canonical.trim() || toCanonicalSkill(s.name),
         })),
+        skill_or_groups: form.skill_or_groups,
       },
       domains: form.domains,
       technical_focus: form.technical_focus,
@@ -343,6 +344,15 @@ function JdForm({
           extracted.skills_config?.nice_to_have_skills?.length > 0
             ? extracted.skills_config.nice_to_have_skills
             : prev.nice_to_have_skills,
+        skill_or_groups: (() => {
+          const groups = extracted.skills_config?.skill_or_groups
+          if (!groups?.length) return prev.skill_or_groups
+          return groups.map((g) => ({
+            group_name: g.group_name,
+            min_match: g.min_match,
+            options: g.options.map((branch) => [...branch]),
+          }))
+        })(),
         domains:
           extracted.domains?.length > 0 ? extracted.domains : prev.domains,
         technical_focus:

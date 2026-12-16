@@ -1,11 +1,11 @@
 import { Suspense } from 'react'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { Route } from '@/routes/_app/recruitment-sessions'
+import { Route as SessionDetailRoute } from '@/routes/_app/recruitment-sessions/$sessionId'
 
 const auth = vi.hoisted(() => ({ role: 'hr_manager' }))
 const selection = vi.hoisted(() => ({
-  session_id: '00000000-0000-0000-0000-000000000001',
+  sessionId: '00000000-0000-0000-0000-000000000001',
   new_for_hr: '00000000-0000-0000-0000-000000000002',
 }))
 
@@ -13,7 +13,8 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   createFileRoute: () => (options: object) => ({
     options,
-    useSearch: () => selection,
+    useSearch: () => ({ new_for_hr: selection.new_for_hr }),
+    useParams: () => ({ sessionId: selection.sessionId }),
   }),
 }))
 
@@ -38,9 +39,9 @@ it.each([
   'hr',
   'admin',
   'technical_interviewer',
-])('prefills the HR for new sessions only for HR Manager (%s)', async (role) => {
+])('opens session detail from path param and prefills HR only for HR Manager (%s)', async (role) => {
   auth.role = role
-  const Component = Route.options.component!
+  const Component = SessionDetailRoute.options.component!
   await act(async () => {
     render(
       <Suspense>
@@ -51,9 +52,9 @@ it.each([
   expect(JSON.parse((await screen.findByRole('status')).textContent!)).toEqual(
     role === 'hr_manager'
       ? {
-          initialSessionId: selection.session_id,
+          initialSessionId: selection.sessionId,
           initialHrId: selection.new_for_hr,
         }
-      : { initialSessionId: selection.session_id },
+      : { initialSessionId: selection.sessionId },
   )
 })

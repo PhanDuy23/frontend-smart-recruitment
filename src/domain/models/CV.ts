@@ -196,6 +196,7 @@ export interface CvFile extends Entity {
   file_type: string
   file_size: number
   processing_status: string
+  error_reason?: string | null
   is_primary: boolean
   extracted_text?: string | null
   extraction_report?: Record<string, any> | null
@@ -341,6 +342,7 @@ interface CvBase extends Entity {
   total_months_of_experience?: number | null
   total_years_of_experience?: DecimalValue | null
   processing_status: string
+  error_reason?: string | null
   status: string
   /** LLM-extracted seniority string: Intern | Fresher | Junior | Middle | Senior | Lead | Principal */
   level?: string | null

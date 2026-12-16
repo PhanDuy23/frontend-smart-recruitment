@@ -66,9 +66,18 @@ export interface NiceToHaveSkillDTO {
   canonical: string
 }
 
+/** One OR skill group: candidate must satisfy `min_match` branches (usually 1). */
+export interface SkillOrGroupDTO {
+  group_name: string
+  min_match: number
+  /** Each inner array is one OR branch (skills AND-ed within the branch). */
+  options: string[][]
+}
+
 export interface SkillsConfigDTO {
   must_have_skills: MustHaveSkillDTO[]
   nice_to_have_skills: NiceToHaveSkillDTO[]
+  skill_or_groups?: SkillOrGroupDTO[]
   /** Flat compatibility list synthesized by backend/normalizer */
   skills?: string[]
 }

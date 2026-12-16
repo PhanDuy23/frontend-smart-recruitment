@@ -309,8 +309,8 @@ export default function ResourceAllocation({
                   ) : (
                     <Link
                       className="session-link"
-                      to="/recruitment-sessions"
-                      search={{ session_id: r.id }}
+                      to="/recruitment-sessions/$sessionId"
+                      params={{ sessionId: r.id }}
                     >
                       Xem chi tiết
                     </Link>

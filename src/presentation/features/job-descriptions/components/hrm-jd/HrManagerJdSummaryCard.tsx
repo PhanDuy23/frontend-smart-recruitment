@@ -1,4 +1,5 @@
 import type { HmJd, MustHaveSkillDTO, NiceToHaveSkillDTO } from '@/domain/models/HmJd'
+import { SkillOrGroupsPanel } from '../hm-jd/SkillOrGroupsPanel'
 import {
   SCORING_WEIGHT_FIELDS,
   degreeLabels,
@@ -69,6 +70,16 @@ export function HrManagerJdSummaryCard({
             )}
           </div>
         </div>
+
+        {jd.skills_config?.skill_or_groups &&
+          jd.skills_config.skill_or_groups.length > 0 && (
+            <div className="hrm-hm-section">
+              <SkillOrGroupsPanel
+                groups={jd.skills_config.skill_or_groups}
+                variant="compact"
+              />
+            </div>
+          )}
 
         {/* Nice-to-have skills */}
         {niceToHaveSkills.length > 0 && (

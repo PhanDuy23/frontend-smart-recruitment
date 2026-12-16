@@ -6,6 +6,7 @@ import type {
   MustHaveSkillDTO,
   NiceToHaveSkillDTO,
   RequiredDegree,
+  SkillOrGroupDTO,
   WorkMode,
 } from '@/domain/models/HmJd'
 import { monthsToYearsInput } from '@/shared/experience'
@@ -27,6 +28,7 @@ export type FormState = {
   work_location: string
   must_have_skills: MustHaveSkillDTO[]
   nice_to_have_skills: NiceToHaveSkillDTO[]
+  skill_or_groups: SkillOrGroupDTO[]
   domains: string[]
   technical_focus: string[]
   required_degree: RequiredDegree
@@ -61,6 +63,13 @@ export function buildBaseline(initial?: HmJd): FormState {
       : [],
     nice_to_have_skills: initial?.skills_config?.nice_to_have_skills
       ? initial.skills_config.nice_to_have_skills.map((s) => ({ ...s }))
+      : [],
+    skill_or_groups: initial?.skills_config?.skill_or_groups
+      ? initial.skills_config.skill_or_groups.map((g) => ({
+          group_name: g.group_name,
+          min_match: g.min_match,
+          options: g.options.map((branch) => [...branch]),
+        }))
       : [],
     domains: [...(initial?.domains || [])],
     technical_focus: [...(initial?.technical_focus || [])],

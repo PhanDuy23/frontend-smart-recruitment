@@ -524,8 +524,8 @@ function SessionsTable({
               {/* Action Button */}
               <td className="px-5 py-3.5 text-right">
                 <Link
-                  to="/recruitment-sessions"
-                  search={{ session_id: s.id }}
+                  to="/recruitment-sessions/$sessionId"
+                  params={{ sessionId: s.id }}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-semibold shadow-xs transition"
                 >
                   Chi tiết ↗

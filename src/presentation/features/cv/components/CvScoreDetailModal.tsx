@@ -6,7 +6,13 @@ import {
   type ScoreBreakdown,
   type ScoringReasons,
 } from '@/domain/models/CV'
-import { getDisplayCvScore } from '../cvHelpers'
+import {
+  formatScoringReasonText,
+  formatScoringSkillRefList,
+  getDisplayCvScore,
+  getScorePenaltyTotal,
+  hasScorePenaltyDetail,
+} from '../cvHelpers'
 
 const SCORE_CRITERIA: ReadonlyArray<{
   key: keyof ComponentScores
@@ -83,8 +89,10 @@ export const CvScoreDetailModal: FC<CvScoreDetailModalProps> = ({
   const activeCv = detailedCv || cv
   const score: ScoreBreakdown | null = activeCv.score ?? null
   const fallbackScore = getDisplayCvScore(activeCv)
+  const weightedSum = score ? Number(score.weighted_sum ?? 0) : null
+  const penaltyTotal = score ? getScorePenaltyTotal(score.penalty) : 0
   const displayScore = score
-    ? Number(score.weighted_sum ?? score.final_score ?? 0)
+    ? Number(score.final_score ?? fallbackScore ?? 0)
     : fallbackScore
 
   const isDisqualified = Boolean(score?.disqualified)
@@ -195,15 +203,25 @@ export const CvScoreDetailModal: FC<CvScoreDetailModalProps> = ({
                     Đánh giá độ phù hợp JD
                   </h3>
                 </div>
-                <div className="flex items-baseline gap-1.5">
-                  <span
-                    className={`text-xl font-extrabold tabular-nums ${scoreTone}`}
-                  >
-                    {Number(score.weighted_sum ?? score.final_score ?? 0).toFixed(1)}
-                  </span>
-                  <span className="text-xs font-semibold text-slate-400">
-                    / 100
-                  </span>
+                <div className="flex flex-col items-end gap-0.5">
+                  <div className="flex items-baseline gap-1.5">
+                    <span
+                      className={`text-xl font-extrabold tabular-nums ${scoreTone}`}
+                    >
+                      {displayScore !== null
+                        ? displayScore.toFixed(1)
+                        : '—'}
+                    </span>
+                    <span className="text-xs font-semibold text-slate-400">
+                      / 100
+                    </span>
+                  </div>
+                  {weightedSum !== null && hasScorePenaltyDetail(score.penalty) ? (
+                    <span className="text-[10px] tabular-nums text-rose-600 dark:text-rose-400">
+                      Thành phần {weightedSum.toFixed(1)} − penalty{' '}
+                      {penaltyTotal.toFixed(1)}
+                    </span>
+                  ) : null}
                 </div>
               </div>
 
@@ -226,8 +244,107 @@ export const CvScoreDetailModal: FC<CvScoreDetailModalProps> = ({
                 </div>
               )}
 
+              {score.penalty &&
+              (hasScorePenaltyDetail(score.penalty) ||
+                (score.reasons?.penalty || '').trim()) ? (
+                <div className="rounded-xl border border-rose-200/80 bg-rose-50/50 px-3 py-2.5 dark:border-rose-900/50 dark:bg-rose-950/25">
+                  <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wide text-rose-800 dark:text-rose-300">
+                    Khấu trừ penalty
+                    {penaltyTotal > 0 && (
+                      <span className="ml-1.5 tabular-nums">
+                        (−{penaltyTotal.toFixed(1)})
+                      </span>
+                    )}
+                  </h4>
+                  <ul className="space-y-1.5 text-[11px] text-rose-900 dark:text-rose-100">
+                    {Number(score.penalty.missing_must_have_penalty) > 0 && (
+                      <li>
+                        Thiếu kỹ năng bắt buộc / nhóm OR:{' '}
+                        <strong className="tabular-nums">
+                          −
+                          {score.penalty.missing_must_have_penalty.toFixed(1)}
+                        </strong>
+                        {score.penalty.missing_must_have_skills?.length ? (
+                          <span className="text-rose-700/90 dark:text-rose-200/90">
+                            {' '}
+                            (
+                            {formatScoringSkillRefList(
+                              score.penalty.missing_must_have_skills,
+                            )}
+                            )
+                          </span>
+                        ) : null}
+                      </li>
+                    )}
+                    {Number(score.penalty.exp_range_penalty) > 0 && (
+                      <li>
+                        Kinh nghiệm dưới JD (
+                        {score.penalty.exp_range_shortage_months} tháng):{' '}
+                        <strong className="tabular-nums">
+                          −{score.penalty.exp_range_penalty.toFixed(1)}
+                        </strong>
+                      </li>
+                    )}
+                    {Number(score.penalty.hard_constraint_penalty) > 0 && (
+                      <li>
+                        Vi phạm ràng buộc cứng:{' '}
+                        <strong className="tabular-nums">
+                          −{score.penalty.hard_constraint_penalty.toFixed(1)}
+                        </strong>
+                        {score.penalty.hard_constraint_violations?.length ? (
+                          <span>
+                            {' '}
+                            (
+                            {score.penalty.hard_constraint_violations.join(', ')}
+                            )
+                          </span>
+                        ) : null}
+                      </li>
+                    )}
+                    {Number(score.penalty.job_hopping_penalty) > 0 && (
+                      <li>
+                        Nhảy việc:{' '}
+                        <strong className="tabular-nums">
+                          −{score.penalty.job_hopping_penalty.toFixed(1)}
+                        </strong>
+                      </li>
+                    )}
+                    {Number(score.penalty.employment_gap_penalty) > 0 && (
+                      <li>
+                        Khoảng trống việc làm:{' '}
+                        <strong className="tabular-nums">
+                          −{score.penalty.employment_gap_penalty.toFixed(1)}
+                        </strong>
+                      </li>
+                    )}
+                    {Number(score.penalty.keyword_stuffing_penalty) > 0 && (
+                      <li>
+                        Kỹ năng thiếu bằng chứng:{' '}
+                        <strong className="tabular-nums">
+                          −{score.penalty.keyword_stuffing_penalty.toFixed(1)}
+                        </strong>
+                      </li>
+                    )}
+                  </ul>
+                  {score.reasons?.penalty?.trim() ? (
+                    <p className="mt-2 text-[11px] leading-relaxed text-rose-800/90 dark:text-rose-200/90">
+                      {formatScoringReasonText(score.reasons.penalty)}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+
               {score.component_scores && score.weights_used ? (
                 <div className="space-y-3.5">
+                  <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                    Tỷ lệ % là{' '}
+                    <strong className="font-semibold text-slate-700 dark:text-slate-200">
+                      trọng số thực tế khi chấm
+                    </strong>{' '}
+                    (có thể khác preset JD khi JD không yêu cầu học vấn hoặc
+                    ngoại ngữ/chứng chỉ). Thang điểm 0–100; điểm có thể cao và
+                    phân tán hơn sau khi cập nhật quy tắc chấm.
+                  </p>
                   {SCORE_CRITERIA.map(({ key, reasonKey, label }) => {
                     const raw = Number(score.component_scores[key] ?? 0)
                     const weight = Number(score.weights_used[key] ?? 0)
@@ -259,7 +376,7 @@ export const CvScoreDetailModal: FC<CvScoreDetailModalProps> = ({
                         </div>
                         {reason && (
                           <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                            {reason}
+                            {formatScoringReasonText(reason)}
                           </p>
                         )}
                       </div>
