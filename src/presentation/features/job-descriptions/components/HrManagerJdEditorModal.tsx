@@ -12,8 +12,11 @@ import JdDocument from './JdDocument'
 import ExportJdPdfButton from './ExportJdPdfButton'
 import { toast } from 'sonner'
 import { RejectJdModal } from './RejectJdModal'
+import { normalizeNullableText } from '@/shared/helpers'
 import {
   formatJdDate as date,
+  getMissingJdFieldsForApproval,
+  isValidContactEmail,
   jdFieldLabels as labels,
   jdLabels,
   jdValueLabels as valueLabels,
@@ -107,7 +110,6 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
     editable ? 'form' : 'preview',
   )
   const [historyPage, setHistoryPage] = useState(1)
-  const [localError, setLocalError] = useState('')
   const [assignedHrId, setAssignedHrId] = useState('')
 
   // Rejection / Request changes state
@@ -116,7 +118,6 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
     'REJECTED' | 'REQUESTED_CHANGES'
   >('REJECTED')
   const [rejectReason, setRejectReason] = useState('')
-  const [rejectError, setRejectError] = useState('')
 
   const dirty = JSON.stringify(form) !== JSON.stringify(initial)
 
@@ -145,13 +146,12 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
   }
 
   const buildBody = (): RecruitmentInfo | null => {
-    setLocalError('')
     if (
       form.contact_phone &&
       (!/^\+?[0-9 ().-]+$/.test(form.contact_phone.trim()) ||
         !/^\d{7,15}$/.test(form.contact_phone.replace(/\D/g, '')))
     ) {
-      setLocalError('Số điện thoại phải có 7–15 chữ số.')
+      toast.error('Số điện thoại phải có 7–15 chữ số.')
       return null
     }
     return {
@@ -228,14 +228,24 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
   })
 
   const publishSession = useMutation({
-    mutationFn: async () => {
-      if (editable) {
-        const body = buildBody()
-        if (!body) throw new Error('Thông tin tuyển dụng chưa hợp lệ.')
+    mutationFn: async (body?: RecruitmentInfo) => {
+      let currentStatus = jd.status
+      let autoApproved = false
+
+      if (editable && body) {
         await hrManagerJdApi.update(jd.id, body)
         const completedJd = await hrManagerJdApi.complete(jd.id)
         saved(completedJd)
+        currentStatus = completedJd.status
       }
+
+      if (currentStatus === 'COMPLETED') {
+        const approvedJd = await hrManagerJdApi.approve(jd.id)
+        saved(approvedJd)
+        currentStatus = approvedJd.status
+        autoApproved = true
+      }
+
       const slug = jd.role
         .toLowerCase()
         .normalize('NFD')
@@ -248,7 +258,7 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
       const deadline = new Date(now + 30 * 24 * 60 * 60 * 1000).toISOString()
       const sla = new Date(now + 45 * 24 * 60 * 60 * 1000).toISOString()
 
-      return recruitmentSessionsApi.create({
+      const session = await recruitmentSessionsApi.create({
         jd_id: jd.id,
         assigned_hr_id: assignedHrId || null,
         intake_code: intakeCode,
@@ -256,13 +266,18 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
         application_deadline: deadline,
         sla_due_at: sla,
       })
+      return { session, autoApproved }
     },
     retry: false,
-    onSuccess: (createdSession) => {
+    onSuccess: ({ session: createdSession, autoApproved }) => {
       void cache.invalidateQueries({ queryKey: ['rs-options'] })
       void cache.invalidateQueries({ queryKey: ['hrm-jd-session-summaries'] })
+      void cache.invalidateQueries({ queryKey: ['hrm-jds'] })
+      void cache.invalidateQueries({ queryKey: ['hm-jds'] })
       toast.success(
-        `Đã tạo phiên tuyển dụng #${createdSession.intake_code || jd.role} thành công!`,
+        autoApproved
+          ? `Đã phê duyệt JD và mở phiên tuyển dụng #${createdSession.intake_code || jd.role} thành công!`
+          : `Đã tạo phiên tuyển dụng #${createdSession.intake_code || jd.role} thành công!`,
       )
       onClose()
       void navigate({ to: '/recruitment-sessions' })
@@ -272,17 +287,48 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
     },
   })
 
-  const reject = useMutation({
-    mutationFn: async (reason: string) => {
-      const clean = reason.trim()
-      if (!clean) {
-        setRejectError(
-          rejectMode === 'REQUESTED_CHANGES'
-            ? 'Nội dung yêu cầu chỉnh sửa không được để trống.'
-            : 'Lý do từ chối không được để trống.',
-        )
-        throw new Error('Vui lòng nhập lý do.')
+  const handlePublish = () => {
+    const missing = getMissingJdFieldsForApproval({
+      role: jd.role,
+      level: jd.level,
+      description: jd.description,
+      mustHaveSkillsCount: mustHaveSkills.length,
+      employmentType: empType,
+      workMode,
+      workLocation,
+      benefits: form.benefits,
+      contactEmail: form.contact_email,
+      applicationInstructions: form.application_instructions,
+    })
+    if (missing.length > 0) {
+      toast.error(
+        `Chưa đủ thông tin để duyệt và đăng phiên. Cần bổ sung: ${missing.join(', ')}.`,
+      )
+      if (editable && tab !== 'form') {
+        setTab('form')
       }
+      return
+    }
+
+    if (!isValidContactEmail(form.contact_email)) {
+      toast.error('Email liên hệ không đúng định dạng.')
+      if (editable && tab !== 'form') {
+        setTab('form')
+      }
+      return
+    }
+
+    if (editable) {
+      const body = buildBody()
+      if (!body) return
+      publishSession.mutate(body)
+      return
+    }
+    publishSession.mutate(undefined)
+  }
+
+  const reject = useMutation({
+    mutationFn: async (clean: string) => {
       return rejectMode === 'REQUESTED_CHANGES'
         ? hrManagerJdApi.requestChanges(jd.id, clean)
         : hrManagerJdApi.reject(jd.id, clean)
@@ -292,7 +338,6 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
       saved(updated)
       setRejecting(false)
       setRejectReason('')
-      setRejectError('')
       toast.success(
         rejectMode === 'REQUESTED_CHANGES'
           ? 'Đã gửi yêu cầu chỉnh sửa về Hiring Manager!'
@@ -308,6 +353,19 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
       )
     },
   })
+
+  const handleConfirmReject = () => {
+    const clean = rejectReason.trim()
+    if (!clean) {
+      toast.error(
+        rejectMode === 'REQUESTED_CHANGES'
+          ? 'Nội dung yêu cầu chỉnh sửa không được để trống.'
+          : 'Lý do từ chối không được để trống.',
+      )
+      return
+    }
+    reject.mutate(clean)
+  }
 
   const busy =
     save.isPending ||
@@ -346,7 +404,6 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
   })
 
   const set = (key: keyof typeof form, value: string) => {
-    setLocalError('')
     setForm((f) => ({ ...f, [key]: value }))
   }
 
@@ -368,7 +425,9 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
     jd.experience_range?.max_experience_months ?? jd.max_experience_months
 
   const hasWorkplace = Boolean(
-    empType && workMode && (workMode === 'REMOTE' || workLocation?.trim()),
+    empType &&
+      workMode &&
+      (workMode === 'REMOTE' || normalizeNullableText(workLocation)),
   )
   const hasMustHaveSkills = mustHaveSkills.length > 0
   const hasHmRequired = Boolean(
@@ -659,20 +718,6 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
             )}
           </div>
 
-          {(localError ||
-            save.error ||
-            approve.error ||
-            publishSession.error) && (
-            <div
-              role="alert"
-              className="jd-error"
-              style={{ margin: '8px 30px 0' }}
-            >
-              {localError ||
-                hmJdError(save.error || approve.error || publishSession.error)}
-            </div>
-          )}
-
           <footer className="jd-dialog-footer">
             <div className="hrm-footer-left">
               <ExportJdPdfButton jd={jd} />
@@ -686,7 +731,6 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                       setRejectMode('REQUESTED_CHANGES')
                       setRejecting(true)
                       setRejectReason('')
-                      setRejectError('')
                     }}
                   >
                     Yêu cầu chỉnh sửa
@@ -699,7 +743,6 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                       setRejectMode('REJECTED')
                       setRejecting(true)
                       setRejectReason('')
-                      setRejectError('')
                     }}
                   >
                     ✕ Từ chối JD
@@ -719,7 +762,7 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                       : ready
                         ? 'Đã đủ thông tin bắt buộc — Sẵn sàng phê duyệt / đăng phiên'
                         : editable
-                          ? 'Điền đủ các mục * để hoàn thiện JD'
+                          ? 'Điền đủ các mục * để duyệt và đăng phiên'
                           : 'JD đã hoàn thiện'}
             </span>
             <div>
@@ -750,7 +793,7 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                   {approve.isPending ? 'Đang duyệt...' : '✓ Phê duyệt JD'}
                 </button>
               )}
-              {ready && !isRejected && !isRequestedChanges && (
+              {!isRejected && !isRequestedChanges && (
                 <>
                   <select
                     aria-label="Phân công HR"
@@ -770,10 +813,12 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                     type="button"
                     className="ws-button hrm-publish-btn"
                     disabled={busy}
-                    onClick={() => publishSession.mutate()}
+                    onClick={handlePublish}
                   >
                     {publishSession.isPending
-                      ? 'Đang đăng phiên...'
+                      ? isApproved
+                        ? 'Đang đăng phiên...'
+                        : 'Đang duyệt & đăng phiên...'
                       : 'Đăng phiên ↗'}
                   </button>
                 </>
@@ -803,17 +848,12 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
             : undefined
         }
         reason={rejectReason}
-        error={rejectError || (reject.error ? hmJdError(reject.error) : '')}
-        onChangeReason={(val) => {
-          setRejectReason(val)
-          if (rejectError) setRejectError('')
-        }}
+        onChangeReason={setRejectReason}
         onClose={() => {
           setRejecting(false)
           setRejectReason('')
-          setRejectError('')
         }}
-        onConfirm={() => reject.mutate(rejectReason)}
+        onConfirm={handleConfirmReject}
       />
     </div>
   )

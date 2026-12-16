@@ -124,6 +124,40 @@ export const STATUS_STYLES: Record<string, { badge: string; dot: string }> = {
   },
 }
 
+export const STATUS_CHART_COLORS: Record<CvStatus, string> = {
+  ACTIVE: '#F59E0B',
+  DRAFT: '#F59E0B',
+  CV_PASSED: '#14B8A6',
+  CV_FAILED: '#EF4444',
+  INTERVIEW_PASSED: '#22C55E',
+  INTERVIEW_FAILED: '#F43F5E',
+  HIRED: '#2563EB',
+  ARCHIVED: '#94A3B8',
+}
+
+export function expandSelectedStatuses(
+  statuses: readonly CvStatus[],
+): CvStatus[] {
+  if (statuses.length === 0) return []
+  const result: CvStatus[] = []
+  const seen = new Set<CvStatus>()
+  const push = (status: CvStatus) => {
+    if (!seen.has(status)) {
+      seen.add(status)
+      result.push(status)
+    }
+  }
+  for (const status of statuses) {
+    if (status === 'ACTIVE') {
+      push('ACTIVE')
+      push('DRAFT')
+    } else {
+      push(status)
+    }
+  }
+  return result
+}
+
 export const PROCESSING_STYLES: Record<string, string> = {
   pending:
     'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-200/70 dark:border-sky-800/60',
@@ -210,6 +244,24 @@ export const formatFileSize = (bytes?: number | null) => {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
+/**
+ * Resolve CV position title without duplicating the candidate's full name
+ * (e.g., seeded/uploaded CVs whose `cv.title` equals `candidate.full_name`).
+ */
+export const resolveCvPositionLabel = (
+  cvTitle?: string | null,
+  candidateName?: string | null,
+  sessionRole?: string | null,
+): string | null => {
+  const title = cvTitle?.trim() || ''
+  const name = candidateName?.trim() || ''
+  if (title && (!name || title.toLowerCase() !== name.toLowerCase())) {
+    return title
+  }
+  const role = sessionRole?.trim() || ''
+  return role || null
+}
+
 /** Prefer pre-penalty weighted score when breakdown is available, falling back to final_score. */
 export const getDisplayCvScore = (
   cv?: {
@@ -231,7 +283,7 @@ export interface SkillFilterDraft {
 
 export interface CVFilterFormState {
   search: string
-  status: '' | CvStatus
+  statuses: CvStatus[]
   processingStatus: '' | CvProcessingStatus
   sortField: CvSortField
   sortOrder: SortOrder
@@ -259,7 +311,7 @@ export interface CVFilterFormState {
 
 export const DEFAULT_FILTER_STATE: CVFilterFormState = {
   search: '',
-  status: 'ACTIVE',
+  statuses: ['ACTIVE'],
   processingStatus: '',
   sortField: 'created_at',
   sortOrder: 'desc',
@@ -329,6 +381,8 @@ export const buildFilterRequest = (
       ? 'total_months_of_experience'
       : f.sortField
 
+  const expandedStatuses = expandSelectedStatuses(f.statuses)
+
   return {
     recruitment_session_id: recruitmentSessionId,
     jd_cv_match_aggregate:
@@ -342,8 +396,7 @@ export const buildFilterRequest = (
     search: str(f.search),
     cv: compact({
       title: str(f.title),
-      status: f.status && f.status !== 'ACTIVE' ? f.status : undefined,
-      statuses: f.status === 'ACTIVE' ? ['ACTIVE', 'DRAFT'] : undefined,
+      statuses: expandedStatuses.length ? expandedStatuses : undefined,
       processing_status: f.processingStatus || undefined,
       cv_level_name: str(f.cvLevelName),
       min_total_months: toMonths(f.minTotalYears),

@@ -1,4 +1,5 @@
 import type { Candidate, CVDetail, SkillDetail } from '@/domain/models/CV'
+import { normalizeNullableText } from '@/shared/helpers'
 import {
   GENDER_LABELS,
   PROFICIENCY_LABELS,
@@ -423,7 +424,10 @@ export function CvOverviewTab({
             />
             <InfoRow label="Email" value={candidate.email} />
             <InfoRow label="Điện thoại" value={candidate.phone_number} />
-            <InfoRow label="Địa chỉ" value={candidate.address} />
+            <InfoRow
+              label="Địa chỉ"
+              value={normalizeNullableText(candidate.address) || 'Không có địa chỉ'}
+            />
           </div>
         </Card>
 

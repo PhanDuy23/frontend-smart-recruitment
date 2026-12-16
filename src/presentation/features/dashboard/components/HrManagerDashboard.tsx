@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { processIntelligenceApi } from '@/infrastructure/services/processIntelligenceApi'
 import { queryKeys } from '@/shared/queryKeys'
 import HandoffPanel from '../../process-intelligence/HandoffPanel'
@@ -20,6 +21,7 @@ import {
 } from './hrm/OperationsSubComponents'
 import { MonitoringTab } from './hrm/MonitoringTab'
 import { CoordinationTab } from './hrm/CoordinationTab'
+import { GmailSyncBar } from '../../recruitment-sessions/components/GmailSyncBar'
 import '../../process-intelligence/process.css'
 import '../../process-intelligence/operations.css'
 import '../../process-intelligence/operations-design.css'
@@ -42,7 +44,6 @@ export default function HrManagerDashboard() {
   const [expandedHrs, setExpandedHrs] = useState<string[]>([])
   const [handoffOpen, setHandoffOpen] = useState(false)
   const [transferSession, setTransferSession] = useState('')
-  const [notice, setNotice] = useState('')
   const [step, setStep] = useState<'detail' | 'investigate' | 'handoff'>(
     'detail',
   )
@@ -287,6 +288,8 @@ export default function HrManagerDashboard() {
         </div>
       </header>
 
+      <GmailSyncBar canReconnect />
+
       <section className="hrmc-kpis" aria-label="Chỉ số hiện tại">
         {kpis.map((k) => (
           <button
@@ -308,11 +311,6 @@ export default function HrManagerDashboard() {
         ))}
       </section>
 
-      {notice && (
-        <p role="status" className="hrmc-notice">
-          {notice}
-        </p>
-      )}
       {query.isError && (
         <p role="alert" className="hrmc-error">
           Không tải được dữ liệu điều phối.{' '}
@@ -443,7 +441,9 @@ export default function HrManagerDashboard() {
             sessionId={activeSession.id}
             onKeep={() => setStep('detail')}
             onApplied={() => {
-              setNotice(`Đã cập nhật HR phụ trách phiên ${activeSession.title}`)
+              toast.success(
+                `Đã cập nhật HR phụ trách phiên ${activeSession.title}`,
+              )
               setStep('detail')
               void query.refetch()
             }}
@@ -461,7 +461,7 @@ export default function HrManagerDashboard() {
             sessionId={transferSession}
             onKeep={() => setHandoffOpen(false)}
             onApplied={() => {
-              setNotice('Đã cập nhật HR phụ trách phiên.')
+              toast.success('Đã cập nhật HR phụ trách phiên.')
               setHandoffOpen(false)
               void query.refetch()
             }}

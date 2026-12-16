@@ -9,6 +9,10 @@ import type {
   WorkMode,
 } from '@/domain/models/HmJd'
 import { monthsToYearsInput } from '@/shared/experience'
+import {
+  scoringWeightsToPercent,
+  type ScoringWeightsPercent,
+} from '../../constants'
 
 export type ModalTab = 'basic' | 'expertise' | 'document'
 
@@ -31,6 +35,7 @@ export type FormState = {
   languages: LanguageRequirementDTO[]
   cert_required: string[]
   cert_preferred: string[]
+  scoring_weights: ScoringWeightsPercent
 }
 
 export function buildBaseline(initial?: HmJd): FormState {
@@ -67,6 +72,7 @@ export function buildBaseline(initial?: HmJd): FormState {
       : [],
     cert_required: [...(initial?.certifications?.required || [])],
     cert_preferred: [...(initial?.certifications?.preferred || [])],
+    scoring_weights: scoringWeightsToPercent(initial?.scoring_weights),
   }
 }
 

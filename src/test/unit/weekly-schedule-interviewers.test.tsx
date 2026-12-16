@@ -177,7 +177,7 @@ it('does not call /api/v1/users/ when options explicitly returns an empty interv
   expect(usersGetMock).not.toHaveBeenCalled()
 })
 
-it('parses interviewer availability slots across hours including minute rounding and highlights Lịch rảnh PV', async () => {
+it('parses interviewer availability slots across hours including minute rounding and highlights Khả dụng', async () => {
   const pad = (n: number) => String(n).padStart(2, '0')
   const tomorrow = new Date()
   tomorrow.setDate(tomorrow.getDate() + 1)
@@ -243,5 +243,5 @@ it('parses interviewer availability slots across hours including minute rounding
   fireEvent.change(select, { target: { value: 'int-1' } })
 
   expect(await screen.findByText('Có 3 giờ rảnh')).toBeTruthy()
-  expect(screen.getAllByText('Lịch rảnh PV').length).toBe(3)
+  expect(screen.getAllByText('Khả dụng').length).toBe(3)
 })

@@ -10,12 +10,22 @@ import {
   TechnicalFocusMultiCombobox,
 } from '../JdDomainFocusFields'
 import {
+  SCORING_WEIGHT_FIELDS,
   degreeLabels,
   languageMinLevelLabels,
   languageRequirementTypeLabels,
   proficiencyLabels,
+  sumScoringWeightsPercent,
 } from '../../constants'
 import { TagInputRow, type FormState } from './HmJdFormHelpers'
+
+const WEIGHT_BAR_COLORS: Record<keyof FormState['scoring_weights'], string> = {
+  tech_skills: '#0D9488',
+  experience_depth: '#2563EB',
+  domain_semantic: '#7C3AED',
+  education: '#D97706',
+  language_cert: '#EC4899',
+}
 
 export interface HmJdExpertiseTabProps {
   form: FormState
@@ -741,6 +751,144 @@ export function HmJdExpertiseTab({
               )}
             </div>
           </div>
+        </section>
+
+        {/* 04. Trọng số chấm điểm AI */}
+        <section>
+          {(() => {
+            const totalWeight = sumScoringWeightsPercent(form.scoring_weights)
+            const isValidTotal = totalWeight === 100
+            const diff = totalWeight - 100
+            const barScale = Math.max(totalWeight, 100)
+
+            return (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <h3 className="!m-0">
+                    <span>04</span> Trọng số chấm điểm AI{' '}
+                    <small
+                      className={`ml-1 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                        isValidTotal
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'
+                          : 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60'
+                      }`}
+                    >
+                      Tổng: {totalWeight}%
+                    </small>
+                  </h3>
+                </div>
+
+                {/* Stacked distribution bar */}
+                <div
+                  className="mb-4 flex h-2.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800"
+                  aria-label="Phân bổ trọng số chấm điểm AI"
+                >
+                  {SCORING_WEIGHT_FIELDS.map(({ key, label }) => {
+                    const pct = Math.max(0, form.scoring_weights[key] || 0)
+                    if (pct === 0) return null
+                    return (
+                      <div
+                        key={key}
+                        title={`${label}: ${pct}%`}
+                        style={{
+                          width: `${(pct / barScale) * 100}%`,
+                          backgroundColor: WEIGHT_BAR_COLORS[key],
+                        }}
+                        className="h-full transition-all duration-200"
+                      />
+                    )
+                  })}
+                </div>
+
+                <div className="space-y-2.5">
+                  {SCORING_WEIGHT_FIELDS.map(({ key, label }) => {
+                    const val = form.scoring_weights[key] ?? 0
+                    return (
+                      <div
+                        key={key}
+                        className="rounded-xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                      >
+                        <div className="min-w-0 flex-1 flex items-center gap-2">
+                          <span
+                            className="h-2.5 w-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: WEIGHT_BAR_COLORS[key] }}
+                            aria-hidden="true"
+                          />
+                          <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                            {label}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2.5 shrink-0 pl-4 sm:pl-0">
+                          <input
+                            type="range"
+                            aria-label={`${label} (thanh trượt)`}
+                            min={0}
+                            max={100}
+                            step={5}
+                            value={val}
+                            disabled={!editable || busy}
+                            onChange={(e) => {
+                              const next = Number(e.target.value)
+                              setForm((prev) => ({
+                                ...prev,
+                                scoring_weights: {
+                                  ...prev.scoring_weights,
+                                  [key]: Number.isFinite(next)
+                                    ? Math.min(100, Math.max(0, Math.round(next)))
+                                    : 0,
+                                },
+                              }))
+                            }}
+                            className="jd-weight-slider cursor-pointer disabled:cursor-not-allowed"
+                          />
+                          <div className="relative w-[78px] shrink-0">
+                            <input
+                              id={`hm-weight-${key}`}
+                              type="number"
+                              aria-label={`${label} (%)`}
+                              min={0}
+                              max={100}
+                              step={1}
+                              value={val}
+                              disabled={!editable || busy}
+                              onChange={(e) => {
+                                const raw = e.target.value
+                                const parsed = raw === '' ? 0 : Number(raw)
+                                setForm((prev) => ({
+                                  ...prev,
+                                  scoring_weights: {
+                                    ...prev.scoring_weights,
+                                    [key]: Number.isFinite(parsed)
+                                      ? Math.min(100, Math.max(0, Math.round(parsed)))
+                                      : 0,
+                                  },
+                                }))
+                              }}
+                              className="jd-weight-number"
+                            />
+                            <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">
+                              %
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                {!isValidTotal && (
+                  <p className="mt-2.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                    Tổng trọng số phải bằng đúng 100% trước khi lưu (
+                    {diff < 0
+                      ? `còn thiếu ${Math.abs(diff)}%`
+                      : `đang dư ${diff}%`}
+                    ).
+                  </p>
+                )}
+              </>
+            )
+          })()}
         </section>
       </div>
     </div>

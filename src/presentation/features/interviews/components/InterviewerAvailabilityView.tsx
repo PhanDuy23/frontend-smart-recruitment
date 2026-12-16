@@ -401,9 +401,6 @@ export const InterviewerAvailabilityView: FC<
         <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 border-b border-stone-200 dark:border-slate-800 bg-stone-50/70 dark:bg-slate-900/40">
           {/* Week Range Label & Unsaved Status Indicator */}
           <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-100 text-sm font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-              📅
-            </span>
             <span className="text-sm font-bold text-stone-900 dark:text-white">
               {weekRangeLabel}
             </span>
@@ -506,10 +503,7 @@ export const InterviewerAvailabilityView: FC<
                   <span>Đang lưu...</span>
                 </>
               ) : (
-                <>
-                  <span>💾</span>
-                  <span>Lưu lịch rảnh</span>
-                </>
+                <span>Lưu</span>
               )}
             </button>
           </div>
@@ -522,7 +516,7 @@ export const InterviewerAvailabilityView: FC<
               <span className="inline-block h-3.5 w-3.5 rounded bg-emerald-600 text-white text-[9px] font-bold text-center leading-3.5">
                 ✓
               </span>
-              <span>Rảnh phỏng vấn (Đã chọn)</span>
+              <span>Khả dụng (Đã chọn)</span>
             </span>
 
             <span className="flex items-center gap-1.5 font-medium text-stone-600 dark:text-slate-300">
@@ -616,7 +610,7 @@ export const InterviewerAvailabilityView: FC<
                           {/* Cell Content / Badges */}
                           {isSelected ? (
                             <div className="flex h-full w-full flex-col items-center justify-center rounded-md bg-emerald-600 text-[10px] font-bold text-white shadow-xs">
-                              <span>✓ Rảnh</span>
+                              <span>✓ Khả dụng</span>
                               <span className="text-[9px] opacity-90">
                                 {hour}
                               </span>
@@ -635,7 +629,7 @@ export const InterviewerAvailabilityView: FC<
                             </div>
                           ) : (
                             <div className="h-full w-full opacity-0 hover:opacity-100 flex items-center justify-center text-[10px] text-emerald-600 font-semibold">
-                              + Rảnh
+                              + Khả dụng
                             </div>
                           )}
                         </td>
@@ -659,7 +653,7 @@ export const InterviewerAvailabilityView: FC<
             <div className="flex items-center gap-2 text-xs font-semibold text-amber-900 dark:text-amber-200">
               <span className="text-base">⚠️</span>
               <span>
-                Có thay đổi chưa lưu. Nhấn &quot;Lưu lịch rảnh&quot; để cập nhật.
+                Có thay đổi chưa lưu. Nhấn &quot;Lưu&quot; để cập nhật.
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -676,7 +670,7 @@ export const InterviewerAvailabilityView: FC<
                 disabled={isSaving}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-emerald-500 transition cursor-pointer"
               >
-                {isSaving ? 'Đang lưu...' : '💾 Lưu lịch rảnh'}
+                {isSaving ? 'Đang lưu...' : 'Lưu'}
               </button>
             </div>
           </div>

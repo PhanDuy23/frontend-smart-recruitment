@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { GENDERS, type Gender } from '@/domain/models/CV'
 import { GENDER_LABELS, type CVFilterFormState } from '../../cvHelpers'
 import { Field, Section, Select, TagInput, inputCls } from './CvFilterPrimitives'
@@ -7,7 +9,6 @@ export interface CvAdvancedFilterPanelProps {
   errors: Record<string, string>
   hasErrors: boolean
   onPatchDraft: (patch: Partial<CVFilterFormState>) => void
-  onResetDraft: () => void
   onClose: () => void
   onApply: () => void
 }
@@ -17,13 +18,89 @@ export function CvAdvancedFilterPanel({
   errors,
   hasErrors,
   onPatchDraft,
-  onResetDraft,
   onClose,
   onApply,
 }: CvAdvancedFilterPanelProps) {
-  return (
-    <div className="animate-in fade-in slide-in-from-top-2 duration-200 rounded-3xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] p-5 shadow-xl">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [onClose])
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 dark:bg-black/60 backdrop-blur-[1px]"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Bộ lọc nâng cao"
+        onClick={(e) => e.stopPropagation()}
+        className="animate-slide-in-right relative flex h-full w-full max-w-[560px] flex-col border-l border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#131926] shadow-2xl"
+      >
+        {/* Header */}
+        <header className="shrink-0 flex items-center justify-between gap-3 border-b border-slate-200/80 dark:border-[#1E2638] px-5 py-4">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/60 text-emerald-600 dark:text-emerald-400">
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
+                />
+              </svg>
+            </span>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
+                Bộ lọc nâng cao
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                Lọc chi tiết hồ sơ ứng viên trong phiên
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            aria-label="Đóng bộ lọc nâng cao"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1E2638] hover:text-slate-700 dark:hover:text-slate-200 transition cursor-pointer"
+          >
+            <svg
+              className="h-4 w-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </header>
+
+        {/* Scrollable Body */}
+        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          <div className="grid grid-cols-1 gap-4">
         {/* CV */}
         <Section title="Hồ sơ CV">
           <div className="grid grid-cols-2 gap-3">
@@ -173,10 +250,11 @@ export function CvAdvancedFilterPanel({
             )}
             {draft.skills.map((s, i) => (
               <div key={i} className="space-y-1">
-                <div className="flex items-center gap-2">
+                <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] items-center gap-2">
                   <input
                     id={`f-skill-name-${i}`}
-                    className={`${inputCls} flex-1 ${errors[`skill_${i}_name`] ? 'border-rose-400 focus:border-rose-500' : ''}`}
+                    type="text"
+                    className={`${inputCls} min-w-0 ${errors[`skill_${i}_name`] ? 'border-rose-400 focus:border-rose-500' : ''}`}
                     value={s.name}
                     onChange={(e) =>
                       onPatchDraft({
@@ -192,7 +270,7 @@ export function CvAdvancedFilterPanel({
                     type="number"
                     min={0}
                     step={0.5}
-                    className={`${inputCls} w-24 ${errors[`skill_${i}_years`] ? 'border-rose-400 focus:border-rose-500' : ''}`}
+                    className={`${inputCls} min-w-0 ${errors[`skill_${i}_years`] ? 'border-rose-400 focus:border-rose-500' : ''}`}
                     value={s.minYears}
                     onChange={(e) =>
                       onPatchDraft({
@@ -211,7 +289,7 @@ export function CvAdvancedFilterPanel({
                         skills: draft.skills.filter((_, j) => j !== i),
                       })
                     }
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"
+                    className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"
                   >
                     <svg
                       className="h-4 w-4"
@@ -258,7 +336,7 @@ export function CvAdvancedFilterPanel({
                 id="f-companies"
                 values={draft.companies}
                 onChange={(v) => onPatchDraft({ companies: v })}
-                placeholder="Nhập tên công ty rồi Enter"
+                placeholder="VD: FPT Software, Viettel…"
               />
             </Field>
             <Field label="Trường / Cơ sở đào tạo" htmlFor="f-institutions">
@@ -266,7 +344,7 @@ export function CvAdvancedFilterPanel({
                 id="f-institutions"
                 values={draft.institutions}
                 onChange={(v) => onPatchDraft({ institutions: v })}
-                placeholder="Nhập tên trường rồi Enter"
+                placeholder="VD: ĐH Bách Khoa, ĐH Quốc gia…"
               />
             </Field>
           </div>
@@ -280,7 +358,7 @@ export function CvAdvancedFilterPanel({
                 id="f-projects"
                 values={draft.projects}
                 onChange={(v) => onPatchDraft({ projects: v })}
-                placeholder="Tên dự án rồi Enter"
+                placeholder="VD: E-commerce, Hệ thống CRM…"
               />
             </Field>
             <Field label="Chứng chỉ" htmlFor="f-certificates">
@@ -301,41 +379,37 @@ export function CvAdvancedFilterPanel({
             </Field>
           </div>
         </Section>
-      </div>
-
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 dark:border-[#1E2638] pt-4">
-        <p className="text-[11px] text-slate-400 dark:text-slate-500">
-          Tìm gần đúng (không phân biệt hoa thường); nhiều giá trị cùng nhóm kết
-          hợp theo “HOẶC”.
-        </p>
-        <div className="flex items-center gap-2">
-          <button
-            id="f-reset"
-            type="button"
-            onClick={onResetDraft}
-            className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1A2333] transition cursor-pointer"
-          >
-            Làm trống
-          </button>
-          <button
-            id="f-cancel"
-            type="button"
-            onClick={onClose}
-            className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
-          >
-            Hủy
-          </button>
-          <button
-            id="f-apply"
-            type="button"
-            disabled={hasErrors}
-            onClick={onApply}
-            className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2 text-xs font-semibold text-white shadow-xs disabled:cursor-not-allowed disabled:opacity-40 transition cursor-pointer"
-          >
-            Áp dụng bộ lọc
-          </button>
+          </div>
         </div>
+
+        {/* Footer */}
+        <footer className="shrink-0 border-t border-slate-200/80 dark:border-[#1E2638] bg-slate-50/80 dark:bg-[#0E1522] px-5 py-3.5 space-y-3">
+          <p className="text-[11px] text-slate-400 dark:text-slate-500">
+            Nhấn Enter hoặc dấu phẩy (,) để thêm nhiều từ khóa trong cùng mục;
+            tìm gần đúng, không phân biệt hoa thường.
+          </p>
+          <div className="flex items-center justify-end gap-2">
+            <button
+              id="f-cancel"
+              type="button"
+              onClick={onClose}
+              className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+            >
+              Hủy
+            </button>
+            <button
+              id="f-apply"
+              type="button"
+              disabled={hasErrors}
+              onClick={onApply}
+              className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2 text-xs font-semibold text-white shadow-xs disabled:cursor-not-allowed disabled:opacity-40 transition cursor-pointer"
+            >
+              Áp dụng bộ lọc
+            </button>
+          </div>
+        </footer>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

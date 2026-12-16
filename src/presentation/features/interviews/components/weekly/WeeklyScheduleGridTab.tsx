@@ -88,8 +88,8 @@ export const WeeklyScheduleGridTab: FC<WeeklyScheduleGridTabProps> = ({
             <span className="flex items-center gap-1.5 font-medium text-stone-600 dark:text-slate-300">
               <span className="h-3 w-3 rounded border border-emerald-500 bg-emerald-500/20" />
               {selectedInterviewer
-                ? `Lịch rảnh: ${selectedInterviewer.name}`
-                : 'Lịch rảnh PV (chưa chọn PV viên)'}
+                ? `Khả dụng: ${selectedInterviewer.name}`
+                : 'Khả dụng (chưa chọn PV viên)'}
             </span>
             <span className="flex items-center gap-1.5 font-medium text-stone-600 dark:text-slate-300">
               <span className="h-3 w-3 rounded border border-indigo-400 bg-indigo-500/20" />
@@ -234,7 +234,7 @@ export const WeeklyScheduleGridTab: FC<WeeklyScheduleGridTabProps> = ({
                             </div>
                           ) : isAvailable ? (
                             <div className="flex h-full w-full items-center justify-center rounded-md border border-dashed border-emerald-400 bg-emerald-100/40 text-[10px] font-semibold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-                              <span>Lịch rảnh PV</span>
+                              <span>Khả dụng</span>
                             </div>
                           ) : (
                             <div className="h-full w-full" />
@@ -366,7 +366,7 @@ export const WeeklyScheduleGridTab: FC<WeeklyScheduleGridTabProps> = ({
                       },
                     )
                   : selectedInterviewerId
-                    ? 'Chọn ô "Lịch rảnh PV" trên bảng lịch'
+                    ? 'Chọn ô "Khả dụng" trên bảng lịch'
                     : 'Chọn người phỏng vấn trước'}
               </p>
             </div>

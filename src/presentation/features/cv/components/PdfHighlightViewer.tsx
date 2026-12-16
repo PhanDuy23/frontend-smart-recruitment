@@ -21,7 +21,6 @@ export interface PdfHighlightViewerProps {
 export const PdfHighlightViewer: FC<PdfHighlightViewerProps> = ({
   fileUrl,
   fileBlob,
-  fileName,
   highlightTerms = [],
   onFallbackToIframe,
 }) => {
@@ -30,7 +29,7 @@ export const PdfHighlightViewer: FC<PdfHighlightViewerProps> = ({
   const textLayerRefs = useRef<HTMLDivElement[]>([])
 
   const [numPages, setNumPages] = useState(0)
-  const [scale, setScale] = useState(1.2)
+  const [scale, setScale] = useState(1.35)
   const [loadingPdf, setLoadingPdf] = useState(true)
   const [pdfError, setPdfError] = useState<string | null>(null)
   const [highlightEnabled, setHighlightEnabled] = useState(
@@ -181,7 +180,6 @@ export const PdfHighlightViewer: FC<PdfHighlightViewerProps> = ({
         if (cancelled) return
         // Ignore intentional cancel errors
         if (err?.name === 'RenderingCancelledException') return
-        console.error('PDF.js render error:', err)
         setPdfError(
           err?.message || 'Không thể render PDF bằng trình xem bôi màu.',
         )
@@ -354,15 +352,15 @@ export const PdfHighlightViewer: FC<PdfHighlightViewerProps> = ({
               })}
             </>
           ) : (
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">
-              {fileName}
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+              {numPages > 0 ? `${numPages} trang` : 'Đang tải…'}
             </span>
           )}
         </div>
 
         {/* Zoom & page controls */}
         <div className="flex items-center gap-1.5 text-xs">
-          {numPages > 0 && (
+          {uniqueTerms.length > 0 && numPages > 0 && (
             <span className="mr-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
               {numPages} trang
             </span>
@@ -392,11 +390,13 @@ export const PdfHighlightViewer: FC<PdfHighlightViewerProps> = ({
       {/* Scrollable pages */}
       <div
         ref={containerRef}
-        className="relative flex-1 overflow-auto bg-slate-200/75 p-4 dark:bg-[#0E1522]"
+        className="cv-pdf-scroll relative flex-1 overflow-auto bg-slate-100 p-4 dark:bg-[#0E1522]"
       >
         {loadingPdf && (
           <div className="mb-3 text-center text-xs font-medium text-slate-500 dark:text-slate-400">
-            Đang phân tích và bôi màu tệp PDF...
+            {uniqueTerms.length > 0
+              ? 'Đang phân tích và bôi màu tệp PDF...'
+              : 'Đang hiển thị tài liệu PDF...'}
           </div>
         )}
         <div ref={pagesHostRef} className="space-y-4" />

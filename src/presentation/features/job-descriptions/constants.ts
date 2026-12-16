@@ -10,6 +10,7 @@ import type {
   WorkMode,
 } from '@/domain/models/HmJd'
 import { formatExperienceYears } from '@/shared/experience'
+import { normalizeNullableText } from '@/shared/helpers'
 
 export const jdLabels: Record<HmJdStatus, string> = {
   DRAFT: 'Bản nháp',
@@ -255,4 +256,178 @@ export function formatJdDate(value: string): string {
     dateStyle: 'short',
     timeStyle: 'short',
   })
+}
+
+export interface JdCompletenessInput {
+  role?: string | null
+  level?: string | null
+  description?: string | null
+  mustHaveSkillsCount: number
+  employmentType?: EmploymentType | string | null
+  workMode?: WorkMode | string | null
+  workLocation?: string | null
+  benefits?: string | null
+  contactEmail?: string | null
+  applicationInstructions?: string | null
+}
+
+export function getMissingJdFieldsForApproval(
+  input: JdCompletenessInput,
+): string[] {
+  const missing: string[] = []
+  if (!input.role?.trim()) missing.push('Vị trí tuyển dụng')
+  if (!input.level?.trim()) missing.push('Cấp bậc')
+  if (!input.description?.trim()) missing.push('Mô tả công việc')
+  if (input.mustHaveSkillsCount <= 0) missing.push('Kỹ năng bắt buộc')
+  if (!input.employmentType) missing.push('Loại hình công việc')
+  if (!input.workMode) missing.push('Hình thức làm việc')
+  if (
+    input.workMode &&
+    input.workMode !== 'REMOTE' &&
+    !normalizeNullableText(input.workLocation)
+  ) {
+    missing.push('Địa điểm làm việc')
+  }
+  if (!input.benefits?.trim()) missing.push('Quyền lợi & đãi ngộ')
+  if (!input.contactEmail?.trim()) missing.push('Email liên hệ')
+  if (!input.applicationInstructions?.trim()) {
+    missing.push('Hướng dẫn ứng tuyển')
+  }
+  return missing
+}
+
+export function isValidContactEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+}
+
+/**
+ * Trả về bộ lớp Tailwind (nền / chữ / viền, kèm dark mode) cho badge cấp bậc JD.
+ */
+export function getJdLevelBadgeClass(level: string): string {
+  if (/lead|manager|director|principal|staff|architect/i.test(level)) {
+    return 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A] dark:bg-amber-950/45 dark:text-amber-300 dark:border-amber-800/60'
+  }
+  if (/senior/i.test(level)) {
+    return 'bg-[#EDE9FE] text-[#6D28D9] border-[#DDD6FE] dark:bg-violet-950/45 dark:text-violet-300 dark:border-violet-800/60'
+  }
+  if (/middle|\bmid\b/i.test(level)) {
+    return 'bg-[#CCFBF1] text-[#0F766E] border-[#99F6E4] dark:bg-teal-950/45 dark:text-teal-300 dark:border-teal-800/60'
+  }
+  if (/junior/i.test(level)) {
+    return 'bg-[#E0F2FE] text-[#0369A1] border-[#BAE6FD] dark:bg-sky-950/45 dark:text-sky-300 dark:border-sky-800/60'
+  }
+  return 'bg-[#F1F5F9] text-[#475569] border-[#CBD5E1] dark:bg-slate-800/70 dark:text-slate-300 dark:border-slate-700'
+}
+
+export type ScoringWeightsPercent = Record<keyof ScoringWeightsDTO, number>
+
+export const SCORING_WEIGHTS_PRESETS_PERCENT: Record<
+  'INTERN' | 'FRESHER' | 'JUNIOR' | 'MIDDLE' | 'SENIOR' | 'LEAD',
+  ScoringWeightsPercent
+> = {
+  INTERN: {
+    tech_skills: 30,
+    experience_depth: 15,
+    domain_semantic: 10,
+    education: 30,
+    language_cert: 15,
+  },
+  FRESHER: {
+    tech_skills: 35,
+    experience_depth: 20,
+    domain_semantic: 10,
+    education: 25,
+    language_cert: 10,
+  },
+  JUNIOR: {
+    tech_skills: 35,
+    experience_depth: 25,
+    domain_semantic: 15,
+    education: 15,
+    language_cert: 10,
+  },
+  MIDDLE: {
+    tech_skills: 35,
+    experience_depth: 30,
+    domain_semantic: 20,
+    education: 10,
+    language_cert: 5,
+  },
+  SENIOR: {
+    tech_skills: 30,
+    experience_depth: 35,
+    domain_semantic: 25,
+    education: 5,
+    language_cert: 5,
+  },
+  LEAD: {
+    tech_skills: 25,
+    experience_depth: 40,
+    domain_semantic: 25,
+    education: 5,
+    language_cert: 5,
+  },
+}
+
+export function getScoringWeightsPresetPercent(
+  level?: string | null,
+): ScoringWeightsPercent {
+  const norm = (level || '').trim().toUpperCase()
+  if (norm === 'INTERN') return { ...SCORING_WEIGHTS_PRESETS_PERCENT.INTERN }
+  if (norm === 'FRESHER') return { ...SCORING_WEIGHTS_PRESETS_PERCENT.FRESHER }
+  if (norm === 'JUNIOR') return { ...SCORING_WEIGHTS_PRESETS_PERCENT.JUNIOR }
+  if (norm === 'SENIOR') return { ...SCORING_WEIGHTS_PRESETS_PERCENT.SENIOR }
+  if (/LEAD|MANAGER|DIRECTOR|PRINCIPAL|STAFF|ARCHITECT/.test(norm)) {
+    return { ...SCORING_WEIGHTS_PRESETS_PERCENT.LEAD }
+  }
+  return { ...SCORING_WEIGHTS_PRESETS_PERCENT.MIDDLE }
+}
+
+export function scoringWeightsToPercent(
+  weights?: Partial<ScoringWeightsDTO> | null,
+): ScoringWeightsPercent {
+  const clampPct = (val: unknown, fallbackFloat: number) => {
+    const n = typeof val === 'number' && Number.isFinite(val) ? val : fallbackFloat
+    return Math.min(100, Math.max(0, Math.round(n * 100)))
+  }
+  return {
+    tech_skills: clampPct(weights?.tech_skills, DEFAULT_SCORING_WEIGHTS.tech_skills),
+    experience_depth: clampPct(
+      weights?.experience_depth,
+      DEFAULT_SCORING_WEIGHTS.experience_depth,
+    ),
+    domain_semantic: clampPct(
+      weights?.domain_semantic,
+      DEFAULT_SCORING_WEIGHTS.domain_semantic,
+    ),
+    education: clampPct(weights?.education, DEFAULT_SCORING_WEIGHTS.education),
+    language_cert: clampPct(
+      weights?.language_cert,
+      DEFAULT_SCORING_WEIGHTS.language_cert,
+    ),
+  }
+}
+
+export function scoringWeightsFromPercent(
+  pct: ScoringWeightsPercent,
+): ScoringWeightsDTO {
+  const toDecimal = (val: number) =>
+    Number((Math.min(100, Math.max(0, val)) / 100).toFixed(2))
+  return {
+    tech_skills: toDecimal(pct.tech_skills),
+    experience_depth: toDecimal(pct.experience_depth),
+    domain_semantic: toDecimal(pct.domain_semantic),
+    education: toDecimal(pct.education),
+    language_cert: toDecimal(pct.language_cert),
+  }
+}
+
+export function sumScoringWeightsPercent(pct: ScoringWeightsPercent): number {
+  return (
+    (pct.tech_skills || 0) +
+    (pct.experience_depth || 0) +
+    (pct.domain_semantic || 0) +
+    (pct.education || 0) +
+    (pct.language_cert || 0)
+  )
 }

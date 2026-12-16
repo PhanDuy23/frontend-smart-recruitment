@@ -1,6 +1,6 @@
 import type { EmploymentType, HmJd, WorkMode } from '@/domain/models/HmJd'
 import JdDocument from '../JdDocument'
-import { jdLabels } from '../../constants'
+import { jdLabels, scoringWeightsFromPercent } from '../../constants'
 import type { FormState } from './HmJdFormHelpers'
 
 export interface HmJdDocumentTabProps {
@@ -56,6 +56,7 @@ export function HmJdDocumentTab({
         employment_type: (form.employment_type || null) as EmploymentType | null,
         work_mode: (form.work_mode || null) as WorkMode | null,
         work_location: form.work_location.trim() || null,
+        scoring_weights: scoringWeightsFromPercent(form.scoring_weights),
       }}
       status={initial ? jdLabels[initial.status] : 'Bản nháp'}
     />

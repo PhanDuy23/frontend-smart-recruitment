@@ -4,6 +4,11 @@ import {
   type SessionJdDetail,
 } from '@/domain/models/RecruitmentSession'
 import { formatExperienceYears } from '@/shared/experience'
+import {
+  SCORING_WEIGHT_FIELDS,
+  getScoringWeightsPresetPercent,
+  scoringWeightsToPercent,
+} from '@/presentation/features/job-descriptions/constants'
 
 interface SessionJdModalProps {
   jdModalSession: RecruitmentSession | null
@@ -29,6 +34,13 @@ export const SessionJdModal: FC<SessionJdModalProps> = ({
   onDownloadJdPdf,
 }) => {
   if (!jdModalSession) return null
+
+  const hasExplicitWeights = Boolean(jdModalData?.scoring_weights)
+  const resolvedWeightsPercent = jdModalData?.scoring_weights
+    ? scoringWeightsToPercent(jdModalData.scoring_weights)
+    : getScoringWeightsPresetPercent(
+        jdModalData?.level || jdModalSession.jd_level,
+      )
 
   return (
     <div className="rs-modal-backdrop" onClick={onClose}>
@@ -107,23 +119,51 @@ export const SessionJdModal: FC<SessionJdModalProps> = ({
           </div>
 
           {jdModalView === 'file' ? (
-            loadingJdPdf ? (
-              <div className="py-12 px-5 text-center text-slate-500 dark:text-slate-400 text-[13.5px]">
-                Đang tải bản xem trước PDF...
+            <>
+              <div className="mb-3 rounded-[10px] border border-slate-200/90 dark:border-[#222E42] bg-slate-50/80 dark:bg-[#0E1522] px-3.5 py-2.5">
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <span className="text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                    Trọng số chấm điểm AI
+                  </span>
+                  {!hasExplicitWeights && !loadingJdModal && (
+                    <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                      Mặc định theo cấp bậc
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {SCORING_WEIGHT_FIELDS.map(({ key, label }) => (
+                    <span
+                      key={key}
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] px-2 py-0.5 text-[11px] text-slate-600 dark:text-slate-300"
+                    >
+                      <span>{label}:</span>
+                      <strong className="text-slate-900 dark:text-white tabular-nums">
+                        {resolvedWeightsPercent[key]}%
+                      </strong>
+                    </span>
+                  ))}
+                </div>
               </div>
-            ) : jdPdfUrl ? (
-              <div>
-                <iframe
-                  title="Bản JD PDF hoàn thiện"
-                  src={`${jdPdfUrl}#toolbar=0&navpanes=0&view=FitH`}
-                  className="w-full h-[62vh] rounded-[10px] border border-slate-200 dark:border-[#222E42] bg-slate-50 dark:bg-[#0E1522]"
-                />
-              </div>
-            ) : (
-              <div className="py-9 px-5 text-center text-slate-500 dark:text-slate-400 text-[13.5px]">
-                Không thể hiển thị PDF — xem tại tab &ldquo;Xem thông tin JD&rdquo;.
-              </div>
-            )
+
+              {loadingJdPdf ? (
+                <div className="py-12 px-5 text-center text-slate-500 dark:text-slate-400 text-[13.5px]">
+                  Đang tải bản xem trước PDF...
+                </div>
+              ) : jdPdfUrl ? (
+                <div>
+                  <iframe
+                    title="Bản JD PDF hoàn thiện"
+                    src={`${jdPdfUrl}#toolbar=0&navpanes=0&view=FitH`}
+                    className="w-full h-[62vh] rounded-[10px] border border-slate-200 dark:border-[#222E42] bg-slate-50 dark:bg-[#0E1522]"
+                  />
+                </div>
+              ) : (
+                <div className="py-9 px-5 text-center text-slate-500 dark:text-slate-400 text-[13.5px]">
+                  Không thể hiển thị PDF — xem tại tab &ldquo;Xem thông tin JD&rdquo;.
+                </div>
+              )}
+            </>
           ) : loadingJdModal ? (
             <div className="py-9 px-5 text-center text-slate-500 dark:text-slate-400 text-[13.5px]">
               Đang tải JD...
@@ -177,6 +217,43 @@ export const SessionJdModal: FC<SessionJdModalProps> = ({
                   <div className="rs-detail-val">
                     {jdModalData?.work_location || 'Theo sắp xếp công ty'}
                   </div>
+                </div>
+              </div>
+
+              {/* Scoring Weights Breakdown */}
+              <div className="mb-[18px] rounded-[10px] border border-slate-200 dark:border-[#222E42] bg-slate-50 dark:bg-[#0E1522] px-3.5 py-3">
+                <div className="flex items-center justify-between gap-2 mb-2.5">
+                  <div className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                    Trọng số chấm điểm AI
+                  </div>
+                  {!hasExplicitWeights && (
+                    <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                      Mặc định theo cấp bậc
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2">
+                  {SCORING_WEIGHT_FIELDS.map(({ key, label }) => {
+                    const pct = resolvedWeightsPercent[key]
+                    return (
+                      <div key={key} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-slate-600 dark:text-slate-300">
+                            {label}
+                          </span>
+                          <strong className="tabular-nums text-slate-900 dark:text-slate-100">
+                            {pct}%
+                          </strong>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
+                          <div
+                            className="h-full rounded-full bg-teal-600 dark:bg-teal-400"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
 
