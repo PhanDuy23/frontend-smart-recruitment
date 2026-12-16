@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { queryKeys } from '@/shared/queryKeys'
 import {
   getHrKpiReport,
   type HrKpiActivityMetrics,
@@ -157,7 +158,7 @@ export default function HrKpiReportPage() {
   const [searchTerm, setSearchTerm] = useState<string>('')
 
   const reportQuery = useQuery({
-    queryKey: ['hr-kpi-report', month, selectedHrId || 'ALL'],
+    queryKey: queryKeys.reports.hrKpi(month, selectedHrId),
     queryFn: ({ signal }) =>
       getHrKpiReport(month, selectedHrId || undefined, signal),
     staleTime: 30_000,

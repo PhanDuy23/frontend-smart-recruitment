@@ -1,5 +1,6 @@
 import { type QueryClient } from '@tanstack/react-query'
 import { Endpoints } from '@/shared/endpoints'
+import { queryKeys } from '@/shared/queryKeys'
 
 /** Shared freshness window (2 min) & memory retention (10 min) for CV lists. */
 export const CV_LIST_STALE_TIME = 2 * 60_000
@@ -34,7 +35,7 @@ export function invalidateCvListCaches(
     },
   })
   void queryClient.invalidateQueries({
-    queryKey: ['recruitment-operations'],
+    queryKey: queryKeys.operations.snapshot(),
     refetchType: options?.refetchType,
   })
 }

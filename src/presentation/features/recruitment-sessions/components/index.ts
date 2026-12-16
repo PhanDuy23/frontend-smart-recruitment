@@ -1,6 +1,7 @@
 export { CreateSessionModal } from './CreateSessionModal'
 export { GmailSyncBar } from './GmailSyncBar'
 export { SessionCardList } from './SessionCardList'
+export { SessionCvStatusCharts } from './SessionCvStatusCharts'
 export { SessionCvTable } from './SessionCvTable'
 export { SessionDetailBanner } from './SessionDetailBanner'
 export { SessionDetailModal } from './SessionDetailModal'

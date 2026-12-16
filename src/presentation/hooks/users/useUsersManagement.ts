@@ -1,7 +1,9 @@
 import LoggerService from '@/infrastructure/services/LoggerServiceImpl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import HttpClient from '@/infrastructure/http/HttpClient'
-import { Endpoints } from '@/shared/endpoints'
+import { authApi } from '@/infrastructure/services/authApi'
+import { usersApi } from '@/infrastructure/services/usersApi'
+import { extractApiErrorMessage } from '@/shared/errors'
+import { queryKeys } from '@/shared/queryKeys'
 import type {
   CreateUserRequest,
   PaginatedUsersResponse,
@@ -46,16 +48,6 @@ const getLocalUsers = (): User[] => {
 
 export const USERS_QUERY_KEY = 'USERS_LIST'
 
-function extractErrorMsg(error: any, fallback: string): string {
-  return (
-    error?.error?.message ||
-    error?.response?.data?.detail ||
-    error?.response?.data?.message ||
-    error?.message ||
-    fallback
-  )
-}
-
 /**
  * Hook truy vấn danh sách tài khoản kèm phân trang và tìm kiếm
  */
@@ -67,25 +59,24 @@ export const useUsersList = (query: UserListQuery) => {
   const isActive = query.is_active
 
   return useQuery<PaginatedUsersResponse>({
-    queryKey: [USERS_QUERY_KEY, page, pageSize, search, role, isActive],
-    queryFn: async () => {
+    queryKey: queryKeys.users.list({ page, pageSize, search, role, isActive }),
+    queryFn: async ({ signal }) => {
       try {
-        const response =
-          await HttpClient.getAxiosInstance().get<PaginatedUsersResponse>(
-            Endpoints.Users.ROOT + '/',
-            {
-              params: {
-                page,
-                page_size: pageSize,
-                search: search || undefined,
-                role: role || undefined,
-                is_active: isActive !== undefined ? isActive : undefined,
-              },
-            },
-          )
-        return response.data
-      } catch (error: any) {
-        const status = error?.error?.status ?? error?.response?.status
+        return await usersApi.list(
+          {
+            page,
+            page_size: pageSize,
+            search: search || undefined,
+            role: role || undefined,
+            is_active: isActive !== undefined ? isActive : undefined,
+          },
+          signal,
+        )
+      } catch (error: unknown) {
+        const status =
+          (error as { error?: { status?: number }; response?: { status?: number } })
+            ?.error?.status ??
+          (error as { response?: { status?: number } })?.response?.status
         if (status && status !== 404) {
           throw error
         }
@@ -139,21 +130,15 @@ export const useCreateUser = () => {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (payload: CreateUserRequest) => {
-      const response = await HttpClient.getAxiosInstance().post(
-        Endpoints.Users.ROOT + '/',
-        payload,
-      )
-      return response.data
-    },
+    mutationFn: (payload: CreateUserRequest) => usersApi.create(payload),
     onSuccess: () => {
       toast.success(
         'Tạo tài khoản mới thành công! Mật khẩu khởi tạo: {username}123456',
       )
-      void queryClient.invalidateQueries({ queryKey: [USERS_QUERY_KEY] })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.users.all() })
     },
-    onError: (error: any) => {
-      toast.error(extractErrorMsg(error, 'Không thể tạo tài khoản.'))
+    onError: (error: unknown) => {
+      toast.error(extractApiErrorMessage(error, 'Không thể tạo tài khoản.'))
     },
   })
 }
@@ -165,19 +150,14 @@ export const useUpdateUser = () => {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async ({ id, ...changes }: UpdateUserRequest) => {
-      const response = await HttpClient.getAxiosInstance().patch(
-        `${Endpoints.Users.ROOT}/${id}`,
-        changes,
-      )
-      return response.data
-    },
+    mutationFn: ({ id, ...changes }: UpdateUserRequest) =>
+      usersApi.update(id, changes),
     onSuccess: () => {
       toast.success('Cập nhật tài khoản thành công!')
-      void queryClient.invalidateQueries({ queryKey: [USERS_QUERY_KEY] })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.users.all() })
     },
-    onError: (error: any) => {
-      toast.error(extractErrorMsg(error, 'Lỗi khi cập nhật tài khoản.'))
+    onError: (error: unknown) => {
+      toast.error(extractApiErrorMessage(error, 'Lỗi khi cập nhật tài khoản.'))
     },
   })
 }
@@ -189,23 +169,18 @@ export const useToggleUserStatus = () => {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async ({ id, is_active }: UserStatusRequest) => {
-      const response = await HttpClient.getAxiosInstance().patch(
-        `${Endpoints.Users.ROOT}/${id}/status`,
-        { is_active },
-      )
-      return response.data
-    },
+    mutationFn: ({ id, is_active }: UserStatusRequest) =>
+      usersApi.toggleStatus(id, is_active),
     onSuccess: (_data, variables) => {
       toast.success(
         variables.is_active
           ? 'Đã mở khóa tài khoản thành công!'
           : 'Đã khóa tài khoản thành công!',
       )
-      void queryClient.invalidateQueries({ queryKey: [USERS_QUERY_KEY] })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.users.all() })
     },
-    onError: (error: any) => {
-      toast.error(extractErrorMsg(error, 'Lỗi khi thay đổi trạng thái.'))
+    onError: (error: unknown) => {
+      toast.error(extractApiErrorMessage(error, 'Lỗi khi thay đổi trạng thái.'))
     },
   })
 }
@@ -217,18 +192,13 @@ export const useDeleteUser = () => {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (id: string) => {
-      const response = await HttpClient.getAxiosInstance().delete(
-        `${Endpoints.Users.ROOT}/${id}`,
-      )
-      return response.data
-    },
+    mutationFn: (id: string) => usersApi.remove(id),
     onSuccess: () => {
       toast.success('Đã xóa tài khoản thành công!')
-      void queryClient.invalidateQueries({ queryKey: [USERS_QUERY_KEY] })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.users.all() })
     },
-    onError: (error: any) => {
-      toast.error(extractErrorMsg(error, 'Không thể xóa tài khoản.'))
+    onError: (error: unknown) => {
+      toast.error(extractApiErrorMessage(error, 'Không thể xóa tài khoản.'))
     },
   })
 }
@@ -238,24 +208,18 @@ export const useDeleteUser = () => {
  */
 export const useChangePassword = () => {
   return useMutation({
-    mutationFn: async (payload: ChangePasswordRequest) => {
-      const body = {
+    mutationFn: (payload: ChangePasswordRequest) =>
+      authApi.changePassword({
         current_password: payload.current_password || payload.currentPassword,
         new_password: payload.new_password || payload.newPassword,
         confirm_password: payload.confirm_password || payload.confirmPassword,
-      }
-      const response = await HttpClient.getAxiosInstance().post(
-        Endpoints.Auth.CHANGE_PASSWORD,
-        body,
-      )
-      return response.data
-    },
+      }),
     onSuccess: () => {
       toast.success('Đổi mật khẩu thành công!')
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error(
-        extractErrorMsg(
+        extractApiErrorMessage(
           error,
           'Đổi mật khẩu thất bại. Vui lòng kiểm tra lại mật khẩu hiện tại.',
         ),

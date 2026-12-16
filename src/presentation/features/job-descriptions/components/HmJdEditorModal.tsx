@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
-} from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { hmJdApi, hmJdError } from '@/infrastructure/services/hmJdApi'
@@ -12,38 +6,28 @@ import type {
   EmploymentType,
   HmJd,
   HmJdInput,
-  LanguageRequirementDTO,
-  LanguageRequirementType,
-  MustHaveSkillDTO,
-  NiceToHaveSkillDTO,
-  RequiredDegree,
   SkillProficiency,
   WorkMode,
 } from '@/domain/models/HmJd'
 import { getRolePermissions } from '@/shared/permissions'
-import {
-  monthsToYearsInput,
-  roundToHalfYear,
-  yearsToMonths,
-} from '@/shared/experience'
-import JdDocument, { JD_LEVELS } from './JdDocument'
+import { monthsToYearsInput, yearsToMonths } from '@/shared/experience'
 import ExportJdPdfButton from './ExportJdPdfButton'
-import {
-  DomainMultiCombobox,
-  TechnicalFocusMultiCombobox,
-} from './JdDomainFocusFields'
 import { toast } from 'sonner'
 import { ConfirmModal } from '@/presentation/components/modal/ConfirmModal'
 import {
-  degreeLabels,
-  employmentTypeLabels,
-  jdLabels,
-  languageMinLevelLabels,
-  languageRequirementTypeLabels,
-  proficiencyLabels,
+  scoringWeightsFromPercent,
+  sumScoringWeightsPercent,
   toCanonicalSkill,
-  workModeLabels,
 } from '../constants'
+import {
+  buildBaseline,
+  splitTokens,
+  type FormState,
+  type ModalTab,
+} from './hm-jd/HmJdFormHelpers'
+import { HmJdBasicTab } from './hm-jd/HmJdBasicTab'
+import { HmJdExpertiseTab } from './hm-jd/HmJdExpertiseTab'
+import { HmJdDocumentTab } from './hm-jd/HmJdDocumentTab'
 import '../jd.css'
 
 const isHm = (role?: string) => getRolePermissions(role).isHiringManager
@@ -116,114 +100,6 @@ export function HmJdDialog({
   )
 }
 
-type FormState = {
-  role: string
-  level: string
-  description: string
-  minYears: string
-  maxYears: string
-  employment_type: EmploymentType | ''
-  work_mode: WorkMode | ''
-  work_location: string
-  must_have_skills: MustHaveSkillDTO[]
-  nice_to_have_skills: NiceToHaveSkillDTO[]
-  domains: string[]
-  technical_focus: string[]
-  required_degree: RequiredDegree
-  preferred_majors: string[]
-  is_strict_education: boolean
-  languages: LanguageRequirementDTO[]
-  cert_required: string[]
-  cert_preferred: string[]
-}
-
-function buildBaseline(initial?: HmJd): FormState {
-  return {
-    role: initial?.role || '',
-    level: initial?.level || '',
-    description: initial?.description || '',
-    minYears: monthsToYearsInput(
-      initial?.experience_range?.min_experience_months ??
-        initial?.min_experience_months,
-    ),
-    maxYears: monthsToYearsInput(
-      initial?.experience_range?.max_experience_months ??
-        initial?.max_experience_months,
-    ),
-    employment_type:
-      initial?.workplace?.employment_type ?? initial?.employment_type ?? '',
-    work_mode: initial?.workplace?.work_mode ?? initial?.work_mode ?? '',
-    work_location:
-      initial?.workplace?.work_location ?? initial?.work_location ?? '',
-    must_have_skills: initial?.skills_config?.must_have_skills
-      ? initial.skills_config.must_have_skills.map((s) => ({ ...s }))
-      : [],
-    nice_to_have_skills: initial?.skills_config?.nice_to_have_skills
-      ? initial.skills_config.nice_to_have_skills.map((s) => ({ ...s }))
-      : [],
-    domains: [...(initial?.domains || [])],
-    technical_focus: [...(initial?.technical_focus || [])],
-    required_degree: initial?.education?.required_degree || 'none',
-    preferred_majors: [...(initial?.education?.preferred_majors || [])],
-    is_strict_education: Boolean(initial?.education?.is_strict),
-    languages: initial?.languages
-      ? initial.languages.map((l) => ({ ...l }))
-      : [],
-    cert_required: [...(initial?.certifications?.required || [])],
-    cert_preferred: [...(initial?.certifications?.preferred || [])],
-  }
-}
-
-function splitTokens(raw: string): string[] {
-  return raw
-    .split(/[,\r\n]+/)
-    .map((item) => item.trim().replace(/^[\u2022*-]\s+/, '').trim())
-    .filter(Boolean)
-}
-
-function TagInputRow({
-  value,
-  onChange,
-  onAdd,
-  placeholder,
-  disabled,
-}: {
-  value: string
-  onChange: (v: string) => void
-  onAdd: () => void
-  placeholder: string
-  disabled: boolean
-}) {
-  const handleKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      onAdd()
-    }
-  }
-  return (
-    <div className="grid grid-cols-[1fr_auto] gap-2 items-center">
-      <input
-        type="text"
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={handleKeyDown}
-        placeholder={placeholder}
-      />
-      <button
-        type="button"
-        disabled={disabled || !value.trim()}
-        onClick={onAdd}
-        className="shrink-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer disabled:opacity-45 whitespace-nowrap"
-      >
-        + Thêm
-      </button>
-    </div>
-  )
-}
-
-type ModalTab = 'basic' | 'expertise' | 'document'
-
 function JdForm({
   initial,
   onClose,
@@ -236,20 +112,9 @@ function JdForm({
   const cache = useQueryClient()
   const baseline = buildBaseline(initial)
   const [form, setForm] = useState<FormState>(baseline)
-  const [localError, setLocalError] = useState('')
   const [confirmSend, setConfirmSend] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  // Track which description was already parsed by AI (or already saved with expertise)
-  const initialHasExpertise = Boolean(
-    initial &&
-      ((initial.skills_config?.must_have_skills?.length || 0) > 0 ||
-        (initial.domains?.length || 0) > 0 ||
-        (initial.technical_focus?.length || 0) > 0),
-  )
-  const [lastParsedDesc, setLastParsedDesc] = useState<string>(
-    initialHasExpertise ? (initial?.description || '').trim() : '',
-  )
   const [hasAiExtracted, setHasAiExtracted] = useState(false)
 
   // Quick-add input buffers
@@ -281,48 +146,59 @@ function JdForm({
   }
 
   const buildInput = (): HmJdInput | null => {
-    setLocalError('')
     const minMonths = yearsToMonths(form.minYears)
     const maxMonths = yearsToMonths(form.maxYears)
     if (!form.role.trim()) {
-      setLocalError('Nhập tên vị trí tuyển dụng.')
+      toast.error('Nhập tên vị trí tuyển dụng.')
       setView('basic')
       return null
     }
     if (form.minYears.trim() !== '' && minMonths === null) {
-      setLocalError('Kinh nghiệm tối thiểu phải là số năm hợp lệ (không âm).')
+      toast.error('Kinh nghiệm tối thiểu phải là số năm hợp lệ (không âm).')
       setView('expertise')
       return null
     }
     if (form.maxYears.trim() !== '' && maxMonths === null) {
-      setLocalError('Kinh nghiệm tối đa phải là số năm hợp lệ (không âm).')
+      toast.error('Kinh nghiệm tối đa phải là số năm hợp lệ (không âm).')
       setView('expertise')
       return null
     }
     if (minMonths !== null && maxMonths !== null && maxMonths < minMonths) {
-      setLocalError(
+      toast.error(
         'Kinh nghiệm tối đa phải lớn hơn hoặc bằng kinh nghiệm tối thiểu.',
       )
       setView('expertise')
       return null
     }
     if (form.must_have_skills.length > 100) {
-      setLocalError('Kỹ năng bắt buộc tối đa 100 mục.')
+      toast.error('Kỹ năng bắt buộc tối đa 100 mục.')
       setView('expertise')
       return null
     }
     if (form.nice_to_have_skills.length > 100) {
-      setLocalError('Kỹ năng ưu tiên tối đa 100 mục.')
+      toast.error('Kỹ năng ưu tiên tối đa 100 mục.')
       setView('expertise')
       return null
     }
     if (form.domains.length > 20) {
-      setLocalError('Lĩnh vực (domains) tối đa 20 mục.')
+      toast.error('Lĩnh vực (domains) tối đa 20 mục.')
       setView('expertise')
       return null
     }
     if (form.technical_focus.length > 30) {
-      setLocalError('Trọng tâm kỹ thuật tối đa 30 mục.')
+      toast.error('Trọng tâm kỹ thuật tối đa 30 mục.')
+      setView('expertise')
+      return null
+    }
+    const weightValues = Object.values(form.scoring_weights)
+    const hasInvalidWeight = weightValues.some(
+      (v) => !Number.isFinite(v) || v < 0 || v > 100,
+    )
+    const totalWeight = sumScoringWeightsPercent(form.scoring_weights)
+    if (hasInvalidWeight || totalWeight !== 100) {
+      toast.error(
+        `Tổng trọng số chấm điểm phải bằng 100% (hiện tại: ${totalWeight}%).`,
+      )
       setView('expertise')
       return null
     }
@@ -369,6 +245,7 @@ function JdForm({
         required: form.cert_required,
         preferred: form.cert_preferred,
       },
+      scoring_weights: scoringWeightsFromPercent(form.scoring_weights),
     }
   }
 
@@ -390,16 +267,12 @@ function JdForm({
   })
 
   const send = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (payload: HmJdInput) => {
       let targetId = initial?.id
       if (!initial) {
-        const payload = buildInput()
-        if (!payload) throw new Error('Dữ liệu JD chưa hợp lệ.')
         const created = await hmJdApi.create(payload)
         targetId = created.id
       } else if (dirty) {
-        const payload = buildInput()
-        if (!payload) throw new Error('Dữ liệu JD chưa hợp lệ.')
         await hmJdApi.update(initial.id, payload)
       }
       return hmJdApi.submit(targetId!)
@@ -436,8 +309,7 @@ function JdForm({
   const autoFill = useMutation({
     mutationFn: (description: string) => hmJdApi.autoFill(description),
     retry: false,
-    onSuccess: (extracted, descriptionSent) => {
-      setLastParsedDesc(descriptionSent)
+    onSuccess: (extracted) => {
       setHasAiExtracted(true)
       setForm((prev) => ({
         ...prev,
@@ -551,22 +423,6 @@ function JdForm({
     value: FormState[K],
   ) => {
     setForm((f) => ({ ...f, [key]: value }))
-    setLocalError('')
-  }
-
-  // Transition Step 1 -> Step 2 (auto-runs AI extract if description changed & >= 10 chars)
-  const goToExpertiseStep = (forceAutoExtract = false) => {
-    setLocalError('')
-    setView('expertise')
-    const desc = form.description.trim()
-    if (
-      editable &&
-      !autoFill.isPending &&
-      desc.length >= 10 &&
-      (forceAutoExtract || desc !== lastParsedDesc)
-    ) {
-      autoFill.mutate(desc)
-    }
   }
 
   // Skill helpers
@@ -671,8 +527,6 @@ function JdForm({
   const previewMinMonths = yearsToMonths(form.minYears)
   const previewMaxMonths = yearsToMonths(form.maxYears)
   const descTrimmed = form.description.trim()
-  const needsAiParse =
-    editable && descTrimmed.length >= 10 && descTrimmed !== lastParsedDesc
 
   return (
     <div
@@ -776,7 +630,7 @@ function JdForm({
               <button
                 type="button"
                 className={view === 'expertise' ? 'active' : ''}
-                onClick={() => goToExpertiseStep(false)}
+                onClick={() => setView('expertise')}
               >
                 2. Thông tin chuyên môn
                 {form.must_have_skills.length > 0 && (
@@ -796,891 +650,53 @@ function JdForm({
 
             {/* TAB 3: DOCUMENT PREVIEW */}
             {view === 'document' ? (
-              <JdDocument
-                jd={
-                  initial
-                    ? {
-                        ...initial,
-                        employment_type:
-                          (form.employment_type || null) as EmploymentType | null,
-                        work_mode: (form.work_mode || null) as WorkMode | null,
-                        work_location: form.work_location.trim() || null,
-                        workplace: {
-                          employment_type:
-                            (form.employment_type || null) as EmploymentType | null,
-                          work_mode:
-                            (form.work_mode || null) as WorkMode | null,
-                          work_location: form.work_location.trim() || null,
-                        },
-                      }
-                    : undefined
-                }
-                draft={{
-                  role: form.role,
-                  level: form.level,
-                  description: form.description,
-                  min_experience_months: previewMinMonths,
-                  max_experience_months: previewMaxMonths,
-                  must_have_skills: form.must_have_skills,
-                  nice_to_have_skills: form.nice_to_have_skills,
-                  domains: form.domains,
-                  technical_focus: form.technical_focus,
-                  education: {
-                    required_degree: form.required_degree,
-                    preferred_majors: form.preferred_majors,
-                    is_strict: form.is_strict_education,
-                  },
-                  languages: form.languages,
-                  certifications: {
-                    required: form.cert_required,
-                    preferred: form.cert_preferred,
-                  },
-                  employment_type:
-                    (form.employment_type || null) as EmploymentType | null,
-                  work_mode: (form.work_mode || null) as WorkMode | null,
-                  work_location: form.work_location.trim() || null,
-                }}
-                status={initial ? jdLabels[initial.status] : 'Bản nháp'}
+              <HmJdDocumentTab
+                initial={initial}
+                form={form}
+                previewMinMonths={previewMinMonths}
+                previewMaxMonths={previewMaxMonths}
               />
             ) : view === 'basic' ? (
               /* TAB 1 (STEP 1): THÔNG TIN CƠ BẢN */
-              <div className="jd-editor-grid">
-                <div className="jd-main-fields">
-                  {/* 01. Vị trí & cấp bậc */}
-                  <section>
-                    <h3>
-                      <span>01</span> Vị trí & cấp bậc
-                    </h3>
-                    <div className="jd-two-fields">
-                      <label>
-                        Vị trí tuyển dụng <em>*</em>
-                        <input
-                          value={form.role}
-                          maxLength={255}
-                          disabled={!editable || busy}
-                          onChange={(e) => updateField('role', e.target.value)}
-                          placeholder="Ví dụ: Backend Developer"
-                        />
-                      </label>
-                      <label>
-                        Cấp bậc <em>*</em>
-                        <select
-                          value={form.level}
-                          disabled={!editable || busy}
-                          onChange={(e) => updateField('level', e.target.value)}
-                        >
-                          <option value="">Chọn cấp bậc...</option>
-                          {form.level &&
-                            !(JD_LEVELS as readonly string[]).includes(
-                              form.level,
-                            ) && (
-                              <option value={form.level}>{form.level}</option>
-                            )}
-                          {JD_LEVELS.map((level) => (
-                            <option key={level} value={level}>
-                              {level}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
-                  </section>
-
-                  {/* 02. Mô tả công việc */}
-                  <section>
-                    <h3>
-                      <span>02</span> Mô tả công việc
-                    </h3>
-                    <label>
-                      Nhiệm vụ, yêu cầu & trách nhiệm <em>*</em>
-                      <textarea
-                        rows={8}
-                        maxLength={20000}
-                        value={form.description}
-                        disabled={!editable || busy}
-                        onChange={(e) =>
-                          updateField('description', e.target.value)
-                        }
-                        placeholder="Nhập mô tả công việc (tối thiểu 10 ký tự)..."
-                      />
-                    </label>
-                  </section>
-
-                  {/* 03. Điều kiện làm việc */}
-                  <section>
-                    <h3>
-                      <span>03</span> Điều kiện làm việc
-                    </h3>
-                    <div className="jd-two-fields">
-                      <label>
-                        Loại hình công việc <em>*</em>
-                        <select
-                          value={form.employment_type}
-                          disabled={!editable || busy}
-                          onChange={(e) =>
-                            updateField(
-                              'employment_type',
-                              e.target.value as EmploymentType | '',
-                            )
-                          }
-                        >
-                          <option value="">Chọn loại hình...</option>
-                          {Object.entries(employmentTypeLabels).map(
-                            ([val, label]) => (
-                              <option key={val} value={val}>
-                                {label}
-                              </option>
-                            ),
-                          )}
-                        </select>
-                      </label>
-                      <label>
-                        Hình thức làm việc <em>*</em>
-                        <select
-                          value={form.work_mode}
-                          disabled={!editable || busy}
-                          onChange={(e) =>
-                            updateField(
-                              'work_mode',
-                              e.target.value as WorkMode | '',
-                            )
-                          }
-                        >
-                          <option value="">Chọn hình thức...</option>
-                          {Object.entries(workModeLabels).map(
-                            ([val, label]) => (
-                              <option key={val} value={val}>
-                                {label}
-                              </option>
-                            ),
-                          )}
-                        </select>
-                      </label>
-                    </div>
-                    <label>
-                      Địa điểm làm việc
-                      {form.work_mode && form.work_mode !== 'REMOTE' ? (
-                        <>
-                          {' '}
-                          <em>*</em>
-                        </>
-                      ) : null}
-                      <textarea
-                        rows={2}
-                        maxLength={2000}
-                        value={form.work_location}
-                        disabled={!editable || busy}
-                        onChange={(e) =>
-                          updateField('work_location', e.target.value)
-                        }
-                        placeholder="Ví dụ: Tầng 8, Tòa nhà Innovation, 123 Duy Tân, Cầu Giấy, Hà Nội"
-                      />
-                    </label>
-                  </section>
-                </div>
-              </div>
+              <HmJdBasicTab
+                form={form}
+                editable={editable}
+                busy={busy}
+                isAutoFilling={autoFill.isPending}
+                updateField={updateField}
+                onAutoFill={(desc) => autoFill.mutate(desc)}
+              />
             ) : (
               /* TAB 2 (STEP 2): THÔNG TIN CHUYÊN MÔN (AI PARSED + EDITABLE) */
-              <div className="jd-editor-grid">
-                <div className="jd-main-fields">
-                  {/* AI Extraction Status Banner */}
-                  {editable && (
-                    <div className="mb-5 rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/25 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5 text-xs">
-                        {autoFill.isPending ? (
-                          <>
-                            <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent shrink-0" />
-                            <span className="font-semibold text-emerald-800 dark:text-emerald-200">
-                              Đang trích xuất thông tin chuyên môn...
-                            </span>
-                          </>
-                        ) : hasAiExtracted ? (
-                          <span className="text-emerald-800 dark:text-emerald-200">
-                            Đã trích xuất từ mô tả — kiểm tra và chỉnh sửa bên dưới.
-                          </span>
-                        ) : descTrimmed.length >= 10 ? (
-                          <span className="text-slate-700 dark:text-slate-300">
-                            Có thể trích xuất tự động từ mô tả hoặc nhập thủ công.
-                          </span>
-                        ) : (
-                          <span className="text-slate-600 dark:text-slate-400">
-                            Nhập tối thiểu 10 ký tự ở <strong>Bước 1</strong> để trích xuất tự động.
-                          </span>
-                        )}
-                      </div>
-                      {descTrimmed.length >= 10 && (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => autoFill.mutate(descTrimmed)}
-                          className="shrink-0 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-emerald-950/60 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition cursor-pointer disabled:opacity-45"
-                        >
-                          {autoFill.isPending
-                            ? 'Đang phân tích...'
-                            : hasAiExtracted
-                              ? '↻ Phân tích lại (AI)'
-                              : 'Trích xuất từ mô tả (AI)'}
-                        </button>
-                      )}
-                    </div>
-                  )}
-
-                  {/* 01. Kỹ năng phân tầng & Khoảng kinh nghiệm */}
-                  <section>
-                    <h3>
-                      <span>01</span> Kỹ năng & kinh nghiệm
-                    </h3>
-
-                    {/* Must-have skills */}
-                    <div className="space-y-2 mb-4">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                          Kỹ năng bắt buộc (Must-have){' '}
-                          <em className="text-rose-500 not-italic">*</em>
-                        </span>
-                        <span className="text-[11px] text-slate-400">
-                          {form.must_have_skills.length}/100
-                        </span>
-                      </div>
-
-                      {editable && (
-                        <div className="grid grid-cols-1 sm:grid-cols-[1fr_200px_auto] gap-2 items-center">
-                          <input
-                            type="text"
-                            value={mustSkillDraft}
-                            disabled={busy}
-                            onChange={(e) => setMustSkillDraft(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault()
-                                addMustHaveSkills()
-                              }
-                            }}
-                            placeholder="VD: Python, FastAPI, PostgreSQL"
-                          />
-                          <select
-                            aria-label="Mức thành thạo tối thiểu"
-                            value={mustProfDraft}
-                            disabled={busy}
-                            onChange={(e) =>
-                              setMustProfDraft(
-                                e.target.value as SkillProficiency,
-                              )
-                            }
-                          >
-                            {Object.entries(proficiencyLabels).map(
-                              ([val, label]) => (
-                                <option key={val} value={val}>
-                                  {label}
-                                </option>
-                              ),
-                            )}
-                          </select>
-                          <button
-                            type="button"
-                            disabled={busy || !mustSkillDraft.trim()}
-                            onClick={addMustHaveSkills}
-                            className="shrink-0 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 px-3.5 py-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition cursor-pointer disabled:opacity-45 whitespace-nowrap"
-                          >
-                            + Thêm
-                          </button>
-                        </div>
-                      )}
-
-                      {form.must_have_skills.length > 0 ? (
-                        <div className="flex flex-wrap gap-2 pt-1">
-                          {form.must_have_skills.map((sk, idx) => (
-                            <div
-                              key={`${sk.canonical}-${idx}`}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/30 px-2.5 py-1 text-xs"
-                            >
-                              <span className="font-semibold text-emerald-900 dark:text-emerald-200">
-                                {sk.name}
-                              </span>
-                              {editable ? (
-                                <select
-                                  aria-label={`Mức độ của ${sk.name}`}
-                                  value={sk.min_proficiency || ''}
-                                  disabled={busy}
-                                  onChange={(e) => {
-                                    const val = (e.target.value ||
-                                      null) as SkillProficiency | null
-                                    setForm((prev) => ({
-                                      ...prev,
-                                      must_have_skills:
-                                        prev.must_have_skills.map((item, i) =>
-                                          i === idx
-                                            ? { ...item, min_proficiency: val }
-                                            : item,
-                                        ),
-                                    }))
-                                  }}
-                                  style={{ width: 'auto' }}
-                                  className="!py-0.5 !px-1.5 !text-[11px] !rounded border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200"
-                                >
-                                  <option value="">Mọi mức</option>
-                                  {Object.entries(proficiencyLabels).map(
-                                    ([v, lbl]) => (
-                                      <option key={v} value={v}>
-                                        {lbl}
-                                      </option>
-                                    ),
-                                  )}
-                                </select>
-                              ) : (
-                                sk.min_proficiency && (
-                                  <span className="rounded bg-emerald-200/70 dark:bg-emerald-900/70 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800 dark:text-emerald-200">
-                                    {proficiencyLabels[sk.min_proficiency]}
-                                  </span>
-                                )
-                              )}
-                              {editable && (
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  aria-label={`Xóa ${sk.name}`}
-                                  onClick={() =>
-                                    setForm((prev) => ({
-                                      ...prev,
-                                      must_have_skills:
-                                        prev.must_have_skills.filter(
-                                          (_, i) => i !== idx,
-                                        ),
-                                    }))
-                                  }
-                                  className="text-slate-400 hover:text-rose-500 font-bold leading-none px-0.5 cursor-pointer"
-                                >
-                                  ×
-                                </button>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-xs text-slate-400 italic">
-                          Chưa thêm kỹ năng bắt buộc nào.
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Nice-to-have skills */}
-                    <div className="space-y-2 mb-4">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                          Kỹ năng ưu tiên / lợi thế (Nice-to-have)
-                        </span>
-                        <span className="text-[11px] text-slate-400">
-                          {form.nice_to_have_skills.length}/100
-                        </span>
-                      </div>
-
-                      {editable && (
-                        <TagInputRow
-                          value={niceSkillDraft}
-                          onChange={setNiceSkillDraft}
-                          onAdd={addNiceToHaveSkills}
-                          disabled={busy}
-                          placeholder="VD: Redis, Docker, Kubernetes (Enter để thêm)"
-                        />
-                      )}
-
-                      {form.nice_to_have_skills.length > 0 ? (
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {form.nice_to_have_skills.map((sk, idx) => (
-                            <span
-                              key={`${sk.canonical}-${idx}`}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/80 px-2.5 py-1 text-xs text-slate-700 dark:text-slate-200"
-                            >
-                              <span>{sk.name}</span>
-                              {editable && (
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  aria-label={`Xóa ${sk.name}`}
-                                  onClick={() =>
-                                    setForm((prev) => ({
-                                      ...prev,
-                                      nice_to_have_skills:
-                                        prev.nice_to_have_skills.filter(
-                                          (_, i) => i !== idx,
-                                        ),
-                                    }))
-                                  }
-                                  className="text-slate-400 hover:text-rose-500 font-bold leading-none cursor-pointer"
-                                >
-                                  ×
-                                </button>
-                              )}
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-xs text-slate-400 italic">
-                          Không có kỹ năng ưu tiên.
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Experience range (min - max) */}
-                    <div className="jd-two-fields">
-                      <label>
-                        Kinh nghiệm tối thiểu (năm)
-                        <input
-                          inputMode="decimal"
-                          type="number"
-                          min="0"
-                          step="0.5"
-                          value={form.minYears}
-                          disabled={!editable || busy}
-                          onChange={(e) =>
-                            updateField('minYears', e.target.value)
-                          }
-                          onBlur={() => {
-                            if (form.minYears.trim() !== '') {
-                              const num = Number(form.minYears)
-                              if (!Number.isNaN(num) && num >= 0) {
-                                updateField(
-                                  'minYears',
-                                  roundToHalfYear(num).toString(),
-                                )
-                              }
-                            }
-                          }}
-                          placeholder="VD: 2"
-                        />
-                      </label>
-                      <label>
-                        Kinh nghiệm tối đa (năm)
-                        <input
-                          inputMode="decimal"
-                          type="number"
-                          min="0"
-                          step="0.5"
-                          value={form.maxYears}
-                          disabled={!editable || busy}
-                          onChange={(e) =>
-                            updateField('maxYears', e.target.value)
-                          }
-                          onBlur={() => {
-                            if (form.maxYears.trim() !== '') {
-                              const num = Number(form.maxYears)
-                              if (!Number.isNaN(num) && num >= 0) {
-                                updateField(
-                                  'maxYears',
-                                  roundToHalfYear(num).toString(),
-                                )
-                              }
-                            }
-                          }}
-                          placeholder="VD: 4"
-                        />
-                      </label>
-                    </div>
-                  </section>
-
-                  {/* 02. Lĩnh vực & Trọng tâm kỹ thuật */}
-                  <section>
-                    <h3>
-                      <span>02</span> Lĩnh vực & trọng tâm kỹ thuật{' '}
-                      <small className="font-normal text-[11px] text-slate-400">
-                        (Tùy chọn)
-                      </small>
-                    </h3>
-
-                    <DomainMultiCombobox
-                      domains={form.domains}
-                      editable={editable}
-                      disabled={busy}
-                      onAdd={(raw) => addStringTags('domains', raw, 20, () => {})}
-                      onRemove={(idx) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          domains: prev.domains.filter((_, i) => i !== idx),
-                        }))
-                      }
-                    />
-
-                    <TechnicalFocusMultiCombobox
-                      selected={form.technical_focus}
-                      editable={editable}
-                      disabled={busy}
-                      onToggle={toggleTechnicalFocus}
-                      onClear={() =>
-                        setForm((prev) => ({ ...prev, technical_focus: [] }))
-                      }
-                    />
-                  </section>
-
-                  {/* 03. Học vấn, Ngoại ngữ & Chứng chỉ */}
-                  <section>
-                    <h3>
-                      <span>03</span> Học vấn, ngoại ngữ & chứng chỉ{' '}
-                      <small className="font-normal text-[11px] text-slate-400">
-                        (Tùy chọn)
-                      </small>
-                    </h3>
-
-                    {/* Education */}
-                    <div className="space-y-3 mb-5 pb-4 border-b border-slate-200/70 dark:border-slate-800">
-                      <div className="jd-two-fields items-end">
-                        <label>
-                          Bằng cấp yêu cầu
-                          <select
-                            value={form.required_degree}
-                            disabled={!editable || busy}
-                            onChange={(e) =>
-                              updateField(
-                                'required_degree',
-                                e.target.value as RequiredDegree,
-                              )
-                            }
-                          >
-                            {Object.entries(degreeLabels).map(
-                              ([val, label]) => (
-                                <option key={val} value={val}>
-                                  {label}
-                                </option>
-                              ),
-                            )}
-                          </select>
-                        </label>
-                        <label className="!flex !flex-row items-center gap-2 pb-2 cursor-pointer select-none">
-                          <input
-                            type="checkbox"
-                            checked={form.is_strict_education}
-                            disabled={!editable || busy}
-                            onChange={(e) =>
-                              updateField(
-                                'is_strict_education',
-                                e.target.checked,
-                              )
-                            }
-                            style={{ width: '16px', height: '16px' }}
-                            className="accent-emerald-600 shrink-0"
-                          />
-                          <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
-                            Bắt buộc
-                          </span>
-                        </label>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">
-                          Chuyên ngành ưu tiên
-                        </span>
-                        {editable && (
-                          <TagInputRow
-                            value={majorDraft}
-                            onChange={setMajorDraft}
-                            onAdd={() =>
-                              addStringTags(
-                                'preferred_majors',
-                                majorDraft,
-                                20,
-                                () => setMajorDraft(''),
-                              )
-                            }
-                            disabled={busy}
-                            placeholder="VD: Software Engineering, Computer Science..."
-                          />
-                        )}
-                        {form.preferred_majors.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5 pt-1">
-                            {form.preferred_majors.map((major, idx) => (
-                              <span
-                                key={`${major}-${idx}`}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-xs text-slate-700 dark:text-slate-200"
-                              >
-                                <span>{major}</span>
-                                {editable && (
-                                  <button
-                                    type="button"
-                                    disabled={busy}
-                                    onClick={() =>
-                                      setForm((prev) => ({
-                                        ...prev,
-                                        preferred_majors:
-                                          prev.preferred_majors.filter(
-                                            (_, i) => i !== idx,
-                                          ),
-                                      }))
-                                    }
-                                    className="text-slate-400 hover:text-rose-500 font-bold leading-none cursor-pointer"
-                                  >
-                                    ×
-                                  </button>
-                                )}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Languages */}
-                    <div className="space-y-2.5 mb-5 pb-4 border-b border-slate-200/70 dark:border-slate-800">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                          Yêu cầu ngoại ngữ ({form.languages.length}/10)
-                        </span>
-                        {editable && (
-                          <button
-                            type="button"
-                            disabled={busy || form.languages.length >= 10}
-                            onClick={() =>
-                              setForm((prev) => ({
-                                ...prev,
-                                languages: [
-                                  ...prev.languages,
-                                  {
-                                    language: 'English',
-                                    requirement_type: 'preferred_reading',
-                                    min_level: 'intermediate',
-                                  },
-                                ],
-                              }))
-                            }
-                            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer disabled:opacity-45"
-                          >
-                            + Thêm ngoại ngữ
-                          </button>
-                        )}
-                      </div>
-
-                      {form.languages.length > 0 ? (
-                        <div className="space-y-2">
-                          {form.languages.map((lang, idx) => (
-                            <div
-                              key={idx}
-                              className="grid grid-cols-1 sm:grid-cols-[1fr_1.2fr_1fr_auto] gap-2 items-center"
-                            >
-                              <input
-                                type="text"
-                                value={lang.language}
-                                maxLength={100}
-                                disabled={!editable || busy}
-                                placeholder="VD: English, Japanese"
-                                onChange={(e) =>
-                                  setForm((prev) => ({
-                                    ...prev,
-                                    languages: prev.languages.map((item, i) =>
-                                      i === idx
-                                        ? { ...item, language: e.target.value }
-                                        : item,
-                                    ),
-                                  }))
-                                }
-                              />
-                              <select
-                                value={lang.requirement_type}
-                                disabled={!editable || busy}
-                                onChange={(e) =>
-                                  setForm((prev) => ({
-                                    ...prev,
-                                    languages: prev.languages.map((item, i) =>
-                                      i === idx
-                                        ? {
-                                            ...item,
-                                            requirement_type: e.target
-                                              .value as LanguageRequirementType,
-                                          }
-                                        : item,
-                                    ),
-                                  }))
-                                }
-                              >
-                                {Object.entries(
-                                  languageRequirementTypeLabels,
-                                ).map(([val, lbl]) => (
-                                  <option key={val} value={val}>
-                                    {lbl}
-                                  </option>
-                                ))}
-                              </select>
-                              <select
-                                value={lang.min_level || ''}
-                                disabled={!editable || busy}
-                                onChange={(e) =>
-                                  setForm((prev) => ({
-                                    ...prev,
-                                    languages: prev.languages.map((item, i) =>
-                                      i === idx
-                                        ? {
-                                            ...item,
-                                            min_level: e.target.value || null,
-                                          }
-                                        : item,
-                                    ),
-                                  }))
-                                }
-                              >
-                                <option value="">Trình độ: Không bắt buộc</option>
-                                {lang.min_level &&
-                                  !(
-                                    lang.min_level in languageMinLevelLabels
-                                  ) && (
-                                    <option value={lang.min_level}>
-                                      {lang.min_level}
-                                    </option>
-                                  )}
-                                {Object.entries(languageMinLevelLabels).map(
-                                  ([val, lbl]) => (
-                                    <option key={val} value={val}>
-                                      {lbl}
-                                    </option>
-                                  ),
-                                )}
-                              </select>
-                              {editable && (
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  aria-label="Xóa ngoại ngữ"
-                                  onClick={() =>
-                                    setForm((prev) => ({
-                                      ...prev,
-                                      languages: prev.languages.filter(
-                                        (_, i) => i !== idx,
-                                      ),
-                                    }))
-                                  }
-                                  className="rounded-lg border border-rose-200 dark:border-rose-900/60 px-2.5 py-2 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                                >
-                                  ✕
-                                </button>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-xs text-slate-400 italic">
-                          Không có yêu cầu ngoại ngữ.
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Certifications */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="space-y-1.5">
-                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">
-                          Chứng chỉ bắt buộc ({form.cert_required.length}/20)
-                        </span>
-                        {editable && (
-                          <TagInputRow
-                            value={certReqDraft}
-                            onChange={setCertReqDraft}
-                            onAdd={() =>
-                              addStringTags(
-                                'cert_required',
-                                certReqDraft,
-                                20,
-                                () => setCertReqDraft(''),
-                              )
-                            }
-                            disabled={busy}
-                            placeholder="VD: AWS Certified..."
-                          />
-                        )}
-                        {form.cert_required.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5 pt-1">
-                            {form.cert_required.map((c, idx) => (
-                              <span
-                                key={`${c}-${idx}`}
-                                className="inline-flex items-center gap-1 rounded-lg border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/30 px-2 py-0.5 text-xs text-amber-800 dark:text-amber-300"
-                              >
-                                <span>{c}</span>
-                                {editable && (
-                                  <button
-                                    type="button"
-                                    disabled={busy}
-                                    onClick={() =>
-                                      setForm((prev) => ({
-                                        ...prev,
-                                        cert_required:
-                                          prev.cert_required.filter(
-                                            (_, i) => i !== idx,
-                                          ),
-                                      }))
-                                    }
-                                    className="text-amber-600 hover:text-rose-500 font-bold cursor-pointer"
-                                  >
-                                    ×
-                                  </button>
-                                )}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">
-                          Chứng chỉ ưu tiên ({form.cert_preferred.length}/20)
-                        </span>
-                        {editable && (
-                          <TagInputRow
-                            value={certPrefDraft}
-                            onChange={setCertPrefDraft}
-                            onAdd={() =>
-                              addStringTags(
-                                'cert_preferred',
-                                certPrefDraft,
-                                20,
-                                () => setCertPrefDraft(''),
-                              )
-                            }
-                            disabled={busy}
-                            placeholder="VD: CKA, PMP..."
-                          />
-                        )}
-                        {form.cert_preferred.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5 pt-1">
-                            {form.cert_preferred.map((c, idx) => (
-                              <span
-                                key={`${c}-${idx}`}
-                                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs text-slate-700 dark:text-slate-200"
-                              >
-                                <span>{c}</span>
-                                {editable && (
-                                  <button
-                                    type="button"
-                                    disabled={busy}
-                                    onClick={() =>
-                                      setForm((prev) => ({
-                                        ...prev,
-                                        cert_preferred:
-                                          prev.cert_preferred.filter(
-                                            (_, i) => i !== idx,
-                                          ),
-                                      }))
-                                    }
-                                    className="text-slate-400 hover:text-rose-500 font-bold cursor-pointer"
-                                  >
-                                    ×
-                                  </button>
-                                )}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </section>
-                </div>
-              </div>
+              <HmJdExpertiseTab
+                form={form}
+                setForm={setForm}
+                updateField={updateField}
+                editable={editable}
+                busy={busy}
+                isAutoFilling={autoFill.isPending}
+                hasAiExtracted={hasAiExtracted}
+                descTrimmed={descTrimmed}
+                mustSkillDraft={mustSkillDraft}
+                setMustSkillDraft={setMustSkillDraft}
+                mustProfDraft={mustProfDraft}
+                setMustProfDraft={setMustProfDraft}
+                niceSkillDraft={niceSkillDraft}
+                setNiceSkillDraft={setNiceSkillDraft}
+                majorDraft={majorDraft}
+                setMajorDraft={setMajorDraft}
+                certReqDraft={certReqDraft}
+                setCertReqDraft={setCertReqDraft}
+                certPrefDraft={certPrefDraft}
+                setCertPrefDraft={setCertPrefDraft}
+                onAutoFill={(desc) => autoFill.mutate(desc)}
+                addMustHaveSkills={addMustHaveSkills}
+                addNiceToHaveSkills={addNiceToHaveSkills}
+                addStringTags={addStringTags}
+                toggleTechnicalFocus={toggleTechnicalFocus}
+              />
             )}
           </div>
-
-          {(localError || save.error || send.error || remove.error) && (
-            <div
-              role="alert"
-              className="jd-error"
-              style={{ margin: '8px 30px 0' }}
-            >
-              {localError ||
-                hmJdError(save.error || send.error || remove.error)}
-            </div>
-          )}
 
           <footer className="jd-dialog-footer">
             <ExportJdPdfButton jd={initial} />
@@ -1747,11 +763,9 @@ function JdForm({
                       type="button"
                       className="ws-button"
                       disabled={busy}
-                      onClick={() => goToExpertiseStep(false)}
+                      onClick={() => setView('expertise')}
                     >
-                      {needsAiParse
-                        ? 'Tiếp tục & Phân tích AI →'
-                        : 'Tiếp tục →'}
+                      Tiếp tục →
                     </button>
                   ) : (
                     <button
@@ -1788,7 +802,14 @@ function JdForm({
         cancelText="Quay lại"
         variant="primary"
         isLoading={send.isPending}
-        onConfirm={() => send.mutate()}
+        onConfirm={() => {
+          const payload = buildInput()
+          if (!payload) {
+            setConfirmSend(false)
+            return
+          }
+          send.mutate(payload)
+        }}
         onClose={() => setConfirmSend(false)}
       />
 

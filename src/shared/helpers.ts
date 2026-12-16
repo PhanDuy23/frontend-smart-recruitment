@@ -49,3 +49,17 @@ export const handleSessionExpired = (
     }, 2000)
   }
 }
+
+const NULLISH_TEXT_VALUES = new Set(['null', 'none', 'undefined', 'n/a'])
+
+/**
+ * Chuẩn hóa chuỗi văn bản có thể là null/rỗng hoặc giá trị giả rỗng từ LLM/backend
+ * (vd: "null", "None", "N/A"). Trả về `null` nếu không có giá trị thực tế.
+ */
+export function normalizeNullableText(value?: string | null): string | null {
+  if (value == null) return null
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  if (NULLISH_TEXT_VALUES.has(trimmed.toLowerCase())) return null
+  return trimmed
+}

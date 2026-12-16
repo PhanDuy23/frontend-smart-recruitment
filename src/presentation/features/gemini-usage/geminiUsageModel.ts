@@ -107,7 +107,8 @@ export function formatTokens(value: number): string {
   return String(Math.round(value))
 }
 
-export function formatUsd(value: number): string {
+export function formatUsd(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return '—'
   if (value < 0.01) return `$${value.toFixed(4)}`
   return `$${value.toFixed(3)}`
 }

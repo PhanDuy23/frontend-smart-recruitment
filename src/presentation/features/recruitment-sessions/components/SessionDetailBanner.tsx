@@ -1,5 +1,6 @@
 import { type FC } from 'react'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
+import { getJdLevelBadgeClass } from '@/presentation/features/job-descriptions/constants'
 import { formatDate } from '../helpers'
 
 interface SessionDetailBannerProps {
@@ -24,7 +25,11 @@ export const SessionDetailBanner: FC<SessionDetailBannerProps> = ({
             <h2>
               <span>{activeSession.jd_role || 'Vị trí tuyển dụng'}</span>
               {activeSession.jd_level ? (
-                <span className="rs-card-level-tag">{activeSession.jd_level}</span>
+                <span
+                  className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${getJdLevelBadgeClass(activeSession.jd_level)}`}
+                >
+                  {activeSession.jd_level}
+                </span>
               ) : (
                 <span className="rs-card-level-tag unranked">Chưa phân cấp</span>
               )}
@@ -56,7 +61,7 @@ export const SessionDetailBanner: FC<SessionDetailBannerProps> = ({
                 <strong>{formatDate(activeSession.application_deadline)}</strong>
               </span>
               <span>
-                SLA: <strong>{formatDate(activeSession.sla_due_at)}</strong>
+                Hạn hoàn thành: <strong>{formatDate(activeSession.sla_due_at)}</strong>
               </span>
               <span>
                 HR phụ trách:{' '}

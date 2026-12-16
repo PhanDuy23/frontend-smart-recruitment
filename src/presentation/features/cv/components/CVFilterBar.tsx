@@ -1,10 +1,7 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   CV_SORT_FIELDS,
-  GENDERS,
   type CvSortField,
-  type CvStatus,
-  type Gender,
   type JdCvMatchAggregate,
 } from '@/domain/models/CV'
 import {
@@ -17,207 +14,14 @@ import {
   countAdvancedFilters,
   type CVFilterFormState,
 } from '../cvHelpers'
+import { ChevronDown, StatusMultiSelect } from './filter/CvFilterPrimitives'
+import { CvAdvancedFilterPanel } from './filter/CvAdvancedFilterPanel'
 
 interface CVFilterBarProps {
   value: CVFilterFormState
   onChange: (next: CVFilterFormState) => void
   onRefresh?: () => void
   isFetching?: boolean
-}
-
-// ── Small UI primitives ──────────────────────────────────────────────────────
-const inputCls =
-  'w-full rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-3 py-2 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-xs focus:border-emerald-600 dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/15 transition dark:[color-scheme:dark]'
-
-const ChevronDown = () => (
-  <svg
-    className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500"
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={2}
-      d="M19 9l-7 7-7-7"
-    />
-  </svg>
-)
-
-function Select<T extends string>({
-  id,
-  value,
-  onChange,
-  options,
-  labels,
-  placeholder,
-  defaultValue = '',
-  ariaLabel,
-  className = '',
-}: {
-  id: string
-  value: T | ''
-  onChange: (v: T | '') => void
-  options: readonly T[]
-  labels: Record<T, string>
-  placeholder?: string
-  defaultValue?: T | ''
-  ariaLabel?: string
-  className?: string
-}) {
-  const isActive = Boolean(value) && value !== defaultValue
-  return (
-    <div className={`relative ${className}`}>
-      <select
-        id={id}
-        aria-label={ariaLabel}
-        value={value}
-        onChange={(e) => onChange(e.target.value as T | '')}
-        className={`w-full appearance-none rounded-xl border py-2 pl-3 pr-8 text-xs font-semibold shadow-xs transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-600/15 dark:[color-scheme:dark] ${
-          isActive
-            ? 'border-emerald-600 dark:border-emerald-500 bg-emerald-50/50 dark:bg-[#0E1D2D] text-emerald-900 dark:text-emerald-200'
-            : 'border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-[#2E3C54] focus:border-emerald-600 dark:focus:border-emerald-500'
-        }`}
-      >
-        {placeholder !== undefined && (
-          <option
-            value=""
-            className="bg-white dark:bg-[#0E1522] text-slate-700 dark:text-slate-200"
-          >
-            {placeholder}
-          </option>
-        )}
-        {options.map((o) => (
-          <option
-            key={o}
-            value={o}
-            className="bg-white dark:bg-[#0E1522] text-slate-700 dark:text-slate-200"
-          >
-            {labels[o]}
-          </option>
-        ))}
-      </select>
-      <ChevronDown />
-    </div>
-  )
-}
-
-function Field({
-  label,
-  htmlFor,
-  error,
-  children,
-  className = '',
-}: {
-  label: string
-  htmlFor?: string
-  error?: string
-  children: ReactNode
-  className?: string
-}) {
-  return (
-    <div className={`space-y-1.5 ${className}`}>
-      <div className="flex items-center justify-between">
-        <label
-          htmlFor={htmlFor}
-          className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
-        >
-          {label}
-        </label>
-        {error && (
-          <span className="text-[11px] font-semibold text-rose-500 dark:text-rose-400 animate-fadeIn">
-            {error}
-          </span>
-        )}
-      </div>
-      {children}
-    </div>
-  )
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="space-y-3 rounded-2xl border border-slate-200/70 dark:border-[#1E2638] bg-slate-50/60 dark:bg-[#0E1522] p-4">
-      <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
-        {title}
-      </h4>
-      {children}
-    </div>
-  )
-}
-
-/** Free-text tag input: Enter / comma to add, Backspace to remove last. */
-function TagInput({
-  id,
-  values,
-  onChange,
-  placeholder,
-}: {
-  id: string
-  values: string[]
-  onChange: (v: string[]) => void
-  placeholder?: string
-}) {
-  const [text, setText] = useState('')
-
-  const commit = () => {
-    const raw = text.trim()
-    if (!raw) {
-      setText('')
-      return
-    }
-    const parts = raw
-      .split(/[,;\n]+/)
-      .map((s) => s.trim())
-      .filter(Boolean)
-    const next = [...values]
-    for (const p of parts) {
-      if (!next.some((v) => v.toLowerCase() === p.toLowerCase())) {
-        next.push(p)
-      }
-    }
-    onChange(next)
-    setText('')
-  }
-
-  return (
-    <div className="flex min-h-[38px] flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-2 py-1.5 shadow-xs focus-within:border-emerald-600 dark:focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-600/15 transition">
-      {values.map((v) => (
-        <span
-          key={v}
-          className="inline-flex items-center gap-1 rounded-lg bg-slate-800 dark:bg-[#1E293B] border border-slate-700 dark:border-[#2E3C54] px-2 py-0.5 text-[11px] font-semibold text-white dark:text-slate-200"
-        >
-          {v}
-          <button
-            type="button"
-            aria-label={`Xóa ${v}`}
-            onClick={() => onChange(values.filter((x) => x !== v))}
-            className="text-slate-300 dark:text-slate-400 hover:text-white cursor-pointer"
-          >
-            ×
-          </button>
-        </span>
-      ))}
-      <input
-        id={id}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ',') {
-            e.preventDefault()
-            commit()
-          } else if (e.key === 'Backspace' && !text && values.length) {
-            onChange(values.slice(0, -1))
-          }
-        }}
-        onBlur={commit}
-        placeholder={values.length ? '' : placeholder}
-        className="min-w-[100px] flex-1 bg-transparent px-1 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none"
-      />
-    </div>
-  )
 }
 
 // ── Main component ───────────────────────────────────────────────────────────
@@ -309,7 +113,7 @@ export default function CVFilterBar({
       ...draft,
       skills: draft.skills.filter((s) => s.name.trim() !== ''),
       search: value.search,
-      status: value.status,
+      statuses: value.statuses,
       processingStatus: value.processingStatus,
       sortField: value.sortField,
       sortOrder: value.sortOrder,
@@ -338,12 +142,19 @@ export default function CVFilterBar({
         label: `Tìm kiếm: "${value.search}"`,
         clear: { search: '' },
       })
-    if (value.status && value.status !== DEFAULT_FILTER_STATE.status)
+    const statusesChanged =
+      value.statuses.length !== DEFAULT_FILTER_STATE.statuses.length ||
+      value.statuses.some((s) => !DEFAULT_FILTER_STATE.statuses.includes(s))
+    if (statusesChanged) {
       c.push({
-        key: 'status',
-        label: `Trạng thái: ${STATUS_LABELS[value.status]}`,
-        clear: { status: DEFAULT_FILTER_STATE.status },
+        key: 'statuses',
+        label:
+          value.statuses.length === 0
+            ? 'Trạng thái: Tất cả'
+            : `Trạng thái: ${value.statuses.map((s) => STATUS_LABELS[s]).join(', ')}`,
+        clear: { statuses: [...DEFAULT_FILTER_STATE.statuses] },
       })
+    }
     if (value.title)
       c.push({
         key: 'title',
@@ -422,7 +233,7 @@ export default function CVFilterBar({
   return (
     <div className="space-y-3">
       {/* ── Row 1: search + quick filters ── */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 max-w-full">
+      <div className="flex flex-wrap items-center gap-2 max-w-full">
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -488,15 +299,15 @@ export default function CVFilterBar({
           </div>
         </form>
 
-        <Select<CvStatus>
+        <StatusMultiSelect
           id="cv-status-select"
           ariaLabel="Lọc theo trạng thái hồ sơ"
-          value={value.status}
-          defaultValue={DEFAULT_FILTER_STATE.status}
-          onChange={(v) => patch({ status: v })}
+          values={value.statuses}
+          defaultValues={DEFAULT_FILTER_STATE.statuses}
           options={FILTERABLE_CV_STATUSES}
           labels={STATUS_LABELS}
-          className="min-w-[165px] shrink-0"
+          onChange={(next) => patch({ statuses: next })}
+          className="min-w-[185px] shrink-0"
         />
 
         {/* Sort field + aggregate type (for AI Matching) + order */}
@@ -580,7 +391,9 @@ export default function CVFilterBar({
           id="cv-advanced-filter-toggle"
           type="button"
           onClick={() => setIsAdvancedOpen((o) => !o)}
-          className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold shadow-xs transition cursor-pointer shrink-0 ${
+          title="Bộ lọc nâng cao"
+          aria-label="Bộ lọc nâng cao"
+          className={`flex items-center gap-1 rounded-xl border px-2.5 py-2 text-xs font-semibold shadow-xs transition cursor-pointer shrink-0 ${
             isAdvancedOpen || advancedCount
               ? 'border-emerald-600 dark:border-emerald-500 bg-emerald-600 text-white hover:bg-emerald-700'
               : 'border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#1A2333]'
@@ -599,9 +412,8 @@ export default function CVFilterBar({
               d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
             />
           </svg>
-          Bộ lọc nâng cao
           {advancedCount > 0 && (
-            <span className="ml-0.5 rounded-full bg-amber-400 px-1.5 text-[10px] font-bold text-slate-900">
+            <span className="rounded-full bg-amber-400 px-1.5 text-[10px] font-bold text-slate-900">
               {advancedCount}
             </span>
           )}
@@ -632,336 +444,14 @@ export default function CVFilterBar({
 
       {/* ── Advanced panel ── */}
       {isAdvancedOpen && (
-        <div className="animate-in fade-in slide-in-from-top-2 duration-200 rounded-3xl border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] p-5 shadow-xl">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
-            {/* CV */}
-            <Section title="Hồ sơ CV">
-              <div className="grid grid-cols-2 gap-3">
-                <Field
-                  label="Vị trí / Tiêu đề"
-                  htmlFor="f-title"
-                  className="col-span-2"
-                >
-                  <input
-                    id="f-title"
-                    className={inputCls}
-                    value={draft.title}
-                    onChange={(e) => patchDraft({ title: e.target.value })}
-                    placeholder="VD: Backend Developer"
-                  />
-                </Field>
-                <Field label="Cấp bậc" htmlFor="f-level" className="col-span-2">
-                  <input
-                    id="f-level"
-                    className={inputCls}
-                    value={draft.cvLevelName}
-                    onChange={(e) =>
-                      patchDraft({ cvLevelName: e.target.value })
-                    }
-                    placeholder="VD: Senior, Junior…"
-                  />
-                </Field>
-                <Field
-                  label="KN tối thiểu (năm)"
-                  htmlFor="f-min-years"
-                  error={errors.minTotalYears}
-                >
-                  <input
-                    id="f-min-years"
-                    type="number"
-                    min={0}
-                    step={0.5}
-                    className={`${inputCls} ${errors.minTotalYears ? 'border-rose-400 focus:border-rose-500' : ''}`}
-                    value={draft.minTotalYears}
-                    onChange={(e) =>
-                      patchDraft({ minTotalYears: e.target.value })
-                    }
-                    placeholder="0"
-                  />
-                </Field>
-                <Field
-                  label="KN tối đa (năm)"
-                  htmlFor="f-max-years"
-                  error={errors.maxTotalYears}
-                >
-                  <input
-                    id="f-max-years"
-                    type="number"
-                    min={0}
-                    step={0.5}
-                    className={`${inputCls} ${errors.maxTotalYears ? 'border-rose-400 focus:border-rose-500' : ''}`}
-                    value={draft.maxTotalYears}
-                    onChange={(e) =>
-                      patchDraft({ maxTotalYears: e.target.value })
-                    }
-                    placeholder="∞"
-                  />
-                </Field>
-              </div>
-            </Section>
-
-            {/* Dates */}
-            <Section title="Thời gian">
-              <div className="grid grid-cols-2 gap-3">
-                <Field
-                  label="Tạo từ ngày"
-                  htmlFor="f-created-from"
-                  error={errors.createdFrom}
-                >
-                  <input
-                    id="f-created-from"
-                    type="date"
-                    className={`${inputCls} ${errors.createdFrom || errors.createdTo ? 'border-amber-300' : ''}`}
-                    value={draft.createdFrom}
-                    onChange={(e) =>
-                      patchDraft({ createdFrom: e.target.value })
-                    }
-                  />
-                </Field>
-                <Field
-                  label="Tạo đến ngày"
-                  htmlFor="f-created-to"
-                  error={errors.createdTo}
-                >
-                  <input
-                    id="f-created-to"
-                    type="date"
-                    className={`${inputCls} ${errors.createdTo ? 'border-rose-400 focus:border-rose-500' : ''}`}
-                    value={draft.createdTo}
-                    onChange={(e) => patchDraft({ createdTo: e.target.value })}
-                  />
-                </Field>
-                <Field
-                  label="Cập nhật từ ngày"
-                  htmlFor="f-updated-from"
-                  error={errors.updatedFrom}
-                >
-                  <input
-                    id="f-updated-from"
-                    type="date"
-                    className={`${inputCls} ${errors.updatedFrom || errors.updatedTo ? 'border-amber-300' : ''}`}
-                    value={draft.updatedFrom}
-                    onChange={(e) =>
-                      patchDraft({ updatedFrom: e.target.value })
-                    }
-                  />
-                </Field>
-                <Field
-                  label="Cập nhật đến ngày"
-                  htmlFor="f-updated-to"
-                  error={errors.updatedTo}
-                >
-                  <input
-                    id="f-updated-to"
-                    type="date"
-                    className={`${inputCls} ${errors.updatedTo ? 'border-rose-400 focus:border-rose-500' : ''}`}
-                    value={draft.updatedTo}
-                    onChange={(e) => patchDraft({ updatedTo: e.target.value })}
-                  />
-                </Field>
-              </div>
-            </Section>
-
-            {/* Candidate */}
-            <Section title="Ứng viên">
-              <div className="grid grid-cols-1 gap-3">
-                <Field label="Địa chỉ" htmlFor="f-address">
-                  <input
-                    id="f-address"
-                    className={inputCls}
-                    value={draft.address}
-                    onChange={(e) => patchDraft({ address: e.target.value })}
-                    placeholder="VD: Hà Nội"
-                  />
-                </Field>
-                <Field label="Giới tính" htmlFor="f-gender">
-                  <Select<Gender>
-                    id="f-gender"
-                    value={draft.gender}
-                    onChange={(v) => patchDraft({ gender: v })}
-                    options={GENDERS}
-                    labels={GENDER_LABELS}
-                    placeholder="Tất cả"
-                  />
-                </Field>
-              </div>
-            </Section>
-
-            {/* Skills */}
-            <Section title="Kỹ năng (phải có tất cả)">
-              <div className="space-y-2">
-                {draft.skills.length === 0 && (
-                  <p className="text-[11px] italic text-slate-400 dark:text-slate-500">
-                    Chưa thêm kỹ năng nào.
-                  </p>
-                )}
-                {draft.skills.map((s, i) => (
-                  <div key={i} className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <input
-                        id={`f-skill-name-${i}`}
-                        className={`${inputCls} flex-1 ${errors[`skill_${i}_name`] ? 'border-rose-400 focus:border-rose-500' : ''}`}
-                        value={s.name}
-                        onChange={(e) =>
-                          patchDraft({
-                            skills: draft.skills.map((x, j) =>
-                              j === i ? { ...x, name: e.target.value } : x,
-                            ),
-                          })
-                        }
-                        placeholder="Tên kỹ năng, VD: Python"
-                      />
-                      <input
-                        id={`f-skill-years-${i}`}
-                        type="number"
-                        min={0}
-                        step={0.5}
-                        className={`${inputCls} w-24 ${errors[`skill_${i}_years`] ? 'border-rose-400 focus:border-rose-500' : ''}`}
-                        value={s.minYears}
-                        onChange={(e) =>
-                          patchDraft({
-                            skills: draft.skills.map((x, j) =>
-                              j === i ? { ...x, minYears: e.target.value } : x,
-                            ),
-                          })
-                        }
-                        placeholder="≥ năm"
-                      />
-                      <button
-                        type="button"
-                        aria-label="Xóa kỹ năng"
-                        onClick={() =>
-                          patchDraft({
-                            skills: draft.skills.filter((_, j) => j !== i),
-                          })
-                        }
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"
-                      >
-                        <svg
-                          className="h-4 w-4"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M6 18L18 6M6 6l12 12"
-                          />
-                        </svg>
-                      </button>
-                    </div>
-                    {(errors[`skill_${i}_name`] ||
-                      errors[`skill_${i}_years`]) && (
-                      <p className="text-[11px] font-semibold text-rose-500 dark:text-rose-400">
-                        {errors[`skill_${i}_name`] ||
-                          errors[`skill_${i}_years`]}
-                      </p>
-                    )}
-                  </div>
-                ))}
-                <button
-                  id="f-skill-add"
-                  type="button"
-                  onClick={() =>
-                    patchDraft({
-                      skills: [...draft.skills, { name: '', minYears: '' }],
-                    })
-                  }
-                  className="w-full rounded-xl border border-dashed border-slate-300 dark:border-[#2E3C54] py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-white dark:hover:bg-[#0E1522] transition cursor-pointer"
-                >
-                  + Thêm kỹ năng
-                </button>
-              </div>
-            </Section>
-
-            {/* Experience & education */}
-            <Section title="Kinh nghiệm & Học vấn">
-              <div className="space-y-3">
-                <Field label="Công ty đã làm" htmlFor="f-companies">
-                  <TagInput
-                    id="f-companies"
-                    values={draft.companies}
-                    onChange={(v) => patchDraft({ companies: v })}
-                    placeholder="Nhập tên công ty rồi Enter"
-                  />
-                </Field>
-                <Field label="Trường / Cơ sở đào tạo" htmlFor="f-institutions">
-                  <TagInput
-                    id="f-institutions"
-                    values={draft.institutions}
-                    onChange={(v) => patchDraft({ institutions: v })}
-                    placeholder="Nhập tên trường rồi Enter"
-                  />
-                </Field>
-              </div>
-            </Section>
-
-            {/* Projects, certificates, languages */}
-            <Section title="Dự án, Chứng chỉ & Ngoại ngữ">
-              <div className="space-y-3">
-                <Field label="Dự án" htmlFor="f-projects">
-                  <TagInput
-                    id="f-projects"
-                    values={draft.projects}
-                    onChange={(v) => patchDraft({ projects: v })}
-                    placeholder="Tên dự án rồi Enter"
-                  />
-                </Field>
-                <Field label="Chứng chỉ" htmlFor="f-certificates">
-                  <TagInput
-                    id="f-certificates"
-                    values={draft.certificates}
-                    onChange={(v) => patchDraft({ certificates: v })}
-                    placeholder="VD: AWS, IELTS…"
-                  />
-                </Field>
-                <Field label="Ngoại ngữ" htmlFor="f-languages">
-                  <TagInput
-                    id="f-languages"
-                    values={draft.languages}
-                    onChange={(v) => patchDraft({ languages: v })}
-                    placeholder="VD: English, Japanese…"
-                  />
-                </Field>
-              </div>
-            </Section>
-          </div>
-
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 dark:border-[#1E2638] pt-4">
-            <p className="text-[11px] text-slate-400 dark:text-slate-500">
-              Tìm gần đúng (không phân biệt hoa thường); nhiều giá trị cùng nhóm kết hợp theo “HOẶC”.
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                id="f-reset"
-                type="button"
-                onClick={() => setDraft({ ...DEFAULT_FILTER_STATE })}
-                className="rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1A2333] transition cursor-pointer"
-              >
-                Làm trống
-              </button>
-              <button
-                id="f-cancel"
-                type="button"
-                onClick={() => setIsAdvancedOpen(false)}
-                className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
-              >
-                Hủy
-              </button>
-              <button
-                id="f-apply"
-                type="button"
-                disabled={hasErrors}
-                onClick={applyDraft}
-                className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2 text-xs font-semibold text-white shadow-xs disabled:cursor-not-allowed disabled:opacity-40 transition cursor-pointer"
-              >
-                Áp dụng bộ lọc
-              </button>
-            </div>
-          </div>
-        </div>
+        <CvAdvancedFilterPanel
+          draft={draft}
+          errors={errors}
+          hasErrors={hasErrors}
+          onPatchDraft={patchDraft}
+          onClose={() => setIsAdvancedOpen(false)}
+          onApply={applyDraft}
+        />
       )}
 
       {/* ── Active chips ── */}

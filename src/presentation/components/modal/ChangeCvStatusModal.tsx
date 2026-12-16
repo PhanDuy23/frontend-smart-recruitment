@@ -2,6 +2,7 @@ import { useState, useEffect, type FC } from 'react'
 import { type CVDetail, type CvStatus } from '@/domain/models/CV'
 import { useRepository } from '@/di/RepositoriesProvider'
 import { toast } from 'sonner'
+import { extractApiErrorMessage } from '@/shared/errors'
 
 export type CvStatusStage = 'screening' | 'interview' | 'offer' | 'archive'
 
@@ -142,13 +143,10 @@ export const ChangeCvStatusModal: FC<ChangeCvStatusModalProps> = ({
 
       onSuccess?.({ cvIds: cvs.map((c) => c.id), status: selectedStatus })
       onClose()
-    } catch (err: any) {
-      const msg =
-        err?.response?.data?.detail ||
-        err?.response?.data?.message ||
-        err?.message ||
-        'Không thể cập nhật trạng thái hồ sơ.'
-      toast.error(msg)
+    } catch (err: unknown) {
+      toast.error(
+        extractApiErrorMessage(err, 'Không thể cập nhật trạng thái hồ sơ.'),
+      )
     } finally {
       setIsSubmitting(false)
     }

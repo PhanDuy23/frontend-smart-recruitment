@@ -19,7 +19,7 @@ export interface GeminiUsageItem {
   totals: {
     duration_ms: number
     total_tokens: number
-    estimated_cost_usd: number
+    estimated_cost_usd: number | null
   }
   timing: {
     parse_ms: number
@@ -34,7 +34,7 @@ export interface GeminiUsageSummary {
   total_candidates_tokens: number
   total_tokens: number
   total_duration_ms: number
-  estimated_cost_usd: number
+  estimated_cost_usd: number | null
   items: GeminiUsageItem[]
   pagination: {
     total: number

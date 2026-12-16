@@ -1,4 +1,7 @@
 import { type ReactNode } from 'react'
+import { extractApiErrorMessage } from '@/shared/errors'
+
+export { extractApiErrorMessage }
 
 export interface VariableMeta {
   key: string
@@ -148,6 +151,41 @@ export function domToText(container: HTMLElement): string {
 }
 
 /**
+ * Inserts a variable badge followed by a space at the active caret inside a
+ * ContentEditable container (or appends at the end) and returns the updated raw text.
+ */
+export function insertVariableBadgeIntoEditor(
+  editor: HTMLElement | null,
+  varKey: string,
+  label: string,
+): string | null {
+  if (!editor) return null
+  const badge = createBadgeElement(varKey, label)
+  const space = document.createTextNode(' ')
+  editor.focus()
+  const sel = window.getSelection()
+  if (
+    sel &&
+    sel.rangeCount > 0 &&
+    editor.contains(sel.getRangeAt(0).startContainer)
+  ) {
+    const range = sel.getRangeAt(0)
+    range.deleteContents()
+    range.insertNode(badge)
+    range.setStartAfter(badge)
+    range.insertNode(space)
+    range.setStartAfter(space)
+    range.collapse(true)
+    sel.removeAllRanges()
+    sel.addRange(range)
+  } else {
+    editor.appendChild(badge)
+    editor.appendChild(space)
+  }
+  return domToText(editor)
+}
+
+/**
  * Replaces all {{variable_name}} tokens in text with values from vars map.
  */
 export function interpolateVariables(
@@ -236,54 +274,4 @@ export function formatMissingVariablesError(
   if (missing.length === 0) return null
   const list = missing.map((m) => `${m.label} ({{${m.key}}})`).join(', ')
   return `Chưa điền đủ biến trong thư: ${list}. Vui lòng bổ sung dữ liệu hoặc xóa biến trước khi gửi.`
-}
-
-/**
- * Extracts a clear, human-readable error message from HttpClient FormattedError or raw AxiosError.
- */
-export function extractApiErrorMessage(err: unknown, fallback: string): string {
-  const anyErr = err as any
-  const status: number | undefined =
-    anyErr?.error?.status ?? anyErr?.response?.status ?? anyErr?.status
-
-  const detail = anyErr?.response?.data?.detail
-  const detailText =
-    typeof detail === 'string'
-      ? detail
-      : Array.isArray(detail)
-        ? detail.map((d: any) => d?.msg || JSON.stringify(d)).join(', ')
-        : undefined
-
-  const rawMsg: string | undefined =
-    anyErr?.error?.message ||
-    detailText ||
-    anyErr?.response?.data?.message ||
-    anyErr?.response?.data?.error?.message ||
-    anyErr?.message
-
-  if (rawMsg && rawMsg.trim()) {
-    const trimmed = rawMsg.trim()
-    if (trimmed === 'HR or HR Manager permission required.') {
-      return 'Tài khoản hiện tại không có quyền gửi thư (chỉ HR phụ trách phiên này mới được phép).'
-    }
-    if (trimmed === 'HR Manager permission required.') {
-      return 'Chỉ tài khoản HR Manager mới có quyền thực hiện thao tác này.'
-    }
-    if (/value is not a valid email address/i.test(trimmed)) {
-      return 'Địa chỉ email người nhận không đúng định dạng. Vui lòng kiểm tra lại.'
-    }
-    return trimmed
-  }
-
-  if (status === 403) {
-    return 'Bạn không có quyền thực hiện thao tác này (chỉ HR phụ trách phiên này mới được soạn và gửi thư).'
-  }
-  if (status === 422) {
-    return 'Dữ liệu thư chưa hợp lệ hoặc còn thiếu biến cần điền.'
-  }
-  if (status === 409) {
-    return 'Không thể thực hiện do trạng thái CV hoặc phiên tuyển dụng không hợp lệ.'
-  }
-
-  return fallback
 }

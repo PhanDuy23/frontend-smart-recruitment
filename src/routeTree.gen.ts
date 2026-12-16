@@ -19,6 +19,7 @@ import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppOffersRouteImport } from './routes/_app/offers'
 import { Route as AppJobDescriptionsRouteImport } from './routes/_app/job-descriptions'
 import { Route as AppGeminiUsageRouteImport } from './routes/_app/gemini-usage'
+import { Route as AppExtractionAccuracyRouteImport } from './routes/_app/extraction-accuracy'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
@@ -75,6 +76,11 @@ const AppGeminiUsageRoute = AppGeminiUsageRouteImport.update({
   path: '/gemini-usage',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppExtractionAccuracyRoute = AppExtractionAccuracyRouteImport.update({
+  id: '/extraction-accuracy',
+  path: '/extraction-accuracy',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -115,6 +121,7 @@ export interface FileRoutesByFullPath {
   '/503': typeof errors503Route
   '/admin': typeof AppAdminRoute
   '/dashboard': typeof AppDashboardRoute
+  '/extraction-accuracy': typeof AppExtractionAccuracyRoute
   '/gemini-usage': typeof AppGeminiUsageRoute
   '/job-descriptions': typeof AppJobDescriptionsRoute
   '/offers': typeof AppOffersRoute
@@ -132,6 +139,7 @@ export interface FileRoutesByTo {
   '/503': typeof errors503Route
   '/admin': typeof AppAdminRoute
   '/dashboard': typeof AppDashboardRoute
+  '/extraction-accuracy': typeof AppExtractionAccuracyRoute
   '/gemini-usage': typeof AppGeminiUsageRoute
   '/job-descriptions': typeof AppJobDescriptionsRoute
   '/offers': typeof AppOffersRoute
@@ -151,6 +159,7 @@ export interface FileRoutesById {
   '/(errors)/503': typeof errors503Route
   '/_app/admin': typeof AppAdminRoute
   '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/extraction-accuracy': typeof AppExtractionAccuracyRoute
   '/_app/gemini-usage': typeof AppGeminiUsageRoute
   '/_app/job-descriptions': typeof AppJobDescriptionsRoute
   '/_app/offers': typeof AppOffersRoute
@@ -170,6 +179,7 @@ export interface FileRouteTypes {
     | '/503'
     | '/admin'
     | '/dashboard'
+    | '/extraction-accuracy'
     | '/gemini-usage'
     | '/job-descriptions'
     | '/offers'
@@ -187,6 +197,7 @@ export interface FileRouteTypes {
     | '/503'
     | '/admin'
     | '/dashboard'
+    | '/extraction-accuracy'
     | '/gemini-usage'
     | '/job-descriptions'
     | '/offers'
@@ -205,6 +216,7 @@ export interface FileRouteTypes {
     | '/(errors)/503'
     | '/_app/admin'
     | '/_app/dashboard'
+    | '/_app/extraction-accuracy'
     | '/_app/gemini-usage'
     | '/_app/job-descriptions'
     | '/_app/offers'
@@ -296,6 +308,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppGeminiUsageRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/extraction-accuracy': {
+      id: '/_app/extraction-accuracy'
+      path: '/extraction-accuracy'
+      fullPath: '/extraction-accuracy'
+      preLoaderRoute: typeof AppExtractionAccuracyRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/dashboard': {
       id: '/_app/dashboard'
       path: '/dashboard'
@@ -344,6 +363,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
   AppDashboardRoute: typeof AppDashboardRoute
+  AppExtractionAccuracyRoute: typeof AppExtractionAccuracyRoute
   AppGeminiUsageRoute: typeof AppGeminiUsageRoute
   AppJobDescriptionsRoute: typeof AppJobDescriptionsRoute
   AppOffersRoute: typeof AppOffersRoute
@@ -354,6 +374,7 @@ interface AppRouteRouteChildren {
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppAdminRoute: AppAdminRoute,
   AppDashboardRoute: AppDashboardRoute,
+  AppExtractionAccuracyRoute: AppExtractionAccuracyRoute,
   AppGeminiUsageRoute: AppGeminiUsageRoute,
   AppJobDescriptionsRoute: AppJobDescriptionsRoute,
   AppOffersRoute: AppOffersRoute,

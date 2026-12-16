@@ -1,5 +1,6 @@
 import { type FC } from 'react'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
+import { getJdLevelBadgeClass } from '@/presentation/features/job-descriptions/constants'
 import { formatDate } from '../helpers'
 
 interface SessionCardListProps {
@@ -76,7 +77,11 @@ export const SessionCardList: FC<SessionCardListProps> = ({
               {/* Dòng 2: Level - Intake Code */}
               <div className="rs-card-subtitle">
                 {s.jd_level ? (
-                  <span className="rs-card-level-tag">{s.jd_level}</span>
+                  <span
+                    className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${getJdLevelBadgeClass(s.jd_level)}`}
+                  >
+                    {s.jd_level}
+                  </span>
                 ) : (
                   <span className="rs-card-level-tag unranked">
                     Chưa phân cấp
@@ -87,14 +92,14 @@ export const SessionCardList: FC<SessionCardListProps> = ({
                 </span>
               </div>
 
-              {/* Dòng 3: Hạn hồ sơ - SLA */}
+              {/* Dòng 3: Hạn hồ sơ - Hạn hoàn thành */}
               <div className="rs-card-dates-row">
                 <span>
                   Hạn hồ sơ: <strong>{formatDate(s.application_deadline)}</strong>
                 </span>
                 <span className="rs-dates-sep">•</span>
                 <span>
-                  SLA: <strong>{formatDate(s.sla_due_at)}</strong>
+                  Hạn hoàn thành: <strong>{formatDate(s.sla_due_at)}</strong>
                 </span>
               </div>
 

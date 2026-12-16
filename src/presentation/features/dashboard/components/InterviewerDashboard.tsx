@@ -3,51 +3,19 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRepository } from '@/di/RepositoriesProvider'
 import { type CVDetail } from '@/domain/models/CV'
-import HttpClient from '@/infrastructure/http/HttpClient'
-import { Endpoints } from '@/shared/endpoints'
+import { cvApi } from '@/infrastructure/services/cvApi'
+import { queryKeys } from '@/shared/queryKeys'
 import CVDetailModal from '@/presentation/features/cv/components/CVDetailModal'
 import {
   CV_LIST_GC_TIME,
   CV_LIST_STALE_TIME,
   invalidateCvListCaches,
 } from '@/presentation/features/cv/cvQueryCache'
+import { formatLocalDate } from '@/presentation/features/interviews/utils/calendarUtils'
+import { KpiCard } from './shared/KpiCard'
 import './hrm-dashboard.css'
 
 type InterviewTab = 'upcoming' | 'today' | 'all'
-
-function formatLocalDate(d: Date | string | null | undefined): string {
-  if (!d) return ''
-  const dateObj = typeof d === 'string' ? new Date(d) : d
-  if (Number.isNaN(dateObj.getTime())) return ''
-  const y = dateObj.getFullYear()
-  const m = String(dateObj.getMonth() + 1).padStart(2, '0')
-  const day = String(dateObj.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
-}
-
-function KpiGlyph({ kind }: { kind: 'today' | 'upcoming' | 'slots' | 'total' }) {
-  const paths = {
-    today: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2',
-    upcoming: 'M12 8v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
-    slots: 'M5 13l4 4L19 7',
-    total: 'M7 3h7l4 4v14H5V3h2M14 3v5h5M8 12h7M8 16h7',
-  }
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d={paths[kind]} />
-    </svg>
-  )
-}
 
 export const InterviewerDashboard = () => {
   const navigate = useNavigate()
@@ -58,23 +26,21 @@ export const InterviewerDashboard = () => {
   const [selectedCv, setSelectedCv] = useState<CVDetail | null>(null)
 
   const schedulesQuery = useQuery({
-    queryKey: ['my-availability-schedules'],
+    queryKey: queryKeys.availability.mine(),
     queryFn: ({ signal }) => availabilityRepository.listMine(1, 50, signal),
     staleTime: CV_LIST_STALE_TIME,
     gcTime: CV_LIST_GC_TIME,
   })
 
   const cvsQueryKey = useMemo(
-    () => [Endpoints.CV.FILTER, 'interviewer-dashboard'] as const,
+    () => queryKeys.cvs.interviewerDashboard(),
     [],
   )
 
   const cvsQuery = useQuery({
     queryKey: cvsQueryKey,
     queryFn: async ({ signal }) => {
-      const client = HttpClient.getAxiosInstance()
-      const cvRes = await client.post<{ success: boolean; data: CVDetail[] }>(
-        Endpoints.CV.FILTER,
+      const cvRes = await cvApi.filter(
         {
           page: 1,
           page_size: 100,
@@ -89,9 +55,9 @@ export const InterviewerDashboard = () => {
           },
           sort: { field: 'created_at', order: 'desc' },
         },
-        { signal },
+        signal,
       )
-      return (cvRes.data?.data || []).filter((c) => c.interview_schedule)
+      return (cvRes?.data || []).filter((c) => c.interview_schedule)
     },
     staleTime: CV_LIST_STALE_TIME,
     gcTime: CV_LIST_GC_TIME,
@@ -286,23 +252,16 @@ export const InterviewerDashboard = () => {
       {/* 4 Crisp White KPI Cards */}
       <section className="hrmc-kpis" aria-label="Chỉ số hiện tại">
         {kpis.map((k) => (
-          <button
+          <KpiCard
             key={k.title}
-            type="button"
+            title={k.title}
+            value={k.value}
+            note={k.note}
+            icon={k.icon}
+            semantic={k.semantic}
+            active={activeTab === k.id}
             onClick={k.onClick}
-            data-active={activeTab === k.id}
-            className={`hrmc-kpi ${k.semantic}`}
-          >
-            <span className={`hrmc-icon ${k.semantic}`}>
-              <KpiGlyph kind={k.icon} />
-            </span>
-            <span className="hrmc-kpi-label">{k.title}</span>
-            <strong>{k.value}</strong>
-            <span className="hrmc-kpi-note">{k.note}</span>
-            <span className="hrmc-kpi-arrow" aria-hidden="true">
-              ↗
-            </span>
-          </button>
+          />
         ))}
       </section>
 

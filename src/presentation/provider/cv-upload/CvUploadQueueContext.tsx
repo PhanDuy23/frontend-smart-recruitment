@@ -9,10 +9,11 @@ import {
   type ReactNode,
 } from 'react'
 import type { AxiosProgressEvent } from 'axios'
-import HttpClient from '@/infrastructure/http/HttpClient'
-import { Endpoints } from '@/shared/endpoints'
+import { cvApi } from '@/infrastructure/services/cvApi'
+import { invalidateCvListCaches } from '@/presentation/features/cv/cvQueryCache'
 import { queryClient } from '@/presentation/provider/integrations/tanstack-query/root-provider'
 import { toast } from 'sonner'
+import { extractApiErrorMessage } from '@/shared/errors'
 
 export type UploadTaskStatus =
   | 'queued' // Đang chờ trong hàng đợi
@@ -91,17 +92,9 @@ export function CvUploadQueueProvider({ children }: { children: ReactNode }) {
         errorMessage: undefined,
       })
 
-      const axiosInstance = HttpClient.getAxiosInstance()
-      const formData = new FormData()
-      formData.append('file', task.file)
-      if (task.recruitmentSessionId) {
-        formData.append('recruitment_session_id', task.recruitmentSessionId)
-      }
-
-      const endpoint = Endpoints.CV.UPLOAD
-
       try {
-        await axiosInstance.post(endpoint, formData, {
+        await cvApi.upload(task.file, {
+          recruitmentSessionId: task.recruitmentSessionId,
           onUploadProgress: (progressEvent: AxiosProgressEvent) => {
             const total = progressEvent.total || task.fileSize
             const progress = total
@@ -131,24 +124,14 @@ export function CvUploadQueueProvider({ children }: { children: ReactNode }) {
         })
 
         // Tự động làm mới danh sách CV trên toàn ứng dụng qua React Query cache
-        queryClient.invalidateQueries({
-          predicate: (query) => {
-            const key = query.queryKey?.[0]
-            return typeof key === 'string' && key.includes(Endpoints.CV.FILTER)
-          },
-        })
+        invalidateCvListCaches(queryClient)
 
         toast.success(`CV ${task.fileName} đã được tải thành công!`)
-      } catch (err: any) {
-        const errorDetail =
-          err?.response?.data?.detail ||
-          err?.response?.data?.message ||
-          err?.message ||
-          'Không thể xử lý tệp CV này.'
-        const readableMsg =
-          typeof errorDetail === 'string'
-            ? errorDetail
-            : JSON.stringify(errorDetail)
+      } catch (err: unknown) {
+        const readableMsg = extractApiErrorMessage(
+          err,
+          'Không thể xử lý tệp CV này.',
+        )
 
         updateTask(task.id, {
           status: 'failed',

@@ -51,37 +51,46 @@ vi.mock('@/presentation/provider/auth/auth-provider', () => ({
   }),
 }))
 
-vi.mock('@/di/RepositoriesProvider', () => {
-  let repositories: ReturnType<typeof createRepositories> | undefined
+const mockRepositories = vi.hoisted(() => ({
+  recruitmentSessionRepository: {
+    list: listSessionsMock,
+    options: sessionOptionsMock,
+    detail: vi.fn(),
+  },
+  availabilityRepository: {
+    listBySession: listBySessionMock,
+  },
+  emailTemplateRepository: {
+    list: listTemplatesMock,
+  },
+  interviewInvitationRepository: {
+    getPreview: getInvitationPreviewMock,
+    send: vi.fn(),
+  },
+  emailCvRepository: {
+    connection: vi.fn().mockResolvedValue({
+      connected: true,
+      mailbox: 'hr@gmail.com',
+      requires_reconnect: false,
+    }),
+    startOAuth: vi.fn(),
+    sync: vi.fn(),
+  },
+  cvRepository: null as unknown as Record<string, unknown>,
+}))
 
-  function createRepositories() {
-    const cvImpl = CVRepositoryImpl()
-    return {
-      recruitmentSessionRepository: {
-        list: listSessionsMock,
-        options: sessionOptionsMock,
-        detail: vi.fn(),
-      },
-      availabilityRepository: {
-        listBySession: listBySessionMock,
-      },
-      emailTemplateRepository: {
-        list: listTemplatesMock,
-      },
-      interviewInvitationRepository: {
-        getPreview: getInvitationPreviewMock,
-        send: vi.fn(),
-      },
-      cvRepository: {
-        ...cvImpl,
+vi.mock('@/di/RepositoriesProvider', () => ({
+  useRepository: () => {
+    if (!mockRepositories.cvRepository) {
+      mockRepositories.cvRepository = {
+        ...CVRepositoryImpl(),
         updateInterviewSchedule: updateInterviewScheduleMock,
         updateCvStatus: updateCvStatusMock,
-      },
+      }
     }
-  }
-
-  return { useRepository: () => (repositories ??= createRepositories()) }
-})
+    return mockRepositories
+  },
+}))
 
 vi.mock('sonner', () => ({
   toast: {
@@ -89,6 +98,22 @@ vi.mock('sonner', () => ({
     error: vi.fn(),
     info: vi.fn(),
   },
+}))
+
+vi.mock('@/presentation/features/cv/components/CVDetailModal', () => ({
+  default: () => null,
+}))
+vi.mock('@/presentation/features/cv/components/JdCvMatchModal', () => ({
+  JdCvMatchModal: () => null,
+}))
+vi.mock('@/presentation/features/cv/components/CvScoreDetailModal', () => ({
+  CvScoreDetailModal: () => null,
+}))
+vi.mock('@/presentation/features/cv/components/CvOcrReviewModal', () => ({
+  CvOcrReviewModal: () => null,
+}))
+vi.mock('@/presentation/components/UploadCvModal', () => ({
+  default: () => null,
 }))
 
 function renderWithQuery(ui: ReactNode) {

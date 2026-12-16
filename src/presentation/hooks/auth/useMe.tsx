@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import HttpClient from '@/infrastructure/http/HttpClient'
-import { Endpoints } from '@/shared/endpoints'
+import { authApi } from '@/infrastructure/services/authApi'
+import { queryKeys } from '@/shared/queryKeys'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { normalizeUser } from './useLogin'
 
@@ -12,14 +12,8 @@ export interface MeResponse {
 
 export const getMeQueryOptions = () =>
   queryOptions({
-    queryKey: [Endpoints.Auth.ME],
-    queryFn: async () => {
-      const response = await HttpClient.getAxiosInstance().get<MeResponse>(
-        Endpoints.Auth.ME,
-      )
-
-      return response.data
-    },
+    queryKey: queryKeys.auth.me(),
+    queryFn: ({ signal }) => authApi.getMe<MeResponse>(signal),
     retry: false,
   })
 

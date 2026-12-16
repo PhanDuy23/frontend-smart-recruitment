@@ -49,9 +49,14 @@ export const InterviewEvaluationModal: FC<InterviewEvaluationModalProps> = ({
 
   const candidateName = cv.candidate?.full_name || cv.title || 'Ứng viên'
   const scheduleLabel = formatScheduleLabel(cv.interview_schedule)
+  const isScheduled = Boolean(cv.interview_schedule)
   const hasExistingEvaluation = Boolean(cv.note?.trim())
 
   const handleSave = async () => {
+    if (!isScheduled) {
+      toast.error('Chỉ được đánh giá ứng viên đã được đặt lịch phỏng vấn.')
+      return
+    }
     const clean = evaluationText.trim()
     if (!clean) {
       toast.error('Vui lòng nhập nội dung đánh giá phỏng vấn.')
@@ -76,6 +81,10 @@ export const InterviewEvaluationModal: FC<InterviewEvaluationModalProps> = ({
   }
 
   const handleClear = async () => {
+    if (!isScheduled) {
+      toast.error('Chỉ được đánh giá ứng viên đã được đặt lịch phỏng vấn.')
+      return
+    }
     setIsSaving(true)
     try {
       const res = await cvRepository.updateCvNote(cv.id, null)
@@ -135,6 +144,12 @@ export const InterviewEvaluationModal: FC<InterviewEvaluationModalProps> = ({
           </button>
         </div>
 
+        {!isScheduled && (
+          <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-300">
+            Chỉ được đánh giá khi ứng viên đã được đặt lịch phỏng vấn.
+          </div>
+        )}
+
         <div className="space-y-2">
           <label
             htmlFor="interview-evaluation-textarea"
@@ -147,9 +162,9 @@ export const InterviewEvaluationModal: FC<InterviewEvaluationModalProps> = ({
             rows={5}
             value={evaluationText}
             onChange={(e) => setEvaluationText(e.target.value)}
-            disabled={isSaving}
+            disabled={isSaving || !isScheduled}
             placeholder="Nhập nhận xét chuyên môn, kỹ năng, điểm mạnh/điểm cần lưu ý sau buổi phỏng vấn..."
-            className="w-full rounded-xl border border-slate-300 bg-white p-3 text-xs leading-relaxed text-slate-900 placeholder-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 dark:border-slate-700 dark:bg-[#0E1522] dark:text-slate-100 dark:placeholder-slate-500"
+            className="w-full rounded-xl border border-slate-300 bg-white p-3 text-xs leading-relaxed text-slate-900 placeholder-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-[#0E1522] dark:text-slate-100 dark:placeholder-slate-500"
           />
         </div>
 
@@ -157,9 +172,9 @@ export const InterviewEvaluationModal: FC<InterviewEvaluationModalProps> = ({
           {hasExistingEvaluation ? (
             <button
               type="button"
-              disabled={isSaving}
+              disabled={isSaving || !isScheduled}
               onClick={handleClear}
-              className="rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40 transition cursor-pointer disabled:opacity-50"
+              className="rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Xóa đánh giá
             </button>
@@ -178,7 +193,7 @@ export const InterviewEvaluationModal: FC<InterviewEvaluationModalProps> = ({
             </button>
             <button
               type="button"
-              disabled={isSaving || !evaluationText.trim()}
+              disabled={isSaving || !isScheduled || !evaluationText.trim()}
               onClick={handleSave}
               className="rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >

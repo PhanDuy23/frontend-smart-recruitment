@@ -3,7 +3,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, it, expect, vi } from 'vitest'
 import { ExportJdPdfButton } from '@/presentation/features/job-descriptions'
 import type { HmJd } from '@/domain/models/HmJd'
-const mocks = vi.hoisted(() => ({ role: 'hr_manager', download: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+  role: 'hr_manager',
+  download: vi.fn(),
+  toastError: vi.fn(),
+}))
+vi.mock('sonner', () => ({
+  toast: {
+    error: mocks.toastError,
+    success: vi.fn(),
+  },
+}))
 vi.mock('@/presentation/provider/auth/auth-provider', () => ({
   useAuth: () => ({ user: { role: { name: mocks.role } } }),
 }))
@@ -57,7 +67,9 @@ it('allows HM export and reports errors for retry', async () => {
   mocks.download.mockRejectedValue({ error: { message: 'PDF failed' } })
   mount()
   fireEvent.click(screen.getByRole('button', { name: '↓ Xuất PDF' }))
-  await screen.findByText('PDF failed')
+  await waitFor(() =>
+    expect(mocks.toastError).toHaveBeenCalledWith('PDF failed'),
+  )
   expect(mocks.download).toHaveBeenCalledWith('jd-1', 'hiring_manager')
 })
 it('hides export until completed and from unsupported roles', () => {

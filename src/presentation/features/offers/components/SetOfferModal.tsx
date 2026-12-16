@@ -9,15 +9,15 @@ import {
   type OfferRecordStatus,
 } from '../helpers'
 import { toast } from 'sonner'
+import { extractApiErrorMessage } from '@/shared/errors'
 import {
   KNOWN_TEMPLATE_VARIABLES,
   textToDom,
-  domToText,
   interpolateVariables,
-  renderFilledPreview,
   formatMissingVariablesError,
-  extractApiErrorMessage,
 } from '@/presentation/features/email-templates/utils/renderTemplateBadges'
+import { OfferInfoTab } from './offer/OfferInfoTab'
+import { OfferEmailTab } from './offer/OfferEmailTab'
 
 export interface SetOfferModalProps {
   isOpen: boolean
@@ -491,427 +491,57 @@ export const SetOfferModal: FC<SetOfferModalProps> = ({
 
         {/* Tab 1: Thông tin Offer */}
         {activeTab === 'info' && (
-          <form
+          <OfferInfoTab
+            terminal={terminal}
+            isSubmitting={isSubmitting}
+            salary={salary}
+            salaryCurrency={salaryCurrency}
+            startDate={startDate}
+            deadline={deadline}
+            contractType={contractType}
+            probationPeriod={probationPeriod}
+            workLocation={workLocation}
+            status={status}
+            rejectionReason={rejectionReason}
+            note={note}
+            availableStatusOptions={availableStatusOptions}
+            onChangeSalary={setSalary}
+            onChangeSalaryCurrency={setSalaryCurrency}
+            onChangeStartDate={setStartDate}
+            onChangeDeadline={setDeadline}
+            onChangeContractType={setContractType}
+            onChangeProbationPeriod={setProbationPeriod}
+            onChangeWorkLocation={setWorkLocation}
+            onChangeStatus={setStatus}
+            onChangeRejectionReason={setRejectionReason}
+            onChangeNote={setNote}
+            onClose={onClose}
             onSubmit={handleSaveOffer}
-            className="p-6 space-y-4 max-h-[75vh] overflow-y-auto"
-          >
-            {terminal && (
-              <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/30 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-300">
-                Offer đã ở trạng thái kết thúc và không thể chỉnh sửa thêm.
-              </div>
-            )}
-
-            {/* Mức lương / Thu nhập + Tiền tệ */}
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-              <div className="sm:col-span-3">
-                <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1">
-                  Mức lương / Thu nhập đề xuất <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  disabled={terminal}
-                  value={salary}
-                  onChange={(e) => setSalary(e.target.value)}
-                  placeholder="VD: 25,000,000 VND (Gross)"
-                  className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-800 placeholder-stone-400 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:placeholder-slate-500 disabled:opacity-60"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1">
-                  Đơn vị tiền tệ
-                </label>
-                <select
-                  value={salaryCurrency}
-                  disabled={terminal}
-                  onChange={(e) => setSalaryCurrency(e.target.value)}
-                  className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-800 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 cursor-pointer disabled:opacity-60"
-                >
-                  <option value="VND">VND</option>
-                  <option value="USD">USD</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Ngày bắt đầu làm việc */}
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1">
-                  Ngày bắt đầu làm việc
-                </label>
-                <input
-                  type="date"
-                  disabled={terminal}
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-800 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 cursor-pointer disabled:opacity-60"
-                />
-              </div>
-
-              {/* Hạn phản hồi Offer */}
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1">
-                  Hạn chót phản hồi
-                </label>
-                <input
-                  type="date"
-                  disabled={terminal}
-                  value={deadline}
-                  onChange={(e) => setDeadline(e.target.value)}
-                  className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-800 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 cursor-pointer disabled:opacity-60"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1">
-                  Loại hợp đồng
-                </label>
-                <select
-                  value={contractType}
-                  disabled={terminal}
-                  onChange={(e) => setContractType(e.target.value)}
-                  className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-800 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 cursor-pointer disabled:opacity-60"
-                >
-                  <option value="">Chọn loại hợp đồng...</option>
-                  <option value="Chính thức">Chính thức</option>
-                  <option value="Thử việc">Thử việc</option>
-                  <option value="Thời vụ">Thời vụ</option>
-                  <option value="Hợp đồng dịch vụ">Hợp đồng dịch vụ</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1">
-                  Chế độ thử việc
-                </label>
-                <input
-                  type="text"
-                  disabled={terminal}
-                  value={probationPeriod}
-                  onChange={(e) => setProbationPeriod(e.target.value)}
-                  placeholder="VD: 2 tháng, 85% lương"
-                  className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-800 placeholder-stone-400 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:placeholder-slate-500 disabled:opacity-60"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1">
-                Địa điểm làm việc
-              </label>
-              <input
-                type="text"
-                disabled={terminal}
-                value={workLocation}
-                onChange={(e) => setWorkLocation(e.target.value)}
-                placeholder="VD: Tòa nhà Lotte, Cầu Giấy, Hà Nội"
-                className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-800 placeholder-stone-400 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:placeholder-slate-500 disabled:opacity-60"
-              />
-            </div>
-
-            {/* Trạng thái Offer */}
-            <div>
-              <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1">
-                Trạng thái Offer
-              </label>
-              <select
-                value={status}
-                disabled={terminal}
-                onChange={(e) => setStatus(e.target.value as OfferRecordStatus)}
-                className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-medium text-stone-800 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 cursor-pointer disabled:opacity-60"
-              >
-                {availableStatusOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {status === 'REJECTED' && (
-              <div>
-                <label className="block text-xs font-semibold text-rose-700 dark:text-rose-300 mb-1">
-                  Lý do ứng viên từ chối Offer <span className="text-rose-500">*</span>
-                </label>
-                <textarea
-                  rows={2}
-                  required
-                  disabled={terminal}
-                  value={rejectionReason}
-                  onChange={(e) => setRejectionReason(e.target.value)}
-                  placeholder="VD: Ứng viên nhận được đề nghị khác phù hợp hơn..."
-                  className="w-full rounded-xl border border-rose-300 dark:border-rose-700 bg-white dark:bg-[#182234] px-3.5 py-2 text-xs text-stone-800 dark:text-slate-100 placeholder-stone-400 focus:border-rose-500 focus:outline-none disabled:opacity-60"
-                />
-              </div>
-            )}
-
-            {/* Ghi chú thêm */}
-            <div>
-              <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1">
-                Ghi chú nội bộ
-              </label>
-              <textarea
-                rows={3}
-                disabled={terminal}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="VD: Phụ cấp ăn trưa 1tr/tháng, review lương 2 lần/năm..."
-                className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-800 placeholder-stone-400 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:placeholder-slate-500 disabled:opacity-60"
-              />
-            </div>
-
-            {/* Actions */}
-            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-stone-100 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={isSubmitting}
-                className="rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
-              >
-                {terminal ? 'Đóng' : 'Hủy'}
-              </button>
-              {!terminal && (
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 transition cursor-pointer disabled:opacity-50"
-                >
-                  {isSubmitting ? 'Đang lưu...' : 'Lưu'}
-                </button>
-              )}
-            </div>
-          </form>
+          />
         )}
 
         {/* Tab 2: Soạn mail */}
         {activeTab === 'email' && (
-          <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
-            {/* Template Selector */}
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-semibold text-stone-700 dark:text-slate-300">
-                  Mẫu email
-                </label>
-                {loadingTemplates && (
-                  <span className="text-[11px] text-emerald-600 animate-pulse">
-                    Đang tải mẫu...
-                  </span>
-                )}
-              </div>
-              <select
-                value={selectedTemplateId}
-                onChange={(e) => setSelectedTemplateId(e.target.value)}
-                className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-medium text-stone-800 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 cursor-pointer"
-              >
-                <option value="DEFAULT_OFFER">
-                  ★ Mẫu thư Offer chuẩn (Hệ thống đề xuất)
-                </option>
-                {templates.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name} {t.is_default ? '(Mặc định)' : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Email Recipient */}
-            <div>
-              <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1">
-                Email người nhận <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="email"
-                required
-                value={recipient}
-                onChange={(e) => setRecipient(e.target.value)}
-                placeholder="candidate@example.com"
-                className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-800 placeholder-stone-400 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:placeholder-slate-500"
-              />
-            </div>
-
-            {/* Email Subject */}
-            <div>
-              <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1">
-                Tiêu đề email <span className="text-rose-500">*</span>
-              </label>
-              {emailViewMode === 'edit' ? (
-                <div key="subject-edit">
-                  <input
-                    type="text"
-                    required
-                    value={subject}
-                    onChange={(e) => setSubject(e.target.value)}
-                    placeholder="Tiêu đề thư mời nhận việc..."
-                    className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-medium text-stone-800 placeholder-stone-400 transition focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 dark:placeholder-slate-500 font-mono"
-                  />
-                </div>
-              ) : (
-                <div
-                  key="subject-preview"
-                  className="w-full rounded-xl border border-emerald-200 bg-emerald-50/50 dark:border-emerald-900/60 dark:bg-emerald-950/30 px-3.5 py-2 text-xs font-bold text-emerald-950 dark:text-emerald-100"
-                >
-                  {interpolateVariables(subject, resolvedVariables)}
-                </div>
-              )}
-            </div>
-
-            {/* Email Body & Preview Toggle */}
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <label className="text-xs font-semibold text-stone-700 dark:text-slate-300">
-                    Nội dung email:
-                  </label>
-                  {/* View Mode Toggle */}
-                  <div className="inline-flex rounded-lg border border-stone-200 bg-stone-100 p-0.5 dark:border-slate-700 dark:bg-slate-800">
-                    <button
-                      type="button"
-                      onClick={() => setEmailViewMode('edit')}
-                      className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
-                        emailViewMode === 'edit'
-                          ? 'bg-white text-emerald-800 shadow-2xs dark:bg-slate-900 dark:text-emerald-300'
-                          : 'text-stone-500 hover:text-stone-700 dark:text-slate-400 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      Soạn thảo
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEmailViewMode('preview')}
-                      className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition cursor-pointer flex items-center gap-1.5 ${
-                        emailViewMode === 'preview'
-                          ? 'bg-emerald-600 text-white shadow-2xs'
-                          : 'text-stone-500 hover:text-stone-700 dark:text-slate-400 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      <span>Xem trước</span>
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 animate-pulse" />
-                    </button>
-                  </div>
-                </div>
-
-                {emailViewMode === 'edit' && (
-                  <button
-                    type="button"
-                    onClick={handleFillAllData}
-                    className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
-                  >
-                    + Điền sẵn dữ liệu
-                  </button>
-                )}
-              </div>
-
-              {/* Mode 1: Soạn thảo với Badge trực tiếp */}
-              {emailViewMode === 'edit' ? (
-                <div key="email-edit-mode" className="space-y-2">
-                  <div
-                    key="email-editor"
-                    ref={editorRef}
-                    contentEditable
-                    suppressContentEditableWarning
-                    onInput={() => {
-                      if (editorRef.current) {
-                        setBody(domToText(editorRef.current))
-                      }
-                    }}
-                    className="w-full min-h-[190px] max-h-[320px] rounded-xl border border-stone-200 bg-white p-3.5 text-xs leading-relaxed text-stone-800 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-[#182234] dark:text-slate-100 overflow-y-auto whitespace-pre-wrap font-sans"
-                  />
-                </div>
-              ) : (
-                /* Mode 2: Xem trước thư Offer đã điền đầy đủ dữ liệu */
-                <div
-                  key="email-preview-mode"
-                  className="rounded-xl border border-stone-200 dark:border-slate-700 bg-stone-50/60 dark:bg-slate-900/50 p-4 space-y-3"
-                >
-                  {/* Simulated Email Header */}
-                  <div className="rounded-xl border border-stone-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/90 p-3 space-y-1.5 shadow-2xs">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <div className="flex items-center gap-2 text-stone-600 dark:text-slate-300">
-                        <span className="font-bold text-stone-700 dark:text-slate-200">
-                          Người gửi:
-                        </span>
-                        <span className="font-mono text-emerald-700 dark:text-emerald-300 font-semibold">
-                          {resolvedVariables.company_name} &lt;
-                          {resolvedVariables.company_email ||
-                            'recruitment@smart-recruitment.vn'}
-                          &gt;
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 text-xs text-stone-600 dark:text-slate-300">
-                      <span className="font-bold text-stone-700 dark:text-slate-200">
-                        Người nhận:
-                      </span>
-                      <span className="font-mono text-stone-800 dark:text-slate-100 font-semibold">
-                        {resolvedVariables.candidate_name} &lt;
-                        {recipient || 'Chưa có email'}&gt;
-                      </span>
-                    </div>
-                    <div className="flex items-baseline gap-2 text-xs border-t border-stone-100 dark:border-slate-700/60 pt-1.5">
-                      <span className="font-bold text-stone-700 dark:text-slate-200 shrink-0">
-                        Tiêu đề:
-                      </span>
-                      <span className="font-bold text-stone-900 dark:text-white">
-                        {interpolateVariables(subject, resolvedVariables)}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Simulated Email Body with Filled Variables */}
-                  <div className="min-h-[160px] max-h-[280px] rounded-xl border border-stone-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-4 shadow-2xs overflow-y-auto">
-                    <div className="text-xs leading-relaxed text-stone-800 dark:text-slate-100 whitespace-pre-wrap font-sans">
-                      {renderFilledPreview(body, resolvedVariables)}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Footer Actions for Tab 2 */}
-            <div className="flex items-center justify-end border-t border-stone-100 px-0 pt-4 dark:border-slate-800">
-              <div className="flex items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  disabled={isSendingEmail}
-                  className="rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
-                >
-                  Đóng
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSendEmail}
-                  disabled={isSendingEmail}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 transition cursor-pointer disabled:opacity-50"
-                >
-                  {isSendingEmail ? (
-                    <>
-                      <div className="h-3 w-3 animate-spin rounded-full border border-white border-t-transparent" />
-                      <span>Đang gửi thư...</span>
-                    </>
-                  ) : (
-                    <>
-                      <svg
-                        className="w-3.5 h-3.5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
-                        />
-                      </svg>
-                      <span>Gửi thư Offer</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
+          <OfferEmailTab
+            templates={templates}
+            selectedTemplateId={selectedTemplateId}
+            loadingTemplates={loadingTemplates}
+            recipient={recipient}
+            subject={subject}
+            body={body}
+            emailViewMode={emailViewMode}
+            resolvedVariables={resolvedVariables}
+            isSendingEmail={isSendingEmail}
+            editorRef={editorRef}
+            onChangeTemplateId={setSelectedTemplateId}
+            onChangeRecipient={setRecipient}
+            onChangeSubject={setSubject}
+            onChangeBody={setBody}
+            onChangeEmailViewMode={setEmailViewMode}
+            onFillAllData={handleFillAllData}
+            onClose={onClose}
+            onSendEmail={handleSendEmail}
+          />
         )}
       </div>
     </div>

@@ -3,6 +3,7 @@ import type { GeminiUsageItem } from '@/infrastructure/services/geminiUsageApi'
 import {
   aggregateOperationsByType,
   buildCvOperationTimeline,
+  formatUsd,
   itemTotalProcessingMs,
   operationLabel,
 } from '@/presentation/features/gemini-usage/geminiUsageModel'
@@ -39,6 +40,11 @@ const sampleItem: GeminiUsageItem = {
 }
 
 describe('geminiUsageModel', () => {
+  it('formatUsd handles null from API without throwing', () => {
+    expect(formatUsd(null)).toBe('—')
+    expect(formatUsd(0.001)).toBe('$0.0010')
+  })
+
   it('labels known operations in Vietnamese', () => {
     expect(operationLabel('cv_profile')).toBe('Trích xuất profile CV')
     expect(operationLabel('other_op')).toBe('other_op')

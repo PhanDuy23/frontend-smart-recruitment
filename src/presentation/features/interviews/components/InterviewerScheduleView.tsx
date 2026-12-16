@@ -1,12 +1,30 @@
 import { useCallback, useEffect, useMemo, useState, type FC } from 'react'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
-import { type CVDetail, type CvStatus } from '@/domain/models/CV'
+import { getCvLevelLabel, type CVDetail, type CvStatus } from '@/domain/models/CV'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import { type AvailabilitySchedule } from '@/domain/models/Availability'
 import CVDetailModal from '@/presentation/features/cv/components/CVDetailModal'
+import { resolveCvPositionLabel } from '@/presentation/features/cv/cvHelpers'
 import { DataTablePagination } from '@/presentation/components/table'
+import {
+  AdvancedFilterButton,
+  AdvancedFilterDrawer,
+  FilterCheckboxGrid,
+  FilterChipsBar,
+  FilterDrawerSection,
+  FilterOptionGrid,
+  SessionFilterSelect,
+  toggleMultiValue,
+  type FilterChipItem,
+} from '@/presentation/components/modal/AdvancedFilterDrawer'
 import { InterviewEvaluationModal } from './InterviewEvaluationModal'
 import { InterviewModeBadge } from './InterviewModeBadge'
+import {
+  DAY_LABELS,
+  formatLocalDate,
+  formatScheduleFull,
+  getWeekDays,
+} from '../utils/calendarUtils'
 
 export interface InterviewerScheduleViewProps {
   cvs: CVDetail[]
@@ -19,56 +37,47 @@ export interface InterviewerScheduleViewProps {
   onDownloadCv?: (cv: CVDetail) => Promise<void>
 }
 
-type FilterTab = 'ALL' | 'TODAY' | 'UPCOMING' | 'COMPLETED'
+type InterviewerStatusFilter =
+  | 'WAITING_SCHEDULE'
+  | 'SCHEDULED'
+  | 'INTERVIEW_PASSED'
+  | 'INTERVIEW_FAILED'
+type InterviewerModeFilter = 'ONLINE' | 'OFFLINE' | 'UNSPECIFIED'
 type ViewMode = 'LIST' | 'CALENDAR'
 
-function formatScheduleFull(isoDate: string): string {
-  const d = new Date(isoDate)
-  if (Number.isNaN(d.getTime())) return 'Thời gian không hợp lệ'
-  const hours = String(d.getHours()).padStart(2, '0')
-  const minutes = String(d.getMinutes()).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  const month = String(d.getMonth() + 1).padStart(2, '0')
-  const year = d.getFullYear()
-  return `${hours}:${minutes} - ${day}/${month}/${year}`
+const STATUS_FILTER_LABELS: Record<InterviewerStatusFilter, string> = {
+  WAITING_SCHEDULE: 'Chưa đặt lịch',
+  SCHEDULED: 'Đã đặt lịch',
+  INTERVIEW_PASSED: 'Đạt phỏng vấn',
+  INTERVIEW_FAILED: 'Không đạt',
 }
 
-function formatLocalDate(d: Date | string | null | undefined): string {
-  if (!d) return ''
-  const dateObj = typeof d === 'string' ? new Date(d) : d
-  if (Number.isNaN(dateObj.getTime())) return ''
-  const y = dateObj.getFullYear()
-  const m = String(dateObj.getMonth() + 1).padStart(2, '0')
-  const day = String(dateObj.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
+const MODE_FILTER_LABELS: Record<InterviewerModeFilter, string> = {
+  ONLINE: 'Trực tuyến',
+  OFFLINE: 'Trực tiếp',
+  UNSPECIFIED: 'Chưa xác định',
 }
 
-function getWeekDays(refDate: Date): Date[] {
-  const d = new Date(refDate)
-  const day = d.getDay()
-  const diffToMonday = day === 0 ? -6 : 1 - day
-  const monday = new Date(d)
-  monday.setDate(d.getDate() + diffToMonday)
-  monday.setHours(0, 0, 0, 0)
+function getInterviewerCvStatus(cv: CVDetail): InterviewerStatusFilter {
+  const s = (cv.status || '').toLowerCase()
+  if (s === 'interview_passed') return 'INTERVIEW_PASSED'
+  if (s === 'interview_failed') return 'INTERVIEW_FAILED'
+  return cv.interview_schedule ? 'SCHEDULED' : 'WAITING_SCHEDULE'
+}
 
-  const days: Date[] = []
-  for (let i = 0; i < 7; i++) {
-    const nextDay = new Date(monday)
-    nextDay.setDate(monday.getDate() + i)
-    days.push(nextDay)
+function getInterviewerCvMode(cv: CVDetail): InterviewerModeFilter {
+  const normalized = String(cv.interview_mode || '').trim().toUpperCase()
+  const loc = (cv.interview_location || '').trim()
+  if (!normalized && !loc) return 'UNSPECIFIED'
+  if (
+    normalized === 'OFFLINE' ||
+    normalized.includes('TRỰC TIẾP') ||
+    normalized.includes('VĂN PHÒNG')
+  ) {
+    return 'OFFLINE'
   }
-  return days
+  return 'ONLINE'
 }
-
-const DAY_LABELS = [
-  'Thứ Hai',
-  'Thứ Ba',
-  'Thứ Tư',
-  'Thứ Năm',
-  'Thứ Sáu',
-  'Thứ Bảy',
-  'Chủ Nhật',
-]
 
 export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
   cvs,
@@ -82,9 +91,19 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
 }) => {
   // UI states
   const [viewMode, setViewMode] = useState<ViewMode>('LIST')
-  const [filterTab, setFilterTab] = useState<FilterTab>('ALL')
+  const [statusFilters, setStatusFilters] = useState<InterviewerStatusFilter[]>([])
+  const [modeFilters, setModeFilters] = useState<InterviewerModeFilter[]>([])
   const [selectedSessionId, setSelectedSessionId] = useState<string>('ALL')
   const [searchTerm, setSearchTerm] = useState('')
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
+  const [draftSessionId, setDraftSessionId] = useState<string>('ALL')
+  const [draftStatusFilters, setDraftStatusFilters] = useState<
+    InterviewerStatusFilter[]
+  >([])
+  const [draftModeFilters, setDraftModeFilters] = useState<
+    InterviewerModeFilter[]
+  >([])
+  const [draftOnlyMyAssigned, setDraftOnlyMyAssigned] = useState(true)
   const [selectedCv, setSelectedCv] = useState<CVDetail | null>(null)
   const [evaluatingCv, setEvaluatingCv] = useState<CVDetail | null>(null)
   const [weekRef, setWeekRef] = useState<Date>(new Date())
@@ -146,8 +165,6 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
 
   // Filtered CVs
   const filteredCvs = useMemo(() => {
-    const now = new Date()
-    const todayStr = formatLocalDate(now)
     const q = searchTerm.trim().toLowerCase()
 
     return displayedCvs.filter((cv) => {
@@ -167,74 +184,97 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
         }
       }
 
-      // Tab filter
-      const schDate = cv.interview_schedule ? formatLocalDate(cv.interview_schedule) : ''
-      const statusLower = (cv.status || '').toLowerCase()
+      // Status filter
+      if (
+        statusFilters.length > 0 &&
+        !statusFilters.includes(getInterviewerCvStatus(cv))
+      ) {
+        return false
+      }
 
-      if (filterTab === 'TODAY') {
-        return schDate === todayStr
-      }
-      if (filterTab === 'UPCOMING') {
-        return cv.interview_schedule
-          ? new Date(cv.interview_schedule).getTime() > now.getTime()
-          : false
-      }
-      if (filterTab === 'COMPLETED') {
-        return (
-          statusLower === 'interview_passed' ||
-          statusLower === 'interview_failed' ||
-          (cv.interview_schedule ? new Date(cv.interview_schedule).getTime() < now.getTime() : false)
-        )
+      // Interview mode filter
+      if (
+        modeFilters.length > 0 &&
+        !modeFilters.includes(getInterviewerCvMode(cv))
+      ) {
+        return false
       }
 
       return true
     })
-  }, [displayedCvs, selectedSessionId, searchTerm, filterTab])
+  }, [displayedCvs, selectedSessionId, searchTerm, statusFilters, modeFilters])
 
   // Reset page when filters change
   useEffect(() => {
     setPage(1)
-  }, [searchTerm, filterTab, selectedSessionId, onlyMyAssigned])
+  }, [searchTerm, statusFilters, modeFilters, selectedSessionId, onlyMyAssigned])
 
   // Paginated CVs for list view
   const paginatedCvs = useMemo(() => {
     return filteredCvs.slice((page - 1) * pageSize, page * pageSize)
   }, [filteredCvs, page, pageSize])
 
-  // Metrics
-  const metrics = useMemo(() => {
-    const now = new Date()
-    const todayStr = formatLocalDate(now)
+  const openDrawer = () => {
+    setDraftSessionId(selectedSessionId)
+    setDraftStatusFilters(statusFilters)
+    setDraftModeFilters(modeFilters)
+    setDraftOnlyMyAssigned(onlyMyAssigned)
+    setIsDrawerOpen(true)
+  }
 
-    let todayCount = 0
-    let upcomingCount = 0
-    let completedCount = 0
+  const applyDrawer = () => {
+    setSelectedSessionId(draftSessionId)
+    setStatusFilters(draftStatusFilters)
+    setModeFilters(draftModeFilters)
+    setOnlyMyAssigned(draftOnlyMyAssigned)
+    setIsDrawerOpen(false)
+  }
 
-    for (const c of displayedCvs) {
-      const schDate = c.interview_schedule ? formatLocalDate(c.interview_schedule) : ''
-      const statusLower = (c.status || '').toLowerCase()
-
-      if (schDate === todayStr) todayCount++
-      if (c.interview_schedule && new Date(c.interview_schedule).getTime() > now.getTime()) {
-        upcomingCount++
-      }
-      if (
-        statusLower === 'interview_passed' ||
-        statusLower === 'interview_failed' ||
-        (c.interview_schedule && new Date(c.interview_schedule).getTime() < now.getTime())
-      ) {
-        completedCount++
-      }
+  const filterChips = useMemo<FilterChipItem[]>(() => {
+    const items: FilterChipItem[] = []
+    if (selectedSessionId !== 'ALL') {
+      const found = sessionMap.get(selectedSessionId)
+      const label = found
+        ? `#${found.intake_code || found.jd_role}`
+        : selectedSessionId.slice(0, 8)
+      items.push({
+        key: 'session',
+        label: `Phiên: ${label}`,
+        onRemove: () => setSelectedSessionId('ALL'),
+      })
     }
-
-    return {
-      total: displayedCvs.length,
-      today: todayCount,
-      upcoming: upcomingCount,
-      completed: completedCount,
+    for (const status of statusFilters) {
+      items.push({
+        key: `status-${status}`,
+        label: `Trạng thái: ${STATUS_FILTER_LABELS[status]}`,
+        onRemove: () =>
+          setStatusFilters((prev) => prev.filter((item) => item !== status)),
+      })
     }
-  }, [displayedCvs])
-
+    for (const mode of modeFilters) {
+      items.push({
+        key: `mode-${mode}`,
+        label: `Hình thức: ${MODE_FILTER_LABELS[mode]}`,
+        onRemove: () =>
+          setModeFilters((prev) => prev.filter((item) => item !== mode)),
+      })
+    }
+    if (myAssignedCount > 0 && onlyMyAssigned) {
+      items.push({
+        key: 'scope',
+        label: 'Phạm vi: Lịch của tôi',
+        onRemove: () => setOnlyMyAssigned(false),
+      })
+    }
+    return items
+  }, [
+    selectedSessionId,
+    sessionMap,
+    statusFilters,
+    modeFilters,
+    myAssignedCount,
+    onlyMyAssigned,
+  ])
 
   // Calendar week days
   const weekDays = useMemo(() => getWeekDays(weekRef), [weekRef])
@@ -246,7 +286,7 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-bold text-stone-900 dark:text-white">
-              Danh sách ca phỏng vấn được giao
+              Danh sách lịch phỏng vấn
             </h3>
             <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
               {scheduledCvs.length} ứng viên
@@ -280,67 +320,19 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-stone-100 dark:border-slate-800">
-          {/* Session Selector */}
-          <div className="flex items-center gap-2 min-w-[240px] flex-1 max-w-sm">
-            <span className="text-xs font-semibold text-stone-600 dark:text-slate-300 shrink-0">
-              Phiên:
-            </span>
-            <select
-              value={selectedSessionId}
-              onChange={(e) => setSelectedSessionId(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 py-2 pl-3 pr-8 text-xs font-semibold text-stone-800 shadow-xs transition hover:border-stone-300 focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
-            >
-              <option value="ALL">Tất cả phiên tuyển dụng ({sessions.length})</option>
-              {sessions.map((s) => (
-                <option key={s.id} value={s.id}>
-                  #{s.intake_code || s.jd_role} - {s.jd_role || 'Vị trí'}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Search Box & Controls */}
-          <div className="flex items-center gap-2 flex-1 max-w-md">
-            <div className="relative flex-1">
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Tìm theo tên ứng viên, email, SĐT..."
-                className="w-full rounded-xl border border-stone-200 bg-stone-50 py-2 pl-9 pr-8 text-xs font-medium text-stone-800 placeholder-stone-400 transition focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-              />
-              <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 dark:text-slate-500">
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                  />
-                </svg>
-              </div>
-              {searchTerm && (
-                <button
-                  type="button"
-                  onClick={() => setSearchTerm('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-stone-400 hover:text-stone-600 dark:hover:text-slate-200"
-                >
-                  ✕
-                </button>
-              )}
-            </div>
-
-            {/* Refresh Button */}
-            <button
-              type="button"
-              onClick={onRefresh}
-              disabled={loading}
-              className="inline-flex items-center justify-center rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-700 shadow-xs hover:bg-stone-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition cursor-pointer shrink-0"
-              title="Làm mới dữ liệu"
-            >
+        <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-stone-100 dark:border-slate-800">
+          {/* Search Box */}
+          <div className="relative min-w-[220px] flex-1">
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Tìm theo tên ứng viên, email, SĐT..."
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 py-2 pl-9 pr-8 text-xs font-medium text-stone-800 placeholder-stone-400 transition focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            />
+            <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 dark:text-slate-500">
               <svg
-                className={`h-3.5 w-3.5 mr-1.5 ${loading ? 'animate-spin' : ''}`}
+                className="w-3.5 h-3.5"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -348,93 +340,152 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                  strokeWidth={2}
+                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
                 />
               </svg>
-              Làm mới
-            </button>
-          </div>
-        </div>
-
-        {/* Status Filter Tabs (High contrast in dark mode) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-3 dark:border-slate-800/80">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setFilterTab('ALL')}
-              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                filterTab === 'ALL'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-[#1A2234] dark:text-slate-200 dark:border dark:border-[#2A364F] dark:hover:bg-[#253046]'
-              }`}
-            >
-              Tất cả ({displayedCvs.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilterTab('TODAY')}
-              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                filterTab === 'TODAY'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-[#1A2234] dark:text-slate-200 dark:border dark:border-[#2A364F] dark:hover:bg-[#253046]'
-              }`}
-            >
-              Hôm nay ({metrics.today})
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilterTab('UPCOMING')}
-              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                filterTab === 'UPCOMING'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-[#1A2234] dark:text-slate-200 dark:border dark:border-[#2A364F] dark:hover:bg-[#253046]'
-              }`}
-            >
-              Sắp tới ({metrics.upcoming})
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilterTab('COMPLETED')}
-              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                filterTab === 'COMPLETED'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-[#1A2234] dark:text-slate-200 dark:border dark:border-[#2A364F] dark:hover:bg-[#253046]'
-              }`}
-            >
-              Đã hoàn thành ({metrics.completed})
-            </button>
-          </div>
-
-          {/* Toggle: Chỉ lịch của tôi vs Tất cả lịch */}
-          {myAssignedCount > 0 && (
-            <div className="flex items-center gap-1 bg-stone-100 p-1 rounded-xl dark:bg-[#182234]">
-              <button
-                type="button"
-                onClick={() => setOnlyMyAssigned(true)}
-                className={`px-3 py-1 text-xs font-bold rounded-lg transition cursor-pointer ${
-                  onlyMyAssigned
-                    ? 'bg-white text-emerald-700 shadow-xs dark:bg-[#131926] dark:text-emerald-400'
-                    : 'text-stone-500 hover:text-stone-800 dark:text-slate-400 dark:hover:text-white'
-                }`}
-              >
-                Lịch của tôi ({myAssignedCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => setOnlyMyAssigned(false)}
-                className={`px-3 py-1 text-xs font-bold rounded-lg transition cursor-pointer ${
-                  !onlyMyAssigned
-                    ? 'bg-white text-emerald-700 shadow-xs dark:bg-[#131926] dark:text-emerald-400'
-                    : 'text-stone-500 hover:text-stone-800 dark:text-slate-400 dark:hover:text-white'
-                }`}
-              >
-                Tất cả ({scheduledCvs.length})
-              </button>
             </div>
-          )}
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm('')}
+                aria-label="Xóa tìm kiếm"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-stone-400 hover:text-stone-600 dark:hover:text-slate-200 cursor-pointer"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+
+          <AdvancedFilterButton
+            id="interviewer-advanced-filter-toggle"
+            activeCount={filterChips.length}
+            isOpen={isDrawerOpen}
+            onClick={openDrawer}
+          />
+
+          {/* Refresh Button */}
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={loading}
+            className="inline-flex items-center justify-center rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-700 shadow-xs hover:bg-stone-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition cursor-pointer shrink-0"
+            title="Làm mới dữ liệu"
+          >
+            <svg
+              className={`h-3.5 w-3.5 mr-1.5 ${loading ? 'animate-spin' : ''}`}
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              />
+            </svg>
+            Làm mới
+          </button>
         </div>
+
+        <FilterChipsBar
+          chips={filterChips}
+          className="!pt-1"
+          onClearAll={() => {
+            setSelectedSessionId('ALL')
+            setStatusFilters([])
+            setModeFilters([])
+            setOnlyMyAssigned(false)
+          }}
+        />
       </div>
+
+      <AdvancedFilterDrawer
+        isOpen={isDrawerOpen}
+        subtitle="Lọc ca phỏng vấn theo phiên, trạng thái, hình thức và phạm vi lịch"
+        onClose={() => setIsDrawerOpen(false)}
+        onApply={applyDrawer}
+      >
+        <FilterDrawerSection
+          title="Phiên tuyển dụng"
+          hasSelection={draftSessionId !== 'ALL'}
+          onClear={() => setDraftSessionId('ALL')}
+        >
+          <SessionFilterSelect
+            ariaLabel="Chọn phiên tuyển dụng"
+            sessions={sessions}
+            value={draftSessionId}
+            onChange={setDraftSessionId}
+            includeEmptyOption={false}
+            showStatus={false}
+          />
+        </FilterDrawerSection>
+
+        <FilterDrawerSection
+          title="Trạng thái"
+          hasSelection={draftStatusFilters.length > 0}
+          onClear={() => setDraftStatusFilters([])}
+        >
+          <FilterCheckboxGrid
+            options={[
+              {
+                value: 'WAITING_SCHEDULE',
+                label: STATUS_FILTER_LABELS.WAITING_SCHEDULE,
+              },
+              { value: 'SCHEDULED', label: STATUS_FILTER_LABELS.SCHEDULED },
+              {
+                value: 'INTERVIEW_PASSED',
+                label: STATUS_FILTER_LABELS.INTERVIEW_PASSED,
+              },
+              {
+                value: 'INTERVIEW_FAILED',
+                label: STATUS_FILTER_LABELS.INTERVIEW_FAILED,
+              },
+            ]}
+            selected={draftStatusFilters}
+            onToggle={(val) =>
+              setDraftStatusFilters((prev) => toggleMultiValue(prev, val))
+            }
+          />
+        </FilterDrawerSection>
+
+        <FilterDrawerSection
+          title="Hình thức"
+          hasSelection={draftModeFilters.length > 0}
+          onClear={() => setDraftModeFilters([])}
+        >
+          <FilterCheckboxGrid
+            options={[
+              { value: 'ONLINE', label: MODE_FILTER_LABELS.ONLINE },
+              { value: 'OFFLINE', label: MODE_FILTER_LABELS.OFFLINE },
+              { value: 'UNSPECIFIED', label: MODE_FILTER_LABELS.UNSPECIFIED },
+            ]}
+            selected={draftModeFilters}
+            onToggle={(val) =>
+              setDraftModeFilters((prev) => toggleMultiValue(prev, val))
+            }
+          />
+        </FilterDrawerSection>
+
+        {myAssignedCount > 0 && (
+          <FilterDrawerSection
+            title="Phạm vi lịch"
+            hasSelection={draftOnlyMyAssigned}
+            onClear={() => setDraftOnlyMyAssigned(false)}
+          >
+            <FilterOptionGrid
+              name="interviewer-scope"
+              options={[
+                { value: 'MINE', label: 'Lịch của tôi' },
+                { value: 'ALL', label: 'Tất cả' },
+              ]}
+              value={draftOnlyMyAssigned ? 'MINE' : 'ALL'}
+              onChange={(v) => setDraftOnlyMyAssigned(v === 'MINE')}
+            />
+          </FilterDrawerSection>
+        )}
+      </AdvancedFilterDrawer>
 
       {/* ── VIEW MODE 1: LIST VIEW (Clean Table, matches HR screen) ── */}
       {viewMode === 'LIST' && (
@@ -465,6 +516,13 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
                     const session = cv.recruitment_session_id
                       ? sessionMap.get(cv.recruitment_session_id)
                       : null
+                    const levelLabel = getCvLevelLabel(cv) || session?.jd_level || null
+                    const positionLabel =
+                      resolveCvPositionLabel(
+                        cv.title,
+                        candidate?.full_name,
+                        session?.jd_role,
+                      ) || 'Vị trí phỏng vấn'
                     const statusLower = (cv.status || '').toLowerCase()
                     const isPassed = statusLower === 'interview_passed'
                     const isFailed = statusLower === 'interview_failed'
@@ -494,13 +552,25 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
                         {/* 2. Position & Session */}
                         <td className="py-3.5 px-4">
                           <div className="space-y-1">
-                            <p className="font-semibold text-stone-800 group-hover:text-emerald-600 dark:text-slate-200 dark:group-hover:text-emerald-400 transition-colors">
-                              {cv.title || session?.jd_role || 'Vị trí phỏng vấn'}
+                            <p className="font-semibold text-stone-800 group-hover/pos:text-emerald-600 dark:text-slate-200 dark:group-hover:text-emerald-400 transition-colors">
+                              {positionLabel}
                             </p>
-                            {session && (
-                              <span className="inline-flex items-center rounded-md border border-stone-200 bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                                #{session.intake_code || session.jd_role}
-                              </span>
+                            {(session || levelLabel) && (
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                {session && (
+                                  <span
+                                    className="inline-flex items-center rounded-md border border-stone-200 bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                    title={session.jd_role || undefined}
+                                  >
+                                    #{session.intake_code || session.jd_role}
+                                  </span>
+                                )}
+                                {levelLabel && (
+                                  <span className="inline-flex items-center rounded-md border border-emerald-100 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                    {levelLabel}
+                                  </span>
+                                )}
+                              </div>
                             )}
                           </div>
                         </td>
@@ -520,7 +590,7 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
                           ) : cv.interview_schedule ? (
                             <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-700 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-300">
                               <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
-                              Đã lên lịch PV
+                              Đã đặt lịch
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
@@ -735,7 +805,7 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
                         className="p-1.5 rounded-lg border border-emerald-200/80 bg-emerald-50/60 text-[10px] font-semibold text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300 flex items-center justify-between"
                       >
                         <span>{sl.start_time} - {sl.end_time}</span>
-                        <span className="text-[9px] text-emerald-600">Giờ rảnh</span>
+                        <span className="text-[9px] text-emerald-600">Khả dụng</span>
                       </div>
                     ))}
 
@@ -757,6 +827,11 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
         <CVDetailModal
           isOpen={true}
           cv={selectedCv}
+          session={
+            selectedCv.recruitment_session_id
+              ? sessionMap.get(selectedCv.recruitment_session_id) || null
+              : null
+          }
           statusStage="interview"
           readOnly={true}
           canEditEvaluation={Boolean(selectedCv.interview_schedule)}

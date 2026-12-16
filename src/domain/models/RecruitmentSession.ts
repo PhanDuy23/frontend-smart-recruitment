@@ -1,3 +1,5 @@
+import type { ScoringWeightsDTO } from './HmJd'
+
 /**
  * Recruitment Session domain models — mirror the backend DTOs for recruitment sessions.
  */
@@ -44,6 +46,7 @@ export interface SessionJdDetail {
   contact_email?: string | null
   contact_phone?: string | null
   application_instructions?: string | null
+  scoring_weights?: ScoringWeightsDTO | null
   status: string
   created_at?: string | null
   updated_at?: string | null

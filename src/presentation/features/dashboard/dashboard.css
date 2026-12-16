@@ -1,61 +1,3 @@
-/* ==================== Theme Variables ==================== */
-
-:root {
-  --ws-primary: #0D9488;
-  --ws-primary-hover: #0F766E;
-  --ws-primary-light: #F0FDFA;
-  --ws-primary-text: #ffffff;
-  --ws-primary-shadow: none;
-
-  --ws-bg: #F8FAFC;
-  --ws-text: #0f172a;
-  --ws-text-muted: #64748b;
-  --ws-border: #E2E8F0;
-
-  --ws-sidebar-bg: #0E1716;
-  --ws-sidebar-border: rgba(204, 251, 241, 0.1);
-  --ws-sidebar-text: #94A3B8;
-  --ws-sidebar-text-hover: #CCFBF1;
-  --ws-sidebar-hover: rgba(20, 184, 166, 0.08);
-  --ws-sidebar-brand: #FFFFFF;
-
-  --ws-panel-bg: #FFFFFF;
-  --ws-panel-border: #E2E8F0;
-  --ws-panel-hover: #F8FAFC;
-  --ws-card-bg: #FFFFFF;
-  --ws-card-border: #E2E8F0;
-  --ws-input-bg: #ffffff;
-  --ws-input-border: #cbd5e1;
-}
-
-.dark {
-  --ws-primary: #0D9488;
-  --ws-primary-hover: #0F766E;
-  --ws-primary-light: rgba(13, 148, 136, 0.16);
-  --ws-primary-text: #ffffff;
-  --ws-primary-shadow: none;
-
-  --ws-bg: #0b0f19;
-  --ws-text: #f1f5f9;
-  --ws-text-muted: #94a3b8;
-  --ws-border: #1e293b;
-
-  --ws-sidebar-bg: #0A1110;
-  --ws-sidebar-border: rgba(204, 251, 241, 0.1);
-  --ws-sidebar-text: #94A3B8;
-  --ws-sidebar-text-hover: #CCFBF1;
-  --ws-sidebar-hover: rgba(20, 184, 166, 0.08);
-  --ws-sidebar-brand: #FFFFFF;
-
-  --ws-panel-bg: #161f2e;
-  --ws-panel-border: #222e42;
-  --ws-panel-hover: #1b2537;
-  --ws-card-bg: #161f2e;
-  --ws-card-border: #222e42;
-  --ws-input-bg: #0f172a;
-  --ws-input-border: #334155;
-}
-
 /* ==================== Base Layout ==================== */
 
 .recruit-workspace {
@@ -99,6 +41,9 @@
   padding: 20px 16px 16px;
   overflow-y: auto;
   overflow-x: hidden;
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.22) transparent;
   transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1), padding 0.2s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.22s ease;
   z-index: 40;
 }
@@ -225,8 +170,39 @@
 /* Nav list */
 .ws-sidebar nav.ws-nav {
   flex: 1;
-  padding: 6px 0;
+  min-height: 0;
+  padding: 6px 2px 6px 0;
   overflow-y: auto;
+  overflow-x: hidden;
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.22) transparent;
+}
+
+.ws-sidebar::-webkit-scrollbar,
+.ws-sidebar nav.ws-nav::-webkit-scrollbar {
+  width: 5px;
+}
+
+.ws-sidebar::-webkit-scrollbar-track,
+.ws-sidebar nav.ws-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ws-sidebar::-webkit-scrollbar-thumb,
+.ws-sidebar nav.ws-nav::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 9999px;
+}
+
+.ws-sidebar::-webkit-scrollbar-thumb:hover,
+.ws-sidebar nav.ws-nav::-webkit-scrollbar-thumb:hover {
+  background: rgba(20, 184, 166, 0.45);
+}
+
+.ws-sidebar::-webkit-scrollbar-button,
+.ws-sidebar nav.ws-nav::-webkit-scrollbar-button {
+  display: none;
 }
 
 .ws-nav-group {
