@@ -27,6 +27,14 @@ export interface GeminiUsageItem {
   }
 }
 
+export interface GeminiUsageOperationTotals {
+  duration_ms: number
+  prompt_tokens: number
+  candidates_tokens: number
+  total_tokens: number
+  estimated_cost_usd: number | null
+}
+
 export interface GeminiUsageSummary {
   model: string
   cv_files_with_usage: number
@@ -35,6 +43,9 @@ export interface GeminiUsageSummary {
   total_tokens: number
   total_duration_ms: number
   estimated_cost_usd: number | null
+  by_operation?: Partial<
+    Record<'cv_profile' | 'cv_depth', GeminiUsageOperationTotals>
+  >
   items: GeminiUsageItem[]
   pagination: {
     total: number

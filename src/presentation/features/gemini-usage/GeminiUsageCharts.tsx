@@ -1,4 +1,8 @@
 import { palette } from '../process-intelligence/OperationsCharts'
+import {
+  formatComparisonMetricValue,
+  type ProfileDepthComparisonMetric,
+} from './geminiUsageModel'
 
 export function DonutShare({
   rows,
@@ -202,6 +206,117 @@ function BarColumn({
 
 const PROFILE_COLOR = '#0F766E'
 const DEPTH_COLOR = '#14B8A6'
+
+export function ProfileDepthGroupedBars({
+  rows,
+}: {
+  rows: {
+    label: string
+    profileValue: number | null
+    depthValue: number | null
+    kind: ProfileDepthComparisonMetric['kind']
+  }[]
+}) {
+  const values = rows.flatMap((r) =>
+    [r.profileValue, r.depthValue].filter(
+      (v): v is number => v != null && Number.isFinite(v),
+    ),
+  )
+  const max = Math.max(1, ...values)
+  if (rows.length === 0) {
+    return (
+      <p className="text-xs text-slate-500 dark:text-slate-400 py-6 text-center">
+        Chưa có dữ liệu by_operation.
+      </p>
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      {rows.map((row) => {
+        const profileW =
+          row.profileValue != null ? (row.profileValue / max) * 100 : 0
+        const depthW =
+          row.depthValue != null ? (row.depthValue / max) * 100 : 0
+        return (
+          <div key={row.label}>
+            <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+              {row.label}
+            </p>
+            <div className="space-y-1.5">
+              <GroupedBarRow
+                color={PROFILE_COLOR}
+                label="cv_profile"
+                widthPct={profileW}
+                valueLabel={
+                  row.profileValue != null
+                    ? formatComparisonMetricValue(row.kind, row.profileValue)
+                    : '—'
+                }
+              />
+              <GroupedBarRow
+                color={DEPTH_COLOR}
+                label="cv_depth"
+                widthPct={depthW}
+                valueLabel={
+                  row.depthValue != null
+                    ? formatComparisonMetricValue(row.kind, row.depthValue)
+                    : '—'
+                }
+              />
+            </div>
+          </div>
+        )
+      })}
+      <div className="flex gap-4 text-[10px] text-slate-500 dark:text-slate-400 pt-1">
+        <span className="flex items-center gap-1.5">
+          <span
+            className="size-2.5 rounded-sm"
+            style={{ background: PROFILE_COLOR }}
+          />
+          cv_profile
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span
+            className="size-2.5 rounded-sm"
+            style={{ background: DEPTH_COLOR }}
+          />
+          cv_depth
+        </span>
+      </div>
+    </div>
+  )
+}
+
+function GroupedBarRow({
+  color,
+  label,
+  widthPct,
+  valueLabel,
+}: {
+  color: string
+  label: string
+  widthPct: number
+  valueLabel: string
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="w-[72px] shrink-0 text-[10px] text-slate-500 dark:text-slate-400 truncate">
+        {label}
+      </span>
+      <div className="flex-1 h-2.5 rounded-md overflow-hidden bg-slate-100 dark:bg-[#0F1419]">
+        <BarSegment
+          widthPct={widthPct}
+          color={color}
+          title={`${label}: ${valueLabel}`}
+        />
+      </div>
+      <span className="w-[72px] shrink-0 text-right text-[10px] tabular-nums text-slate-600 dark:text-slate-300">
+        {valueLabel}
+      </span>
+    </div>
+  )
+}
 
 export function ProfileDepthLineChart({
   points,

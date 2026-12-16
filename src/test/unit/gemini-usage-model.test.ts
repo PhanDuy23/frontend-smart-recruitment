@@ -3,9 +3,13 @@ import type { GeminiUsageItem } from '@/infrastructure/services/geminiUsageApi'
 import {
   aggregateOperationsByType,
   buildCvOperationTimeline,
+  buildProfileDepthComparisonMetrics,
   formatUsd,
+  itemCallDurationMs,
   itemTotalProcessingMs,
   operationLabel,
+  profileSharePct,
+  resolveProfileDepthByOperation,
 } from '@/presentation/features/gemini-usage/geminiUsageModel'
 
 const sampleItem: GeminiUsageItem = {
@@ -61,6 +65,36 @@ describe('geminiUsageModel', () => {
 
   it('sums pipeline timing per CV file', () => {
     expect(itemTotalProcessingMs(sampleItem)).toBe(100 + 1500 + 50)
+  })
+
+  it('reads per-operation LLM duration from calls', () => {
+    expect(itemCallDurationMs(sampleItem, 'cv_profile')).toBe(1000)
+    expect(itemCallDurationMs(sampleItem, 'cv_depth')).toBe(500)
+    expect(itemCallDurationMs(sampleItem, 'other')).toBeNull()
+  })
+
+  it('builds profile vs depth metrics from by_operation', () => {
+    const { profile, depth } = resolveProfileDepthByOperation({
+      cv_profile: {
+        duration_ms: 3200,
+        prompt_tokens: 10_000,
+        candidates_tokens: 800,
+        total_tokens: 10_800,
+        estimated_cost_usd: 0.02,
+      },
+      cv_depth: {
+        duration_ms: 1800,
+        prompt_tokens: 5000,
+        candidates_tokens: 400,
+        total_tokens: 5400,
+        estimated_cost_usd: 0.01,
+      },
+    })
+    const rows = buildProfileDepthComparisonMetrics(profile, depth)
+    expect(rows.find((r) => r.id === 'total_tokens')?.profileValue).toBe(
+      10_800,
+    )
+    expect(profileSharePct(10_800, 5400)).toBeCloseTo(66.67, 1)
   })
 
   it('orders CVs by recorded_at for timeline', () => {

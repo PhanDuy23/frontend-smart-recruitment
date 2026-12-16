@@ -1,4 +1,8 @@
-import type { GeminiUsageItem } from '@/infrastructure/services/geminiUsageApi'
+import type {
+  GeminiUsageItem,
+  GeminiUsageOperationTotals,
+  GeminiUsageSummary,
+} from '@/infrastructure/services/geminiUsageApi'
 
 const OPERATION_LABELS: Record<string, string> = {
   cv_profile: 'Trích xuất profile CV',
@@ -7,6 +11,87 @@ const OPERATION_LABELS: Record<string, string> = {
 
 export function operationLabel(operation: string): string {
   return OPERATION_LABELS[operation] ?? operation
+}
+
+export interface ProfileDepthComparisonMetric {
+  id: string
+  label: string
+  profileValue: number | null
+  depthValue: number | null
+  kind: 'tokens' | 'duration' | 'usd'
+}
+
+export function resolveProfileDepthByOperation(
+  byOperation: GeminiUsageSummary['by_operation'] | undefined,
+): {
+  profile: GeminiUsageOperationTotals | null
+  depth: GeminiUsageOperationTotals | null
+} {
+  return {
+    profile: byOperation?.cv_profile ?? null,
+    depth: byOperation?.cv_depth ?? null,
+  }
+}
+
+export function buildProfileDepthComparisonMetrics(
+  profile: GeminiUsageOperationTotals | null,
+  depth: GeminiUsageOperationTotals | null,
+): ProfileDepthComparisonMetric[] {
+  if (!profile && !depth) return []
+
+  return [
+    {
+      id: 'duration_ms',
+      label: 'Thời gian LLM',
+      profileValue: profile?.duration_ms ?? null,
+      depthValue: depth?.duration_ms ?? null,
+      kind: 'duration',
+    },
+    {
+      id: 'prompt_tokens',
+      label: 'Prompt tokens',
+      profileValue: profile?.prompt_tokens ?? null,
+      depthValue: depth?.prompt_tokens ?? null,
+      kind: 'tokens',
+    },
+    {
+      id: 'candidates_tokens',
+      label: 'Output tokens',
+      profileValue: profile?.candidates_tokens ?? null,
+      depthValue: depth?.candidates_tokens ?? null,
+      kind: 'tokens',
+    },
+    {
+      id: 'total_tokens',
+      label: 'Tổng token',
+      profileValue: profile?.total_tokens ?? null,
+      depthValue: depth?.total_tokens ?? null,
+      kind: 'tokens',
+    },
+    {
+      id: 'estimated_cost_usd',
+      label: 'Chi phí ước tính',
+      profileValue: profile?.estimated_cost_usd ?? null,
+      depthValue: depth?.estimated_cost_usd ?? null,
+      kind: 'usd',
+    },
+  ]
+}
+
+export function formatComparisonMetricValue(
+  kind: ProfileDepthComparisonMetric['kind'],
+  value: number,
+): string {
+  if (kind === 'duration') return formatDurationMs(value)
+  if (kind === 'usd') return formatUsd(value)
+  return formatTokens(value)
+}
+
+/** Phần trăm profile trong tổng profile + depth (0–100). */
+export function profileSharePct(profile: number, depth: number): number {
+  const sum = profile + depth
+  if (sum <= 0) return 50
+  return (profile / sum) * 100
 }
 
 export interface OperationAggregate {
@@ -155,6 +240,13 @@ function callMetric(
     duration_ms: call.duration_ms,
     total_tokens: call.total_tokens,
   }
+}
+
+export function itemCallDurationMs(
+  item: GeminiUsageItem,
+  operation: string,
+): number | null {
+  return callMetric(item, operation)?.duration_ms ?? null
 }
 
 function timelineXLabel(iso: string, index: number): string {
