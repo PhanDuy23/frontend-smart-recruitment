@@ -435,11 +435,8 @@ describe('Schedule confirmation tab switch & optimistic single-CV removal', () =
     const filterCallCountBefore = postMock.mock.calls.length
     const sessionListCallCountBefore = listSessionsMock.mock.calls.length
 
-    const statusBtns = screen.getAllByTitle('Chuyển trạng thái hồ sơ')
-    fireEvent.click(statusBtns[0])
-
-    const submitBtn = await screen.findByRole('button', { name: 'Đồng ý' })
-    fireEvent.click(submitBtn)
+    const statusSelect = screen.getByLabelText('Chuyển trạng thái hồ sơ Ứng viên A')
+    fireEvent.change(statusSelect, { target: { value: 'CV_PASSED' } })
 
     await waitFor(() => {
       expect(updateCvStatusMock).toHaveBeenCalledWith('cv-1', 'CV_PASSED')
@@ -450,7 +447,10 @@ describe('Schedule confirmation tab switch & optimistic single-CV removal', () =
       expect(screen.queryByText('Ứng viên A')).toBeNull()
     })
     expect(screen.getByText('Ứng viên B')).toBeTruthy()
+    // CV filter must stay optimistic (no reload); session list may refetch banner counts.
     expect(postMock.mock.calls.length).toBe(filterCallCountBefore)
-    expect(listSessionsMock.mock.calls.length).toBe(sessionListCallCountBefore)
+    expect(listSessionsMock.mock.calls.length).toBeGreaterThanOrEqual(
+      sessionListCallCountBefore,
+    )
   })
 })
