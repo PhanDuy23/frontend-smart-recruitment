@@ -1,7 +1,7 @@
-﻿export const criteria = [
+export const criteria = [
   { key: 'sessions', label: 'Phiên đang phụ trách', color: '#3777c9' },
   { key: 'waiting_cvs', label: 'CV đang chờ', color: '#8059c5' },
-  { key: 'sla_pressure', label: 'Phiên chịu áp lực SLA', color: '#b97114' },
+  { key: 'sla_pressure', label: 'Phiên chịu áp lực hạn', color: '#b97114' },
   { key: 'missing', label: 'Chỉ tiêu còn thiếu', color: '#0e8979' },
 ] as const
 
