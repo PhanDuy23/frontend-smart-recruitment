@@ -76,7 +76,7 @@ function isInTimePeriod(
 function getCountdownBadge(days: number | null) {
   if (days === null) {
     return {
-      text: 'Chưa đặt SLA',
+      text: 'Chưa đặt hạn',
       cls: 'bg-slate-500/10 text-slate-500 border border-slate-500/20',
     }
   }
@@ -207,7 +207,7 @@ export default function HrManagerDashboard() {
     },
     {
       id: 'expiring',
-      title: 'Phiên sắp hết hạn SLA',
+      title: 'Phiên sắp hết hạn',
       hint: 'Còn 0–5 ngày',
       color: 'amber',
       count: expiringSoonSessions.length,
@@ -221,7 +221,7 @@ export default function HrManagerDashboard() {
     },
     {
       id: 'missed',
-      title: 'Phiên đã miss SLA',
+      title: 'Phiên đã trễ hạn',
       hint: 'Quá hạn, chưa đủ chỉ tiêu',
       color: 'rose',
       count: missedSessions.length,
@@ -252,8 +252,7 @@ export default function HrManagerDashboard() {
               <div>
                 <h1>Tổng quan tuyển dụng</h1>
                 <p>
-                  Theo dõi yêu cầu tuyển dụng, tiến độ hoàn thành và thời hạn
-                  SLA.
+                  Theo dõi yêu cầu tuyển dụng, tiến độ hoàn thành và thời hạn.
                 </p>
               </div>
               <div className="row">
@@ -325,7 +324,6 @@ export default function HrManagerDashboard() {
           <div className="grid charts">
             <section className="card">
               <h2>Tình trạng phiên tuyển dụng</h2>
-              <p className="muted">Phân nhóm theo tiến độ và SLA</p>
               <Distribution
                 rows={names.map((label, i) => ({
                   label,
@@ -337,7 +335,6 @@ export default function HrManagerDashboard() {
             </section>
             <section className="card">
               <h2>Tiến độ tuyển dụng theo vị trí</h2>
-              <p className="muted">Số đã tuyển so với chỉ tiêu</p>
               <div className="bars">
                 {filteredSessions.slice(0, 6).map((s) => (
                   <div className="barrow" key={s.id}>
@@ -441,8 +438,8 @@ function SessionsTable({
           <th className="px-5 py-3.5">Vị trí tuyển dụng</th>
           <th className="px-4 py-3.5">HR Phụ trách</th>
           <th className="px-4 py-3.5">Tiến độ chỉ tiêu</th>
-          <th className="px-4 py-3.5">Hạn SLA</th>
-          <th className="px-4 py-3.5">Tình trạng SLA</th>
+          <th className="px-4 py-3.5">Hạn hoàn thành</th>
+          <th className="px-4 py-3.5">Tình trạng hạn</th>
           <th className="px-5 py-3.5 text-right">Thao tác</th>
         </tr>
       </thead>

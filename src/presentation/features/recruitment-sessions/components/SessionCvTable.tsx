@@ -18,7 +18,6 @@ import {
   getCvProcessingErrorReason,
   getDisplayCvScore,
   getScorePenaltyTotal,
-  isCvProcessingFailed,
   labelOf,
   PROCESSING_STATUS_LABELS,
 } from '@/presentation/features/cv/cvHelpers'
@@ -62,6 +61,7 @@ const SESSION_CV_PROC_CLASS: Record<string, string> = {
 
 export const renderCvProcessingStatusBadge = (
   processingStatus?: string | null,
+  title?: string | null,
 ) => {
   const normalized = (processingStatus || 'pending').toLowerCase()
   const label =
@@ -71,7 +71,7 @@ export const renderCvProcessingStatusBadge = (
   const tone =
     SESSION_CV_PROC_CLASS[normalized] ?? SESSION_CV_PROC_CLASS.pending
   return (
-    <span className={`rs-session-cv-proc ${tone}`}>
+    <span className={`rs-session-cv-proc ${tone}`} title={title || undefined}>
       <span className="rs-session-cv-proc-dot" aria-hidden />
       {label}
     </span>
@@ -204,10 +204,10 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
               >
                 {sortField === 'jd_cv_similarity'
                   ? 'Độ khớp JD (AI)'
-                  : 'Điểm chấm'}
+                  : 'Điểm đánh giá'}
               </SortableTh>
-              <SortableTh style={{ minWidth: '155px', whiteSpace: 'nowrap' }}>
-                Trạng thái hồ sơ
+              <SortableTh style={{ minWidth: '175px', whiteSpace: 'nowrap' }}>
+                Trạng thái xử lý (AI)
               </SortableTh>
               {!readOnly && (
                 <SortableTh
@@ -254,10 +254,7 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                 const candidateEmail = cv.candidate?.email?.trim() || ''
                 const candidatePhone = cv.candidate?.phone_number?.trim() || ''
                 const summaryText = cv.summary?.trim() || ''
-                const processingFailed = isCvProcessingFailed(cv)
                 const processingErrorReason = getCvProcessingErrorReason(cv)
-                const showProcessingErrorInSummary =
-                  !summaryText && processingFailed && processingErrorReason
 
                 const isAiMatchSort = sortField === 'jd_cv_similarity'
                 const finalScore = getDisplayCvScore(cv)
@@ -357,9 +354,7 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                         ? 'rs-session-cv-row--selected bg-emerald-50/40 dark:bg-emerald-950/20'
                         : isReviewRequired
                           ? 'rs-session-cv-row--review bg-amber-50/30 dark:bg-amber-950/10'
-                          : processingFailed
-                            ? 'rs-session-cv-row--failed'
-                            : ''
+                          : ''
                     }`}
                   >
                     {!readOnly && (
@@ -430,23 +425,7 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                         >
                           {summaryText}
                         </p>
-                      ) : showProcessingErrorInSummary ? (
-                        <div
-                          className="rs-session-cv-error"
-                          title={processingErrorReason}
-                        >
-                          <span className="rs-session-cv-error-label">
-                            Lỗi xử lý
-                          </span>
-                          <p className="rs-session-cv-error-text">
-                            {processingErrorReason}
-                          </p>
-                        </div>
-                      ) : (
-                        <span className="rs-session-cv-summary-empty">
-                          Chưa có tóm tắt
-                        </span>
-                      )}
+                      ) : null}
                     </td>
                     <td style={{ whiteSpace: 'nowrap' }}>
                       {isAiMatchSort ? (
@@ -458,7 +437,7 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                               onOpenJdMatchModal?.(cv)
                             }}
                             className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border cursor-pointer hover:brightness-95 transition ${matchBadgeCls}`}
-                            title={`Xem chi tiết so sánh JD–CV (${matchAggregate === 'sum' ? 'Tổng' : 'Trung bình'} trên ${matchPairCount}/4 cặp vector)${finalScore !== null ? ` · Điểm chấm: ${finalScore.toFixed(1)}/100` : ''}`}
+                            title={`Xem chi tiết so sánh JD–CV (${matchAggregate === 'sum' ? 'Tổng' : 'Trung bình'} trên ${matchPairCount}/4 cặp vector)${finalScore !== null ? ` · Điểm đánh giá: ${finalScore.toFixed(1)}/100` : ''}`}
                           >
                             {matchAggregate === 'sum'
                               ? `${matchScore.toFixed(2)}`
@@ -508,12 +487,15 @@ export const SessionCvTable: FC<SessionCvTableProps> = ({
                         </button>
                       ) : (
                         <span className="text-xs text-slate-400 italic">
-                          Chưa chấm
+                          Chưa đánh giá
                         </span>
                       )}
                     </td>
                     <td style={{ whiteSpace: 'nowrap' }}>
-                      {renderCvProcessingStatusBadge(procStatus)}
+                      {renderCvProcessingStatusBadge(
+                        procStatus,
+                        processingErrorReason,
+                      )}
                     </td>
                     {!readOnly && (
                       <td

@@ -175,6 +175,11 @@ function JdForm({
       setView('expertise')
       return null
     }
+    if (form.skill_or_groups.length > 20) {
+      toast.error('Nhóm kỹ năng thay thế tối đa 20 nhóm.')
+      setView('expertise')
+      return null
+    }
     if (form.nice_to_have_skills.length > 100) {
       toast.error('Kỹ năng ưu tiên tối đa 100 mục.')
       setView('expertise')
@@ -656,6 +661,9 @@ function JdForm({
               >
                 Xem trước bản JD
               </button>
+              <div className="ml-auto flex items-center shrink-0">
+                <ExportJdPdfButton jd={initial} />
+              </div>
             </div>
 
             {/* TAB 3: DOCUMENT PREVIEW */}
@@ -708,21 +716,20 @@ function JdForm({
             )}
           </div>
 
-          <footer className="jd-dialog-footer">
-            <ExportJdPdfButton jd={initial} />
-            {initial && initial.status === 'DRAFT' && (
-              <button
-                type="button"
-                className="jd-delete-button"
-                disabled={busy}
-                onClick={() => setConfirmDelete(true)}
-              >
-                {remove.isPending ? 'Đang xóa...' : 'Xóa bản nháp'}
-              </button>
-            )}
-            <span>
-              {editable
-                ? autoFill.isPending
+          {editable && (
+            <footer className="jd-dialog-footer">
+              {initial && initial.status === 'DRAFT' && (
+                <button
+                  type="button"
+                  className="jd-delete-button"
+                  disabled={busy}
+                  onClick={() => setConfirmDelete(true)}
+                >
+                  {remove.isPending ? 'Đang xóa...' : 'Xóa bản nháp'}
+                </button>
+              )}
+              <span>
+                {autoFill.isPending
                   ? 'AI đang phân tích mô tả...'
                   : dirty
                     ? initial
@@ -730,29 +737,19 @@ function JdForm({
                       : 'Chưa lưu bản nháp'
                     : initial
                       ? 'Đã lưu bản nháp'
-                      : ''
-                : ''}
-            </span>
-            <div>
-              {editable && view === 'expertise' ? (
-                <button
-                  type="button"
-                  className="ws-button secondary"
-                  disabled={busy}
-                  onClick={() => setView('basic')}
-                >
-                  ← Quay lại
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="ws-button secondary"
-                  disabled={busy}
-                  onClick={close}
-                >
-                  Đóng
-                </button>
-              )}
+                      : ''}
+              </span>
+              <div>
+                {view === 'expertise' && (
+                  <button
+                    type="button"
+                    className="ws-button secondary"
+                    disabled={busy}
+                    onClick={() => setView('basic')}
+                  >
+                    ← Quay lại
+                  </button>
+                )}
 
               {editable && (
                 <>
@@ -800,6 +797,7 @@ function JdForm({
               )}
             </div>
           </footer>
+          )}
         </form>
       </section>
 

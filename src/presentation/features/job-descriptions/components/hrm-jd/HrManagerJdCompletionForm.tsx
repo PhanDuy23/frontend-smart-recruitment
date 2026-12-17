@@ -35,7 +35,7 @@ export function HrManagerJdCompletionForm({
       {/* 01. Điều kiện làm việc (read-only từ HM) */}
       <section>
         <h3>
-          <span>01</span> Điều kiện làm việc (từ Hiring Manager)
+          <span>01</span> Điều kiện làm việc
         </h3>
         {(!hasWorkplace || !hasMustHaveSkills) && (
           <div role="alert" className="jd-error" style={{ marginBottom: '12px' }}>

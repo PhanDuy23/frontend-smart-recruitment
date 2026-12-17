@@ -204,7 +204,7 @@ export default function ResourceAllocation({
         : incomplete
           ? 'Chưa đủ dữ liệu để xếp hạng phương án.'
           : !risks.length
-            ? 'Không có phiên gặp rủi ro theo SLA.'
+            ? 'Không có phiên gặp rủi ro về hạn.'
             : ''
   const errorBox = snapshot.isError && (
     <p role="alert">
@@ -238,9 +238,6 @@ export default function ResourceAllocation({
           </span>
           <div>
             <h2>Phiên tuyển dụng cần chú ý</h2>
-            <p className="muted">
-              Rủi ro tiến độ và khả năng điều phối · Toàn bộ phiên đang mở
-            </p>
           </div>
           <span className="count">
             {data && !snapshot.isError ? risks.length + ' phiên' : '—'}
