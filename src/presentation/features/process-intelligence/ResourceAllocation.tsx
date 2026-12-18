@@ -1,3 +1,4 @@
+import { invalidateRecruitment } from '@/shared/recruitmentCache'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -5,19 +6,24 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { processIntelligenceApi } from '@/infrastructure/services/processIntelligenceApi'
 import { extractApiErrorMessage } from '@/shared/errors'
 import { queryKeys } from '@/shared/queryKeys'
-import { Distribution, MeasureBars } from './AllocationCharts'
+import { TransferComparison, QueueDetails } from './TransferComparison'
+import { KpiGlyph } from '../dashboard/components/shared/KpiGlyph'
+import { WorkloadOverview } from './AllocationCharts'
+import { HandoffResult, verifyResult, type Receipt } from './HandoffResult'
 import {
-  criteria,
+  deadlineLabel,
   number,
-  rawCriteria,
-  sessionReason,
-  statusOf,
-  type HandoffPlan,
+  queueCount,
+  type Proposal,
   type Snapshot,
+  statusOf,
   type WorkReview,
   type Session,
 } from './allocationModel'
 import './resource-allocation.css'
+
+const handoffChanged =
+  'Dữ liệu tuyển dụng đã thay đổi. Vui lòng cập nhật để xem phương án điều phối mới nhất.'
 
 const blockerLabels: Record<string, string> = {
   incomplete_session_data:
@@ -32,29 +38,136 @@ const mailLabels: Record<string, string> = {
   FAILED: 'Gửi lỗi',
   UNKNOWN: 'Chưa rõ kết quả',
 }
-function ReviewWork({ review }: { review: WorkReview }) {
+function Deadline({
+  item,
+  asOf,
+}: {
+  item: Pick<Session, 'deadline' | 'sla_due_at' | 'missing'>
+  asOf: string
+}) {
+  return (
+    <span className={'ra-tag ' + (item.deadline ?? '')}>
+      <KpiGlyph kind="clock" />
+      {deadlineLabel(item, asOf)}
+    </span>
+  )
+}
+
+function ReviewWork({
+  review,
+  session,
+  selected,
+  asOf,
+}: {
+  review: WorkReview
+  session: Omit<Session, 'allocation_recommended'>
+  selected: Proposal
+  asOf: string
+}) {
+  // pending_mail is a sparse GROUP BY. A missing record is rejected by the API schema.
+  const pending = Object.entries(review.pending_mail).filter(
+    ([, count]) => count > 0,
+  )
+  const blocked =
+    review.pending_mail.SENDING > 0 || review.pending_mail.UNKNOWN > 0
   return (
     <div className="ra-review">
+      <div className="ra-line">
+        <h3>{session.title}</h3>
+        <Deadline item={session} asOf={asOf} />
+      </div>
+      <p className="ra-route">
+        <b>{session.hr_name ?? 'Chưa rõ HR giao'}</b> → <b>{selected.name}</b>
+      </p>
+      <div className="ra-review-stat">
+        <div>
+          CV đang chờ<b>{number(queueCount(session))}</b>
+        </div>
+        <div>
+          Còn thiếu<b>{number(session.missing)} người</b>
+        </div>
+        <div>
+          Giảm dự kiến
+          <b>
+            {number(selected.improvement)} điểm
+            {selected.explanation.improvement_percent != null &&
+              ' (' + number(selected.explanation.improvement_percent) + '%)'}
+          </b>
+        </div>
+      </div>
       <h4>Việc cần bàn giao</h4>
-      <ul>
-        <li>
-          <strong>{number(review.interviews)}</strong> hồ sơ chờ kết quả phỏng
-          vấn
-        </li>
-        <li>
-          <strong>{number(review.offers)}</strong> hồ sơ đang xử lý offer
-        </li>
-        {Object.entries(review.pending_mail).map(([status, count]) => (
-          <li key={status}>
-            <strong>{number(count)}</strong> email ·{' '}
-            {mailLabels[status] ?? status}
-          </li>
-        ))}
-        {!Object.keys(review.pending_mail).length && (
-          <li>Không có email dở dang</li>
-        )}
-      </ul>
+      <QueueDetails session={session} />
+      <div className="ra-mail">
+        <KpiGlyph kind="file" />
+        <div>
+          {pending.length === 0 ? (
+            'Không có email cần rà soát.'
+          ) : (
+            <>
+              <b>Email cần rà soát</b>
+              {pending.map(([status, count]) => (
+                <span key={status}>
+                  {number(count)}{' '}
+                  {mailLabels[status as keyof typeof mailLabels] ?? status}
+                </span>
+              ))}
+              {blocked && (
+                <p role="alert">{blockerLabels.unresolved_outbound_email}</p>
+              )}
+            </>
+          )}
+        </div>
+      </div>
     </div>
+  )
+}
+
+function ProposalCard({
+  row,
+  item,
+  asOf,
+  active,
+  disabled,
+  choose,
+}: {
+  row: Proposal
+  item?: Session
+  asOf: string
+  active: boolean
+  disabled: boolean
+  choose: () => void
+}) {
+  const percent = row.explanation.improvement_percent
+  return (
+    <button
+      className="option"
+      aria-pressed={active}
+      disabled={disabled}
+      onClick={choose}
+    >
+      <span className="ra-line">
+        <span className={'ra-tag ' + (row.rank === 1 ? 'priority-rank' : '')}>
+          Hạng {row.rank} ·{' '}
+          {row.rank === 1 ? 'Đề xuất ưu tiên' : 'Phương án thay thế'}
+        </span>
+        <span className="ra-check">{active && <KpiGlyph kind="check" />}</span>
+      </span>
+      <span className="ra-card-title">
+        {item?.title ?? 'Chưa có tên phiên'}{' '}
+        {item?.intake_code && <small>· {item.intake_code}</small>}
+      </span>
+      <span className="ra-route">
+        {item?.hr_name ?? 'Chưa rõ HR giao'} → {row.name}
+      </span>
+      <span className="ra-meta">
+        <span>{item ? number(queueCount(item)) : '—'} CV chờ</span>
+        {item && <Deadline item={item} asOf={asOf} />}
+      </span>
+      <span className="ra-line ra-delta">
+        <strong>Giảm {number(row.improvement)} điểm</strong>
+        {percent != null && <b>{number(percent)}%</b>}
+      </span>
+    </button>
   )
 }
 
@@ -66,38 +179,50 @@ export default function ResourceAllocation({
   const client = useQueryClient()
   const [selection, setSelection] = useState<{
     sessionId: string
-    hrId?: string
+    hrId: string
   }>()
   const [trigger, setTrigger] = useState<Session>()
   const dialog = useRef<HTMLDialogElement>(null)
+  const reloadButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [trigger?.id])
   const [reviewed, setReviewed] = useState<string>()
-  const [receipt, setReceipt] = useState('')
+  const [receipt, setReceipt] = useState<Receipt>()
   const [conflict, setConflict] = useState(false)
+  useEffect(() => {
+    // The conflict can appear below the fold in a scrollable review dialog.
+    if (conflict) reloadButton.current?.focus()
+  }, [conflict])
   const snapshot = useQuery({
     queryKey: queryKeys.operations.snapshot(),
-    queryFn: ({ signal }) =>
-      processIntelligenceApi.getOperations<Snapshot>(signal),
+    queryFn: ({ signal }) => processIntelligenceApi.getOperations(signal),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
     retry: false,
   })
   const plan = useQuery({
     queryKey: queryKeys.operations.handoff(selection?.sessionId ?? ''),
-    queryFn: ({ signal }) =>
-      processIntelligenceApi.getHandoffPlan<HandoffPlan>(
-        selection!.sessionId,
-        signal,
-      ),
+    queryFn: ({ signal, queryKey }) =>
+      processIntelligenceApi.getHandoffPlan(queryKey[1], signal),
     enabled: !!selection && !!snapshot.data?.allocation,
+    refetchOnWindowFocus: true,
     staleTime: 0,
     retry: false,
   })
-  const detail = plan.data
+  const mismatch =
+    !!plan.data && plan.data.context_id !== snapshot.data?.context_id
+  const detail =
+    mismatch || plan.isError || snapshot.isError ? undefined : plan.data
   const option = selection?.hrId
     ? detail?.choices.find((hr) => hr.id === selection.hrId)
-    : detail?.choices[0]
+    : undefined
+  const submitting = useRef(false)
   const mutation = useMutation({
+    retry: false,
+    onSettled: () => {
+      submitting.current = false
+    },
     mutationFn: ({
       sessionId,
       hrId,
@@ -106,27 +231,45 @@ export default function ResourceAllocation({
       sessionId: string
       hrId: string
       version: string
+      receipt: string
+      before: Snapshot
+      proposal: Proposal
     }) =>
       processIntelligenceApi.confirmHandoff(sessionId, {
         hr_id: hrId,
         version,
         reviewed: true,
       }),
-    onSuccess: (_, { sessionId }) => {
+    onSuccess: (_, submitted) => {
       dialog.current?.close()
       setTrigger(undefined)
-      setReceipt('Đã cập nhật HR phụ trách phiên tuyển dụng.')
+      const notice = { message: submitted.receipt }
+      setReceipt(notice)
       setSelection(undefined)
       setReviewed(undefined)
-      void client.invalidateQueries({
-        queryKey: queryKeys.operations.handoff(sessionId),
+      // The closed dialog no longer needs a preview. Never reuse its confirmation token.
+      client.removeQueries({ queryKey: ['session-handoff'] })
+      const key = queryKeys.operations.snapshot()
+      const count = client.getQueryState(key)?.dataUpdateCount
+      void invalidateRecruitment(client, true).then(() => {
+        const refreshed = client.getQueryState<Snapshot>(key)
+        if (
+          !refreshed?.data ||
+          refreshed.status !== 'success' ||
+          refreshed.dataUpdateCount === count ||
+          refreshed.isInvalidated
+        )
+          return
+        const result = verifyResult(
+          submitted.before,
+          refreshed.data,
+          submitted.proposal,
+        )
+        if (result)
+          setReceipt((current) =>
+            current === notice ? { ...notice, result } : current,
+          )
       })
-      void client.invalidateQueries({
-        queryKey: queryKeys.operations.snapshot(),
-      })
-      void client.invalidateQueries({ queryKey: ['hrm-dashboard-sessions'] })
-      void client.invalidateQueries({ queryKey: ['recruitment-sessions'] })
-      void client.invalidateQueries({ queryKey: queryKeys.sessions.options() })
     },
     onError: (error) => {
       setReviewed(undefined)
@@ -144,18 +287,35 @@ export default function ResourceAllocation({
     (r) => r.id === trigger?.id && r.assigned_hr_id === trigger?.assigned_hr_id,
   )
   const proposals =
-    analysis?.status === 'review_transfer' && activeRisk
-      ? recommendations.filter(
-          (row) => row.source_hr_id === activeRisk.assigned_hr_id,
-        )
-      : []
-  const valid = proposals.some(
+    analysis?.status === 'review_transfer' ? recommendations : []
+  const selected = proposals.find(
     (row) =>
       row.session_id === selection?.sessionId && row.id === selection?.hrId,
   )
+  const valid =
+    !!selected &&
+    !!detail?.source &&
+    !!detail.after_source &&
+    detail.session.assigned_hr_id === selected.source_hr_id &&
+    !!data?.sessions.some(
+      (s) =>
+        s.id === selected.session_id &&
+        s.assigned_hr_id === selected.source_hr_id,
+    ) &&
+    data.staff.some((hr) => hr.id === selected.source_hr_id) &&
+    data.staff.some((hr) => hr.id === selected.id)
+  const outsideTop =
+    activeRisk &&
+    proposals.length > 0 &&
+    !proposals.some((row) => row.source_hr_id === activeRisk.assigned_hr_id)
+  useEffect(() => {
+    if (mismatch || !valid) setReviewed(undefined)
+  }, [mismatch, valid])
   const allowConfirm = !!(
     valid &&
-    detail?.session.assigned_hr_id === trigger?.assigned_hr_id &&
+    selected?.suggested &&
+    selected.confirmable &&
+    !mismatch &&
     option?.suggested &&
     option.confirmable &&
     reviewed === option.version &&
@@ -165,10 +325,10 @@ export default function ResourceAllocation({
     !mutation.isPending
   )
 
-  function select(sessionId: string, hrId?: string) {
+  function select(sessionId: string, hrId: string) {
     setSelection(sessionId ? { sessionId, hrId } : undefined)
     setReviewed(undefined)
-    setReceipt('')
+    setReceipt(undefined)
     setConflict(false)
     mutation.reset()
     if (sessionId) {
@@ -185,9 +345,25 @@ export default function ResourceAllocation({
       plan.refetch(),
       snapshot.refetch(),
     ])
-    if (result.isSuccess && portfolio.isSuccess) {
-      setConflict(false)
-      mutation.reset()
+    if (portfolio.isSuccess) {
+      const rows = portfolio.data.allocation.recommendations
+      if (
+        !rows.some(
+          (r) =>
+            r.id === selection?.hrId && r.session_id === selection?.sessionId,
+        )
+      ) {
+        dialog.current?.close()
+        if (rows.length) select(rows[0].session_id, rows[0].id)
+        else {
+          setTrigger(undefined)
+          select('', '')
+        }
+      }
+      if (result.isSuccess) {
+        setConflict(false)
+        mutation.reset()
+      }
     }
   }
 
@@ -201,11 +377,15 @@ export default function ResourceAllocation({
       ? 'Chưa nhận được dữ liệu đánh giá điều phối.'
       : !data.sessions.length
         ? 'Chưa có phiên tuyển dụng đang hoạt động.'
-        : incomplete
-          ? 'Chưa đủ dữ liệu để xếp hạng phương án.'
-          : !risks.length
-            ? 'Không có phiên gặp rủi ro về hạn.'
-            : ''
+        : data.staff.length < 2
+          ? 'Cần ít nhất hai HR hợp lệ để điều phối.'
+          : incomplete
+            ? 'Chưa đủ dữ liệu để xếp hạng phương án.'
+            : !risks.length
+              ? 'Không có phiên gặp rủi ro theo SLA.'
+              : !proposals.length
+                ? 'Chưa có phương án chuyển giao hợp lệ giúp giảm chênh lệch toàn nhóm.'
+                : ''
   const errorBox = snapshot.isError && (
     <p role="alert">
       {extractApiErrorMessage(
@@ -229,24 +409,55 @@ export default function ResourceAllocation({
         aria-live="polite"
       >
         <div className="riskhead">
-          <span className="riskicon" aria-hidden>
-            {risks.length
-              ? '!'
-              : data && !incomplete && !snapshot.isError
-                ? '✓'
-                : '·'}
+          <span className="riskicon">
+            <KpiGlyph
+              kind={
+                risks.length
+                  ? 'clock'
+                  : data && !incomplete && !snapshot.isError
+                    ? 'check'
+                    : 'briefcase'
+              }
+            />
           </span>
           <div>
             <h2>Phiên tuyển dụng cần chú ý</h2>
+            <p className="muted">
+              Toàn bộ phiên đang mở
+              {data && !snapshot.isError && (
+                <>
+                  {' '}
+                  · Cập nhật{' '}
+                  {new Date(data.as_of).toLocaleString('vi-VN', {
+                    timeZone: 'Asia/Ho_Chi_Minh',
+                  })}
+                </>
+              )}
+            </p>
           </div>
           <span className="count">
             {data && !snapshot.isError ? risks.length + ' phiên' : '—'}
           </span>
         </div>
-        {receipt && <p role="status">{receipt}</p>}
+        {receipt && (
+          <div className="ra-receipt" role="status">
+            <KpiGlyph kind="check" />
+            {receipt.message}
+          </div>
+        )}
+        {receipt?.result && <HandoffResult result={receipt.result} />}
         {errorBox || (
           <>
             {message && <p role="status">{message}</p>}
+            {incomplete &&
+              data?.staff
+                .filter((hr) => hr.unknown || hr.unmatched)
+                .map((hr) => (
+                  <p key={hr.id}>
+                    {hr.fullname} · {hr.unknown} hồ sơ chưa rõ bước ·{' '}
+                    {hr.unmatched} bản nhập chưa ghép được.
+                  </p>
+                ))}
             {risks.map((r) => {
               const rec =
                 analysis?.status === 'review_transfer'
@@ -259,49 +470,49 @@ export default function ResourceAllocation({
                   <div>
                     <b>{r.title}</b>
                     <p className="muted">
-                      {r.hr_name ?? 'Chưa gán HR'} · {sessionReason(r)}
+                      {r.hr_name ?? 'Chưa gán HR'}
+                      {r.needs_hr && ' · Chưa có HR hợp lệ'}
                     </p>
                   </div>
-                  <div>
+                  <div className="ra-progress">
                     <div className="row">
-                      <span className="muted">Tiến độ tuyển</span>
                       <b>
-                        {r.accepted}/{r.headcount}
+                        {r.accepted}/{r.headcount} đã tuyển
                       </b>
+                      <span>Thiếu {r.missing} người</span>
                     </div>
                     <div className="track">
                       <i
                         style={{
                           width:
-                            Math.min(
-                              100,
-                              (r.accepted / Math.max(1, r.headcount)) * 100,
-                            ) + '%',
-                          background:
-                            r.deadline === 'overdue' ? '#e16685' : '#e8a03b',
+                            Math.min(100, (r.accepted / r.headcount) * 100) +
+                            '%',
                         }}
                       />
                     </div>
                   </div>
-                  <div>
-                    <span className={'pill ' + (rec ? 'near' : 'other')}>
-                      {incomplete
-                        ? 'Chưa đánh giá được'
-                        : rec
-                          ? 'Có phương án điều phối'
-                          : 'Giữ nguyên phân công'}
-                    </span>
-                    <p className="muted">Còn thiếu {r.missing} người</p>
-                  </div>
-                  {rec ? (
+                  <Deadline item={r} asOf={data?.as_of ?? ''} />
+                  <span className={'ra-tag ' + (rec ? 'available' : '')}>
+                    {incomplete
+                      ? 'Chưa đánh giá được'
+                      : rec
+                        ? 'Có đề xuất'
+                        : proposals.length
+                          ? 'Ngoài Top 3'
+                          : data && data.staff.length < 2
+                            ? 'Chưa đủ HR'
+                            : 'Giữ nguyên phân công'}
+                  </span>
+                  {proposals.length ? (
                     <button
-                      className="riskcta"
+                      className={rec ? 'riskcta primary' : 'riskcta'}
                       onClick={() => {
-                        select(rec.session_id, rec.id)
+                        const target = rec ?? proposals[0]
+                        select(target.session_id, target.id)
                         setTrigger(r)
                       }}
                     >
-                      Xem đề xuất →
+                      {rec ? 'Xem đề xuất →' : 'Xem Top 3 toàn nhóm →'}
                     </button>
                   ) : (
                     <Link
@@ -319,13 +530,35 @@ export default function ResourceAllocation({
         )}
       </section>,
     )
-  const staff = data.staff.map((hr) => ({ ...hr, values: rawCriteria(hr) }))
-  const maxSessions = Math.max(1, ...staff.map((hr) => hr.sessions))
-  const current = detail?.session
   const sourceOk =
     valid &&
-    current?.assigned_hr_id === trigger.assigned_hr_id &&
-    option?.suggested
+    option?.suggested &&
+    selected?.suggested &&
+    selected.confirmable &&
+    !mismatch
+  const planConflict = plan.isError && statusOf(plan.error) === 409
+  const blockers = option?.blockers.map((key) => (
+    <p role="alert" className="ra-alert" key={key}>
+      {blockerLabels[key] ?? key}
+    </p>
+  ))
+  const staleNotice =
+    planConflict || mismatch || (!!selection && !selected) ? (
+      <div className="ra-alert" role="alert">
+        <KpiGlyph kind="clock" />
+        <div>
+          {handoffChanged}
+          <button
+            disabled={
+              snapshot.isFetching || plan.isFetching || mutation.isPending
+            }
+            onClick={() => void reloadPlan()}
+          >
+            {planConflict ? 'Tải lại phương án' : 'Cập nhật dữ liệu'}
+          </button>
+        </div>
+      </div>
+    ) : null
   const risk = activeRisk ?? trigger
   return (
     <main className="ws-page hr-allocation">
@@ -334,7 +567,7 @@ export default function ResourceAllocation({
         disabled={mutation.isPending}
         onClick={() => {
           setTrigger(undefined)
-          select('')
+          select('', '')
         }}
       >
         ← Trở về Tổng quan
@@ -352,238 +585,95 @@ export default function ResourceAllocation({
         </button>
       </header>
       {errorBox}
-      <p className="allocation-context">
+      <div className="allocation-context">
+        <span className="ra-kicker">Phiên cảnh báo</span>
         <strong>{risk.title}</strong>
         <span>{risk.hr_name ?? 'Chưa gán HR'}</span>
         <span>
-          {activeRisk ? sessionReason(activeRisk) : 'Cảnh báo đã thay đổi'}
-        </span>
-        <span>
           Đã tuyển {risk.accepted}/{risk.headcount}
         </span>
-      </p>
-      <section
-        className="section workload-group"
-        aria-label="So sánh khối lượng công việc giữa các HR"
-      >
-        <div className="card workload-summary">
-          <div className="workload-spread">
-            <h2>Chênh lệch điểm workload</h2>
-            <strong>
-              {number(analysis?.spread_before)} <small>điểm</small>
-            </strong>
-            <p>Giữa HR có điểm cao nhất và thấp nhất.</p>
-          </div>
-          <div className="workload-scores">
-            <h2>Điểm workload theo HR</h2>
-            <MeasureBars
-              label="Điểm workload"
-              baseline={100}
-              rows={staff.map((hr) => ({
-                id: hr.id,
-                label: hr.fullname,
-                value: hr.score,
-                color: '#63d9ab',
-              }))}
-            />
-            <p>Điểm tương đối trong nhóm HR.</p>
-          </div>
+        {activeRisk ? (
+          <Deadline item={activeRisk} asOf={data.as_of} />
+        ) : (
+          <span>Cảnh báo đã thay đổi</span>
+        )}
+      </div>
+      {outsideTop && (
+        <p role="status">
+          {activeRisk.needs_hr
+            ? 'Phiên cảnh báo chưa có HR hợp lệ.'
+            : 'Chưa có phương án dành cho HR này trong 3 đề xuất ưu tiên toàn nhóm.'}{' '}
+          Bạn đang xem các lựa chọn của cả nhóm.
+        </p>
+      )}
+      <WorkloadOverview snapshot={data} selected={selected} />
+      <section className="ra-options">
+        <div className="ra-line">
+          <h2>Top 3 phương án toàn nhóm</h2>
+          <span className="ra-caption">
+            {proposals.length}/{number(analysis?.eligible_count)} phương án hợp
+            lệ · Chọn để so sánh
+          </span>
         </div>
-        <div className="grid allocation-charts">
-          {criteria.map((criterion) => (
-            <section
-              className={`card criterion-panel metric-${criterion.key}`}
-              key={criterion.key}
-            >
-              <header className="criterion-heading">
-                <h2>{criterion.label}</h2>
-                <small>
-                  {analysis?.weights[criterion.key] != null
-                    ? `Trọng số ${number(analysis.weights[criterion.key])}%`
-                    : 'Chưa có trọng số'}
-                </small>
-              </header>
-              {criterion.key === 'waiting_cvs' ? (
-                incomplete ? (
-                  <p>Chưa đủ dữ liệu hồ sơ.</p>
-                ) : (
-                  <Distribution
-                    unit="CV đang chờ"
-                    rows={staff.map((hr, i) => ({
-                      label: hr.fullname,
-                      value: hr.values.waiting_cvs,
-                      color: criteria[i % criteria.length].color,
-                    }))}
-                  />
-                )
-              ) : criterion.key === 'sla_pressure' ? (
-                <div className="tablewrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>HR</th>
-                        <th>Gần hạn</th>
-                        <th>Quá hạn</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {staff.map((hr) => (
-                        <tr key={hr.id}>
-                          <th scope="row">{hr.fullname}</th>
-                          <td>
-                            <span className={hr.near ? 'due-soon' : undefined}>
-                              {number(hr.near)}
-                            </span>
-                          </td>
-                          <td>
-                            <span
-                              className={hr.overdue ? 'past-due' : undefined}
-                            >
-                              {number(hr.overdue)}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : criterion.key === 'sessions' ? (
-                <div className="session-columns">
-                  {staff.map((hr) => (
-                    <div key={hr.id}>
-                      <b>{number(hr.sessions)}</b>
-                      <i
-                        aria-hidden="true"
-                        style={{ height: (56 * hr.sessions) / maxSessions }}
-                      />
-                      <span>{hr.fullname}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <>
-                  <p className="muted">Số người còn cần tuyển theo HR</p>
-                  <MeasureBars
-                    label={criterion.label}
-                    rows={staff.map((hr) => ({
-                      id: hr.id,
-                      label: hr.fullname,
-                      value: hr.missing,
-                      color: criterion.color,
-                    }))}
-                  />
-                </>
-              )}
-            </section>
+        {!proposals.length && <p>{message}</p>}
+        <div className="ra-cards">
+          {proposals.map((r) => (
+            <ProposalCard
+              key={r.session_id + r.id}
+              row={r}
+              item={data.sessions.find((s) => s.id === r.session_id)}
+              asOf={data.as_of}
+              active={selected === r}
+              disabled={mutation.isPending}
+              choose={() => select(r.session_id, r.id)}
+            />
           ))}
         </div>
       </section>
-      <div className="grid bottom section">
-        <section className="card">
-          <h2>Phương án điều phối · Top 3</h2>
-          <p className="muted">Xếp theo mức giảm chênh lệch toàn nhóm</p>
-          {!proposals.length && (
-            <p>{incomplete ? 'Chưa đủ dữ liệu.' : 'Giữ nguyên phân công.'}</p>
+      <section className="ra-panel ra-analysis">
+        {staleNotice}
+        {!staleNotice &&
+          !plan.isFetching &&
+          !plan.isError &&
+          (!valid || !option) && (
+            <p>Chọn một phương án trong danh sách hiện tại.</p>
           )}
-          {proposals.map((r) => {
-            const item = data.sessions.find((s) => s.id === r.session_id)
-            const active =
-              r.id === selection?.hrId && r.session_id === selection.sessionId
-            return (
-              <button
-                key={r.session_id + r.id}
-                aria-pressed={active}
-                className={'option ' + (active ? 'selected' : '')}
-                disabled={mutation.isPending}
-                onClick={() => select(r.session_id, r.id)}
-              >
-                <div className="row">
-                  <span
-                    className={r.rank === 1 ? 'rank priority-rank' : 'rank'}
-                  >
-                    Hạng {r.rank} ·{' '}
-                    {r.rank === 1 ? 'Đề xuất ưu tiên' : 'Phương án thay thế'}
-                  </span>
-                  <span className="delta">
-                    Giảm {number(r.improvement)} điểm
-                  </span>
-                </div>
-                <h3>{item?.title ?? r.session_id}</h3>
-                <p>
-                  {item?.hr_name} → {r.name}
-                </p>
-              </button>
-            )
-          })}
-        </section>
-        <section className="card">
-          <h2>Tác động trước – sau</h2>
-          {!plan.isFetching && !plan.isError && !option && (
-            <p>
-              Phương án đã thay đổi. Chọn một đề xuất hiện có hoặc trở về Tổng
-              quan.
-            </p>
-          )}
-          {plan.isFetching && <p role="status">Đang tải phương án…</p>}
-          {plan.isError ? (
-            <p role="alert">
-              {extractApiErrorMessage(plan.error, 'Không tải được phương án.')}{' '}
-              <button onClick={() => void reloadPlan()}>
-                Tải lại phương án
-              </button>
-            </p>
-          ) : (
-            detail &&
-            option && (
-              <>
-                <p className="muted">
-                  Phiên bàn giao · {detail.session.title} ·{' '}
-                  {detail.session.hr_name} → {option.name}
-                </p>
-                <MeasureBars
-                  label="Điểm workload trước và sau"
-                  baseline={100}
-                  rows={[
-                    {
-                      label:
-                        (detail.session.hr_name ?? 'Bên giao') + ' · trước',
-                      value: detail.source?.score ?? null,
-                      color: '#a9b8cd',
-                    },
-                    {
-                      label: (detail.session.hr_name ?? 'Bên giao') + ' · sau',
-                      value: detail.after_source?.score ?? null,
-                      color: '#18a994',
-                    },
-                    {
-                      label: option.name + ' · trước',
-                      value: option.before.score,
-                      color: '#a9b8cd',
-                    },
-                    {
-                      label: option.name + ' · sau',
-                      value: option.after.score,
-                      color: '#18a994',
-                    },
-                  ]}
+        {(plan.isFetching || snapshot.isFetching) && (
+          <p role="status">Đang tải phương án…</p>
+        )}
+        {plan.isError && !staleNotice ? (
+          <p role="alert">
+            {extractApiErrorMessage(plan.error, 'Không tải được phương án.')}{' '}
+            <button
+              disabled={plan.isFetching || snapshot.isFetching}
+              onClick={() => void reloadPlan()}
+            >
+              Tải lại phương án
+            </button>
+          </p>
+        ) : (
+          detail &&
+          selected &&
+          valid &&
+          !plan.isFetching &&
+          !snapshot.isFetching &&
+          option && (
+            <>
+              {sourceOk && option.confirmable && (
+                <TransferComparison
+                  key={selected.session_id + selected.id}
+                  snapshot={data}
+                  selected={selected}
+                  risk={activeRisk}
                 />
-                <div className="summary">
-                  <div>
-                    Chênh lệch toàn nhóm
-                    <strong>
-                      {number(detail.spread_before)} →{' '}
-                      {number(option.spread_after)}
-                    </strong>
-                  </div>
-                  <div className="improve">
-                    Mức cải thiện
-                    <strong>{number(option.improvement)} điểm</strong>
-                  </div>
-                </div>
-                {option.blockers.map((b) => (
-                  <p key={b}>{blockerLabels[b] ?? b}</p>
-                ))}
-                {!sourceOk && <p>Phương án hiện không còn được đề xuất.</p>}
+              )}
+              {blockers}
+              {!sourceOk && <p>Phương án hiện không còn được đề xuất.</p>}
+              <div className="ra-action">
+                <span>
+                  <b>{detail.session.title}</b> · {detail.session.hr_name} →{' '}
+                  {option.name}
+                </span>
                 <button
                   className="primary"
                   disabled={
@@ -599,11 +689,11 @@ export default function ResourceAllocation({
                 >
                   Xem &amp; xác nhận bàn giao →
                 </button>
-              </>
-            )
-          )}
-        </section>
-      </div>
+              </div>
+            </>
+          )
+        )}
+      </section>
       <dialog
         ref={dialog}
         aria-labelledby="ra-confirm-title"
@@ -612,40 +702,64 @@ export default function ResourceAllocation({
         }}
       >
         <h2 id="ra-confirm-title">Xác nhận bàn giao phiên</h2>
-        {detail && option && (
-          <>
-            <p>
-              {detail.session.title} · {detail.session.hr_name} → {option.name}
+        <div className="ra-modal-body">
+          {staleNotice}
+          {(snapshot.isError || (plan.isError && !staleNotice)) && (
+            <p role="alert">
+              Không thể kiểm tra dữ liệu. Hãy đóng và tải lại phương án.
             </p>
-            <ReviewWork review={option.review} />
-            <label>
-              <input
-                type="checkbox"
-                checked={reviewed === option.version}
-                disabled={conflict || !sourceOk || mutation.isPending}
-                onChange={(e) =>
-                  setReviewed(e.target.checked ? option.version : undefined)
-                }
-              />{' '}
-              Tôi đã rà soát công việc dở dang và đồng ý bàn giao.
-            </label>
-          </>
-        )}
-        {mutation.isError && (
-          <p role="alert">
-            {conflict
-              ? 'Dữ liệu đã thay đổi. Tải lại phương án và rà soát lại.'
-              : extractApiErrorMessage(
-                  mutation.error,
-                  'Không thể xác nhận bàn giao.',
-                )}{' '}
-            {conflict && (
-              <button onClick={() => void reloadPlan()}>
-                Tải lại phương án
-              </button>
-            )}
-          </p>
-        )}
+          )}
+          {valid && detail && option && selected && (
+            <>
+              {blockers}
+              <ReviewWork
+                review={option.review}
+                session={detail.session}
+                selected={selected}
+                asOf={data.as_of}
+              />
+              <label>
+                <input
+                  type="checkbox"
+                  checked={reviewed === option.version}
+                  disabled={
+                    conflict ||
+                    !sourceOk ||
+                    mutation.isPending ||
+                    plan.isFetching ||
+                    snapshot.isFetching
+                  }
+                  onChange={(e) =>
+                    setReviewed(e.target.checked ? option.version : undefined)
+                  }
+                />{' '}
+                Tôi đã rà soát công việc dở dang và đồng ý bàn giao.
+              </label>
+            </>
+          )}
+          {mutation.isError && !staleNotice && (
+            <div role="alert" className="ra-alert">
+              <KpiGlyph kind="clock" />
+              <div>
+                {conflict
+                  ? handoffChanged
+                  : extractApiErrorMessage(
+                      mutation.error,
+                      'Không thể xác nhận bàn giao.',
+                    )}
+                {conflict && (
+                  <button
+                    ref={reloadButton}
+                    disabled={plan.isFetching || snapshot.isFetching}
+                    onClick={() => void reloadPlan()}
+                  >
+                    Tải lại phương án
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
         <div className="actions">
           <button
             disabled={mutation.isPending}
@@ -657,12 +771,24 @@ export default function ResourceAllocation({
             className="primary"
             disabled={!allowConfirm || snapshot.isError || snapshot.isFetching}
             onClick={() => {
-              if (selection && option && allowConfirm)
+              if (
+                selection &&
+                option &&
+                detail &&
+                allowConfirm &&
+                selected &&
+                !submitting.current
+              ) {
+                submitting.current = true
                 mutation.mutate({
+                  before: data,
+                  proposal: selected,
                   sessionId: selection.sessionId,
                   hrId: option.id,
                   version: option.version,
+                  receipt: `Đã bàn giao phiên ${detail.session.title} từ ${detail.session.hr_name ?? data.staff.find((hr) => hr.id === detail.session.assigned_hr_id)?.fullname ?? 'HR bàn giao'} sang ${option.name}.`,
                 })
+              }
             }}
           >
             Xác nhận bàn giao

@@ -95,15 +95,17 @@ describe('Phase 2 data layer services & queryKeys', () => {
     getMock.mockResolvedValue({ data: { data: { ok: true } } })
     postMock.mockResolvedValue({ data: { accepted: true } })
 
-    expect(await processIntelligenceApi.getOperations()).toEqual({ ok: true })
+    await expect(processIntelligenceApi.getOperations()).rejects.toThrow(
+      /Dữ liệu điều phối/,
+    )
     expect(getMock).toHaveBeenCalledWith(
       'api/v1/process-intelligence/operations',
       { signal: undefined },
     )
 
-    expect(await processIntelligenceApi.getHandoffPlan('sess-1')).toEqual({
-      ok: true,
-    })
+    await expect(
+      processIntelligenceApi.getHandoffPlan('sess-1'),
+    ).rejects.toThrow(/Dữ liệu bàn giao/)
     expect(getMock).toHaveBeenCalledWith(
       'api/v1/process-intelligence/operations/sess-1/handoff',
       { signal: undefined },
