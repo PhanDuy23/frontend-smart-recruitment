@@ -12,14 +12,12 @@ import type {
 } from '@/domain/models/HmJd'
 import { formatOrBranchSkills } from '../skillOrGroupHelpers'
 import {
-  SCORING_WEIGHT_FIELDS,
   degreeLabels,
   employmentTypeLabels,
   formatExperienceRange,
   languageMinLevelLabels,
   languageRequirementTypeLabels,
   proficiencyLabels,
-  scoringWeightsToPercent,
   technicalFocusLabels,
   workModeLabels,
 } from '../constants'
@@ -134,7 +132,6 @@ export default function JdDocument({
   const education = draft.education ?? jd?.education
   const languages = draft.languages ?? jd?.languages ?? []
   const certifications = draft.certifications ?? jd?.certifications
-  const scoringWeights = draft.scoring_weights ?? jd?.scoring_weights
 
   const hasQualifications = Boolean(
     (education &&
@@ -199,40 +196,6 @@ export default function JdDocument({
           )}
         </dl>
 
-        {scoringWeights && (() => {
-          const weightsPercent = scoringWeightsToPercent(scoringWeights)
-          return (
-            <div className="my-4 rounded-xl border border-slate-200/80 dark:border-[#222E42] bg-slate-50/70 dark:bg-[#0E1522] px-4 py-3">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2">
-                Trọng số chấm điểm AI
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1.5">
-                {SCORING_WEIGHT_FIELDS.map(({ key, label }) => {
-                  const pct = weightsPercent[key]
-                  return (
-                    <div key={key} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-slate-600 dark:text-slate-300">
-                          {label}
-                        </span>
-                        <strong className="tabular-nums text-slate-900 dark:text-slate-100">
-                          {pct}%
-                        </strong>
-                      </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
-                        <div
-                          className="h-full rounded-full bg-teal-600 dark:bg-teal-400"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          )
-        })()}
-
         <section>
           <h2>1. Nhiệm vụ & trách nhiệm</h2>
           <Paragraphs value={draft.description} />
@@ -263,7 +226,7 @@ export default function JdDocument({
           {skillOrGroups.length > 0 && (
             <div className="mt-3 space-y-2">
               <p className="font-semibold text-xs uppercase tracking-wide opacity-75">
-                Nhóm kỹ năng OR (đạt một nhánh / nhóm)
+                Nhóm kỹ năng thay thế
               </p>
               <ul>
                 {skillOrGroups.map((group, idx) => (

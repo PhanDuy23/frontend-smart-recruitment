@@ -1,89 +1,25 @@
-﻿export const criteria = [
-  { key: 'sessions', label: 'Phiên đang phụ trách', color: '#3777c9' },
-  { key: 'waiting_cvs', label: 'CV đang chờ', color: '#8059c5' },
-  { key: 'sla_pressure', label: 'Phiên chịu áp lực SLA', color: '#b97114' },
-  { key: 'missing', label: 'Chỉ tiêu còn thiếu', color: '#0e8979' },
+﻿import type {
+  Session,
+  Workload,
+  Snapshot,
+} from '@/domain/models/RecruitmentAllocation'
+export type {
+  Session,
+  Workload,
+  HandoffPlan,
+  HandoffChoice,
+  WorkReview,
+  Snapshot,
+} from '@/domain/models/RecruitmentAllocation'
+
+export const criteria = [
+  { key: 'sessions', label: 'Phiên đang phụ trách' },
+  { key: 'waiting_cvs', label: 'CV chờ xử lý' },
+  { key: 'sla_pressure', label: 'Phiên chịu áp lực SLA' },
+  { key: 'missing', label: 'Nhân sự còn thiếu' },
 ] as const
 
 export type Criterion = (typeof criteria)[number]['key']
-
-export interface Workload {
-  sessions: number
-  queues: Record<string, number>
-  near: number
-  overdue: number
-  missing: number
-  unknown: number
-  unmatched: number
-  score: number | null
-}
-
-export interface Session {
-  id: string
-  title: string
-  intake_code: string
-  assigned_hr_id: string | null
-  hr_name: string | null
-  deadline: 'overdue' | 'urgent' | 'near' | null
-  sla_due_at: string | null
-  headcount: number
-  accepted: number
-  missing: number
-  needs_hr: boolean
-  allocation_recommended: boolean
-}
-
-export interface WorkReview {
-  interviews: number
-  offers: number
-  pending_mail: Record<string, number>
-}
-
-export interface HandoffChoice {
-  id: string
-  name: string
-  before: Workload
-  after: Workload
-  source_after_score: number | null
-  suggested: boolean
-  confirmable: boolean
-  blockers: string[]
-  improvement: number | null
-  spread_after: number | null
-  review: WorkReview
-}
-
-export interface Snapshot {
-  as_of: string
-  sessions: Session[]
-  alerts: Session[]
-  staff: Array<Workload & { id: string; fullname: string }>
-  allocation?: {
-    status: 'insufficient_data' | 'review_transfer' | 'keep_assignment'
-    weights: Record<Criterion, number>
-    spread_before: number | null
-    recommendations: Array<
-      HandoffChoice & {
-        session_id: string
-        source_hr_id: string
-        rank: number
-      }
-    >
-  }
-}
-
-export interface HandoffPlan {
-  session: Session
-  source: Workload | null
-  after_source: Workload | null
-  spread_before: number | null
-  recommendation:
-    | 'review_assignment'
-    | 'review_transfer'
-    | 'insufficient_data'
-    | 'keep_assignment'
-  choices: Array<HandoffChoice & { version: string }>
-}
 
 const formatNumber = new Intl.NumberFormat('vi-VN', {
   maximumFractionDigits: 2,
@@ -115,11 +51,44 @@ export function statusOf(error: unknown): number | undefined {
   return e.error?.status ?? e.response?.status ?? e.status
 }
 
-export function sessionReason(session: Session): string {
-  if (session.needs_hr) return 'Chưa có HR hợp lệ'
-  if (session.deadline === 'overdue') return 'Quá hạn tuyển đủ người'
-  if (session.deadline === 'urgent') return 'Còn tối đa 2 ngày'
-  if (session.deadline === 'near') return 'Gần hạn tuyển đủ người'
-  if (session.allocation_recommended) return 'Có phương án cải thiện workload'
-  return 'Phiên đang mở'
+export type Proposal = Snapshot['allocation']['recommendations'][number]
+
+export function queueCount(
+  session: Pick<Session, 'queues' | 'unknown' | 'unmatched'>,
+) {
+  if (session.unknown || session.unmatched) return null
+  return Object.values(session.queues).reduce((a, b) => a + b, 0)
+}
+
+// The API determines urgency. Only format elapsed time from the same snapshot.
+export function deadlineLabel(
+  session: Pick<Session, 'deadline' | 'sla_due_at' | 'missing'>,
+  asOf: string,
+) {
+  const { deadline, sla_due_at: due } = session
+  if (!deadline)
+    return !session.missing
+      ? 'Đã đủ chỉ tiêu'
+      : due
+        ? 'Chưa gần hạn'
+        : 'Chưa đặt SLA'
+  const label = { overdue: 'Quá hạn', urgent: 'Khẩn cấp', near: 'Gần hạn' }[
+    deadline
+  ]
+  if (!due) return label
+  const delta = Date.parse(due) - Date.parse(asOf)
+  if (!Number.isFinite(delta) || (deadline === 'overdue') !== delta < 0)
+    return label
+  if (!delta) return label + ' · Đến hạn'
+  const hours = Math.abs(delta) / 3600000
+  const remainder = Math.floor(hours % 24)
+  const time =
+    hours < 1
+      ? 'dưới 1 giờ'
+      : hours < 24
+        ? Math.floor(hours) + ' giờ'
+        : Math.floor(hours / 24) +
+          ' ngày' +
+          (remainder ? ` ${remainder} giờ` : '')
+  return deadline === 'overdue' ? label + ' ' + time : label + ' · Còn ' + time
 }

@@ -106,7 +106,7 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
       '',
   }
   const [form, setForm] = useState<HrManagerJdFormState>(initial)
-  const [tab, setTab] = useState<'form' | 'preview' | 'history'>(
+  const [tab, setTab] = useState<'form' | 'hm_info' | 'preview' | 'history'>(
     editable ? 'form' : 'preview',
   )
   const [historyPage, setHistoryPage] = useState(1)
@@ -550,7 +550,14 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                 className={tab === 'form' ? 'active' : ''}
                 onClick={() => setTab('form')}
               >
-                Thông tin tuyển dụng
+                1. Thông tin tuyển dụng
+              </button>
+              <button
+                type="button"
+                className={tab === 'hm_info' ? 'active' : ''}
+                onClick={() => setTab('hm_info')}
+              >
+                2. Thông tin từ Hiring Manager
               </button>
               <button
                 type="button"
@@ -566,6 +573,9 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
               >
                 Lịch sử xử lý
               </button>
+              <div className="ml-auto flex items-center shrink-0">
+                <ExportJdPdfButton jd={jd} />
+              </div>
             </div>
 
             {tab === 'preview' ? (
@@ -693,8 +703,18 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                   </>
                 )}
               </section>
+            ) : tab === 'hm_info' ? (
+              <div className="jd-editor-grid">
+                <HrManagerJdSummaryCard
+                  jd={jd}
+                  minExp={minExp}
+                  maxExp={maxExp}
+                  mustHaveSkills={mustHaveSkills}
+                  niceToHaveSkills={niceToHaveSkills}
+                />
+              </div>
             ) : (
-              <div className="jd-editor-grid hrm-editor-grid">
+              <div className="jd-editor-grid">
                 <HrManagerJdCompletionForm
                   form={form}
                   editable={editable}
@@ -706,125 +726,95 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                   workLocation={workLocation}
                   onChangeField={set}
                 />
-
-                <HrManagerJdSummaryCard
-                  jd={jd}
-                  minExp={minExp}
-                  maxExp={maxExp}
-                  mustHaveSkills={mustHaveSkills}
-                  niceToHaveSkills={niceToHaveSkills}
-                />
               </div>
             )}
           </div>
 
-          <footer className="jd-dialog-footer">
-            <div className="hrm-footer-left">
-              <ExportJdPdfButton jd={jd} />
-              {canReject && (
-                <>
+          {(canReject || editable || canApprove || (!isRejected && !isRequestedChanges)) && (
+            <footer className="jd-dialog-footer">
+              <div className="hrm-footer-left">
+                {canReject && (
+                  <>
+                    <button
+                      type="button"
+                      className="ws-button secondary"
+                      disabled={busy}
+                      onClick={() => {
+                        setRejectMode('REQUESTED_CHANGES')
+                        setRejecting(true)
+                        setRejectReason('')
+                      }}
+                    >
+                      Yêu cầu chỉnh sửa
+                    </button>
+                    <button
+                      type="button"
+                      className="jd-delete-button"
+                      disabled={busy}
+                      onClick={() => {
+                        setRejectMode('REJECTED')
+                        setRejecting(true)
+                        setRejectReason('')
+                      }}
+                    >
+                      ✕ Từ chối JD
+                    </button>
+                  </>
+                )}
+              </div>
+              <div>
+                {editable && (
+                  <button
+                    type="submit"
+                    className="ws-button secondary"
+                    disabled={busy || (!dirty && !ready)}
+                  >
+                    {save.isPending ? 'Đang lưu...' : 'Lưu thông tin'}
+                  </button>
+                )}
+                {canApprove && (
                   <button
                     type="button"
                     className="ws-button secondary"
                     disabled={busy}
-                    onClick={() => {
-                      setRejectMode('REQUESTED_CHANGES')
-                      setRejecting(true)
-                      setRejectReason('')
-                    }}
+                    onClick={() => approve.mutate()}
                   >
-                    Yêu cầu chỉnh sửa
+                    {approve.isPending ? 'Đang duyệt...' : '✓ Phê duyệt JD'}
                   </button>
-                  <button
-                    type="button"
-                    className="jd-delete-button"
-                    disabled={busy}
-                    onClick={() => {
-                      setRejectMode('REJECTED')
-                      setRejecting(true)
-                      setRejectReason('')
-                    }}
-                  >
-                    ✕ Từ chối JD
-                  </button>
-                </>
-              )}
-            </div>
-            <span>
-              {isRejected
-                ? 'Yêu cầu JD đã bị từ chối'
-                : isRequestedChanges
-                  ? 'Đang chờ Hiring Manager chỉnh sửa lại'
-                  : dirty
-                    ? 'Có thay đổi chưa lưu'
-                    : isApproved
-                      ? 'JD đã phê duyệt — Sẵn sàng đăng phiên tuyển dụng'
-                      : ready
-                        ? 'Đã đủ thông tin bắt buộc — Sẵn sàng phê duyệt / đăng phiên'
-                        : editable
-                          ? 'Điền đủ các mục * để duyệt và đăng phiên'
-                          : 'JD đã hoàn thiện'}
-            </span>
-            <div>
-              <button
-                type="button"
-                className="ws-button secondary"
-                disabled={busy}
-                onClick={close}
-              >
-                Đóng
-              </button>
-              {editable && (
-                <button
-                  type="submit"
-                  className="ws-button secondary"
-                  disabled={busy || (!dirty && !ready) || tab !== 'form'}
-                >
-                  {save.isPending ? 'Đang lưu...' : 'Lưu thông tin'}
-                </button>
-              )}
-              {canApprove && (
-                <button
-                  type="button"
-                  className="ws-button secondary"
-                  disabled={busy}
-                  onClick={() => approve.mutate()}
-                >
-                  {approve.isPending ? 'Đang duyệt...' : '✓ Phê duyệt JD'}
-                </button>
-              )}
-              {!isRejected && !isRequestedChanges && (
-                <>
-                  <select
-                    aria-label="Phân công HR"
-                    className="hrm-assign-hr-select"
-                    value={assignedHrId}
-                    disabled={busy}
-                    onChange={(e) => setAssignedHrId(e.target.value)}
-                  >
-                    <option value="">Phân công HR...</option>
-                    {hrsList.map((hr) => (
-                      <option key={hr.id} value={hr.id}>
-                        {hr.fullname}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    className="ws-button hrm-publish-btn"
-                    disabled={busy}
-                    onClick={handlePublish}
-                  >
-                    {publishSession.isPending
-                      ? isApproved
-                        ? 'Đang đăng phiên...'
-                        : 'Đang duyệt & đăng phiên...'
-                      : 'Đăng phiên ↗'}
-                  </button>
-                </>
-              )}
-            </div>
-          </footer>
+                )}
+                {!isRejected && !isRequestedChanges && (
+                  <>
+                    <select
+                      aria-label="Phân công HR"
+                      className="hrm-assign-hr-select"
+                      value={assignedHrId}
+                      disabled={busy}
+                      onChange={(e) => setAssignedHrId(e.target.value)}
+                    >
+                      <option value="">Phân công HR...</option>
+                      {hrsList.map((hr) => (
+                        <option key={hr.id} value={hr.id}>
+                          {hr.fullname}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="ws-button hrm-publish-btn"
+                      disabled={busy}
+                      onClick={handlePublish}
+                    >
+                      {publishSession.isPending
+                        ? isApproved
+                          ? 'Đang đăng phiên...'
+                          : 'Đang duyệt & đăng phiên...'
+                        : 'Đăng phiên ↗'}
+                    </button>
+                  </>
+                )}
+              </div>
+            </footer>
+          )}
         </form>
       </section>
 

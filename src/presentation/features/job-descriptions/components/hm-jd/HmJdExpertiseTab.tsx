@@ -146,9 +146,6 @@ export function HmJdExpertiseTab({
                 Kỹ năng bắt buộc (Must-have){' '}
                 <em className="text-rose-500 not-italic">*</em>
               </span>
-              <span className="text-[11px] text-slate-400">
-                {form.must_have_skills.length}/100
-              </span>
             </div>
 
             {editable && (
@@ -264,16 +261,18 @@ export function HmJdExpertiseTab({
             )}
           </div>
 
-          <SkillOrGroupsPanel groups={form.skill_or_groups} />
+          <SkillOrGroupsPanel
+            groups={form.skill_or_groups}
+            editable={editable}
+            busy={busy}
+            onChange={(nextGroups) => updateField('skill_or_groups', nextGroups)}
+          />
 
           {/* Nice-to-have skills */}
           <div className="space-y-2 mb-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                 Kỹ năng ưu tiên / lợi thế (Nice-to-have)
-              </span>
-              <span className="text-[11px] text-slate-400">
-                {form.nice_to_have_skills.length}/100
               </span>
             </div>
 
