@@ -138,11 +138,16 @@ export function CvExperienceTab({
 
 export function CvEducationTab({
   educations,
+  variant = 'page',
 }: {
   educations: NonNullable<CVDetail['educations']>
+  variant?: 'page' | 'embedded'
 }) {
+  const rootClass =
+    variant === 'embedded' ? 'space-y-3' : 'mx-auto max-w-4xl space-y-4'
+
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
+    <div className={rootClass}>
       {educations.length ? (
         educations.map((edu) => {
           const gpa = toNumber(edu.gpa)
@@ -182,6 +187,10 @@ export function CvEducationTab({
             </Card>
           )
         })
+      ) : variant === 'embedded' ? (
+        <p className="text-xs italic text-slate-400 dark:text-slate-500">
+          Chưa có dữ liệu học vấn.
+        </p>
       ) : (
         <Empty>Chưa có dữ liệu học vấn.</Empty>
       )}

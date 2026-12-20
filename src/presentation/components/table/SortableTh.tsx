@@ -9,6 +9,8 @@ export interface SortableThProps {
   align?: 'left' | 'center' | 'right'
   className?: string
   style?: React.CSSProperties
+  /** Use recruitment-session table header styles (`.rs-data-table th`) */
+  tableStyle?: 'default' | 'rs'
 }
 
 export function SortableTh({
@@ -20,10 +22,14 @@ export function SortableTh({
   align = 'left',
   className = '',
   style,
+  tableStyle = 'default',
 }: SortableThProps) {
   const isSortable = Boolean(field && onSort)
   const isActive = isSortable && field === currentSortField
-
+  const useRs = tableStyle === 'rs'
+  const thBase = useRs
+    ? `rs-sortable-th ${isSortable ? 'rs-sortable-th--sortable' : ''} ${align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'}`
+    : ''
   const alignClass =
     align === 'right'
       ? 'text-right justify-end'
@@ -35,8 +41,11 @@ export function SortableTh({
     return (
       <th
         style={style}
-        className={`px-4 py-3.5 text-[12px] font-bold text-slate-900 dark:text-white tracking-wider ${align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'
-          } ${className}`}
+        className={
+          useRs
+            ? `${thBase} ${className}`
+            : `px-4 py-3.5 text-[12px] font-bold text-slate-900 dark:text-white tracking-wider ${align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'} ${className}`
+        }
       >
         {children}
       </th>
@@ -47,8 +56,11 @@ export function SortableTh({
     <th
       style={style}
       onClick={() => field && onSort && onSort(field)}
-      className={`group/th px-4 py-3.5 text-[12px] font-bold text-slate-900 dark:text-white tracking-wider cursor-pointer select-none transition hover:text-emerald-600 dark:hover:text-emerald-400 ${align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'
-        } ${className}`}
+      className={
+        useRs
+          ? `group/th ${thBase} ${className}`
+          : `group/th px-4 py-3.5 text-[12px] font-bold text-slate-900 dark:text-white tracking-wider cursor-pointer select-none transition hover:text-emerald-600 dark:hover:text-emerald-400 ${align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'} ${className}`
+      }
     >
       <div className={`inline-flex items-center gap-1.5 ${alignClass}`}>
         <span>{children}</span>

@@ -1,11 +1,17 @@
 import type { ReactNode } from 'react'
 import {
+  SKILL_TYPES,
   SKILL_TYPE_LABELS,
   type DepthEvaluation,
+  type ProvenSkill,
   type SkillDetail,
   type SkillType,
 } from '@/domain/models/CV'
-import { formatMonth, formatMonthsDuration, toNumber } from '../../cvHelpers'
+import {
+  formatMonth,
+  formatMonthsDuration,
+  toNumber,
+} from '../../cvHelpers'
 
 export const Card = ({
   children,
@@ -125,6 +131,162 @@ export const Icon = ({ d }: { d: string }) => (
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={d} />
   </svg>
 )
+
+const skillTableShell =
+  'overflow-x-auto rounded-xl border border-slate-100 dark:border-[#222E42]'
+
+const skillTableHeadCell =
+  'px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400'
+
+const skillTableBodyCell =
+  'px-3 py-2.5 align-middle text-xs text-slate-700 dark:text-slate-200'
+
+function sortSkillsByName(skills: SkillDetail[]) {
+  return [...skills].sort((a, b) =>
+    (a.name || '').localeCompare(b.name || '', 'vi', { sensitivity: 'base' }),
+  )
+}
+
+function normalizeSkillGroupKey(skill: SkillDetail): SkillType {
+  const raw = (skill.skill_type || 'other').trim().toLowerCase()
+  if ((SKILL_TYPES as readonly string[]).includes(raw)) {
+    return raw as SkillType
+  }
+  return 'other'
+}
+
+function groupSkillsByCategory(skills: SkillDetail[]) {
+  const map = new Map<SkillType, SkillDetail[]>()
+  for (const skill of skills) {
+    const key = normalizeSkillGroupKey(skill)
+    const list = map.get(key) ?? []
+    list.push(skill)
+    map.set(key, list)
+  }
+  return SKILL_TYPES.filter((key) => map.has(key)).map((key) => ({
+    key,
+    label: SKILL_TYPE_LABELS[key],
+    skills: sortSkillsByName(map.get(key)!),
+  }))
+}
+
+/** Skills table: cột Nhóm + danh sách kỹ năng trong nhóm. */
+export function CvSkillsGroupedTable({ skills }: { skills: SkillDetail[] }) {
+  const groups = groupSkillsByCategory(skills)
+  return (
+    <div className={skillTableShell}>
+      <table className="cv-skill-table w-full min-w-[280px] border-collapse">
+        <thead>
+          <tr className="border-b border-slate-100 bg-slate-50/90 text-left dark:border-[#222E42] dark:bg-[#101725]">
+            <th className={`${skillTableHeadCell} w-[108px] text-left sm:w-[124px]`}>
+              Nhóm
+            </th>
+            <th className={`${skillTableHeadCell} text-left`}>Kỹ năng</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100 dark:divide-[#222E42]">
+          {groups.map(({ key, label, skills: groupSkills }) => (
+            <tr key={key} className="bg-white dark:bg-[#131926]">
+              <td
+                className={`${skillTableBodyCell} align-top font-bold text-slate-700 dark:text-slate-200`}
+              >
+                {label}
+              </td>
+              <td className={`${skillTableBodyCell} align-top`}>
+                <ul className="flex flex-wrap gap-1.5">
+                  {groupSkills.map((skill) => {
+                    const tooltipParts = [
+                      skill.description || null,
+                      skill.canonical ? `canonical: ${skill.canonical}` : null,
+                    ].filter(Boolean)
+                    return (
+                      <li key={skill.cv_skill_id}>
+                        <span
+                          title={
+                            tooltipParts.length
+                              ? tooltipParts.join(' · ')
+                              : undefined
+                          }
+                          className="inline-flex items-center rounded-lg border border-slate-200/90 bg-slate-50/90 px-2.5 py-1 text-xs font-semibold text-slate-800 dark:border-[#222E42] dark:bg-[#101725] dark:text-slate-100"
+                        >
+                          {skill.name}
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+/** Skills backed by work / project evidence — fixed column grid. */
+export function CvProvenSkillsTable({ items }: { items: ProvenSkill[] }) {
+  const rows = [...items].sort((a, b) =>
+    a.canonical.localeCompare(b.canonical, 'vi', { sensitivity: 'base' }),
+  )
+  return (
+    <div className={skillTableShell}>
+      <table className="cv-proven-skill-table w-full min-w-[320px] border-collapse">
+        <thead>
+          <tr className="border-b border-slate-100 bg-teal-50/60 text-left dark:border-[#222E42] dark:bg-teal-950/25">
+            <th className={`${skillTableHeadCell} text-left text-teal-800 dark:text-teal-200`}>
+              Kỹ năng
+            </th>
+            <th
+              className={`${skillTableHeadCell} w-[100px] text-right text-teal-800 dark:text-teal-200`}
+            >
+              Thời lượng
+            </th>
+            <th
+              className={`${skillTableHeadCell} w-[72px] text-center text-teal-800 dark:text-teal-200`}
+            >
+              Công ty
+            </th>
+            <th
+              className={`${skillTableHeadCell} w-[64px] text-center text-teal-800 dark:text-teal-200`}
+            >
+              Dự án
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100 dark:divide-[#222E42]">
+          {rows.map((ps) => {
+            const dur = formatMonthsDuration(ps.total_months_used) || '—'
+            return (
+              <tr key={ps.canonical} className="bg-white dark:bg-[#131926]">
+                <td
+                  className={`${skillTableBodyCell} font-semibold text-teal-900 dark:text-teal-100`}
+                >
+                  {ps.canonical}
+                </td>
+                <td
+                  className={`${skillTableBodyCell} text-right tabular-nums font-semibold text-teal-800 dark:text-teal-200`}
+                >
+                  {dur}
+                </td>
+                <td
+                  className={`${skillTableBodyCell} text-center tabular-nums text-slate-600 dark:text-slate-300`}
+                >
+                  {ps.work_exp_count > 0 ? ps.work_exp_count : '—'}
+                </td>
+                <td
+                  className={`${skillTableBodyCell} text-center tabular-nums text-slate-600 dark:text-slate-300`}
+                >
+                  {ps.project_count > 0 ? ps.project_count : '—'}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
 
 export const SkillPill = ({ skill }: { skill: SkillDetail }) => {
   const years = toNumber(skill.years_of_experience)

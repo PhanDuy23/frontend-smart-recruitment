@@ -546,6 +546,7 @@ export default function RecruitmentSessionsPage({
             filteredSessions={filteredSessions}
             isHrManager={isHrManager}
             onOpenSessionCvs={handleOpenSessionCvs}
+            onOpenSessionDetail={setDetailModalSession}
             onCloseSession={handleCloseSession}
           />
         </section>
@@ -557,20 +558,25 @@ export default function RecruitmentSessionsPage({
           <SessionDetailBanner
             activeSession={activeSession}
             onOpenJdModal={handleOpenJdModal}
+            onOpenSessionDetail={setDetailModalSession}
             onBackToSessions={handleBackToSessions}
             onUploadCv={() => setUploadCvModalOpen(true)}
             disableUploadCv={isHiringManager}
           />
 
           <CVFilterBar
+            variant="session"
             value={cvFilters}
             onChange={handleCvFiltersChange}
             onRefresh={() => refetchSessionCvs()}
             isFetching={isFetchingCvs}
+            listTotal={totalCvs}
+            sessionTotalCvCount={activeSession.total_cv_count}
+            showSessionPendingPill={false}
           />
 
           {isCvFilterError && (
-            <div className="flex items-center justify-between rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/40 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-300">
+            <div className="rs-inline-alert rs-inline-alert--error">
               <span>
                 ⚠️ Lỗi khi lọc hồ sơ ứng tuyển:{' '}
                 {extractApiErrorMessage(cvFilterError, 'Không thể tải dữ liệu')}
@@ -650,6 +656,7 @@ export default function RecruitmentSessionsPage({
 
       <CVDetailModal
         cv={selectedCv}
+        session={activeSessionId ? activeSession : null}
         isOpen={Boolean(selectedCv)}
         statusStage="screening"
         onClose={() => setSelectedCv(null)}

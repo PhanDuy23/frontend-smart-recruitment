@@ -1,3 +1,16 @@
+/** User-facing intake code; avoids raw placeholders like `no-code`. */
+export function formatIntakeCodeDisplay(code?: string | null): string {
+  const trimmed = code?.trim()
+  if (!trimmed || trimmed === 'no-code') return 'Chưa có mã'
+  return `#${trimmed}`
+}
+
+export function formatIntakeEmailTag(code?: string | null): string {
+  const trimmed = code?.trim()
+  if (!trimmed || trimmed === 'no-code') return 'ma-tiep-nhan'
+  return trimmed
+}
+
 export function formatDate(dStr?: string | null): string {
   if (!dStr) return '--'
   const d = new Date(dStr)

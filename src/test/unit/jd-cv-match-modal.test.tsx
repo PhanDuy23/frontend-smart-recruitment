@@ -126,7 +126,6 @@ it('renders standalone JD-CV comparison window with 4 vector pairs and actions',
     ).length,
   ).toBe(2)
 
-  // Toggle highlighting off and back on
   const toggleBtn = screen.getByRole('button', { name: 'Bôi màu trùng khớp' })
   fireEvent.click(toggleBtn)
   expect(document.querySelectorAll('mark').length).toBe(0)

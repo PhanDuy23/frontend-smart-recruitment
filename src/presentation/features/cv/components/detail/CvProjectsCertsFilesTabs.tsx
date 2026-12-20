@@ -1,12 +1,9 @@
-import { toast } from 'sonner'
+import { useEffect, useMemo, useState } from 'react'
+import { CVFileViewerPanel } from '../CVFileViewerPanel'
 import type { CVDetail } from '@/domain/models/CV'
 import {
   CREDIBILITY_TIER_LABELS,
-  PROCESSING_STATUS_LABELS,
-  PROCESSING_STYLES,
   formatDate,
-  formatDateTime,
-  formatFileSize,
   formatMonthsDuration,
   labelOf,
   resolveCvFileUrl,
@@ -146,11 +143,18 @@ export function CvProjectsTab({
 
 export function CvCertificatesTab({
   certificates,
+  variant = 'page',
 }: {
   certificates: NonNullable<CVDetail['certificates']>
+  variant?: 'page' | 'embedded'
 }) {
+  const rootClass =
+    variant === 'embedded'
+      ? 'grid grid-cols-1 gap-3 sm:grid-cols-2'
+      : 'mx-auto grid max-w-5xl grid-cols-1 gap-4 md:grid-cols-2'
+
   return (
-    <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 md:grid-cols-2">
+    <div className={rootClass}>
       {certificates.length ? (
         certificates.map((c) => {
           const expired = c.expiration_date
@@ -229,6 +233,10 @@ export function CvCertificatesTab({
             </Card>
           )
         })
+      ) : variant === 'embedded' ? (
+        <p className="text-xs italic text-slate-400 dark:text-slate-500 sm:col-span-2">
+          Chưa có thông tin chứng chỉ.
+        </p>
       ) : (
         <div className="md:col-span-2">
           <Empty>Chưa có thông tin chứng chỉ.</Empty>
@@ -241,149 +249,75 @@ export function CvCertificatesTab({
 export function CvFilesTab({
   cvId,
   files,
-  onPreviewFile,
-  onDownloadFile,
 }: {
   cvId: string
   files: NonNullable<CVDetail['files']>
-  onPreviewFile: (file: {
-    name: string
-    url: string
-    size?: number
-    cvId: string
-  }) => void
-  onDownloadFile: (cvId: string) => Promise<Blob>
 }) {
+  const [selectedFileId, setSelectedFileId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!files.length) {
+      setSelectedFileId(null)
+      return
+    }
+    const primary = files.find((f) => f.is_primary) ?? files[0]
+    setSelectedFileId((prev) =>
+      prev && files.some((f) => f.id === prev) ? prev : primary.id,
+    )
+  }, [files, cvId])
+
+  const selectedFile = useMemo(
+    () => files.find((f) => f.id === selectedFileId) ?? null,
+    [files, selectedFileId],
+  )
+
+  const selectedFileUrl = selectedFile
+    ? resolveCvFileUrl(selectedFile.file_path, cvId)
+    : ''
+
   return (
-    <div className="mx-auto max-w-4xl space-y-3">
+    <div className="flex h-full min-h-0 flex-col gap-3">
       {files.length ? (
-        files.map((f) => {
-          const fileUrl = resolveCvFileUrl(f.file_path, cvId)
-          return (
-            <div
-              key={f.id}
-              onClick={() =>
-                onPreviewFile({
-                  name: f.file_name,
-                  url: fileUrl,
-                  size: f.file_size,
-                  cvId,
-                })
-              }
-              className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#131926] p-4 shadow-xs hover:border-emerald-500 dark:hover:border-emerald-500 transition cursor-pointer"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-950/40 text-[11px] font-bold uppercase text-rose-600 dark:text-rose-400 ring-1 ring-rose-200/50 dark:ring-rose-800/40 group-hover:bg-rose-100 dark:group-hover:bg-rose-900/60 transition">
-                  {f.file_type || 'PDF'}
-                </span>
-                <div className="min-w-0">
-                  <p className="flex items-center gap-2 truncate text-sm font-semibold text-slate-900 dark:text-slate-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition">
-                    {f.file_name}
-                    {f.is_primary && (
-                      <span className="rounded-full bg-amber-100 dark:bg-amber-950/50 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+        <>
+          {files.length > 1 ? (
+            <div className="flex shrink-0 flex-wrap gap-2">
+              {files.map((f) => {
+                const isActive = f.id === selectedFileId
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setSelectedFileId(f.id)}
+                    className={`inline-flex max-w-full items-center gap-1.5 rounded-xl border px-3 py-1.5 text-left text-xs font-semibold transition cursor-pointer ${
+                      isActive
+                        ? 'border-emerald-500 bg-emerald-50 text-emerald-800 ring-1 ring-emerald-500/30 dark:border-emerald-500 dark:bg-emerald-950/40 dark:text-emerald-200'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-[#2E3C54] dark:bg-[#131926] dark:text-slate-200 dark:hover:border-[#3D4F6C]'
+                    }`}
+                    title={f.file_name}
+                  >
+                    <span className="truncate">{f.file_name}</span>
+                    {f.is_primary ? (
+                      <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                         Chính
                       </span>
-                    )}
-                  </p>
-                  <p
-                    className="truncate text-[11px] text-slate-400 dark:text-slate-500"
-                    title={f.file_path}
-                  >
-                    {[
-                      formatFileSize(f.file_size),
-                      formatDateTime(f.created_at),
-                      f.file_path,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                </div>
-              </div>
-
-              <div
-                className="flex items-center gap-2 shrink-0 self-end sm:self-auto"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <span
-                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${PROCESSING_STYLES[f.processing_status] ?? 'border-slate-200 dark:border-[#2E3C54] bg-slate-50 dark:bg-[#1E293B] text-slate-600 dark:text-slate-300'}`}
-                >
-                  {labelOf(PROCESSING_STATUS_LABELS, f.processing_status)}
-                </span>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    onPreviewFile({
-                      name: f.file_name,
-                      url: fileUrl,
-                      size: f.file_size,
-                      cvId,
-                    })
-                  }
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-[#2E3C54] bg-slate-50 dark:bg-[#1C2638] px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:border-emerald-300 dark:hover:border-emerald-600 hover:text-emerald-700 dark:hover:text-emerald-300 transition cursor-pointer"
-                  title="Xem trước tệp này"
-                >
-                  <svg
-                    className="h-3.5 w-3.5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    strokeWidth={2}
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"
-                    />
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                    />
-                  </svg>
-                  Xem
-                </button>
-
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      toast.info('Đang tải tệp...')
-                      const blob = await onDownloadFile(cvId)
-                      const blobUrl = URL.createObjectURL(blob)
-                      const a = document.createElement('a')
-                      a.href = blobUrl
-                      a.download = f.file_name || 'cv-document'
-                      document.body.appendChild(a)
-                      a.click()
-                      document.body.removeChild(a)
-                      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000)
-                      toast.success('Tải tệp thành công!')
-                    } catch {
-                      toast.error('Không thể tải tệp CV từ máy chủ.')
-                    }
-                  }}
-                  className="inline-flex items-center rounded-lg border border-slate-200 dark:border-[#2E3C54] bg-white dark:bg-[#1C2638] p-1 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-[#253248] hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
-                  title="Tải tệp này về máy"
-                >
-                  <svg
-                    className="h-4 w-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    strokeWidth={2}
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"
-                    />
-                  </svg>
-                </button>
-              </div>
+                    ) : null}
+                  </button>
+                )
+              })}
             </div>
-          )
-        })
+          ) : null}
+
+          {selectedFile ? (
+            <CVFileViewerPanel
+              active
+              cvId={cvId}
+              fileName={selectedFile.file_name}
+              fileUrl={selectedFileUrl}
+              fileSize={selectedFile.file_size}
+              className="min-h-0 flex-1"
+            />
+          ) : null}
+        </>
       ) : (
         <Empty>Không có file đính kèm.</Empty>
       )}

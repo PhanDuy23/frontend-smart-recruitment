@@ -15,7 +15,7 @@ import {
   invalidateCvListCaches,
 } from '@/presentation/features/cv/cvQueryCache'
 import {
-  DEFAULT_FILTER_STATE,
+  SESSION_CV_DEFAULT_FILTER_STATE,
   buildFilterRequest,
   expandSelectedStatuses,
   type CVFilterFormState,
@@ -31,8 +31,9 @@ export function useSessionCvList({
   const queryClient = useQueryClient()
   const { cvRepository } = useRepository()
 
-  const [cvFilters, setCvFilters] =
-    useState<CVFilterFormState>(DEFAULT_FILTER_STATE)
+  const [cvFilters, setCvFilters] = useState<CVFilterFormState>(
+    SESSION_CV_DEFAULT_FILTER_STATE,
+  )
   const [cvPage, setCvPage] = useState(1)
   const [cvPageSize, setCvPageSize] = useState(10)
 
@@ -72,24 +73,24 @@ export function useSessionCvList({
   }, [cvFilterResponse])
 
   const basicCvIds = useMemo(() => basicCvs.map((cv) => cv.id), [basicCvs])
+  const basicCvIdsKey = useMemo(() => basicCvIds.join('\0'), [basicCvIds])
   const totalCvs = cvFilterResponse?.pagination?.total ?? 0
 
-  const phase2HydrateRequest: CVFilterRequest = useMemo(
-    () => ({
+  const phase2HydrateRequest: CVFilterRequest = useMemo(() => {
+    const ids =
+      basicCvIdsKey.length > 0 ? basicCvIdsKey.split('\0') : ([] as string[])
+    return {
       recruitment_session_id: activeSessionId ?? undefined,
       page: 1,
-      page_size: Math.max(basicCvIds.length, 1),
+      page_size: Math.max(ids.length, 1),
       expand: 'full',
-      cv: basicCvIds.length > 0 ? { ids: basicCvIds } : undefined,
-    }),
-    [activeSessionId, basicCvIds],
-  )
+      cv: ids.length > 0 ? { ids } : undefined,
+    }
+  }, [activeSessionId, basicCvIdsKey])
 
   const { data: hydratedResponse, refetch: refetchHydratedCvs } =
     cvRepository.filter(phase2HydrateRequest, {
-      enabled: Boolean(
-        activeSessionId && basicCvIds.length > 0 && !isFetchingCvs,
-      ),
+      enabled: Boolean(activeSessionId && basicCvIdsKey.length > 0 && !isFetchingCvs),
       retry: 0,
       staleTime: CV_LIST_STALE_TIME,
       gcTime: CV_LIST_GC_TIME,
@@ -107,6 +108,8 @@ export function useSessionCvList({
       if (!full) return basic
       return {
         ...full,
+        // List summary comes from phase-1 filter (`expand: basic`), not full hydration.
+        summary: basic.summary,
         jd_match: full.jd_match ?? basic.jd_match ?? null,
         final_score: full.final_score ?? basic.final_score ?? null,
         _hydratedFull: true,
@@ -314,7 +317,7 @@ export function useSessionCvList({
   }, [])
 
   const resetCvFilters = useCallback(() => {
-    setCvFilters(DEFAULT_FILTER_STATE)
+    setCvFilters(SESSION_CV_DEFAULT_FILTER_STATE)
     setCvPage(1)
   }, [])
 

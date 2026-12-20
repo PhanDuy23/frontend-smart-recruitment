@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { createPortal } from 'react-dom'
 import {
   getCvLevelLabel,
@@ -8,22 +15,23 @@ import {
   type CvStatus,
 } from '@/domain/models/CV'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
-import { STATUS_LABELS, resolveCvPositionLabel } from '../cvHelpers'
-import CVFileViewerModal from './CVFileViewerModal'
+import {
+  STATUS_LABELS,
+  getDisplayCvScore,
+  resolveCvPositionLabel,
+  shouldShowCvInterviewEvaluation,
+} from '../cvHelpers'
+import { formatIntakeCodeDisplay } from '@/presentation/features/recruitment-sessions/helpers'
+import { getPipelineToneClass } from '@/presentation/features/recruitment-sessions/components/sessionCvBadges'
+import { MenuSelect } from '@/presentation/features/cv/components/filter/CvFilterPrimitives'
 import { EditCandidateModal } from './EditCandidateModal'
 import { EditCvModal } from './EditCvModal'
 import { CvOcrReviewModal } from './CvOcrReviewModal'
 import { ExtLink, Icon } from './detail/CvDetailPrimitives'
 import { CvOverviewTab } from './detail/CvOverviewTab'
-import {
-  CvEducationTab,
-  CvExperienceTab,
-} from './detail/CvExperienceEducationTabs'
-import {
-  CvCertificatesTab,
-  CvFilesTab,
-  CvProjectsTab,
-} from './detail/CvProjectsCertsFilesTabs'
+import { CvScoringTab } from './detail/CvScoringTab'
+import { CvExperienceTab } from './detail/CvExperienceEducationTabs'
+import { CvFilesTab, CvProjectsTab } from './detail/CvProjectsCertsFilesTabs'
 import { useRepository } from '@/di/RepositoriesProvider'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import {
@@ -52,20 +60,10 @@ interface CVDetailModalProps {
 
 type TabKey =
   | 'overview'
+  | 'scoring'
   | 'experience'
-  | 'education'
   | 'projects'
-  | 'certificates'
   | 'files'
-
-const TAB_ORDER: TabKey[] = [
-  'overview',
-  'experience',
-  'education',
-  'projects',
-  'certificates',
-  'files',
-]
 
 // ── Component ────────────────────────────────────────────────────────────────
 export default function CVDetailModal({
@@ -104,21 +102,30 @@ export default function CVDetailModal({
     currentCv?.interview_schedule && (canEditEvaluation ?? isInterviewerRole),
   )
   const [activeTab, setActiveTab] = useState<TabKey>('overview')
+  const showScoringTab = Boolean(
+    currentCv &&
+      (session ||
+        getDisplayCvScore(currentCv) !== null ||
+        currentCv.score),
+  )
+  const visibleTabOrder = useMemo<TabKey[]>(() => {
+    const keys: TabKey[] = ['overview']
+    if (showScoringTab) keys.push('scoring')
+    keys.push('experience', 'projects', 'files')
+    return keys
+  }, [showScoringTab])
   const paneRefs = useRef<(HTMLDivElement | null)[]>([])
   const isTransitioningRef = useRef(false)
-  const overscrollDeltaRef = useRef(0)
-  const overscrollResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const touchStartYRef = useRef<number | null>(null)
-  const touchStartXRef = useRef<number | null>(null)
+  const cvDetailStatusAnchorRef = useRef<HTMLDivElement>(null)
 
   const switchTab = useCallback(
     (targetTab: TabKey) => {
       if (isTransitioningRef.current || targetTab === activeTab) return
 
-      const targetIdx = TAB_ORDER.indexOf(targetTab)
+      const targetIdx = visibleTabOrder.indexOf(targetTab)
+      if (targetIdx < 0) return
 
       isTransitioningRef.current = true
-      overscrollDeltaRef.current = 0
       setActiveTab(targetTab)
 
       const targetPane = paneRefs.current[targetIdx]
@@ -141,109 +148,29 @@ export default function CVDetailModal({
         isTransitioningRef.current = false
       }, 450)
     },
-    [activeTab],
+    [activeTab, visibleTabOrder],
   )
 
-  const handleNextTab = useCallback(() => {
-    const currentIndex = TAB_ORDER.indexOf(activeTab)
-    if (currentIndex < TAB_ORDER.length - 1) {
-      switchTab(TAB_ORDER[currentIndex + 1])
-    }
-  }, [activeTab, switchTab])
+  const handleScoringHydrated = useCallback((fresh: CVDetail) => {
+    setCurrentCv((prev) =>
+      prev
+        ? {
+            ...prev,
+            score: fresh.score ?? prev.score,
+            final_score: fresh.final_score ?? prev.final_score,
+            _hydratedFull: fresh._hydratedFull ?? prev._hydratedFull,
+          }
+        : fresh,
+    )
+  }, [])
 
-  const handlePrevTab = useCallback(() => {
-    const currentIndex = TAB_ORDER.indexOf(activeTab)
-    if (currentIndex > 0) {
-      switchTab(TAB_ORDER[currentIndex - 1])
-    }
-  }, [activeTab, switchTab])
-
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (isTransitioningRef.current) return
-
-    const el = e.currentTarget
-    const isAtBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= 10
-    const isAtTop = el.scrollTop <= 5
-
-    if (e.deltaY > 0 && isAtBottom) {
-      overscrollDeltaRef.current += e.deltaY
-      if (overscrollResetTimerRef.current) {
-        clearTimeout(overscrollResetTimerRef.current)
-      }
-      overscrollResetTimerRef.current = setTimeout(() => {
-        overscrollDeltaRef.current = 0
-      }, 250)
-
-      if (overscrollDeltaRef.current >= 80) {
-        overscrollDeltaRef.current = 0
-        const currentIndex = TAB_ORDER.indexOf(activeTab)
-        if (currentIndex < TAB_ORDER.length - 1) {
-          handleNextTab()
-        }
-      }
-    } else if (e.deltaY < 0 && isAtTop) {
-      overscrollDeltaRef.current += e.deltaY
-      if (overscrollResetTimerRef.current) {
-        clearTimeout(overscrollResetTimerRef.current)
-      }
-      overscrollResetTimerRef.current = setTimeout(() => {
-        overscrollDeltaRef.current = 0
-      }, 250)
-
-      if (overscrollDeltaRef.current <= -80) {
-        overscrollDeltaRef.current = 0
-        const currentIndex = TAB_ORDER.indexOf(activeTab)
-        if (currentIndex > 0) {
-          handlePrevTab()
-        }
-      }
-    } else {
-      overscrollDeltaRef.current = 0
-    }
-  }
-
-  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    touchStartYRef.current = e.touches[0].clientY
-    touchStartXRef.current = e.touches[0].clientX
-  }
-
-  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (
-      touchStartYRef.current === null ||
-      touchStartXRef.current === null ||
-      isTransitioningRef.current
-    ) {
-      return
-    }
-
-    const deltaY = touchStartYRef.current - e.changedTouches[0].clientY
-    const deltaX = touchStartXRef.current - e.changedTouches[0].clientX
-    touchStartYRef.current = null
-    touchStartXRef.current = null
-
-    if (Math.abs(deltaX) > 60 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5) {
-      if (deltaX > 0) handleNextTab()
-      else handlePrevTab()
-      return
-    }
-
-    const el = e.currentTarget
-    const isAtBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= 15
-    const isAtTop = el.scrollTop <= 5
-
-    if (deltaY > 50 && isAtBottom) {
-      handleNextTab()
-    } else if (deltaY < -50 && isAtTop) {
-      handlePrevTab()
-    }
-  }
-
-  const [previewFile, setPreviewFile] = useState<{
-    name: string
-    url: string
-    size?: number
-    cvId?: string
-  } | null>(null)
+  const registerPaneRef = useCallback(
+    (key: TabKey) => (el: HTMLDivElement | null) => {
+      const idx = visibleTabOrder.indexOf(key)
+      if (idx >= 0) paneRefs.current[idx] = el
+    },
+    [visibleTabOrder],
+  )
 
   // Edit Modals
   const [isEditCandidateOpen, setIsEditCandidateOpen] = useState(false)
@@ -252,7 +179,6 @@ export default function CVDetailModal({
   const [isOcrReviewOpen, setIsOcrReviewOpen] = useState(false)
   const [isLoadingFresh, setIsLoadingFresh] = useState(false)
 
-  // Note state
   const [isEditingNote, setIsEditingNote] = useState(false)
   const [noteText, setNoteText] = useState('')
   const [isSavingNote, setIsSavingNote] = useState(false)
@@ -331,6 +257,12 @@ export default function CVDetailModal({
       })
     }
   }, [isOpen, initialCv?.id])
+
+  useEffect(() => {
+    if (!visibleTabOrder.includes(activeTab)) {
+      setActiveTab('overview')
+    }
+  }, [visibleTabOrder, activeTab])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -439,6 +371,10 @@ export default function CVDetailModal({
   const languages = cv.languages ?? []
   const normalizedStatus = (cv.status || 'DRAFT').toUpperCase() as CvStatus
   const availableTargetStatuses = getAvailableCvStatuses(cv, statusStage)
+  const detailStatusMenuOptions: CvStatus[] =
+    availableTargetStatuses.length > 0
+      ? availableTargetStatuses
+      : [normalizedStatus]
   const technicalSkills = skills.filter((s) => !isSoftSkillType(s.skill_type))
   const softSkills = skills.filter((s) => isSoftSkillType(s.skill_type))
   const cvLevelLabel = getCvLevelLabel(cv) || session?.jd_level || null
@@ -448,17 +384,38 @@ export default function CVDetailModal({
     session?.jd_role,
   )
   const isSessionScreening = Boolean(onApprove || onReject)
+  const inSessionWorkspace = Boolean(session)
+  const displayScore = getDisplayCvScore(cv)
+  const showInterviewEvaluation =
+    statusStage === 'interview' ||
+    statusStage === 'offer' ||
+    shouldShowCvInterviewEvaluation(cv.status)
 
-  const tabs: Array<{ key: TabKey; label: string; count?: number }> = [
+  const tabs: Array<{
+    key: TabKey
+    label: string
+    count?: number
+    scoreBadge?: string
+  }> = [
     { key: 'overview', label: 'Tổng quan' },
+    ...(showScoringTab
+      ? [
+          {
+            key: 'scoring' as const,
+            label: 'Chấm điểm',
+            scoreBadge:
+              displayScore !== null
+                ? String(displayScore)
+                : undefined,
+          },
+        ]
+      : []),
     {
       key: 'experience',
       label: 'Kinh nghiệm',
       count: workExperiences.length,
     },
-    { key: 'education', label: 'Học vấn', count: educations.length },
     { key: 'projects', label: 'Dự án', count: projects.length },
-    { key: 'certificates', label: 'Chứng chỉ', count: certificates.length },
     { key: 'files', label: 'Tệp CV', count: files.length },
   ]
 
@@ -467,20 +424,46 @@ export default function CVDetailModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="cv-detail-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/60 p-3 backdrop-blur-sm animate-in fade-in duration-200 sm:p-6"
+      className={
+        inSessionWorkspace
+          ? 'rs-cv-detail-backdrop fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6'
+          : 'fixed inset-0 z-50 flex items-center justify-center bg-stone-900/60 p-3 backdrop-blur-sm animate-in fade-in duration-200 sm:p-6'
+      }
     >
       <div className="absolute inset-0" onClick={onClose} />
 
-      <div className="relative z-10 flex h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-stone-200/80 bg-white font-sans shadow-2xl animate-in zoom-in-95 duration-200 dark:border-[#222E42] dark:bg-[#0B0F17] dark:text-slate-100">
+      <div
+        className={
+          inSessionWorkspace
+            ? 'rs-cv-detail-dialog relative z-10 flex h-[92vh] w-full max-w-6xl flex-col overflow-hidden'
+            : 'relative z-10 flex h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-stone-200/80 bg-white font-sans shadow-2xl animate-in zoom-in-95 duration-200 dark:border-[#222E42] dark:bg-[#0B0F17] dark:text-slate-100'
+        }
+      >
         {/* ── Header ── */}
-        <div className="relative border-b border-stone-200 bg-gradient-to-b from-stone-50 to-white px-6 pt-5 sm:px-8 dark:border-[#222E42] dark:from-[#131926] dark:to-[#0B0F17]">
+        <div
+          className={
+            inSessionWorkspace
+              ? 'rs-cv-detail-header relative border-b px-6 pt-5 sm:px-8'
+              : 'relative border-b border-stone-200 bg-gradient-to-b from-stone-50 to-white px-6 pt-5 sm:px-8 dark:border-[#222E42] dark:from-[#131926] dark:to-[#0B0F17]'
+          }
+        >
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 flex-1">
               <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
+                <div
+                  className={
+                    inSessionWorkspace
+                      ? 'rs-cv-detail-header-identity'
+                      : 'flex flex-wrap items-center gap-2'
+                  }
+                >
                   <h2
                     id="cv-detail-title"
-                    className="text-xl font-bold tracking-tight text-stone-900 sm:text-2xl dark:text-white"
+                    className={
+                      inSessionWorkspace
+                        ? 'rs-cv-detail-header-name'
+                        : 'text-xl font-bold tracking-tight text-stone-900 sm:text-2xl dark:text-white'
+                    }
                   >
                     {candidate.full_name || 'Ứng viên'}
                   </h2>
@@ -492,26 +475,51 @@ export default function CVDetailModal({
                       Đang đồng bộ...
                     </span>
                   )}
+                  {inSessionWorkspace ? (
+                    <>
+                      <span className="rs-cv-detail-header-sep" aria-hidden>
+                        ·
+                      </span>
+                      <span className="rs-cv-detail-header-title">
+                        {positionLabel || 'Chưa cập nhật vị trí'}
+                      </span>
+                      {session ? (
+                        <code
+                          className="rs-card-code rs-cv-detail-header-code"
+                          title={session.jd_role || undefined}
+                        >
+                          {formatIntakeCodeDisplay(session.intake_code)}
+                        </code>
+                      ) : null}
+                      {cvLevelLabel ? (
+                        <span className="rs-cv-detail-header-level">
+                          {cvLevelLabel}
+                        </span>
+                      ) : null}
+                    </>
+                  ) : null}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-medium text-stone-600 dark:text-slate-300">
-                    {positionLabel || 'Chưa cập nhật vị trí ứng tuyển'}
-                  </p>
-                  {session && (
-                    <span
-                      className="inline-flex items-center rounded-md border border-stone-200 bg-stone-100 px-2 py-0.5 text-[11px] font-semibold text-stone-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                      title={session.jd_role || undefined}
-                    >
-                      #{session.intake_code || session.jd_role}
-                    </span>
-                  )}
-                  {cvLevelLabel && (
-                    <span className="inline-flex items-center rounded-md border border-emerald-200/80 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
-                      {cvLevelLabel}
-                    </span>
-                  )}
-                </div>
+                {!inSessionWorkspace ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-medium text-stone-600 dark:text-slate-300">
+                      {positionLabel || 'Chưa cập nhật vị trí ứng tuyển'}
+                    </p>
+                    {session && (
+                      <code
+                        className="rs-card-code text-[11px]"
+                        title={session.jd_role || undefined}
+                      >
+                        {formatIntakeCodeDisplay(session.intake_code)}
+                      </code>
+                    )}
+                    {cvLevelLabel && (
+                      <span className="inline-flex items-center rounded-md border border-emerald-200/80 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
+                        {cvLevelLabel}
+                      </span>
+                    )}
+                  </div>
+                ) : null}
 
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs text-stone-500 dark:text-slate-400">
                   {candidate.email && (
@@ -618,44 +626,46 @@ export default function CVDetailModal({
                         </button>
                       )}
 
-                      {/* Status manual dropdown selector */}
-                      <div className="relative">
-                        <select
-                          value={normalizedStatus}
-                          disabled={isUpdatingStatus}
-                          onChange={(e) =>
-                            handleStatusChange(e.target.value as CvStatus)
-                          }
-                          aria-label="Cập nhật trạng thái hồ sơ"
-                          className="h-9 appearance-none rounded-xl border border-stone-200 bg-white py-1 pl-3 pr-8 text-xs font-semibold text-stone-700 shadow-xs transition hover:border-stone-300 focus:border-emerald-600 focus:outline-none dark:border-[#222E42] dark:bg-[#131926] dark:text-slate-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                      {inSessionWorkspace ? (
+                        <div
+                          ref={cvDetailStatusAnchorRef}
+                          className="rs-cv-detail-status-wrap"
                         >
-                          {!availableTargetStatuses.includes(normalizedStatus) && (
-                            <option value={normalizedStatus} disabled hidden>
-                              Trạng thái: {STATUS_LABELS[normalizedStatus] || normalizedStatus}
-                            </option>
-                          )}
-                          {availableTargetStatuses.map((st) => (
-                            <option key={st} value={st}>
-                              Trạng thái: {STATUS_LABELS[st]}
-                            </option>
-                          ))}
-                        </select>
-                        <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">
-                          <svg
-                            className="h-3.5 w-3.5 text-stone-400"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M19 9l-7 7-7-7"
+                          <span className="rs-cv-detail-status-label">
+                            Trạng thái
+                          </span>
+                          <div className="rs-cv-detail-status-field">
+                            <MenuSelect
+                              id={`cv-detail-status-${cv.id}`}
+                              value={normalizedStatus}
+                              options={detailStatusMenuOptions}
+                              labels={STATUS_LABELS}
+                              disabled={isUpdatingStatus}
+                              usePortal
+                              portalAnchorRef={cvDetailStatusAnchorRef}
+                              ariaLabel="Cập nhật trạng thái hồ sơ"
+                              className="rs-cv-detail-status-menu"
+                              triggerClassName={`rs-cv-detail-status-trigger rs-cv-detail-status-trigger--segment ${getPipelineToneClass(normalizedStatus)}`}
+                              menuClassName="rs-cv-detail-status-dropdown"
+                              onChange={(st) => void handleStatusChange(st)}
                             />
-                          </svg>
+                          </div>
                         </div>
-                      </div>
+                      ) : (
+                        <MenuSelect
+                          id={`cv-detail-status-${cv.id}`}
+                          value={normalizedStatus}
+                          options={detailStatusMenuOptions}
+                          labels={STATUS_LABELS}
+                          disabled={isUpdatingStatus}
+                          usePortal
+                          ariaLabel="Cập nhật trạng thái hồ sơ"
+                          className="rs-cv-detail-status-menu rs-cv-detail-status-menu--standalone min-w-[200px]"
+                          triggerClassName="rs-cv-detail-status-trigger rs-cv-detail-status-trigger--standalone"
+                          menuClassName="rs-cv-detail-status-dropdown"
+                          onChange={(st) => void handleStatusChange(st)}
+                        />
+                      )}
                     </>
                   ) : null}
                 </>
@@ -724,6 +734,13 @@ export default function CVDetailModal({
                 }`}
               >
                 {t.label}
+                {t.scoreBadge !== undefined && (
+                  <span
+                    className={`rounded-full px-1.5 text-[10px] font-bold tabular-nums ${activeTab === t.key ? 'bg-emerald-600 text-white dark:bg-emerald-500' : 'bg-stone-100 text-stone-500 dark:bg-[#1C2638] dark:text-slate-400'}`}
+                  >
+                    {t.scoreBadge}
+                  </span>
+                )}
                 {t.count !== undefined && (
                   <span
                     className={`rounded-full px-1.5 text-[10px] font-bold ${activeTab === t.key ? 'bg-emerald-600 text-white dark:bg-emerald-500' : 'bg-stone-100 text-stone-500 dark:bg-[#1C2638] dark:text-slate-400'}`}
@@ -741,138 +758,72 @@ export default function CVDetailModal({
           <div
             className="cv-tab-track"
             style={{
-              transform: `translate3d(-${TAB_ORDER.indexOf(activeTab) * 100}%, 0, 0)`,
+              transform: `translate3d(-${Math.max(0, visibleTabOrder.indexOf(activeTab)) * 100}%, 0, 0)`,
             }}
           >
-            {/* OVERVIEW */}
-            <div
-              ref={(el) => {
-                paneRefs.current[0] = el
-              }}
-              onWheel={handleWheel}
-              onTouchStart={handleTouchStart}
-              onTouchEnd={handleTouchEnd}
-              className="cv-tab-pane p-6 sm:p-8"
-              aria-hidden={activeTab !== 'overview'}
-            >
-              <CvOverviewTab
-                cv={cv}
-                candidate={candidate}
-                technicalSkills={technicalSkills}
-                softSkills={softSkills}
-                languages={languages}
-                cvLevelLabel={cvLevelLabel}
-                isReadOnly={isReadOnly}
-                allowEditEvaluation={allowEditEvaluation}
-                isEditingNote={isEditingNote}
-                noteText={noteText}
-                isSavingNote={isSavingNote}
-                onSetIsEditingNote={setIsEditingNote}
-                onChangeNoteText={setNoteText}
-                onSaveNote={handleSaveNote}
-                onDeleteNote={handleDeleteNote}
-                onOpenEditCv={(defaultTab) => {
-                  setDefaultTabEditCv(defaultTab)
-                  setIsEditCvOpen(true)
-                }}
-                onOpenEditCandidate={() => setIsEditCandidateOpen(true)}
-              />
-            </div>
-
-            {/* EXPERIENCE */}
-            <div
-              ref={(el) => {
-                paneRefs.current[1] = el
-              }}
-              onWheel={handleWheel}
-              onTouchStart={handleTouchStart}
-              onTouchEnd={handleTouchEnd}
-              className="cv-tab-pane p-6 sm:p-8"
-              aria-hidden={activeTab !== 'experience'}
-            >
-              <CvExperienceTab
-                workExperiences={workExperiences}
-                expandedExpIds={expandedExpIds}
-                onToggleExp={toggleExp}
-              />
-            </div>
-
-            {/* EDUCATION */}
-            <div
-              ref={(el) => {
-                paneRefs.current[2] = el
-              }}
-              onWheel={handleWheel}
-              onTouchStart={handleTouchStart}
-              onTouchEnd={handleTouchEnd}
-              className="cv-tab-pane p-6 sm:p-8"
-              aria-hidden={activeTab !== 'education'}
-            >
-              <CvEducationTab educations={educations} />
-            </div>
-
-            {/* PROJECTS */}
-            <div
-              ref={(el) => {
-                paneRefs.current[3] = el
-              }}
-              onWheel={handleWheel}
-              onTouchStart={handleTouchStart}
-              onTouchEnd={handleTouchEnd}
-              className="cv-tab-pane p-6 sm:p-8"
-              aria-hidden={activeTab !== 'projects'}
-            >
-              <CvProjectsTab
-                projects={projects}
-                expandedProjectIds={expandedProjectIds}
-                onToggleProject={toggleProject}
-              />
-            </div>
-
-            {/* CERTIFICATES */}
-            <div
-              ref={(el) => {
-                paneRefs.current[4] = el
-              }}
-              onWheel={handleWheel}
-              onTouchStart={handleTouchStart}
-              onTouchEnd={handleTouchEnd}
-              className="cv-tab-pane p-6 sm:p-8"
-              aria-hidden={activeTab !== 'certificates'}
-            >
-              <CvCertificatesTab certificates={certificates} />
-            </div>
-
-            {/* FILES */}
-            <div
-              ref={(el) => {
-                paneRefs.current[5] = el
-              }}
-              onWheel={handleWheel}
-              onTouchStart={handleTouchStart}
-              onTouchEnd={handleTouchEnd}
-              className="cv-tab-pane p-6 sm:p-8"
-              aria-hidden={activeTab !== 'files'}
-            >
-              <CvFilesTab
-                cvId={cv.id}
-                files={files}
-                onPreviewFile={setPreviewFile}
-                onDownloadFile={cvRepository.downloadCvFile}
-              />
-            </div>
+            {visibleTabOrder.map((tabKey) => (
+              <div
+                key={tabKey}
+                ref={registerPaneRef(tabKey)}
+                className={`cv-tab-pane p-6 sm:p-8${tabKey === 'files' ? ' !flex flex-col overflow-hidden !p-4 sm:!p-5' : ''}`}
+                aria-hidden={activeTab !== tabKey}
+              >
+                {tabKey === 'overview' ? (
+                  <CvOverviewTab
+                    cv={cv}
+                    candidate={candidate}
+                    technicalSkills={technicalSkills}
+                    softSkills={softSkills}
+                    languages={languages}
+                    educations={educations}
+                    certificates={certificates}
+                    cvLevelLabel={cvLevelLabel}
+                    isReadOnly={isReadOnly}
+                    showInterviewEvaluation={showInterviewEvaluation}
+                    allowEditEvaluation={allowEditEvaluation}
+                    isEditingNote={isEditingNote}
+                    noteText={noteText}
+                    isSavingNote={isSavingNote}
+                    onSetIsEditingNote={setIsEditingNote}
+                    onChangeNoteText={setNoteText}
+                    onSaveNote={handleSaveNote}
+                    onDeleteNote={handleDeleteNote}
+                    onOpenEditCv={(defaultTab) => {
+                      setDefaultTabEditCv(defaultTab)
+                      setIsEditCvOpen(true)
+                    }}
+                    onOpenEditCandidate={() => setIsEditCandidateOpen(true)}
+                  />
+                ) : null}
+                {tabKey === 'scoring' ? (
+                  <CvScoringTab
+                    cv={cv}
+                    isActive={activeTab === 'scoring'}
+                    onHydrated={handleScoringHydrated}
+                  />
+                ) : null}
+                {tabKey === 'experience' ? (
+                  <CvExperienceTab
+                    workExperiences={workExperiences}
+                    expandedExpIds={expandedExpIds}
+                    onToggleExp={toggleExp}
+                  />
+                ) : null}
+                {tabKey === 'projects' ? (
+                  <CvProjectsTab
+                    projects={projects}
+                    expandedProjectIds={expandedProjectIds}
+                    onToggleProject={toggleProject}
+                  />
+                ) : null}
+                {tabKey === 'files' ? (
+                  <CvFilesTab cvId={cv.id} files={files} />
+                ) : null}
+              </div>
+            ))}
           </div>
         </div>
       </div>
-
-      <CVFileViewerModal
-        isOpen={!!previewFile}
-        onClose={() => setPreviewFile(null)}
-        fileName={previewFile?.name || ''}
-        fileUrl={previewFile?.url || ''}
-        fileSize={previewFile?.size}
-        cvId={previewFile?.cvId || cv?.id}
-      />
 
       <EditCandidateModal
         isOpen={isEditCandidateOpen}

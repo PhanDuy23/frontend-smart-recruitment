@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
+import { createPortal } from 'react-dom'
 import { type CvStatus } from '@/domain/models/CV'
 
 export const inputCls =
@@ -32,6 +40,7 @@ export function Select<T extends string>({
   className = '',
   disabled = false,
   dense = false,
+  selectClassName,
 }: {
   id: string
   value: T | ''
@@ -45,9 +54,16 @@ export function Select<T extends string>({
   disabled?: boolean
   /** Compact padding for dense table/toolbar rows */
   dense?: boolean
+  /** Replace default Tailwind skin on the native `<select>` */
+  selectClassName?: string
 }) {
   const isActive = Boolean(value) && value !== defaultValue
   const sizeCls = dense ? 'py-1.5 pl-2 pr-7 text-[11px]' : 'py-2 pl-3 pr-8 text-xs'
+  const defaultSelectCls = `w-full appearance-none rounded-xl border ${sizeCls} font-semibold shadow-xs transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-600/15 dark:[color-scheme:dark] disabled:opacity-50 disabled:cursor-not-allowed ${
+    isActive
+      ? 'border-emerald-600 dark:border-emerald-500 bg-emerald-50/50 dark:bg-[#0E1D2D] text-emerald-900 dark:text-emerald-200'
+      : 'border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-[#2E3C54] focus:border-emerald-600 dark:focus:border-emerald-500'
+  }`
   return (
     <div className={`relative ${className}`}>
       <select
@@ -57,11 +73,7 @@ export function Select<T extends string>({
         disabled={disabled}
         onChange={(e) => onChange(e.target.value as T | '')}
         onClick={(e) => e.stopPropagation()}
-        className={`w-full appearance-none rounded-xl border ${sizeCls} font-semibold shadow-xs transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-600/15 dark:[color-scheme:dark] disabled:opacity-50 disabled:cursor-not-allowed ${
-          isActive
-            ? 'border-emerald-600 dark:border-emerald-500 bg-emerald-50/50 dark:bg-[#0E1D2D] text-emerald-900 dark:text-emerald-200'
-            : 'border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-[#2E3C54] focus:border-emerald-600 dark:focus:border-emerald-500'
-        }`}
+        className={selectClassName ?? defaultSelectCls}
       >
         {placeholder !== undefined && (
           <option
@@ -82,6 +94,179 @@ export function Select<T extends string>({
         ))}
       </select>
       <ChevronDown />
+    </div>
+  )
+}
+
+export function MenuSelect<T extends string>({
+  id,
+  value,
+  options,
+  labels,
+  onChange,
+  disabled = false,
+  ariaLabel,
+  className = '',
+  triggerClassName = '',
+  menuClassName = '',
+  optionClassName = '',
+  usePortal = false,
+  portalAnchorRef,
+  onTriggerClick,
+}: {
+  id: string
+  value: T
+  options: readonly T[]
+  labels: Record<T, string>
+  onChange: (next: T) => void
+  disabled?: boolean
+  ariaLabel?: string
+  className?: string
+  triggerClassName?: string
+  menuClassName?: string
+  optionClassName?: string
+  /** Float menu above overflow containers (e.g. table cells). */
+  usePortal?: boolean
+  /** When set, portal menu aligns to this element (e.g. segmented control shell). */
+  portalAnchorRef?: React.RefObject<HTMLElement | null>
+  onTriggerClick?: (e: React.MouseEvent) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const [menuStyle, setMenuStyle] = useState<CSSProperties>({})
+
+  useLayoutEffect(() => {
+    if (!open || !usePortal || !triggerRef.current) return
+    const update = () => {
+      const anchor =
+        portalAnchorRef?.current ?? triggerRef.current ?? null
+      if (!anchor) return
+      const rect = anchor.getBoundingClientRect()
+      setMenuStyle({
+        position: 'fixed',
+        top: rect.bottom + 6,
+        left: rect.left,
+        width: rect.width,
+        minWidth: Math.max(rect.width, 168),
+        zIndex: 1100,
+      })
+    }
+    update()
+    window.addEventListener('scroll', update, true)
+    window.addEventListener('resize', update)
+    return () => {
+      window.removeEventListener('scroll', update, true)
+      window.removeEventListener('resize', update)
+    }
+  }, [open, usePortal, portalAnchorRef])
+
+  useEffect(() => {
+    if (!open) return
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as Node
+      if (rootRef.current?.contains(target)) return
+      if ((event.target as Element).closest?.('.rs-menu-select-dropdown')) return
+      setOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open, usePortal])
+
+  const menu = open ? (
+    <MenuSelectPanel
+      role="listbox"
+      aria-label={ariaLabel}
+      className={`rs-menu-select-dropdown ${menuClassName}`}
+      style={usePortal ? menuStyle : undefined}
+    >
+      {options.map((opt) => {
+        const selected = opt === value
+        return (
+          <button
+            key={opt}
+            type="button"
+            role="option"
+            aria-selected={selected}
+            className={`rs-menu-select-option ${selected ? 'is-selected' : ''} ${optionClassName}`}
+            onClick={(e) => {
+              e.stopPropagation()
+              if (opt !== value) onChange(opt)
+              setOpen(false)
+            }}
+          >
+            {labels[opt]}
+          </button>
+        )
+      })}
+    </MenuSelectPanel>
+  ) : null
+
+  return (
+    <div ref={rootRef} className={`rs-menu-select ${className}`}>
+      <button
+        id={id}
+        ref={triggerRef}
+        type="button"
+        disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={ariaLabel}
+        onClick={(e) => {
+          onTriggerClick?.(e)
+          e.stopPropagation()
+          if (!disabled) setOpen((prev) => !prev)
+        }}
+        className={`rs-menu-select-trigger ${open ? 'is-open' : ''} ${triggerClassName} ${disabled ? 'is-disabled' : ''}`}
+      >
+        <span className="rs-menu-select-trigger-label">{labels[value]}</span>
+        <svg
+          className={`rs-menu-select-chevron ${open ? 'is-open' : ''}`}
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          aria-hidden
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M19 9l-7 7-7-7"
+          />
+        </svg>
+      </button>
+      {usePortal
+        ? menu
+          ? createPortal(menu, document.body)
+          : null
+        : menu && <div className="rs-menu-select-anchor">{menu}</div>}
+    </div>
+  )
+}
+
+function MenuSelectPanel({
+  className,
+  style,
+  children,
+  role,
+  'aria-label': ariaLabel,
+}: {
+  className?: string
+  style?: CSSProperties
+  children: ReactNode
+  role?: string
+  'aria-label'?: string
+}) {
+  return (
+    <div role={role} aria-label={ariaLabel} className={className} style={style}>
+      {children}
     </div>
   )
 }

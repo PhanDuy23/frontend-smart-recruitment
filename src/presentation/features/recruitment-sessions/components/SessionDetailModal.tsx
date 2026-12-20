@@ -1,6 +1,14 @@
-import { type FC } from 'react'
+import { useMemo, type FC } from 'react'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
-import { formatDate } from '../helpers'
+import {
+  formatDate,
+  formatIntakeCodeDisplay,
+  formatIntakeEmailTag,
+} from '../helpers'
+import {
+  formatSessionSalaryRange,
+  getSlaUrgency,
+} from '../sessionBannerUtils'
 
 interface SessionDetailModalProps {
   session: RecruitmentSession | null
@@ -13,7 +21,23 @@ export const SessionDetailModal: FC<SessionDetailModalProps> = ({
   onClose,
   onCopyText,
 }) => {
+  const salaryLabel = useMemo(
+    () =>
+      session
+        ? formatSessionSalaryRange(
+            session.salary_min,
+            session.salary_max,
+            session.currency,
+          )
+        : null,
+    [session?.currency, session?.salary_max, session?.salary_min, session],
+  )
+
   if (!session) return null
+
+  const slaUrgency = getSlaUrgency(session.sla_due_at)
+  const deadlineUrgency = getSlaUrgency(session.application_deadline)
+  const skills = session.jd_skills ?? []
 
   return (
     <div className="rs-modal-backdrop" onClick={onClose}>
@@ -21,15 +45,10 @@ export const SessionDetailModal: FC<SessionDetailModalProps> = ({
         <div className="rs-modal-header">
           <div>
             <h2>Chi tiết phiên tuyển dụng</h2>
-            <div
-              style={{
-                fontSize: '12px',
-                color: '#64748b',
-                marginTop: '2px',
-              }}
-            >
-              Mã: {session.intake_code || '--'}
-            </div>
+            <p className="rs-modal-subtitle">
+              {session.jd_role || 'Vị trí tuyển dụng'} ·{' '}
+              {formatIntakeCodeDisplay(session.intake_code)}
+            </p>
           </div>
           <button
             type="button"
@@ -40,7 +59,7 @@ export const SessionDetailModal: FC<SessionDetailModalProps> = ({
           </button>
         </div>
         <div className="rs-modal-body">
-          <div className="rs-detail-grid">
+          <div className="rs-detail-grid rs-detail-grid--session-modal">
             <div className="rs-detail-item full-width">
               <div className="rs-detail-label">Vị trí & Cấp bậc</div>
               <div className="rs-detail-val">
@@ -49,10 +68,23 @@ export const SessionDetailModal: FC<SessionDetailModalProps> = ({
               </div>
             </div>
 
+            {skills.length > 0 ? (
+              <div className="rs-detail-item full-width">
+                <div className="rs-detail-label">Kỹ năng yêu cầu</div>
+                <div className="rs-banner-skill-chips">
+                  {skills.map((skill) => (
+                    <span key={skill} className="rs-skill-pill">
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
             <div className="rs-detail-item">
               <div className="rs-detail-label">Mã tiếp nhận CV</div>
               <div className="rs-detail-val mono">
-                {session.intake_code || '--'}
+                {formatIntakeCodeDisplay(session.intake_code)}
               </div>
             </div>
 
@@ -79,49 +111,61 @@ export const SessionDetailModal: FC<SessionDetailModalProps> = ({
             </div>
 
             <div className="rs-detail-item">
+              <div className="rs-detail-label">Hiring manager</div>
+              <div className="rs-detail-val">
+                {session.hiring_manager_name || '—'}
+              </div>
+            </div>
+
+            {salaryLabel ? (
+              <div className="rs-detail-item">
+                <div className="rs-detail-label">Mức lương</div>
+                <div className="rs-detail-val">{salaryLabel}</div>
+              </div>
+            ) : null}
+
+            <div className="rs-detail-item">
+              <div className="rs-detail-label">Chờ xử lý</div>
+              <div className="rs-detail-val">
+                {session.pending_cv_count ?? 0} hồ sơ
+              </div>
+            </div>
+
+            <div className="rs-detail-item">
+              <div className="rs-detail-label">Tổng hồ sơ</div>
+              <div className="rs-detail-val">
+                {session.total_cv_count ?? 0} trong phiên
+              </div>
+            </div>
+
+            <div className="rs-detail-item">
               <div className="rs-detail-label">Tiến độ tuyển dụng</div>
               <div className="rs-detail-val">
                 {session.hired_count || 0}/{session.headcount} đã tuyển
               </div>
             </div>
 
-            <div className="rs-detail-item">
+            <div
+              className={`rs-detail-item rs-detail-item--urgency-${deadlineUrgency}`}
+            >
               <div className="rs-detail-label">Hạn nộp hồ sơ</div>
               <div className="rs-detail-val">
                 {formatDate(session.application_deadline)}
               </div>
             </div>
 
-            <div className="rs-detail-item">
+            <div
+              className={`rs-detail-item rs-detail-item--urgency-${slaUrgency}`}
+            >
               <div className="rs-detail-label">Hạn hoàn thành</div>
-              <div className="rs-detail-val">
-                {formatDate(session.sla_due_at)}
-              </div>
+              <div className="rs-detail-val">{formatDate(session.sla_due_at)}</div>
             </div>
           </div>
 
-          <div
-            style={{
-              background: '#F8FAFC',
-              border: '1px dashed #cbd5e1',
-              borderRadius: '8px',
-              padding: '12px 14px',
-              fontSize: '12px',
-              color: '#475569',
-            }}
-          >
+          <div className="rs-intake-callout">
             Ứng viên gửi email ứng tuyển với tiêu đề có mã{' '}
-            <code
-              style={{
-                background: 'white',
-                border: '1px solid #cbd5e1',
-                padding: '2px 6px',
-                borderRadius: '4px',
-                fontWeight: 600,
-                color: '#0D9488',
-              }}
-            >
-              [{session.intake_code || 'intake-code'}]
+            <code className="rs-intake-callout-code">
+              [{formatIntakeEmailTag(session.intake_code)}]
             </code>{' '}
             sẽ được tự động phân loại vào phiên này.
           </div>
@@ -134,18 +178,17 @@ export const SessionDetailModal: FC<SessionDetailModalProps> = ({
           >
             Đóng
           </button>
-          {session.intake_code && (
+          {session.intake_code?.trim() ? (
             <button
               type="button"
               className="rs-btn rs-btn-primary"
               onClick={() => onCopyText(session.intake_code!)}
             >
-              <span>📋</span> Sao chép mã Intake Code
+              Sao chép mã tiếp nhận
             </button>
-          )}
+          ) : null}
         </div>
       </div>
     </div>
   )
 }
-

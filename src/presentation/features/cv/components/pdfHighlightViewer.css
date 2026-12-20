@@ -6,16 +6,12 @@
 .cv-pdf-page {
   position: relative;
   background: #ffffff;
-  box-shadow: 0 4px 20px rgb(15 23 42 / 0.14);
-  border: 1px solid rgb(226 232 240 / 0.9);
-  margin: 0 auto;
+  margin: 0 auto 12px;
   overflow: hidden;
-  border-radius: 8px;
 }
 
 .dark .cv-pdf-page {
-  border-color: rgb(34 46 66 / 0.9);
-  box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
+  background: #f8fafc;
 }
 
 .cv-pdf-scroll {

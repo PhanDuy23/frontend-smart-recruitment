@@ -162,7 +162,6 @@ describe('Interview & Offer default filters and optimized queries', () => {
     expect(body.cv?.statuses).not.toContain('ARCHIVED')
     expect(body.cv?.statuses).not.toContain('CV_FAILED')
 
-    // Switching to s-1 then back to ALL reuses cached ALL result without extra request
     selectSession(/BE-1/)
     await waitFor(() => {
       expect(postMock).toHaveBeenCalledTimes(2)
@@ -218,7 +217,6 @@ describe('Interview & Offer default filters and optimized queries', () => {
     expect(await screen.findByText('Le Dat PV')).toBeTruthy()
     expect(screen.queryByText('Pham Da Tuyen')).toBeNull()
 
-    // Only 1 /cvs/filter call and only 1 /offers call (for s-1, skipping s-2 which has no Offer CVs)
     expect(postMock).toHaveBeenCalledTimes(1)
     expect(postMock.mock.calls[0][1].cv?.statuses).toEqual([
       'INTERVIEW_PASSED',
@@ -227,7 +225,6 @@ describe('Interview & Offer default filters and optimized queries', () => {
     expect(getMock).toHaveBeenCalledTimes(1)
     expect(getMock.mock.calls[0][1]?.params?.session_id).toBe('s-1')
 
-    // Switching CV status filter to HIRED shows Pham Da Tuyen without re-fetching
     openFilters()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Đã đạt phỏng vấn' }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'Đã tuyển' }))
