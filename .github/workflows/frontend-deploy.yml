@@ -1,0 +1,95 @@
+name: Frontend CI/CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    name: Build and deploy frontend to S3
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Show repository ID
+        run: 'echo "Repository ID: $GITHUB_REPOSITORY_ID"'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: yarn
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install locked dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Check TypeScript types
+        run: yarn run check:type
+
+      - name: Lint API repository changes
+        run: >-
+          yarn eslint
+          src/infrastructure/repositories/CVRepositoryImpl.ts
+          src/infrastructure/repositories/EmailCvRepositoryImpl.ts
+
+      - name: Run frontend tests
+        run: yarn run test
+
+      - name: Build frontend
+        env:
+          VITE_APP_API_URL: ${{ vars.VITE_APP_API_URL }}
+          VITE_APP_ENABLE_MSW: 'false'
+          VITE_APP_ENVIRONMENT: production
+        run: |
+          if [ -z "$VITE_APP_API_URL" ]; then
+            echo "Set the VITE_APP_API_URL repository variable before deploying."
+            exit 1
+          fi
+          yarn run build
+
+      - name: Configure AWS credentials with OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Upload dist to S3 and invalidate CloudFront
+        env:
+          S3_BUCKET: ${{ vars.FRONTEND_S3_BUCKET }}
+          CLOUDFRONT_DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+        run: |
+          if [ -z "$S3_BUCKET" ] || [ -z "$CLOUDFRONT_DISTRIBUTION_ID" ]; then
+            echo "Set FRONTEND_S3_BUCKET and CLOUDFRONT_DISTRIBUTION_ID repository variables."
+            exit 1
+          fi
+
+          aws s3 sync dist/ "s3://$S3_BUCKET/" \
+            --delete \
+            --cache-control "public,max-age=300"
+
+          aws s3 cp dist/index.html "s3://$S3_BUCKET/index.html" \
+            --cache-control "no-cache,no-store,must-revalidate" \
+            --content-type "text/html; charset=utf-8"
+
+          INVALIDATION_ID=$(aws cloudfront create-invalidation \
+            --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" \
+            --paths "/*" \
+            --query 'Invalidation.Id' \
+            --output text)
+
+          aws cloudfront wait invalidation-completed \
+            --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" \
+            --id "$INVALIDATION_ID"

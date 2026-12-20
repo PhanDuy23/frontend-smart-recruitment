@@ -104,9 +104,10 @@ it('renders standalone JD-CV comparison window with 4 vector pairs and actions',
   expect(screen.getByText('Kỹ năng yêu cầu ↔ Kỹ năng CV')).toBeTruthy()
   expect(screen.getByText('Yêu cầu JD ↔ Kinh nghiệm nổi bật nhất')).toBeTruthy()
   expect(screen.getByText('Yêu cầu JD ↔ Dự án nổi bật nhất')).toBeTruthy()
-
+  expect(screen.getAllByRole('button', { expanded: false })).toHaveLength(4)
+  expect(screen.queryByText('Payment gateway service')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Mở rộng tất cả' }))
-
+  expect(screen.getAllByRole('button', { expanded: true })).toHaveLength(4)
   expect(
     screen.getByText((_, node) => node?.textContent === 'JD backend description'),
   ).toBeTruthy()
@@ -125,7 +126,6 @@ it('renders standalone JD-CV comparison window with 4 vector pairs and actions',
     ).length,
   ).toBe(2)
 
-  // Toggle highlighting off and back on
   const toggleBtn = screen.getByRole('button', { name: 'Bôi màu trùng khớp' })
   fireEvent.click(toggleBtn)
   expect(document.querySelectorAll('mark').length).toBe(0)
@@ -159,7 +159,7 @@ it('highlights overlapping Vietnamese phrases and tech tokens while ignoring lab
   ).toEqual(['Node.js', 'Docker', 'hệ thống phân tán', 'C++'])
 })
 
-it('shows expand and highlight controls when CV has files', () => {
+it('passes the original PDF attachment to the full CV detail view', () => {
   const cv = makeCv({
     files: [
       {
@@ -177,9 +177,18 @@ it('shows expand and highlight controls when CV has files', () => {
     ],
   })
 
-  render(<JdCvMatchModal cv={cv} isOpen={true} onClose={vi.fn()} />)
-  expect(screen.getByRole('button', { name: 'Mở rộng tất cả' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Bôi màu trùng khớp' })).toBeTruthy()
+  const onOpenCvDetail = vi.fn()
+  render(
+    <JdCvMatchModal
+      cv={cv}
+      isOpen={true}
+      onClose={vi.fn()}
+      onOpenCvDetail={onOpenCvDetail}
+    />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Xem hồ sơ đầy đủ' }))
+  expect(onOpenCvDetail).toHaveBeenCalledTimes(1)
+  expect(onOpenCvDetail).toHaveBeenCalledWith(cv)
 })
 
 it('opens JdCvMatchModal from SessionCvTable match badge without opening CVDetailModal', () => {

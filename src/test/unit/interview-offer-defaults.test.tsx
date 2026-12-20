@@ -6,36 +6,23 @@ import InterviewSchedulePage from '@/presentation/features/interviews/InterviewS
 import OfferManagementPage from '@/presentation/features/offers/OfferManagementPage'
 import { OfferRepositoryImpl } from '@/infrastructure/repositories/OfferRepositoryImpl'
 
+function openFilters() {
+  fireEvent.click(screen.getByRole('button', { name: 'Bộ lọc nâng cao' }))
+}
+
+function selectSession(name: RegExp) {
+  openFilters()
+  fireEvent.click(screen.getByLabelText('Chọn phiên tuyển dụng'))
+  fireEvent.click(screen.getByRole('option', { name }))
+  fireEvent.click(screen.getByRole('button', { name: 'Áp dụng bộ lọc' }))
+}
+
 function renderWithQuery(ui: ReactNode) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
   return render(
     <QueryClientProvider client={client}>{ui}</QueryClientProvider>,
-  )
-}
-
-function openAdvancedFilter() {
-  fireEvent.click(screen.getByLabelText('Bộ lọc nâng cao'))
-}
-
-async function pickAllSessionsInDrawer() {
-  fireEvent.click(screen.getByLabelText('Chọn phiên tuyển dụng'))
-  fireEvent.click(
-    await screen.findByRole('option', {
-      name: /Tất cả phiên tuyển dụng/,
-    }),
-  )
-}
-
-function applyAdvancedFilter() {
-  fireEvent.click(screen.getByRole('button', { name: 'Áp dụng bộ lọc' }))
-}
-
-async function selectSessionInDrawer(sessionPattern: RegExp) {
-  fireEvent.click(screen.getByLabelText('Chọn phiên tuyển dụng'))
-  fireEvent.click(
-    await screen.findByRole('option', { name: sessionPattern }),
   )
 }
 
@@ -160,11 +147,8 @@ describe('Interview & Offer default filters and optimized queries', () => {
       expect(listSessionsMock).toHaveBeenCalledTimes(1)
     })
 
-    expect(screen.getByText('Trạng thái: Chờ đặt lịch')).toBeTruthy()
-
-    openAdvancedFilter()
-    await pickAllSessionsInDrawer()
-    applyAdvancedFilter()
+    expect(screen.getByTitle(/Bỏ lọc:.*Chờ đặt lịch/)).toBeTruthy()
+    selectSession(/Tất cả phiên tuyển dụng/)
 
     expect(await screen.findByText('Nguyen Van Cho')).toBeTruthy()
     expect(screen.queryByText('Tran Van Lich')).toBeNull()
@@ -178,16 +162,11 @@ describe('Interview & Offer default filters and optimized queries', () => {
     expect(body.cv?.statuses).not.toContain('ARCHIVED')
     expect(body.cv?.statuses).not.toContain('CV_FAILED')
 
-    openAdvancedFilter()
-    await selectSessionInDrawer(/#BE-1/)
-    applyAdvancedFilter()
+    selectSession(/BE-1/)
     await waitFor(() => {
       expect(postMock).toHaveBeenCalledTimes(2)
     })
-
-    openAdvancedFilter()
-    await pickAllSessionsInDrawer()
-    applyAdvancedFilter()
+    selectSession(/Tất cả phiên tuyển dụng/)
     expect(await screen.findByText('Nguyen Van Cho')).toBeTruthy()
     expect(postMock).toHaveBeenCalledTimes(2)
   })
@@ -232,11 +211,8 @@ describe('Interview & Offer default filters and optimized queries', () => {
       expect(listSessionsMock).toHaveBeenCalledTimes(1)
     })
 
-    expect(screen.getByText('Hồ sơ: Đã đạt phỏng vấn')).toBeTruthy()
-
-    openAdvancedFilter()
-    await pickAllSessionsInDrawer()
-    applyAdvancedFilter()
+    expect(screen.getByTitle(/Bỏ lọc:.*Đã đạt phỏng vấn/)).toBeTruthy()
+    selectSession(/Tất cả phiên tuyển dụng/)
 
     expect(await screen.findByText('Le Dat PV')).toBeTruthy()
     expect(screen.queryByText('Pham Da Tuyen')).toBeNull()
@@ -249,11 +225,10 @@ describe('Interview & Offer default filters and optimized queries', () => {
     expect(getMock).toHaveBeenCalledTimes(1)
     expect(getMock.mock.calls[0][1]?.params?.session_id).toBe('s-1')
 
-    openAdvancedFilter()
+    openFilters()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Đã đạt phỏng vấn' }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'Đã tuyển' }))
-    applyAdvancedFilter()
-
+    fireEvent.click(screen.getByRole('button', { name: 'Áp dụng bộ lọc' }))
     expect(await screen.findByText('Pham Da Tuyen')).toBeTruthy()
     expect(postMock).toHaveBeenCalledTimes(1)
   })
