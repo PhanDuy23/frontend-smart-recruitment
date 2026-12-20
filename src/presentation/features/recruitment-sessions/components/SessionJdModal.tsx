@@ -3,6 +3,7 @@ import {
   type RecruitmentSession,
   type SessionJdDetail,
 } from '@/domain/models/RecruitmentSession'
+import { formatIntakeCodeDisplay } from '../helpers'
 import { formatExperienceYears } from '@/shared/experience'
 import {
   SCORING_WEIGHT_FIELDS,
@@ -66,7 +67,7 @@ export const SessionJdModal: FC<SessionJdModalProps> = ({
             <div className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 flex flex-wrap items-center gap-1.5">
               <span>Phiên tuyển dụng:</span>
               <code className="rs-card-code">
-                #{jdModalSession.intake_code || 'no-code'}
+                {formatIntakeCodeDisplay(jdModalSession.intake_code)}
               </code>
               <span>•</span>
               <span>Quản lý chuyên môn:</span>

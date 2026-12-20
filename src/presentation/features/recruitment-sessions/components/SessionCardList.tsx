@@ -1,13 +1,14 @@
 import { type FC } from 'react'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import { getJdLevelBadgeClass } from '@/presentation/features/job-descriptions/constants'
-import { formatDate } from '../helpers'
+import { formatDate, formatIntakeCodeDisplay } from '../helpers'
 
 interface SessionCardListProps {
   loadingSessions: boolean
   filteredSessions: RecruitmentSession[]
   isHrManager: boolean
   onOpenSessionCvs: (sessionId: string) => void
+  onOpenSessionDetail?: (session: RecruitmentSession) => void
   onCloseSession: (session: RecruitmentSession) => void
 }
 
@@ -16,6 +17,7 @@ export const SessionCardList: FC<SessionCardListProps> = ({
   filteredSessions,
   isHrManager,
   onOpenSessionCvs,
+  onOpenSessionDetail,
   onCloseSession,
 }) => {
   if (loadingSessions) {
@@ -88,7 +90,7 @@ export const SessionCardList: FC<SessionCardListProps> = ({
                   </span>
                 )}
                 <span className="rs-card-code">
-                  #{s.intake_code || 'no-code'}
+                  {formatIntakeCodeDisplay(s.intake_code)}
                 </span>
               </div>
 
@@ -153,6 +155,15 @@ export const SessionCardList: FC<SessionCardListProps> = ({
                   gap: '8px',
                 }}
               >
+                {onOpenSessionDetail ? (
+                  <button
+                    type="button"
+                    className="rs-card-detail-link"
+                    onClick={() => onOpenSessionDetail(s)}
+                  >
+                    Chi tiết
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="rs-card-cv-counter"

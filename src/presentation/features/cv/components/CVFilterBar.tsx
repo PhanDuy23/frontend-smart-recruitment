@@ -6,6 +6,7 @@ import {
 } from '@/domain/models/CV'
 import {
   DEFAULT_FILTER_STATE,
+  SESSION_CV_DEFAULT_FILTER_STATE,
   FILTERABLE_CV_STATUSES,
   GENDER_LABELS,
   JD_MATCH_AGGREGATE_LABELS,
@@ -14,7 +15,11 @@ import {
   countAdvancedFilters,
   type CVFilterFormState,
 } from '../cvHelpers'
-import { ChevronDown, StatusMultiSelect } from './filter/CvFilterPrimitives'
+import {
+  ChevronDown,
+  MenuSelect,
+  StatusMultiSelect,
+} from './filter/CvFilterPrimitives'
 import { CvAdvancedFilterPanel } from './filter/CvAdvancedFilterPanel'
 
 interface CVFilterBarProps {
@@ -22,18 +27,55 @@ interface CVFilterBarProps {
   onChange: (next: CVFilterFormState) => void
   onRefresh?: () => void
   isFetching?: boolean
+  /** Thu gọn cho màn danh sách CV trong một phiên tuyển dụng */
+  variant?: 'default' | 'session'
+  listTotal?: number
+  sessionPendingCount?: number
+  sessionTotalCvCount?: number
+  /** Banner already surfaces pending count on session detail — avoid duplicate pill */
+  showSessionPendingPill?: boolean
 }
 
 // ── Main component ───────────────────────────────────────────────────────────
+const SESSION_STATUS_PRESETS: Array<{
+  id: string
+  label: string
+  statuses: CVFilterFormState['statuses']
+}> = [
+  {
+    id: 'pending',
+    label: 'Đang xử lý',
+    statuses: ['ACTIVE'],
+  },
+  {
+    id: 'cv-passed',
+    label: 'Đạt vòng CV',
+    statuses: ['CV_PASSED'],
+  },
+  {
+    id: 'all',
+    label: 'Mọi trạng thái',
+    statuses: [...FILTERABLE_CV_STATUSES],
+  },
+]
+
 export default function CVFilterBar({
   value,
   onChange,
   onRefresh,
   isFetching,
+  variant = 'default',
+  listTotal,
+  sessionPendingCount,
+  sessionTotalCvCount,
+  showSessionPendingPill = false,
 }: CVFilterBarProps) {
   const [searchText, setSearchText] = useState(value.search)
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false)
   const [draft, setDraft] = useState<CVFilterFormState>(value)
+
+  const filterBaseline =
+    variant === 'session' ? SESSION_CV_DEFAULT_FILTER_STATE : DEFAULT_FILTER_STATE
 
   // Sync external resets
   useEffect(() => {
@@ -125,8 +167,8 @@ export default function CVFilterBar({
 
   const resetAll = () => {
     setSearchText('')
-    setDraft(DEFAULT_FILTER_STATE)
-    onChange(DEFAULT_FILTER_STATE)
+    setDraft(filterBaseline)
+    onChange(filterBaseline)
   }
 
   // Active filter chips
@@ -230,8 +272,57 @@ export default function CVFilterBar({
     return c
   }, [value])
 
+  const isSessionVariant = variant === 'session'
+  const activePresetId = useMemo(() => {
+    const current = [...value.statuses].sort().join(',')
+    const match = SESSION_STATUS_PRESETS.find(
+      (p) => [...p.statuses].sort().join(',') === current,
+    )
+    return match?.id ?? null
+  }, [value.statuses])
+
   return (
-    <div className="space-y-3">
+    <div
+      className={
+        isSessionVariant
+          ? 'rs-session-cv-filter space-y-3'
+          : 'space-y-3'
+      }
+    >
+      {isSessionVariant && (
+        <div className="rs-session-cv-filter-summary">
+          <div className="rs-session-cv-filter-summary-main">
+            <span className="rs-session-cv-filter-summary-count">
+              <strong>{listTotal ?? '—'}</strong> kết quả
+              {typeof listTotal === 'number' &&
+              typeof sessionTotalCvCount === 'number' &&
+              listTotal !== sessionTotalCvCount
+                ? ` / ${sessionTotalCvCount} trong phiên`
+                : null}
+            </span>
+            {showSessionPendingPill &&
+            typeof sessionPendingCount === 'number' &&
+            sessionPendingCount > 0 ? (
+              <span className="rs-session-cv-filter-pending-pill">
+                {sessionPendingCount} chờ quyết định
+              </span>
+            ) : null}
+          </div>
+          <div className="rs-session-cv-filter-presets" role="group" aria-label="Lọc nhanh">
+            {SESSION_STATUS_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                className={`rs-session-cv-filter-preset ${activePresetId === preset.id ? 'is-active' : ''}`}
+                onClick={() => patch({ statuses: [...preset.statuses] })}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* ── Row 1: search + quick filters ── */}
       <div className="flex flex-wrap items-center gap-2 max-w-full">
         <form
@@ -292,75 +383,118 @@ export default function CVFilterBar({
             <button
               id="cv-search-submit"
               type="submit"
-              className="inline-flex items-center rounded-lg bg-slate-900 dark:bg-[#1C2638] px-2 py-1 text-xs font-medium text-white hover:bg-slate-800 dark:hover:bg-[#253248] border border-transparent dark:border-[#2E3C54] shadow-xs active:scale-95 transition cursor-pointer"
+              className={
+                isSessionVariant
+                  ? 'rs-btn rs-btn-primary rs-btn-compact'
+                  : 'inline-flex items-center rounded-lg bg-slate-900 dark:bg-[#1C2638] px-2 py-1 text-xs font-medium text-white hover:bg-slate-800 dark:hover:bg-[#253248] border border-transparent dark:border-[#2E3C54] shadow-xs active:scale-95 transition cursor-pointer'
+              }
             >
               Tìm kiếm
             </button>
           </div>
         </form>
 
-        <StatusMultiSelect
-          id="cv-status-select"
-          ariaLabel="Lọc theo trạng thái hồ sơ"
-          values={value.statuses}
-          defaultValues={DEFAULT_FILTER_STATE.statuses}
-          options={FILTERABLE_CV_STATUSES}
-          labels={STATUS_LABELS}
-          onChange={(next) => patch({ statuses: next })}
-          className="min-w-[185px] shrink-0"
-        />
+        {!isSessionVariant ? (
+          <StatusMultiSelect
+            id="cv-status-select"
+            ariaLabel="Lọc theo trạng thái hồ sơ"
+            values={value.statuses}
+            defaultValues={DEFAULT_FILTER_STATE.statuses}
+            options={FILTERABLE_CV_STATUSES}
+            labels={STATUS_LABELS}
+            onChange={(next) => patch({ statuses: next })}
+            className="min-w-[185px] shrink-0"
+          />
+        ) : null}
 
         {/* Sort field + aggregate type (for AI Matching) + order */}
-        <div className="flex items-center rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] shadow-xs shrink-0">
-          <div className="relative min-w-[205px]">
-            <select
-              id="cv-sort-field-select"
-              aria-label="Sắp xếp theo trường"
-              value={value.sortField}
-              onChange={(e) =>
-                patch({ sortField: e.target.value as CvSortField })
-              }
-              className="w-full appearance-none rounded-l-xl bg-transparent py-2 pl-3 pr-7 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer"
-            >
-              {CV_SORT_FIELDS.map((f) => (
-                <option
-                  key={f}
-                  value={f}
-                  className="bg-white dark:bg-[#0E1522] text-slate-700 dark:text-slate-200"
-                >
-                  {SORT_FIELD_LABELS[f]}
-                </option>
-              ))}
-            </select>
-            <ChevronDown />
-          </div>
-          {value.sortField === 'jd_cv_similarity' && (
-            <div className="relative min-w-[115px] border-l border-slate-200 dark:border-[#222E42]">
+        <div
+          className={
+            isSessionVariant
+              ? 'rs-session-filter-sort flex items-center shrink-0'
+              : 'flex items-center rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] shadow-xs shrink-0'
+          }
+        >
+          {isSessionVariant ? (
+            <div className="rs-session-filter-sort-part rs-session-filter-sort-part--field">
+              <MenuSelect
+                id="cv-sort-field-select"
+                ariaLabel="Sắp xếp theo trường"
+                value={value.sortField}
+                options={CV_SORT_FIELDS}
+                labels={SORT_FIELD_LABELS}
+                onChange={(f) => patch({ sortField: f as CvSortField })}
+                className="rs-session-filter-menu-select"
+                triggerClassName="rs-session-filter-menu-trigger"
+              />
+            </div>
+          ) : (
+            <div className="relative min-w-[205px]">
               <select
-                id="cv-sort-aggregate-select"
-                aria-label="Cách tính điểm độ khớp JD"
-                title="Cách gộp điểm tương đồng giữa các cặp vector JD và CV"
-                value={value.jdCvMatchAggregate}
+                id="cv-sort-field-select"
+                aria-label="Sắp xếp theo trường"
+                value={value.sortField}
                 onChange={(e) =>
-                  patch({
-                    jdCvMatchAggregate: e.target.value as JdCvMatchAggregate,
-                  })
+                  patch({ sortField: e.target.value as CvSortField })
                 }
-                className="w-full appearance-none bg-transparent py-2 pl-2.5 pr-7 text-xs font-semibold text-emerald-700 dark:text-emerald-300 focus:outline-none cursor-pointer"
+                className="w-full appearance-none rounded-l-xl bg-transparent py-2 pl-3 pr-7 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer"
               >
-                {(['mean', 'sum'] as const).map((agg) => (
+                {CV_SORT_FIELDS.map((f) => (
                   <option
-                    key={agg}
-                    value={agg}
+                    key={f}
+                    value={f}
                     className="bg-white dark:bg-[#0E1522] text-slate-700 dark:text-slate-200"
                   >
-                    {JD_MATCH_AGGREGATE_LABELS[agg]}
+                    {SORT_FIELD_LABELS[f]}
                   </option>
                 ))}
               </select>
               <ChevronDown />
             </div>
           )}
+          {value.sortField === 'jd_cv_similarity' &&
+            (isSessionVariant ? (
+              <div className="rs-session-filter-sort-part rs-session-filter-sort-part--aggregate">
+                <MenuSelect
+                  id="cv-sort-aggregate-select"
+                  ariaLabel="Cách tính điểm độ khớp JD"
+                  value={value.jdCvMatchAggregate}
+                  options={['mean', 'sum'] as const}
+                  labels={JD_MATCH_AGGREGATE_LABELS}
+                  onChange={(agg) =>
+                    patch({ jdCvMatchAggregate: agg as JdCvMatchAggregate })
+                  }
+                  className="rs-session-filter-menu-select"
+                  triggerClassName="rs-session-filter-menu-trigger rs-session-filter-menu-trigger--accent"
+                />
+              </div>
+            ) : (
+              <div className="relative min-w-[115px] border-l border-slate-200 dark:border-[#222E42]">
+                <select
+                  id="cv-sort-aggregate-select"
+                  aria-label="Cách tính điểm độ khớp JD"
+                  title="Cách gộp điểm tương đồng giữa các cặp vector JD và CV"
+                  value={value.jdCvMatchAggregate}
+                  onChange={(e) =>
+                    patch({
+                      jdCvMatchAggregate: e.target.value as JdCvMatchAggregate,
+                    })
+                  }
+                  className="w-full appearance-none bg-transparent py-2 pl-2.5 pr-7 text-xs font-semibold text-emerald-700 dark:text-emerald-300 focus:outline-none cursor-pointer"
+                >
+                  {(['mean', 'sum'] as const).map((agg) => (
+                    <option
+                      key={agg}
+                      value={agg}
+                      className="bg-white dark:bg-[#0E1522] text-slate-700 dark:text-slate-200"
+                    >
+                      {JD_MATCH_AGGREGATE_LABELS[agg]}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown />
+              </div>
+            ))}
           <button
             id="cv-sort-order-toggle"
             type="button"
@@ -368,7 +502,11 @@ export default function CVFilterBar({
               patch({ sortOrder: value.sortOrder === 'asc' ? 'desc' : 'asc' })
             }
             title={value.sortOrder === 'asc' ? 'Tăng dần' : 'Giảm dần'}
-            className="flex items-center gap-1 border-l border-slate-200 dark:border-[#222E42] px-2 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1A2333] hover:text-slate-900 dark:hover:text-white transition rounded-r-xl cursor-pointer"
+            className={
+              isSessionVariant
+                ? 'rs-session-filter-sort-order'
+                : 'flex items-center gap-1 border-l border-slate-200 dark:border-[#222E42] px-2 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1A2333] hover:text-slate-900 dark:hover:text-white transition rounded-r-xl cursor-pointer'
+            }
           >
             <svg
               className={`h-3.5 w-3.5 transition-transform ${value.sortOrder === 'asc' ? 'rotate-180' : ''}`}

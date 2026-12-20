@@ -16,7 +16,10 @@ import {
 } from '@/presentation/features/cv/components/filter/CvFilterPrimitives'
 import { useSessionCvList } from '@/presentation/features/recruitment-sessions/hooks/useSessionCvList'
 import DashboardPage from '@/presentation/features/dashboard/DashboardPage'
-import { DEFAULT_FILTER_STATE } from '@/presentation/features/cv/cvHelpers'
+import {
+  DEFAULT_FILTER_STATE,
+  SESSION_CV_DEFAULT_FILTER_STATE,
+} from '@/presentation/features/cv/cvHelpers'
 import { type CVDetail, type CVFilterRequest } from '@/domain/models/CV'
 import { Endpoints } from '@/shared/endpoints'
 
@@ -124,16 +127,55 @@ describe('Phase 3-4 modularized components and hooks', () => {
 
   it('useSessionCvList deduplicates basic CVs, resets page on filter change, and applies local status transitions', async () => {
     const basicItems: Partial<CVDetail>[] = [
-      { id: 'cv-1', title: 'Nguyen Van A', status: 'ACTIVE' },
-      { id: 'cv-2', title: 'Tran Thi B', status: 'ACTIVE' },
-      { id: 'cv-1', title: 'Nguyen Van A Duplicate', status: 'ACTIVE' },
+      {
+        id: 'cv-1',
+        title: 'Nguyen Van A',
+        status: 'ACTIVE',
+        summary: 'Summary from basic expand',
+      },
+      {
+        id: 'cv-2',
+        title: 'Tran Thi B',
+        status: 'ACTIVE',
+        summary: 'Basic summary B',
+      },
+      {
+        id: 'cv-1',
+        title: 'Nguyen Van A Duplicate',
+        status: 'ACTIVE',
+        summary: 'Summary from basic expand',
+      },
     ]
     filterFetchMock.mockImplementation(async (body: CVFilterRequest) => {
       if (body.expand === 'full') {
         return {
           data: [
-            { id: 'cv-1', title: 'Nguyen Van A', status: 'ACTIVE' },
-            { id: 'cv-2', title: 'Tran Thi B', status: 'ACTIVE' },
+            {
+              id: 'cv-1',
+              title: 'Nguyen Van A',
+              status: 'ACTIVE',
+              summary: null,
+              files: [],
+              work_experiences: [],
+              educations: [],
+              projects: [],
+              certificates: [],
+              skills: [],
+              languages: [],
+            },
+            {
+              id: 'cv-2',
+              title: 'Tran Thi B',
+              status: 'ACTIVE',
+              summary: 'Full hydration summary (ignored in list)',
+              files: [],
+              work_experiences: [],
+              educations: [],
+              projects: [],
+              certificates: [],
+              skills: [],
+              languages: [],
+            },
           ],
           pagination: { total: 2, page: 1, page_size: 10 },
         }
@@ -161,6 +203,12 @@ describe('Phase 3-4 modularized components and hooks', () => {
     await waitFor(() => {
       expect(result.current.sessionCvs).toHaveLength(2)
     })
+    await waitFor(() => {
+      expect(result.current.sessionCvs[0]?.summary).toBe(
+        'Summary from basic expand',
+      )
+      expect(result.current.sessionCvs[1]?.summary).toBe('Basic summary B')
+    })
     expect(result.current.totalCvs).toBe(3)
 
     act(() => {
@@ -176,7 +224,7 @@ describe('Phase 3-4 modularized components and hooks', () => {
     act(() => {
       result.current.resetCvFilters()
     })
-    expect(result.current.cvFilters).toEqual(DEFAULT_FILTER_STATE)
+    expect(result.current.cvFilters).toEqual(SESSION_CV_DEFAULT_FILTER_STATE)
     expect(result.current.cvPage).toBe(1)
 
     await waitFor(() => {

@@ -15,6 +15,30 @@ function renderWithQuery(ui: ReactNode) {
   )
 }
 
+function openAdvancedFilter() {
+  fireEvent.click(screen.getByLabelText('Bộ lọc nâng cao'))
+}
+
+async function pickAllSessionsInDrawer() {
+  fireEvent.click(screen.getByLabelText('Chọn phiên tuyển dụng'))
+  fireEvent.click(
+    await screen.findByRole('option', {
+      name: /Tất cả phiên tuyển dụng/,
+    }),
+  )
+}
+
+function applyAdvancedFilter() {
+  fireEvent.click(screen.getByRole('button', { name: 'Áp dụng bộ lọc' }))
+}
+
+async function selectSessionInDrawer(sessionPattern: RegExp) {
+  fireEvent.click(screen.getByLabelText('Chọn phiên tuyển dụng'))
+  fireEvent.click(
+    await screen.findByRole('option', { name: sessionPattern }),
+  )
+}
+
 const { postMock, getMock, listSessionsMock, listMineAvailMock } = vi.hoisted(
   () => ({
     postMock: vi.fn(),
@@ -136,12 +160,11 @@ describe('Interview & Offer default filters and optimized queries', () => {
       expect(listSessionsMock).toHaveBeenCalledTimes(1)
     })
 
-    const selects = screen.getAllByRole('combobox')
-    // Second select is status filter, defaulting to WAITING_SCHEDULE
-    expect((selects[1] as HTMLSelectElement).value).toBe('WAITING_SCHEDULE')
+    expect(screen.getByText('Trạng thái: Chờ đặt lịch')).toBeTruthy()
 
-    // Switch session selector to ALL -> must trigger only 1 CV filter request (no N+1 per session, no expand=full)
-    fireEvent.change(selects[0], { target: { value: 'ALL' } })
+    openAdvancedFilter()
+    await pickAllSessionsInDrawer()
+    applyAdvancedFilter()
 
     expect(await screen.findByText('Nguyen Van Cho')).toBeTruthy()
     expect(screen.queryByText('Tran Van Lich')).toBeNull()
@@ -155,12 +178,16 @@ describe('Interview & Offer default filters and optimized queries', () => {
     expect(body.cv?.statuses).not.toContain('ARCHIVED')
     expect(body.cv?.statuses).not.toContain('CV_FAILED')
 
-    // Switching to s-1 then back to ALL reuses cached ALL result without extra request
-    fireEvent.change(selects[0], { target: { value: 's-1' } })
+    openAdvancedFilter()
+    await selectSessionInDrawer(/#BE-1/)
+    applyAdvancedFilter()
     await waitFor(() => {
       expect(postMock).toHaveBeenCalledTimes(2)
     })
-    fireEvent.change(selects[0], { target: { value: 'ALL' } })
+
+    openAdvancedFilter()
+    await pickAllSessionsInDrawer()
+    applyAdvancedFilter()
     expect(await screen.findByText('Nguyen Van Cho')).toBeTruthy()
     expect(postMock).toHaveBeenCalledTimes(2)
   })
@@ -205,18 +232,15 @@ describe('Interview & Offer default filters and optimized queries', () => {
       expect(listSessionsMock).toHaveBeenCalledTimes(1)
     })
 
-    const cvStatusSelect = screen.getByLabelText(
-      'Lọc trạng thái hồ sơ',
-    ) as HTMLSelectElement
-    expect(cvStatusSelect.value).toBe('INTERVIEW_PASSED')
+    expect(screen.getByText('Hồ sơ: Đã đạt phỏng vấn')).toBeTruthy()
 
-    const sessionSelect = screen.getAllByRole('combobox')[0]
-    fireEvent.change(sessionSelect, { target: { value: 'ALL' } })
+    openAdvancedFilter()
+    await pickAllSessionsInDrawer()
+    applyAdvancedFilter()
 
     expect(await screen.findByText('Le Dat PV')).toBeTruthy()
     expect(screen.queryByText('Pham Da Tuyen')).toBeNull()
 
-    // Only 1 /cvs/filter call and only 1 /offers call (for s-1, skipping s-2 which has no Offer CVs)
     expect(postMock).toHaveBeenCalledTimes(1)
     expect(postMock.mock.calls[0][1].cv?.statuses).toEqual([
       'INTERVIEW_PASSED',
@@ -225,8 +249,11 @@ describe('Interview & Offer default filters and optimized queries', () => {
     expect(getMock).toHaveBeenCalledTimes(1)
     expect(getMock.mock.calls[0][1]?.params?.session_id).toBe('s-1')
 
-    // Switching CV status filter to HIRED shows Pham Da Tuyen without re-fetching
-    fireEvent.change(cvStatusSelect, { target: { value: 'HIRED' } })
+    openAdvancedFilter()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Đã đạt phỏng vấn' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Đã tuyển' }))
+    applyAdvancedFilter()
+
     expect(await screen.findByText('Pham Da Tuyen')).toBeTruthy()
     expect(postMock).toHaveBeenCalledTimes(1)
   })

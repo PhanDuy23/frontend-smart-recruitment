@@ -31,6 +31,21 @@ export const FILTERABLE_CV_STATUSES: readonly CvStatus[] = [
   'HIRED',
 ]
 
+/** CV statuses where interview note / evaluation is relevant in the UI. */
+export const CV_INTERVIEW_EVALUATION_STATUSES: readonly CvStatus[] = [
+  'CV_PASSED',
+  'INTERVIEW_PASSED',
+  'INTERVIEW_FAILED',
+  'HIRED',
+]
+
+export function shouldShowCvInterviewEvaluation(
+  status?: string | null,
+): boolean {
+  const normalized = (status || 'ACTIVE').toUpperCase() as CvStatus
+  return CV_INTERVIEW_EVALUATION_STATUSES.includes(normalized)
+}
+
 export const PROCESSING_STATUS_LABELS: Record<CvProcessingStatus, string> = {
   pending: 'Chờ xử lý',
   processing: 'Đang xử lý',
@@ -222,6 +237,24 @@ export const formatMonthsDuration = (months?: number | null): string | null => {
   return rem === 0 ? `${years} năm` : `${years} năm ${rem} tháng`
 }
 
+/** Compact total experience for dense tables (session CV list). */
+export function formatCvTotalExperienceCompact(cv: {
+  total_months_of_experience?: number | null
+  total_years_of_experience?: DecimalValue | null
+}): string | null {
+  const months = cv.total_months_of_experience
+  if (months != null && Number.isFinite(months) && months > 0) {
+    if (months < 12) return `${Math.round(months)} tháng`
+    const years = months / 12
+    const rounded =
+      years >= 10 || Number.isInteger(years)
+        ? String(Math.round(years))
+        : years.toFixed(1)
+    return `${rounded} năm`
+  }
+  return formatYears(cv.total_years_of_experience)
+}
+
 // ── Formatters ───────────────────────────────────────────────────────────────
 export const toNumber = (v: DecimalValue | null | undefined): number | null => {
   if (v === null || v === undefined || v === '') return null
@@ -249,11 +282,22 @@ export const formatMonth = (iso?: string | null) => {
   return `${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
 }
 
+const CV_DISPLAY_TIME_ZONE = 'Asia/Ho_Chi_Minh'
+
 export const formatDateTime = (iso?: string | null) => {
   if (!iso) return null
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return null
-  return d.toLocaleString('vi-VN')
+  return d.toLocaleString('vi-VN', {
+    timeZone: CV_DISPLAY_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  })
 }
 
 /** Formats ISO string into YYYY-MM-DDTHH:mm for <input type="datetime-local" /> */
@@ -349,6 +393,39 @@ export function formatScoringReasonText(text: string): string {
   )
 }
 
+const SCORING_REASON_SECTION_SPLIT =
+  /\.\s+(?=(?:Chỉ khai báo|Thiếu hoàn toàn|Kỹ năng ưu tiên|Kỹ năng bắt buộc|Đã đạt|Chưa chứng minh))/u
+
+/** One backend paragraph → separate UI lines (skills proof, penalty narrative, …). */
+export function splitScoringReasonSentences(text: string): string[] {
+  const humanized = formatScoringReasonText(text.trim())
+  if (!humanized) return []
+
+  const bySection = humanized
+    .split(SCORING_REASON_SECTION_SPLIT)
+    .map((s) => s.trim())
+    .filter(Boolean)
+
+  if (bySection.length > 1) {
+    return bySection.map((sentence) =>
+      sentence.endsWith('.') ? sentence : `${sentence}.`,
+    )
+  }
+
+  const byPeriod = humanized
+    .split(/\.\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+
+  if (byPeriod.length <= 1) return [humanized]
+
+  return byPeriod.map((sentence, index) => {
+    const isLast = index === byPeriod.length - 1
+    if (isLast && !humanized.endsWith('.')) return sentence
+    return sentence.endsWith('.') ? sentence : `${sentence}.`
+  })
+}
+
 /** List/badge score: `score.final_score` (sau penalty), fallback top-level `final_score`. */
 export const getDisplayCvScore = (
   cv?: {
@@ -419,6 +496,13 @@ export const DEFAULT_FILTER_STATE: CVFilterFormState = {
   projects: [],
   certificates: [],
   languages: [],
+}
+
+/** Defaults when filtering CVs inside a recruitment session (score-first ranking). */
+export const SESSION_CV_DEFAULT_FILTER_STATE: CVFilterFormState = {
+  ...DEFAULT_FILTER_STATE,
+  sortField: 'final_score',
+  sortOrder: 'desc',
 }
 
 const str = (v: string) => v.trim() || undefined

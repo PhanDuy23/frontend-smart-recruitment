@@ -15,8 +15,10 @@ import {
   EditIconButton,
   EnrichmentTagsRow,
   InfoRow,
-  SkillPill,
+  CvSkillsGroupedTable,
 } from './CvDetailPrimitives'
+import { CvEducationTab } from './CvExperienceEducationTabs'
+import { CvCertificatesTab } from './CvProjectsCertsFilesTabs'
 
 export interface CvOverviewTabProps {
   cv: CVDetail
@@ -24,8 +26,11 @@ export interface CvOverviewTabProps {
   technicalSkills: SkillDetail[]
   softSkills: SkillDetail[]
   languages: NonNullable<CVDetail['languages']>
+  educations: NonNullable<CVDetail['educations']>
+  certificates: NonNullable<CVDetail['certificates']>
   cvLevelLabel: string | null
   isReadOnly: boolean
+  showInterviewEvaluation: boolean
   allowEditEvaluation: boolean
   isEditingNote: boolean
   noteText: string
@@ -44,8 +49,11 @@ export function CvOverviewTab({
   technicalSkills,
   softSkills,
   languages,
+  educations,
+  certificates,
   cvLevelLabel,
   isReadOnly,
+  showInterviewEvaluation,
   allowEditEvaluation,
   isEditingNote,
   noteText,
@@ -88,57 +96,13 @@ export function CvOverviewTab({
             )}
           </div>
           {technicalSkills.length ? (
-            <div className="flex flex-wrap gap-2">
-              {technicalSkills.map((s) => (
-                <SkillPill key={s.cv_skill_id} skill={s} />
-              ))}
-            </div>
+            <CvSkillsGroupedTable skills={technicalSkills} />
           ) : (
             <p className="text-xs italic text-slate-400 dark:text-slate-500">
               Chưa có kỹ năng chuyên môn.
             </p>
           )}
         </Card>
-
-        {cv.proven_skills && cv.proven_skills.length > 0 && (
-          <Card>
-            <div className="flex items-center justify-between mb-3">
-              <CardTitle dot="bg-teal-500">
-                Kỹ năng có bằng chứng thực tế ({cv.proven_skills.length})
-              </CardTitle>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {cv.proven_skills.map((ps) => {
-                const dur = formatMonthsDuration(ps.total_months_used)
-                const counts = [
-                  ps.work_exp_count > 0 ? `${ps.work_exp_count} công ty` : null,
-                  ps.project_count > 0 ? `${ps.project_count} dự án` : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')
-                return (
-                  <span
-                    key={ps.canonical}
-                    title={counts ? `Xuất hiện trong ${counts}` : undefined}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200/80 dark:border-teal-800/60 bg-teal-50/50 dark:bg-teal-950/25 px-3 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-200"
-                  >
-                    <span>{ps.canonical}</span>
-                    {dur && (
-                      <span className="rounded-full bg-teal-600 dark:bg-teal-500 px-1.5 py-0.2 text-[10px] font-bold text-white">
-                        {dur}
-                      </span>
-                    )}
-                    {counts && (
-                      <span className="text-[10px] font-medium text-teal-700/80 dark:text-teal-300/80">
-                        ({counts})
-                      </span>
-                    )}
-                  </span>
-                )
-              })}
-            </div>
-          </Card>
-        )}
 
         <Card>
           <div className="flex items-center justify-between mb-3">
@@ -153,11 +117,7 @@ export function CvOverviewTab({
             )}
           </div>
           {softSkills.length ? (
-            <div className="flex flex-wrap gap-2">
-              {softSkills.map((s) => (
-                <SkillPill key={s.cv_skill_id} skill={s} />
-              ))}
-            </div>
+            <CvSkillsGroupedTable skills={softSkills} />
           ) : (
             <p className="text-xs italic text-slate-400 dark:text-slate-500">
               Chưa có kỹ năng mềm.
@@ -213,10 +173,30 @@ export function CvOverviewTab({
             </p>
           )}
         </Card>
+
+        <Card>
+          <CardTitle dot="bg-violet-500">
+            Học vấn ({educations.length})
+          </CardTitle>
+          <div className="mt-3">
+            <CvEducationTab educations={educations} variant="embedded" />
+          </div>
+        </Card>
+
+        <Card>
+          <CardTitle dot="bg-indigo-500">
+            Chứng chỉ ({certificates.length})
+          </CardTitle>
+          <div className="mt-3">
+            <CvCertificatesTab
+              certificates={certificates}
+              variant="embedded"
+            />
+          </div>
+        </Card>
       </div>
 
       <div className="space-y-6">
-        {/* CV v2 Red Flags Alert Card (only shown when any risk signal exists) */}
         {cv.red_flags &&
           (cv.red_flags.job_hopping_detected ||
             cv.red_flags.employment_gaps_months > 0 ||
@@ -260,7 +240,6 @@ export function CvOverviewTab({
             </Card>
           )}
 
-        {/* CV v2 Experience Stats Card */}
         {cv.experience_stats && (
           <Card>
             <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -303,75 +282,76 @@ export function CvOverviewTab({
           </Card>
         )}
 
-        {/* Evaluation Card */}
-        <Card>
-          <div className="flex items-center justify-between mb-2">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Đánh giá phỏng vấn
-            </h4>
-            {!isEditingNote && allowEditEvaluation && (
-              <EditIconButton
-                onClick={() => onSetIsEditingNote(true)}
-                title="Chỉnh sửa đánh giá"
-              />
-            )}
-          </div>
+        {showInterviewEvaluation ? (
+          <Card>
+            <div className="flex items-center justify-between mb-2">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Đánh giá phỏng vấn
+              </h4>
+              {!isEditingNote && allowEditEvaluation && (
+                <EditIconButton
+                  onClick={() => onSetIsEditingNote(true)}
+                  title="Chỉnh sửa đánh giá"
+                />
+              )}
+            </div>
 
-          {isEditingNote ? (
-            <div className="space-y-2 mt-2">
-              <textarea
-                rows={3}
-                value={noteText}
-                onChange={(e) => onChangeNoteText(e.target.value)}
-                placeholder="Nhập đánh giá phỏng vấn..."
-                className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] p-2.5 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition leading-relaxed"
-              />
-              <div className="flex items-center justify-between gap-2 pt-1">
-                {cv.note ? (
-                  <button
-                    type="button"
-                    onClick={onDeleteNote}
-                    disabled={isSavingNote}
-                    className="text-[11px] text-rose-600 hover:text-rose-700 dark:text-rose-400 font-medium cursor-pointer"
-                  >
-                    Xóa đánh giá
-                  </button>
-                ) : (
-                  <div />
-                )}
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onChangeNoteText(cv.note || '')
-                      onSetIsEditingNote(false)
-                    }}
-                    disabled={isSavingNote}
-                    className="px-2.5 py-1 rounded-lg text-xs text-slate-500 hover:bg-slate-100 dark:hover:bg-[#1E2638] transition cursor-pointer"
-                  >
-                    Hủy
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onSaveNote}
-                    disabled={isSavingNote}
-                    className="px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer"
-                  >
-                    {isSavingNote ? 'Đang lưu...' : 'Lưu'}
-                  </button>
+            {isEditingNote ? (
+              <div className="space-y-2 mt-2">
+                <textarea
+                  rows={3}
+                  value={noteText}
+                  onChange={(e) => onChangeNoteText(e.target.value)}
+                  placeholder="Nhập đánh giá phỏng vấn..."
+                  className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] p-2.5 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition leading-relaxed"
+                />
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  {cv.note ? (
+                    <button
+                      type="button"
+                      onClick={onDeleteNote}
+                      disabled={isSavingNote}
+                      className="text-[11px] text-rose-600 hover:text-rose-700 dark:text-rose-400 font-medium cursor-pointer"
+                    >
+                      Xóa đánh giá
+                    </button>
+                  ) : (
+                    <div />
+                  )}
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onChangeNoteText(cv.note || '')
+                        onSetIsEditingNote(false)
+                      }}
+                      disabled={isSavingNote}
+                      className="px-2.5 py-1 rounded-lg text-xs text-slate-500 hover:bg-slate-100 dark:hover:bg-[#1E2638] transition cursor-pointer"
+                    >
+                      Hủy
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onSaveNote}
+                      disabled={isSavingNote}
+                      className="px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer"
+                    >
+                      {isSavingNote ? 'Đang lưu...' : 'Lưu'}
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          ) : (
-            <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300 whitespace-pre-line mt-1">
-              {cv.note || (
-                <span className="italic text-slate-400 dark:text-slate-500">
-                  Chưa có đánh giá.
-                </span>
-              )}
-            </p>
-          )}
-        </Card>
+            ) : (
+              <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300 whitespace-pre-line mt-1">
+                {cv.note || (
+                  <span className="italic text-slate-400 dark:text-slate-500">
+                    Chưa có đánh giá.
+                  </span>
+                )}
+              </p>
+            )}
+          </Card>
+        ) : null}
 
         <Card>
           <div className="flex items-center justify-between mb-2">

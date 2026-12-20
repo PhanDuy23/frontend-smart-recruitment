@@ -16,6 +16,10 @@ export interface PdfHighlightViewerProps {
   fileName: string
   highlightTerms?: string[]
   onFallbackToIframe?: () => void
+  /** Ẩn toolbar (zoom/highlight) — điều khiển zoom từ panel cha */
+  hideToolbar?: boolean
+  scale?: number
+  onScaleChange?: (scale: number) => void
 }
 
 export const PdfHighlightViewer: FC<PdfHighlightViewerProps> = ({
@@ -23,13 +27,23 @@ export const PdfHighlightViewer: FC<PdfHighlightViewerProps> = ({
   fileBlob,
   highlightTerms = [],
   onFallbackToIframe,
+  hideToolbar = false,
+  scale: scaleProp,
+  onScaleChange,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const pagesHostRef = useRef<HTMLDivElement | null>(null)
   const textLayerRefs = useRef<HTMLDivElement[]>([])
 
   const [numPages, setNumPages] = useState(0)
-  const [scale, setScale] = useState(1.35)
+  const [internalScale, setInternalScale] = useState(1.35)
+  const scale = scaleProp ?? internalScale
+  const setScale = (next: number | ((prev: number) => number)) => {
+    const resolved =
+      typeof next === 'function' ? next(scaleProp ?? internalScale) : next
+    if (onScaleChange) onScaleChange(resolved)
+    else setInternalScale(resolved)
+  }
   const [loadingPdf, setLoadingPdf] = useState(true)
   const [pdfError, setPdfError] = useState<string | null>(null)
   const [highlightEnabled, setHighlightEnabled] = useState(
@@ -296,101 +310,104 @@ export const PdfHighlightViewer: FC<PdfHighlightViewerProps> = ({
   }
 
   return (
-    <div className="cv-pdf-viewer flex h-full flex-col">
-      {/* Toolbar */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2 dark:border-[#222E42] dark:bg-[#131926]">
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          {uniqueTerms.length > 0 ? (
-            <>
-              <button
-                type="button"
-                aria-pressed={highlightEnabled}
-                onClick={() => setHighlightEnabled((v) => !v)}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                  highlightEnabled
-                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-200'
-                    : 'border-slate-200 bg-white text-slate-500 dark:border-[#222E42] dark:bg-[#131926] dark:text-slate-400'
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`h-2.5 w-2.5 rounded-xs ${
-                    highlightEnabled ? 'bg-emerald-400' : 'bg-slate-300'
+    <div className="cv-pdf-viewer flex h-full min-h-0 flex-col">
+      {!hideToolbar ? (
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2 dark:border-[#222E42] dark:bg-[#131926]">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            {uniqueTerms.length > 0 ? (
+              <>
+                <button
+                  type="button"
+                  aria-pressed={highlightEnabled}
+                  onClick={() => setHighlightEnabled((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                    highlightEnabled
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-200'
+                      : 'border-slate-200 bg-white text-slate-500 dark:border-[#222E42] dark:bg-[#131926] dark:text-slate-400'
                   }`}
-                />
-                Bôi màu trên CV ({totalMatches} vị trí)
-              </button>
-              {uniqueTerms.map((term) => {
-                const count = countsByTerm[term] ?? 0
-                const isActive = activeTerm === term
-                return (
-                  <button
-                    key={term}
-                    type="button"
-                    onClick={() => handleSelectTerm(term)}
-                    title={
-                      count > 0
-                        ? `Nhấn để cuộn tới "${term}" (${count} lần)`
-                        : `Không tìm thấy nguyên văn "${term}" trên trang PDF`
-                    }
-                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium transition cursor-pointer ${
-                      isActive
-                        ? 'border-amber-400 bg-amber-100 text-amber-900 dark:border-amber-600 dark:bg-amber-950/60 dark:text-amber-200'
-                        : count > 0
-                          ? 'border-emerald-200 bg-emerald-50/80 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-200'
-                          : 'border-slate-200 bg-slate-50 text-slate-400 dark:border-[#222E42] dark:bg-[#182234] dark:text-slate-500'
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-2.5 w-2.5 rounded-xs ${
+                      highlightEnabled ? 'bg-emerald-400' : 'bg-slate-300'
                     }`}
-                  >
-                    <span>{term}</span>
-                    {highlightEnabled && (
-                      <span className="text-[10px] opacity-75 tabular-nums">
-                        {count}
-                      </span>
-                    )}
-                  </button>
-                )
-              })}
-            </>
-          ) : (
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
-              {numPages > 0 ? `${numPages} trang` : 'Đang tải…'}
-            </span>
-          )}
-        </div>
+                  />
+                  Bôi màu trên CV ({totalMatches} vị trí)
+                </button>
+                {uniqueTerms.map((term) => {
+                  const count = countsByTerm[term] ?? 0
+                  const isActive = activeTerm === term
+                  return (
+                    <button
+                      key={term}
+                      type="button"
+                      onClick={() => handleSelectTerm(term)}
+                      title={
+                        count > 0
+                          ? `Nhấn để cuộn tới "${term}" (${count} lần)`
+                          : `Không tìm thấy nguyên văn "${term}" trên trang PDF`
+                      }
+                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium transition cursor-pointer ${
+                        isActive
+                          ? 'border-amber-400 bg-amber-100 text-amber-900 dark:border-amber-600 dark:bg-amber-950/60 dark:text-amber-200'
+                          : count > 0
+                            ? 'border-emerald-200 bg-emerald-50/80 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-200'
+                            : 'border-slate-200 bg-slate-50 text-slate-400 dark:border-[#222E42] dark:bg-[#182234] dark:text-slate-500'
+                      }`}
+                    >
+                      <span>{term}</span>
+                      {highlightEnabled && (
+                        <span className="text-[10px] opacity-75 tabular-nums">
+                          {count}
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+              </>
+            ) : (
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+                {numPages > 0 ? `${numPages} trang` : 'Đang tải…'}
+              </span>
+            )}
+          </div>
 
-        {/* Zoom & page controls */}
-        <div className="flex items-center gap-1.5 text-xs">
-          {uniqueTerms.length > 0 && numPages > 0 && (
-            <span className="mr-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
-              {numPages} trang
+          <div className="flex items-center gap-1.5 text-xs">
+            {uniqueTerms.length > 0 && numPages > 0 && (
+              <span className="mr-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+                {numPages} trang
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() =>
+                setScale((s) => Math.max(0.7, Number((s - 0.15).toFixed(2))))
+              }
+              aria-label="Thu nhỏ"
+              className="h-7 w-7 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#222E42] dark:bg-[#1C2638] dark:text-slate-200 cursor-pointer"
+            >
+              −
+            </button>
+            <span className="min-w-[44px] text-center text-[11px] font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+              {Math.round(scale * 100)}%
             </span>
-          )}
-          <button
-            type="button"
-            onClick={() => setScale((s) => Math.max(0.7, Number((s - 0.15).toFixed(2))))}
-            aria-label="Thu nhỏ"
-            className="h-7 w-7 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#222E42] dark:bg-[#1C2638] dark:text-slate-200 cursor-pointer"
-          >
-            −
-          </button>
-          <span className="min-w-[44px] text-center text-[11px] font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-            {Math.round(scale * 100)}%
-          </span>
-          <button
-            type="button"
-            onClick={() => setScale((s) => Math.min(2.2, Number((s + 0.15).toFixed(2))))}
-            aria-label="Phóng to"
-            className="h-7 w-7 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#222E42] dark:bg-[#1C2638] dark:text-slate-200 cursor-pointer"
-          >
-            +
-          </button>
+            <button
+              type="button"
+              onClick={() =>
+                setScale((s) => Math.min(2.2, Number((s + 0.15).toFixed(2))))
+              }
+              aria-label="Phóng to"
+              className="h-7 w-7 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#222E42] dark:bg-[#1C2638] dark:text-slate-200 cursor-pointer"
+            >
+              +
+            </button>
+          </div>
         </div>
-      </div>
+      ) : null}
 
-      {/* Scrollable pages */}
       <div
         ref={containerRef}
-        className="cv-pdf-scroll relative flex-1 overflow-auto bg-slate-100 p-4 dark:bg-[#0E1522]"
+        className="cv-pdf-scroll relative min-h-0 flex-1 overflow-auto"
       >
         {loadingPdf && (
           <div className="mb-3 text-center text-xs font-medium text-slate-500 dark:text-slate-400">

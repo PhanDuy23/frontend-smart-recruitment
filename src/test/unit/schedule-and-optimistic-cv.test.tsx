@@ -435,8 +435,10 @@ describe('Schedule confirmation tab switch & optimistic single-CV removal', () =
     const filterCallCountBefore = postMock.mock.calls.length
     const sessionListCallCountBefore = listSessionsMock.mock.calls.length
 
-    const statusSelect = screen.getByLabelText('Chuyển trạng thái hồ sơ Ứng viên A')
-    fireEvent.change(statusSelect, { target: { value: 'CV_PASSED' } })
+    const statusTrigger = screen.getByLabelText('Chuyển trạng thái hồ sơ Ứng viên A')
+    fireEvent.click(statusTrigger)
+    const passedOption = await screen.findByRole('option', { name: 'Đạt vòng CV' })
+    fireEvent.click(passedOption)
 
     await waitFor(() => {
       expect(updateCvStatusMock).toHaveBeenCalledWith('cv-1', 'CV_PASSED')
