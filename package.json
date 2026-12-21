@@ -33,7 +33,6 @@
     "@tanstack/router-plugin": "^1.132.0",
     "axios": "^1.12.2",
     "dayjs": "^1.11.18",
-    "pdfjs-dist": "^6.5.438",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "recharts": "^3.11.3",
@@ -44,8 +43,6 @@
   "devDependencies": {
     "@commitlint/cli": "^20.0.0",
     "@commitlint/config-conventional": "^20.0.0",
-    "@inlang/cli": "^3.0.0",
-    "@inlang/paraglide-js": "2.7.0",
     "@tanstack/eslint-config": "^0.3.0",
     "@tanstack/eslint-plugin-query": "^5.90.1",
     "@testing-library/dom": "^10.4.0",
