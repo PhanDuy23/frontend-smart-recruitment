@@ -29,11 +29,6 @@ interface CVFilterBarProps {
   isFetching?: boolean
   /** Thu gọn cho màn danh sách CV trong một phiên tuyển dụng */
   variant?: 'default' | 'session'
-  listTotal?: number
-  sessionPendingCount?: number
-  sessionTotalCvCount?: number
-  /** Banner already surfaces pending count on session detail — avoid duplicate pill */
-  showSessionPendingPill?: boolean
 }
 
 // ── Main component ───────────────────────────────────────────────────────────
@@ -65,10 +60,6 @@ export default function CVFilterBar({
   onRefresh,
   isFetching,
   variant = 'default',
-  listTotal,
-  sessionPendingCount,
-  sessionTotalCvCount,
-  showSessionPendingPill = false,
 }: CVFilterBarProps) {
   const [searchText, setSearchText] = useState(value.search)
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false)
@@ -289,40 +280,6 @@ export default function CVFilterBar({
           : 'space-y-3'
       }
     >
-      {isSessionVariant && (
-        <div className="rs-session-cv-filter-summary">
-          <div className="rs-session-cv-filter-summary-main">
-            <span className="rs-session-cv-filter-summary-count">
-              <strong>{listTotal ?? '—'}</strong> kết quả
-              {typeof listTotal === 'number' &&
-              typeof sessionTotalCvCount === 'number' &&
-              listTotal !== sessionTotalCvCount
-                ? ` / ${sessionTotalCvCount} trong phiên`
-                : null}
-            </span>
-            {showSessionPendingPill &&
-            typeof sessionPendingCount === 'number' &&
-            sessionPendingCount > 0 ? (
-              <span className="rs-session-cv-filter-pending-pill">
-                {sessionPendingCount} chờ quyết định
-              </span>
-            ) : null}
-          </div>
-          <div className="rs-session-cv-filter-presets" role="group" aria-label="Lọc nhanh">
-            {SESSION_STATUS_PRESETS.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                className={`rs-session-cv-filter-preset ${activePresetId === preset.id ? 'is-active' : ''}`}
-                onClick={() => patch({ statuses: [...preset.statuses] })}
-              >
-                {preset.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* ── Row 1: search + quick filters ── */}
       <div className="flex flex-wrap items-center gap-2 max-w-full">
         <form
@@ -578,6 +535,25 @@ export default function CVFilterBar({
             />
           </svg>
         </button>
+
+        {isSessionVariant && (
+          <div
+            className="rs-session-cv-filter-presets ml-auto shrink-0"
+            role="group"
+            aria-label="Lọc nhanh"
+          >
+            {SESSION_STATUS_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                className={`rs-session-cv-filter-preset ${activePresetId === preset.id ? 'is-active' : ''}`}
+                onClick={() => patch({ statuses: [...preset.statuses] })}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* ── Advanced panel ── */}

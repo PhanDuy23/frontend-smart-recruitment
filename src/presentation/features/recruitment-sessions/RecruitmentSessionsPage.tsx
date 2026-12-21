@@ -312,23 +312,23 @@ export default function RecruitmentSessionsPage({
 
       const mergedJd: SessionJdDetail | null = fullJd
         ? {
-            id: fullJd.id,
-            role: fullJd.role,
-            level: fullJd.level,
-            skills: fullJd.skills,
-            description: fullJd.description,
-            required_experience: fullJd.required_experience,
-            min_experience_months: fullJd.min_experience_months,
-            benefits: fullJd.benefits,
-            employment_type: fullJd.employment_type,
-            work_mode: fullJd.work_mode,
-            work_location: fullJd.work_location,
-            contact_email: fullJd.contact_email,
-            contact_phone: fullJd.contact_phone,
-            application_instructions: fullJd.application_instructions,
-            scoring_weights: fullJd.scoring_weights,
-            status: fullJd.status,
-          }
+          id: fullJd.id,
+          role: fullJd.role,
+          level: fullJd.level,
+          skills: fullJd.skills,
+          description: fullJd.description,
+          required_experience: fullJd.required_experience,
+          min_experience_months: fullJd.min_experience_months,
+          benefits: fullJd.benefits,
+          employment_type: fullJd.employment_type,
+          work_mode: fullJd.work_mode,
+          work_location: fullJd.work_location,
+          contact_email: fullJd.contact_email,
+          contact_phone: fullJd.contact_phone,
+          application_instructions: fullJd.application_instructions,
+          scoring_weights: fullJd.scoring_weights,
+          status: fullJd.status,
+        }
         : detail.job_description
           ? { ...detail.job_description }
           : null
@@ -572,9 +572,6 @@ export default function RecruitmentSessionsPage({
             onChange={handleCvFiltersChange}
             onRefresh={() => refetchSessionCvs()}
             isFetching={isFetchingCvs}
-            listTotal={totalCvs}
-            sessionTotalCvCount={activeSession.total_cv_count}
-            showSessionPendingPill={false}
           />
 
           {isCvFilterError && (
@@ -626,10 +623,10 @@ export default function RecruitmentSessionsPage({
               isCvListReadOnly
                 ? undefined
                 : async (cv, status: CvStatus) => {
-                    await cvRepository.updateCvStatus(cv.id, status)
-                    applyCvChangeLocally([cv.id], status)
-                    void sessionsQuery.refetch()
-                  }
+                  await cvRepository.updateCvStatus(cv.id, status)
+                  applyCvChangeLocally([cv.id], status)
+                  void sessionsQuery.refetch()
+                }
             }
             statusStage="screening"
             readOnly={isCvListReadOnly}
@@ -747,7 +744,9 @@ export default function RecruitmentSessionsPage({
               <strong>
                 #{closingSession.intake_code || closingSession.jd_role}
               </strong>
-              ? Phiên sẽ chuyển sang trạng thái đã đóng.
+              ?
+              <br />
+              Phiên sẽ chuyển sang trạng thái đã đóng.
             </span>
           ) : (
             ''

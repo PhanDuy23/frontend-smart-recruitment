@@ -16,7 +16,10 @@ import {
   getWeekDays,
 } from '../utils/calendarUtils'
 import { useCandidateEmailComposer } from '@/presentation/components/editor/useCandidateEmailComposer'
-import { WeeklyScheduleGridTab } from './weekly/WeeklyScheduleGridTab'
+import {
+  WeeklyScheduleGridTab,
+  type BookedSlotInfo,
+} from './weekly/WeeklyScheduleGridTab'
 import { WeeklyEmailInviteTab } from './weekly/WeeklyEmailInviteTab'
 
 // ── Types & Constants ────────────────────────────────────────────────────────
@@ -25,6 +28,7 @@ export interface WeeklyScheduleCalendarModalProps {
   isOpen: boolean
   cv: CVDetail | null
   session?: RecruitmentSession | null
+  sessionMap?: Map<string, RecruitmentSession>
   otherBookedCvs?: CVDetail[]
   initialTab?: 'schedule' | 'email'
   onClose: () => void
@@ -64,6 +68,7 @@ export const WeeklyScheduleCalendarModal: FC<
   isOpen,
   cv,
   session,
+  sessionMap,
   otherBookedCvs = [],
   initialTab = 'schedule',
   onClose,
@@ -336,9 +341,9 @@ export const WeeklyScheduleCalendarModal: FC<
   }, [availSlots])
 
   // Fast mapping of booked slots belonging to the selected interviewer
-  // key: "YYYY-MM-DD_HH:00" -> Candidate Name
+  // key: "YYYY-MM-DD_HH:00" -> { candidateName, sessionName }
   const bookedSlotsMap = useMemo(() => {
-    const map = new Map<string, string>()
+    const map = new Map<string, BookedSlotInfo>()
     if (!cv || !selectedInterviewerId) return map
 
     const selectedTokens = [
@@ -386,7 +391,17 @@ export const WeeklyScheduleCalendarModal: FC<
         }
       }
 
-      map.set(key, other.candidate?.full_name || 'Ứng viên khác')
+      const resolvedSession = other.recruitment_session_id
+        ? (sessionMap?.get(other.recruitment_session_id) ??
+          (session?.id === other.recruitment_session_id ? session : undefined))
+        : undefined
+      map.set(key, {
+        candidateName: other.candidate?.full_name || 'Ứng viên khác',
+        sessionName:
+          resolvedSession?.jd_role?.trim() ||
+          resolvedSession?.intake_code?.trim() ||
+          '',
+      })
     }
     return map
   }, [
@@ -397,6 +412,8 @@ export const WeeklyScheduleCalendarModal: FC<
     interviewersList,
     targetSessionId,
     availSlotsSet,
+    sessionMap,
+    session,
   ])
 
   const earliestAvailDate = useMemo(() => {

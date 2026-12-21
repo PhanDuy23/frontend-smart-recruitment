@@ -502,6 +502,7 @@ export default function InterviewSchedulePage() {
             ? sessionMap.get(schedulingCv.recruitment_session_id) || null
             : null
         }
+        sessionMap={sessionMap}
         otherBookedCvs={cvs}
         isOpen={Boolean(schedulingCv)}
         onClose={() => setSchedulingCv(null)}

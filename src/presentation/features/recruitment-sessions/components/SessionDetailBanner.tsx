@@ -16,11 +16,17 @@ interface SessionDetailBannerProps {
   disableUploadCv?: boolean
 }
 
+function getUrgencyClass(urgency: string): string {
+  if (urgency === 'overdue') return 'text-rose-600 dark:text-rose-400 font-semibold'
+  if (urgency === 'soon') return 'text-amber-600 dark:text-amber-400 font-semibold'
+  return 'text-slate-700 dark:text-slate-200 font-semibold'
+}
+
 export const SessionDetailBanner: FC<SessionDetailBannerProps> = ({
   activeSession,
   onOpenJdModal,
   onOpenSessionDetail,
-  onBackToSessions,
+  onBackToSessions: _onBackToSessions,
   onUploadCv,
   disableUploadCv = false,
 }) => {
@@ -30,10 +36,10 @@ export const SessionDetailBanner: FC<SessionDetailBannerProps> = ({
     100,
     Math.round((hired / Math.max(1, headcount)) * 100),
   )
-  const pendingCount = activeSession.pending_cv_count || 0
-  const totalCvCount = activeSession.total_cv_count || 0
   const slaUrgency = getSlaUrgency(activeSession.sla_due_at)
   const deadlineUrgency = getSlaUrgency(activeSession.application_deadline)
+  const formattedDeadline = formatDate(activeSession.application_deadline)
+  const formattedSla = formatDate(activeSession.sla_due_at)
 
   const salaryLabel = useMemo(
     () =>
@@ -45,191 +51,149 @@ export const SessionDetailBanner: FC<SessionDetailBannerProps> = ({
     [activeSession.currency, activeSession.salary_max, activeSession.salary_min],
   )
 
-  const crumbLabel =
-    activeSession.jd_role?.trim() ||
-    formatIntakeCodeDisplay(activeSession.intake_code) ||
-    'Chi tiết phiên'
-
   return (
-    <div className="rs-session-detail-stack space-y-3">
-      <nav className="rs-session-crumb" aria-label="Điều hướng phiên tuyển dụng">
-        <button type="button" className="rs-session-crumb-link" onClick={onBackToSessions}>
-          Phiên tuyển dụng
-        </button>
-        <span className="rs-session-crumb-sep" aria-hidden>
-          /
-        </span>
-        <span className="rs-session-crumb-current" title={crumbLabel}>
-          {crumbLabel}
-        </span>
-      </nav>
-
-      <div className="rs-session-banner rs-session-banner--detail">
-        <div className="rs-banner-main">
-          <div className="rs-banner-title-row">
-            <h1 className="rs-banner-title">
+    <div className="rounded-2xl border border-slate-200/80 bg-white px-5 py-3.5 shadow-xs dark:border-[#222E42] dark:bg-[#131926]">
+        {/* Row 1: Title + Badges (left) | Horizontal Actions (right) */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
               {activeSession.jd_role || 'Vị trí tuyển dụng'}
             </h1>
-            <div className="rs-banner-title-badges">
-              {activeSession.jd_level ? (
-                <span
-                  className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${getJdLevelBadgeClass(activeSession.jd_level)}`}
-                >
-                  {activeSession.jd_level}
-                </span>
-              ) : (
-                <span className="rs-card-level-tag unranked">Chưa phân cấp</span>
-              )}
-              {activeSession.status === 'OPEN' ? (
-                <span className="rs-status-badge-dot open">
-                  <span className="dot" /> Đang mở
-                </span>
-              ) : (
-                <span className="rs-status-badge-dot closed">
-                  <span className="dot" /> Đã kết thúc
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="rs-banner-secondary-meta">
-            <span>
-              Mã tiếp nhận{' '}
-              <code className="rs-card-code">
-                {formatIntakeCodeDisplay(activeSession.intake_code)}
-              </code>
-            </span>
-            {activeSession.hiring_manager_name ? (
-              <span>
-                HM: <strong>{activeSession.hiring_manager_name}</strong>
-              </span>
-            ) : null}
-            {activeSession.assigned_hr_name ? (
-              <span>
-                HR: <strong>{activeSession.assigned_hr_name}</strong>
+            {activeSession.jd_level ? (
+              <span
+                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${getJdLevelBadgeClass(activeSession.jd_level)}`}
+              >
+                {activeSession.jd_level}
               </span>
             ) : (
-              <span className="rs-banner-meta-warn">Chưa phân công HR</span>
+              <span className="rs-card-level-tag unranked">Chưa phân cấp</span>
             )}
-            {salaryLabel ? (
-              <span className="rs-banner-meta-salary">
-                Lương: <strong>{salaryLabel}</strong>
+            {activeSession.status === 'OPEN' ? (
+              <span className="rs-status-badge-dot open">
+                <span className="dot" /> Đang mở
               </span>
-            ) : null}
+            ) : (
+              <span className="rs-status-badge-dot closed">
+                <span className="dot" /> Đã kết thúc
+              </span>
+            )}
+            <code className="rs-card-code">
+              {formatIntakeCodeDisplay(activeSession.intake_code)}
+            </code>
           </div>
 
-          <div className="rs-banner-kpi-grid rs-banner-kpi-grid--detail">
-            <div
-              className={`rs-banner-kpi rs-banner-kpi--pending ${pendingCount > 0 ? 'has-alert' : 'is-idle'}`}
-            >
-              <span className="rs-banner-kpi-label">Chờ xử lý</span>
-              <span className="rs-banner-kpi-value rs-banner-kpi-value--lg">
-                {pendingCount}
-              </span>
-              {pendingCount > 0 ? (
-                <span className="rs-banner-kpi-hint">hồ sơ cần quyết định</span>
-              ) : null}
-            </div>
-
-            <div className="rs-banner-kpi rs-banner-kpi--progress">
-              <span className="rs-banner-kpi-label">Tiến độ tuyển</span>
-              <span className="rs-banner-kpi-value">
-                <strong>
-                  {hired}/{headcount}
-                </strong>{' '}
-                đã tuyển
-              </span>
-              <div className="rs-progress-track rs-banner-progress-track">
-                <div
-                  className={`rs-progress-fill ${progressPercent === 100 ? 'done' : ''}`}
-                  style={{ width: `${progressPercent}%` }}
-                />
-              </div>
-            </div>
-
-            <div className="rs-banner-kpi rs-banner-kpi--compact">
-              <span className="rs-banner-kpi-label">Tổng hồ sơ</span>
-              <span className="rs-banner-kpi-value rs-banner-kpi-value--md">
-                {totalCvCount}
-              </span>
-            </div>
-
-            <div
-              className={`rs-banner-kpi rs-banner-kpi--compact rs-banner-kpi--sla rs-banner-kpi--sla-${slaUrgency}`}
-            >
-              <span className="rs-banner-kpi-label">Hạn hoàn thành</span>
-              <span className="rs-banner-kpi-value">
-                <strong>{formatDate(activeSession.sla_due_at)}</strong>
-              </span>
-              {slaUrgency === 'overdue' ? (
-                <span className="rs-banner-kpi-alert">Quá hạn SLA</span>
-              ) : slaUrgency === 'soon' ? (
-                <span className="rs-banner-kpi-alert rs-banner-kpi-alert--amber">
-                  Sắp đến hạn
-                </span>
-              ) : null}
-            </div>
-
-            <div
-              className={`rs-banner-kpi rs-banner-kpi--compact rs-banner-kpi--deadline rs-banner-kpi--sla-${deadlineUrgency}`}
-            >
-              <span className="rs-banner-kpi-label">Hạn nộp hồ sơ</span>
-              <span className="rs-banner-kpi-value">
-                <strong>{formatDate(activeSession.application_deadline)}</strong>
-              </span>
-              {deadlineUrgency === 'overdue' ? (
-                <span className="rs-banner-kpi-alert">Quá hạn nộp</span>
-              ) : deadlineUrgency === 'soon' ? (
-                <span className="rs-banner-kpi-alert rs-banner-kpi-alert--amber">
-                  Sắp hết hạn nộp
-                </span>
-              ) : null}
-            </div>
-          </div>
-        </div>
-
-        <div className="rs-banner-actions" aria-label="Thao tác phiên">
-          {onUploadCv && !disableUploadCv ? (
-            <button
-              type="button"
-              className="rs-btn rs-btn-primary"
-              onClick={onUploadCv}
-            >
-              <svg
-                className="rs-btn-icon"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                aria-hidden
+          <div
+            className="flex shrink-0 flex-wrap items-center gap-2"
+            aria-label="Thao tác phiên"
+          >
+            {onOpenSessionDetail ? (
+              <button
+                type="button"
+                className="rs-btn rs-btn-secondary"
+                style={{ fontSize: '12px', padding: '7px 12px', whiteSpace: 'nowrap' }}
+                onClick={() => onOpenSessionDetail(activeSession)}
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-              Tải lên CV
-            </button>
-          ) : null}
-          {onOpenSessionDetail ? (
+                Chi tiết phiên
+              </button>
+            ) : null}
             <button
               type="button"
               className="rs-btn rs-btn-secondary"
-              onClick={() => onOpenSessionDetail(activeSession)}
+              style={{ fontSize: '12px', padding: '7px 12px', whiteSpace: 'nowrap' }}
+              onClick={() => onOpenJdModal(activeSession)}
             >
-              Chi tiết phiên
+              Xem JD
             </button>
+            {onUploadCv && !disableUploadCv ? (
+              <button
+                type="button"
+                className="rs-btn rs-btn-primary inline-flex items-center gap-1.5"
+                style={{ fontSize: '12px', padding: '7px 14px', whiteSpace: 'nowrap' }}
+                onClick={onUploadCv}
+              >
+                <svg
+                  className="h-3.5 w-3.5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                Tải lên CV
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Row 2: Compact inline metadata & KPI strip */}
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-slate-100 pt-2.5 text-xs text-slate-500 dark:border-[#1E293B] dark:text-slate-400">
+          {activeSession.assigned_hr_name ? (
+            <span>
+              HR:{' '}
+              <strong className="font-semibold text-slate-700 dark:text-slate-200">
+                {activeSession.assigned_hr_name}
+              </strong>
+            </span>
+          ) : (
+            <span className="font-medium text-amber-600 dark:text-amber-400">
+              Chưa phân công HR
+            </span>
+          )}
+          {activeSession.hiring_manager_name ? (
+            <span>
+              HM:{' '}
+              <strong className="font-semibold text-slate-700 dark:text-slate-200">
+                {activeSession.hiring_manager_name}
+              </strong>
+            </span>
           ) : null}
-          <button
-            type="button"
-            className="rs-btn rs-btn-secondary"
-            onClick={() => onOpenJdModal(activeSession)}
-          >
-            Xem JD
-          </button>
+          {salaryLabel ? (
+            <span>
+              Lương:{' '}
+              <strong className="font-semibold text-slate-700 dark:text-slate-200">
+                {salaryLabel}
+              </strong>
+            </span>
+          ) : null}
+
+          <span className="hidden h-3 w-px bg-slate-200 dark:bg-slate-700 sm:inline-block" aria-hidden />
+
+          <span className="inline-flex items-center gap-2">
+            <span>
+              Tiến độ:{' '}
+              <strong className="font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
+                {hired}/{headcount}
+              </strong>
+            </span>
+            <span className="inline-block h-1.5 w-16 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700">
+              <span
+                className={`block h-full rounded-full ${progressPercent === 100 ? 'bg-emerald-500' : 'bg-teal-600 dark:bg-teal-400'}`}
+                style={{ width: `${progressPercent}%` }}
+              />
+            </span>
+          </span>
+
+          <span className="hidden h-3 w-px bg-slate-200 dark:bg-slate-700 sm:inline-block" aria-hidden />
+
+          <span>
+            Hạn nộp:{' '}
+            <strong className={getUrgencyClass(deadlineUrgency)}>
+              {formattedDeadline}
+            </strong>
+          </span>
+          <span>
+            Hạn hoàn thành:{' '}
+            <strong className={getUrgencyClass(slaUrgency)}>
+              {formattedSla}
+            </strong>
+          </span>
         </div>
       </div>
-    </div>
   )
 }

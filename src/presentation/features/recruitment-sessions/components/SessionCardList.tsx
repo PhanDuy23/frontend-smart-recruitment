@@ -51,7 +51,6 @@ export const SessionCardList: FC<SessionCardListProps> = ({
           100,
           Math.round((hired / Math.max(1, s.headcount)) * 100),
         )
-        const pendingCount = s.pending_cv_count || 0
 
         return (
           <div
@@ -164,13 +163,6 @@ export const SessionCardList: FC<SessionCardListProps> = ({
                     Chi tiết
                   </button>
                 ) : null}
-                <button
-                  type="button"
-                  className="rs-card-cv-counter"
-                  onClick={() => onOpenSessionCvs(s.id)}
-                >
-                  {pendingCount} CV chờ duyệt &rarr;
-                </button>
                 {isHrManager && s.status === 'OPEN' && (
                   <button
                     type="button"
