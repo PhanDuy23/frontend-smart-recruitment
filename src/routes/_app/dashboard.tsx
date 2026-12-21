@@ -9,12 +9,29 @@ import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { Roles } from '@/shared/enums/Roles'
 
 export const Route = createFileRoute('/_app/dashboard')({
-  validateSearch: (search: Record<string, unknown>): { section?: string } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): {
+    section?: string
+    allocation?: string
+    proposal?: string
+    to?: string
+  } => ({
     section:
       typeof search?.section === 'string' &&
       workspaceSections.some((s) => s.id === search.section)
         ? search.section
         : undefined,
+    allocation:
+      typeof search?.allocation === 'string' && search.allocation
+        ? search.allocation
+        : undefined,
+    proposal:
+      typeof search?.proposal === 'string' && search.proposal
+        ? search.proposal
+        : undefined,
+    to:
+      typeof search?.to === 'string' && search.to ? search.to : undefined,
   }),
   component: RouteComponent,
 })

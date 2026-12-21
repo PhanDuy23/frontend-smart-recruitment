@@ -23,6 +23,47 @@ import {
 } from './allocationModel'
 import './resource-allocation.css'
 
+const ALLOCATION_PARAM = 'allocation'
+const PROPOSAL_PARAM = 'proposal'
+const RECEIVER_PARAM = 'to'
+
+function readAllocationParams() {
+  if (typeof window === 'undefined') {
+    return { allocationId: undefined, proposalId: undefined, receiverId: undefined }
+  }
+  const params = new URLSearchParams(window.location.search)
+  return {
+    allocationId: params.get(ALLOCATION_PARAM) || undefined,
+    proposalId: params.get(PROPOSAL_PARAM) || undefined,
+    receiverId: params.get(RECEIVER_PARAM) || undefined,
+  }
+}
+
+function writeAllocationParams(
+  allocationId?: string,
+  proposalId?: string,
+  receiverId?: string,
+  replace = true,
+) {
+  if (typeof window === 'undefined') return
+  const url = new URL(window.location.href)
+  if (allocationId) url.searchParams.set(ALLOCATION_PARAM, allocationId)
+  else url.searchParams.delete(ALLOCATION_PARAM)
+  if (allocationId && proposalId) {
+    url.searchParams.set(PROPOSAL_PARAM, proposalId)
+  } else {
+    url.searchParams.delete(PROPOSAL_PARAM)
+  }
+  if (allocationId && receiverId) url.searchParams.set(RECEIVER_PARAM, receiverId)
+  else url.searchParams.delete(RECEIVER_PARAM)
+  if (url.search === window.location.search) return
+  if (replace) {
+    window.history.replaceState(window.history.state, '', url.toString())
+  } else {
+    window.history.pushState(window.history.state, '', url.toString())
+  }
+}
+
 const handoffChanged =
   'Dữ liệu tuyển dụng đã thay đổi. Vui lòng cập nhật để xem phương án điều phối mới nhất.'
 
@@ -183,6 +224,9 @@ export default function ResourceAllocation({
     hrId: string
   }>()
   const [trigger, setTrigger] = useState<Session>()
+  const [urlAllocationId, setUrlAllocationId] = useState<string | undefined>(
+    () => readAllocationParams().allocationId,
+  )
   const dialog = useRef<HTMLDialogElement>(null)
   const reloadButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -244,6 +288,8 @@ export default function ResourceAllocation({
     onSuccess: (_, submitted) => {
       dialog.current?.close()
       setTrigger(undefined)
+      setUrlAllocationId(undefined)
+      writeAllocationParams(undefined, undefined, undefined, true)
       const notice = { message: submitted.receipt }
       setReceipt(notice)
       setSelection(undefined)
@@ -289,6 +335,38 @@ export default function ResourceAllocation({
   )
   const proposals =
     analysis?.status === 'review_transfer' ? recommendations : []
+  useEffect(() => {
+    const onPopState = () => {
+      const next = readAllocationParams()
+      setUrlAllocationId(next.allocationId)
+      if (!next.allocationId) {
+        setTrigger(undefined)
+        setSelection(undefined)
+      }
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+  useEffect(() => {
+    if (!urlAllocationId || trigger || !data) return
+    const found = data.alerts.find(
+      (r) => r.id === urlAllocationId && !!r.deadline,
+    )
+    if (!found || !proposals.length) {
+      setUrlAllocationId(undefined)
+      writeAllocationParams(undefined, undefined, undefined, true)
+      return
+    }
+    const { proposalId, receiverId } = readAllocationParams()
+    const matched =
+      proposals.find(
+        (p) => p.session_id === proposalId && p.id === receiverId,
+      ) ??
+      proposals.find((p) => p.source_hr_id === found.assigned_hr_id) ??
+      proposals[0]
+    setTrigger(found)
+    setSelection({ sessionId: matched.session_id, hrId: matched.id })
+  }, [urlAllocationId, trigger, data, proposals])
   const selected = proposals.find(
     (row) =>
       row.session_id === selection?.sessionId && row.id === selection?.hrId,
@@ -326,12 +404,23 @@ export default function ResourceAllocation({
     !mutation.isPending
   )
 
-  function select(sessionId: string, hrId: string) {
+  function select(sessionId: string, hrId: string, nextTriggerId?: string) {
     setSelection(sessionId ? { sessionId, hrId } : undefined)
     setReviewed(undefined)
     setReceipt(undefined)
     setConflict(false)
     mutation.reset()
+    const activeAllocId = nextTriggerId ?? trigger?.id
+    if (activeAllocId && sessionId) {
+      writeAllocationParams(
+        activeAllocId,
+        sessionId,
+        hrId,
+        nextTriggerId ? false : true,
+      )
+    } else if (!activeAllocId) {
+      writeAllocationParams(undefined, undefined, undefined, false)
+    }
     if (sessionId) {
       // Reopening an option must obtain a fresh confirmation token.
       void client.invalidateQueries({
@@ -358,6 +447,8 @@ export default function ResourceAllocation({
         if (rows.length) select(rows[0].session_id, rows[0].id)
         else {
           setTrigger(undefined)
+          setUrlAllocationId(undefined)
+          writeAllocationParams(undefined, undefined, undefined, true)
           select('', '')
         }
       }
@@ -396,6 +487,13 @@ export default function ResourceAllocation({
       <button onClick={reload}>Thử lại</button>
     </p>
   )
+  if (urlAllocationId && !trigger && !snapshot.isError && !data) {
+    return (
+      <main className="ws-page hr-allocation">
+        <p role="status">Đang tải dữ liệu điều phối…</p>
+      </main>
+    )
+  }
   if (!trigger || !data)
     return overview(
       <section
@@ -498,8 +596,9 @@ export default function ResourceAllocation({
                       className={rec ? 'riskcta primary' : 'riskcta'}
                       onClick={() => {
                         const target = rec ?? proposals[0]
-                        select(target.session_id, target.id)
+                        setUrlAllocationId(r.id)
                         setTrigger(r)
+                        select(target.session_id, target.id, r.id)
                       }}
                     >
                       {rec ? 'Xem đề xuất →' : 'Xem Top 3 toàn nhóm →'}
@@ -560,7 +659,13 @@ export default function ResourceAllocation({
             disabled={mutation.isPending}
             onClick={() => {
               setTrigger(undefined)
-              select('', '')
+              setUrlAllocationId(undefined)
+              setSelection(undefined)
+              setReviewed(undefined)
+              setReceipt(undefined)
+              setConflict(false)
+              mutation.reset()
+              writeAllocationParams(undefined, undefined, undefined, false)
             }}
           >
             ← Quay lại

@@ -44,6 +44,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 
 beforeEach(() => {
+  window.history.replaceState(null, '', '/')
   vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
 })
 const route = 'api/v1/process-intelligence/operations'
