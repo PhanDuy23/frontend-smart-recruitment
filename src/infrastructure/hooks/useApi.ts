@@ -1,4 +1,4 @@
-import type { FormattedError } from '@/application/dto/response/ErrorResponse'
+import type { FormattedError } from '@/shared/errors'
 import { buildUrl } from '@/shared/url'
 import {
   type MutationFunctionContext,

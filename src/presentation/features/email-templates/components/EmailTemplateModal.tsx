@@ -4,7 +4,7 @@ import {
   type SaveEmailTemplatePayload,
   type TemplateVariable,
 } from '@/domain/models/EmailTemplate'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { toast } from 'sonner'
 import { extractApiErrorMessage } from '@/shared/errors'
 import {

@@ -64,7 +64,7 @@ vi.mock('@/presentation/provider/auth/auth-provider', () => ({
   }),
 }))
 
-vi.mock('@/di/RepositoriesProvider', () => ({
+vi.mock('@/presentation/provider/RepositoriesProvider', () => ({
   useRepository: () => {
     if (!mockRepositories.offerRepository) {
       mockRepositories.offerRepository = OfferRepositoryImpl()
@@ -80,12 +80,6 @@ vi.mock(
   '@/presentation/features/interviews/components/WeeklyScheduleCalendarModal',
   () => ({
     WeeklyScheduleCalendarModal: () => null,
-  }),
-)
-vi.mock(
-  '@/presentation/features/interviews/components/SendInterviewInvitationModal',
-  () => ({
-    SendInterviewInvitationModal: () => null,
   }),
 )
 vi.mock(

@@ -7,7 +7,7 @@ import {
 } from '@/infrastructure/services/hrManagerJdApi'
 import { hmJdError } from '@/infrastructure/services/hmJdApi'
 import { recruitmentSessionsApi } from '@/infrastructure/services/recruitmentSessionsApi'
-import type { HmJd } from '@/domain/models/HmJd'
+import type { JD } from '@/domain/models/JD'
 import JdDocument from './JdDocument'
 import ExportJdPdfButton from './ExportJdPdfButton'
 import { toast } from 'sonner'
@@ -83,7 +83,7 @@ export function HrManagerJdDialog({
   )
 }
 
-function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
+function ManagerEditor({ jd, onClose }: { jd: JD; onClose: () => void }) {
   const navigate = useNavigate()
   const cache = useQueryClient()
   const panel = useRef<HTMLElement>(null)
@@ -136,7 +136,7 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
     retry: false,
   })
 
-  const saved = (updated: HmJd) => {
+  const saved = (updated: JD) => {
     cache.setQueryData(['hrm-jd', jd.id], updated)
     cache.setQueryData(['hm-jd', jd.id], updated)
     void cache.invalidateQueries({ queryKey: ['hrm-jds'] })
@@ -444,7 +444,7 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
       form.application_instructions.trim(),
   )
 
-  const preview: HmJd = {
+  const preview: JD = {
     ...jd,
     benefits: form.benefits.trim() || null,
     contact_email: form.contact_email.trim() || null,
@@ -737,7 +737,12 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                   <>
                     <button
                       type="button"
-                      className="ws-button secondary"
+                      className="ws-button"
+                      style={{
+                        backgroundColor: '#059669',
+                        borderColor: '#059669',
+                        color: '#ffffff',
+                      }}
                       disabled={busy}
                       onClick={() => {
                         setRejectMode('REQUESTED_CHANGES')
@@ -749,7 +754,12 @@ function ManagerEditor({ jd, onClose }: { jd: HmJd; onClose: () => void }) {
                     </button>
                     <button
                       type="button"
-                      className="jd-delete-button"
+                      className="ws-button"
+                      style={{
+                        backgroundColor: '#dc2626',
+                        borderColor: '#dc2626',
+                        color: '#ffffff',
+                      }}
                       disabled={busy}
                       onClick={() => {
                         setRejectMode('REJECTED')

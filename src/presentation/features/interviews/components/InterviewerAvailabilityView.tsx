@@ -6,7 +6,7 @@ import {
   type FC,
 } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import { cvApi } from '@/infrastructure/services/cvApi'
 import {
@@ -130,11 +130,22 @@ export const InterviewerAvailabilityView: FC<
   const bookedCvsQuery = useQuery({
     queryKey: queryKeys.cvs.availabilityOverlay(),
     queryFn: async ({ signal }) => {
-      const res = await cvApi.filter(
-        { page: 1, page_size: 100, expand: 'summary' },
+      return cvApi.filterAllPages(
+        {
+          page: 1,
+          page_size: 100,
+          expand: 'basic',
+          cv: {
+            statuses: [
+              'CV_PASSED',
+              'INTERVIEW_PASSED',
+              'INTERVIEW_FAILED',
+              'HIRED',
+            ],
+          },
+        },
         signal,
       )
-      return res?.data || []
     },
     staleTime: CV_LIST_STALE_TIME,
     gcTime: CV_LIST_GC_TIME,
@@ -600,31 +611,31 @@ export const InterviewerAvailabilityView: FC<
                           onMouseDown={() => handleCellMouseDown(slotKey)}
                           onMouseEnter={() => handleCellMouseEnter(slotKey)}
                           className={`relative h-12 border-r border-stone-200 p-1 transition cursor-pointer select-none dark:border-slate-800 ${
-                            isSelected
-                              ? 'bg-emerald-500/25 ring-2 ring-inset ring-emerald-600 font-bold dark:bg-emerald-900/50'
-                              : bookedCandidate
-                                ? 'bg-indigo-50/80 dark:bg-indigo-950/40'
+                            bookedCandidate
+                              ? 'bg-indigo-50/80 dark:bg-indigo-950/40'
+                              : isSelected
+                                ? 'bg-emerald-500/25 ring-2 ring-inset ring-emerald-600 font-bold dark:bg-emerald-900/50'
                                 : 'hover:bg-emerald-50/40 dark:hover:bg-slate-800/60'
                           }`}
                         >
-                          {/* Cell Content / Badges */}
-                          {isSelected ? (
-                            <div className="flex h-full w-full flex-col items-center justify-center rounded-md bg-emerald-600 text-[10px] font-bold text-white shadow-xs">
-                              <span>✓ Khả dụng</span>
-                              <span className="text-[9px] opacity-90">
-                                {hour}
-                              </span>
-                            </div>
-                          ) : bookedCandidate ? (
+                          {/* Cell Content / Badges (booked takes priority over available) */}
+                          {bookedCandidate ? (
                             <div
                               className="flex h-full w-full flex-col justify-center rounded-md border border-indigo-200 bg-indigo-100/70 px-1 text-[10px] font-medium text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
                               title={`Đã có lịch phỏng vấn: ${bookedCandidate}`}
                             >
                               <span className="truncate font-semibold">
-                                ★ Lịch PV
+                                ★ Đã đặt lịch
                               </span>
                               <span className="truncate text-[9px] opacity-80">
                                 {bookedCandidate}
+                              </span>
+                            </div>
+                          ) : isSelected ? (
+                            <div className="flex h-full w-full flex-col items-center justify-center rounded-md bg-emerald-600 text-[10px] font-bold text-white shadow-xs">
+                              <span>✓ Khả dụng</span>
+                              <span className="text-[9px] opacity-90">
+                                {hour}
                               </span>
                             </div>
                           ) : (

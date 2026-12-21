@@ -75,6 +75,7 @@ export interface RolePermissions {
   canViewInterviews: boolean
   canManageSchedules: boolean
   canManageAvailability: boolean
+  canSendCandidateEmail: boolean
 
   // Offers
   canViewOffers: boolean
@@ -122,6 +123,7 @@ export function getRolePermissions(roleInput: RoleInput): RolePermissions {
       isHr || isHrManager || isHiringManager || isInterviewer,
     canManageSchedules: isHr || isHrManager || isAdmin,
     canManageAvailability: isInterviewer,
+    canSendCandidateEmail: isHr,
 
     // Offers (backend: HR/HR_MANAGER read+write, HIRING_MANAGER read-only)
     canViewOffers: isHr || isHrManager || isHiringManager || isAdmin,

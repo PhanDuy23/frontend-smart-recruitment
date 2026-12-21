@@ -1,5 +1,3 @@
-import { type ResponseCommon } from '@/application/dto/response/ResponseCommon'
-import { type AuthRepository } from '@/application/repositories/AuthRepository'
 import {
   type ChangePasswordRequest,
   type ConfirmEmailRequest,
@@ -12,6 +10,7 @@ import {
   type RegisterRequest,
   type RegisterResponse,
   type ResetPasswordRequest,
+  type ResponseCommon,
   type UpdateMeRequest,
   type User,
 } from '@/domain/models/Auth'
@@ -23,7 +22,7 @@ import {
 import { Endpoints } from '@/shared/endpoints'
 import { type QueryOptions } from '@tanstack/react-query'
 
-export const AuthRepositoryImpl = (): AuthRepository => ({
+export const AuthRepositoryImpl = () => ({
   login: () =>
     usePostApi<LoginRequest, ResponseCommon<LoginResponse>>({
       endpoint: Endpoints.Auth.LOGIN,

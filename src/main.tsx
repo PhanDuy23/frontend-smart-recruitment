@@ -6,8 +6,8 @@ import * as TanStackQueryProvider from './presentation/provider/integrations/tan
 // Import the generated route tree
 import { routeTree } from './routeTree.gen'
 
-import './styles/styles.css'
-import { RepositoryProvider } from './di/RepositoriesProvider.tsx'
+import './styles.css'
+import { RepositoryProvider } from './presentation/provider/RepositoriesProvider.tsx'
 import {
   ThemeProvider,
   useTheme,
@@ -19,10 +19,6 @@ import {
 import { CvUploadQueueProvider } from './presentation/provider/cv-upload/CvUploadQueueContext.tsx'
 import { env } from './env'
 import { Toaster } from 'sonner'
-import { overwriteGetLocale } from './paraglide/runtime.js'
-import { resolvePreferredLocale } from './shared/locale'
-
-overwriteGetLocale(resolvePreferredLocale)
 
 async function enableMocking() {
   if (import.meta.env.DEV && env.VITE_APP_ENABLE_MSW === 'true') {

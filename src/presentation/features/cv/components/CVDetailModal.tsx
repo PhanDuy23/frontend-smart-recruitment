@@ -7,6 +7,9 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import { getCvFileQueryOptions } from '../cvFileCache'
+import { getRolePermissions } from '@/shared/permissions'
 import {
   getCvLevelLabel,
   isSoftSkillType,
@@ -32,7 +35,7 @@ import { CvOverviewTab } from './detail/CvOverviewTab'
 import { CvScoringTab } from './detail/CvScoringTab'
 import { CvExperienceTab } from './detail/CvExperienceEducationTabs'
 import { CvFilesTab, CvProjectsTab } from './detail/CvProjectsCertsFilesTabs'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import {
   getAvailableCvStatuses,
@@ -83,21 +86,27 @@ export default function CVDetailModal({
   canChangeStatus,
 }: CVDetailModalProps) {
   const { cvRepository } = useRepository()
+  const queryClient = useQueryClient()
   const { user } = useAuth()
-  const userRoleName = (
-    typeof user?.role === 'string' ? user.role : user?.role?.name || ''
-  ).toLowerCase()
-  const isInterviewerRole =
-    userRoleName === 'interviewer' ||
-    userRoleName === 'technical_interviewer' ||
-    userRoleName.includes('interviewer') ||
-    userRoleName.includes('phỏng vấn')
-  const isReadOnly =
-    readOnly ||
-    userRoleName === 'hiring_manager' ||
-    userRoleName.includes('hiring_manager')
-  const allowChangeStatus = canChangeStatus ?? !isReadOnly
+  const perms = getRolePermissions(user?.role)
+  const isInterviewerRole = perms.isInterviewer
+  const isSessionClosed = session?.status === 'CLOSED'
+  const isReadOnly = readOnly || perms.isHiringManager || isSessionClosed
+  const allowChangeStatus =
+    !isSessionClosed && (canChangeStatus ?? !isReadOnly)
   const [currentCv, setCurrentCv] = useState<CVDetail | null>(initialCv)
+
+  // Prefetch CV file Blob into TanStack Query cache when detail modal opens
+  const prefetchCvId = currentCv?.id
+  const hasPreviewableFile = Boolean(
+    currentCv?.primary_file || (currentCv?.files && currentCv.files.length > 0),
+  )
+  useEffect(() => {
+    if (!isOpen || !prefetchCvId || !hasPreviewableFile) return
+    void queryClient.prefetchQuery(
+      getCvFileQueryOptions(prefetchCvId, cvRepository),
+    )
+  }, [isOpen, prefetchCvId, hasPreviewableFile, queryClient, cvRepository])
   const allowEditEvaluation = Boolean(
     currentCv?.interview_schedule && (canEditEvaluation ?? isInterviewerRole),
   )

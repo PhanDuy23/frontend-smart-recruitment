@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FC } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { type NotificationItem } from '@/domain/models/Notification'
 import {
   NOTIFICATIONS_QUERY_KEY,

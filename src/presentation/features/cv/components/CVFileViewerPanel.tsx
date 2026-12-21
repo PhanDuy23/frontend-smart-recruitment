@@ -1,11 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { useRepository } from '@/di/RepositoriesProvider'
-
-const PdfHighlightViewer = lazy(() =>
-  import('./PdfHighlightViewer').then((m) => ({
-    default: m.PdfHighlightViewer,
-  })),
-)
+import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
+import { getCvFileQueryOptions } from '../cvFileCache'
 
 export interface CVFileViewerPanelProps {
   active: boolean
@@ -13,7 +9,6 @@ export interface CVFileViewerPanelProps {
   fileUrl: string
   fileSize?: number | string
   cvId?: string
-  highlightTerms?: string[]
   className?: string
 }
 
@@ -23,82 +18,77 @@ export function CVFileViewerPanel({
   fileUrl,
   fileSize: _fileSize,
   cvId,
-  highlightTerms = [],
   className = '',
 }: CVFileViewerPanelProps) {
   const { cvRepository } = useRepository()
-  const [pdfScale, setPdfScale] = useState(1.35)
-  const [isLoading, setIsLoading] = useState(true)
-  const [fileBlob, setFileBlob] = useState<Blob | null>(null)
+  const [frameLoaded, setFrameLoaded] = useState(false)
   const [blobUrl, setBlobUrl] = useState<string | null>(null)
-  const [blobType, setBlobType] = useState<string | null>(null)
   const [fetchError, setFetchError] = useState<string | null>(null)
-  const [useIframeFallback, setUseIframeFallback] = useState(false)
+
+  const fileQuery = useQuery({
+    ...getCvFileQueryOptions(cvId || '', cvRepository),
+    enabled: active && Boolean(cvId),
+  })
+
+  const fileBlob = cvId ? (fileQuery.data ?? null) : null
+  const blobType = fileBlob?.type || null
+
+  useEffect(() => {
+    if (!active || !fileBlob) {
+      setBlobUrl(null)
+      return
+    }
+    const createdUrl = URL.createObjectURL(fileBlob)
+    setBlobUrl(createdUrl)
+    setFrameLoaded(false)
+    return () => {
+      URL.revokeObjectURL(createdUrl)
+    }
+  }, [active, fileBlob])
 
   useEffect(() => {
     let activeRequest = true
-    let createdUrl: string | null = null
-
-    if (!active) {
-      setIsLoading(false)
+    if (!active || !fileQuery.isError) {
       setFetchError(null)
-      setFileBlob(null)
-      setUseIframeFallback(false)
-      if (blobUrl) {
-        URL.revokeObjectURL(blobUrl)
-        setBlobUrl(null)
-      }
       return
     }
-
-    if (cvId) {
-      setIsLoading(true)
-      setFetchError(null)
-      setFileBlob(null)
-      setUseIframeFallback(false)
-      cvRepository
-        .downloadCvFile(cvId)
-        .then((blob) => {
+    const err = fileQuery.error as any
+    let msg =
+      err?.response?.data?.detail ||
+      err?.message ||
+      'Không thể tải tệp CV từ máy chủ.'
+    if (err?.response?.data instanceof Blob) {
+      err.response.data
+        .text()
+        .then((text: string) => {
           if (!activeRequest) return
-          createdUrl = URL.createObjectURL(blob)
-          setFileBlob(blob)
-          setBlobUrl(createdUrl)
-          setBlobType(blob.type)
-          setIsLoading(false)
-        })
-        .catch(async (err) => {
-          if (!activeRequest) return
-          let msg =
-            err?.response?.data?.detail ||
-            err?.message ||
-            'Không thể tải tệp CV từ máy chủ.'
-          if (err?.response?.data instanceof Blob) {
-            try {
-              const text = await err.response.data.text()
-              const json = JSON.parse(text)
-              if (json?.detail) msg = json.detail
-            } catch {
-              // ignore parse error
-            }
+          try {
+            const json = JSON.parse(text)
+            if (json?.detail) msg = json.detail
+          } catch {
+            // ignore parse error
           }
           setFetchError(msg)
-          setIsLoading(false)
         })
-    } else if (fileUrl) {
-      setIsLoading(false)
-      setFetchError(null)
-    }
-
-    return () => {
-      activeRequest = false
-      if (createdUrl) {
-        URL.revokeObjectURL(createdUrl)
+        .catch(() => {
+          if (activeRequest) setFetchError(msg)
+        })
+      return () => {
+        activeRequest = false
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- blobUrl cleanup on deactivate only
-  }, [active, cvId, fileUrl, cvRepository])
+    setFetchError(msg)
+    return () => {
+      activeRequest = false
+    }
+  }, [active, fileQuery.isError, fileQuery.error])
 
   if (!active) return null
+
+  const isLoading = cvId
+    ? fileQuery.isLoading || (Boolean(fileBlob) && !blobUrl)
+    : false
+  const isViewerLoading = isLoading || (!frameLoaded && !fetchError)
 
   const isS3 = Boolean(
     fileUrl?.startsWith('s3://') || fileUrl?.includes('.amazonaws.com'),
@@ -121,9 +111,6 @@ export function CVFileViewerPanel({
     lowerName.endsWith('.gif') ||
     lowerName.endsWith('.svg') ||
     Boolean(blobType?.startsWith('image/'))
-
-  const showPdfZoom =
-    !isDocx && !isImage && !useIframeFallback && Boolean(fileBlob || effectiveUrl)
 
   const viewerActionBtnClass =
     'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200/90 dark:border-[#2E3C54] bg-white/95 dark:bg-[#1C2638]/95 text-slate-700 dark:text-slate-200 shadow-sm hover:bg-slate-50 dark:hover:bg-[#253248] transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed backdrop-blur-sm'
@@ -161,43 +148,6 @@ export function CVFileViewerPanel({
           aria-label="Thao tác xem CV"
         >
           <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-slate-200/80 bg-white/90 p-1 shadow-md backdrop-blur-md dark:border-[#2E3C54]/90 dark:bg-[#131926]/90">
-            {showPdfZoom ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPdfScale((s) =>
-                      Math.max(0.7, Number((s - 0.15).toFixed(2))),
-                    )
-                  }
-                  aria-label="Thu nhỏ"
-                  className={viewerActionBtnClass}
-                  title="Thu nhỏ"
-                >
-                  −
-                </button>
-                <span className="min-w-[40px] px-0.5 text-center text-[11px] font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-                  {Math.round(pdfScale * 100)}%
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPdfScale((s) =>
-                      Math.min(2.2, Number((s + 0.15).toFixed(2))),
-                    )
-                  }
-                  aria-label="Phóng to"
-                  className={viewerActionBtnClass}
-                  title="Phóng to"
-                >
-                  +
-                </button>
-                <span
-                  className="mx-0.5 h-5 w-px bg-slate-200 dark:bg-[#222E42]"
-                  aria-hidden
-                />
-              </>
-            ) : null}
             <button
               type="button"
               onClick={handleDownload}
@@ -277,33 +227,14 @@ export function CVFileViewerPanel({
               <img
                 src={effectiveUrl}
                 alt={fileName || 'Ảnh CV'}
-                onLoad={() => setIsLoading(false)}
+                onLoad={() => setFrameLoaded(true)}
                 className="max-h-full max-w-full object-contain"
               />
             ) : null}
           </div>
-        ) : !useIframeFallback && (fileBlob || effectiveUrl) ? (
-          <Suspense
-            fallback={
-              <div className="flex h-full min-h-[240px] items-center justify-center text-xs text-slate-500">
-                Đang tải PDF…
-              </div>
-            }
-          >
-            <PdfHighlightViewer
-              fileUrl={effectiveUrl || ''}
-              fileBlob={fileBlob}
-              fileName={fileName || 'cv-document.pdf'}
-              highlightTerms={highlightTerms}
-              hideToolbar
-              scale={pdfScale}
-              onScaleChange={setPdfScale}
-              onFallbackToIframe={() => setUseIframeFallback(true)}
-            />
-          </Suspense>
         ) : (
           <>
-            {isLoading ? (
+            {isViewerLoading ? (
               <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/80 dark:bg-[#0B0F17]/80">
                 <p className="text-xs text-slate-500">Đang tải PDF…</p>
               </div>
@@ -316,7 +247,7 @@ export function CVFileViewerPanel({
                     : `${effectiveUrl}#toolbar=0&navpanes=0&scrollbar=1&view=FitH`
                 }
                 title={fileName}
-                onLoad={() => setIsLoading(false)}
+                onLoad={() => setFrameLoaded(true)}
                 className="h-full min-h-[240px] w-full border-0"
               />
             ) : null}

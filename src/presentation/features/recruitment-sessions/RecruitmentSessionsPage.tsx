@@ -11,7 +11,7 @@ import {
   CV_LIST_STALE_TIME,
 } from '@/presentation/features/cv/cvQueryCache'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { getRolePermissions } from '@/shared/permissions'
 import { hmJdApi } from '@/infrastructure/services/hmJdApi'
 import { hrManagerJdApi } from '@/infrastructure/services/hrManagerJdApi'
@@ -129,6 +129,8 @@ export default function RecruitmentSessionsPage({
     () => sessions.find((s) => s.id === activeSessionId) || null,
     [sessions, activeSessionId],
   )
+  const isActiveSessionClosed = activeSession?.status === 'CLOSED'
+  const isCvListReadOnly = isHiringManager || isActiveSessionClosed
 
   // CV Filter state & query
   const {
@@ -561,7 +563,7 @@ export default function RecruitmentSessionsPage({
             onOpenSessionDetail={setDetailModalSession}
             onBackToSessions={handleBackToSessions}
             onUploadCv={() => setUploadCvModalOpen(true)}
-            disableUploadCv={isHiringManager}
+            disableUploadCv={isCvListReadOnly}
           />
 
           <CVFilterBar
@@ -620,13 +622,17 @@ export default function RecruitmentSessionsPage({
             onOpenJdMatchModal={(cv) => setJdMatchCv(cv)}
             onOpenOcrReview={(cv) => setReviewingOcrCv(cv)}
             onOpenStatusModal={(cvs) => setStatusModalCvs(cvs)}
-            onCvStatusChange={async (cv, status: CvStatus) => {
-              await cvRepository.updateCvStatus(cv.id, status)
-              applyCvChangeLocally([cv.id], status)
-              void sessionsQuery.refetch()
-            }}
+            onCvStatusChange={
+              isCvListReadOnly
+                ? undefined
+                : async (cv, status: CvStatus) => {
+                    await cvRepository.updateCvStatus(cv.id, status)
+                    applyCvChangeLocally([cv.id], status)
+                    void sessionsQuery.refetch()
+                  }
+            }
             statusStage="screening"
-            readOnly={isHiringManager}
+            readOnly={isCvListReadOnly}
           />
         </section>
       )}
@@ -659,6 +665,7 @@ export default function RecruitmentSessionsPage({
         session={activeSessionId ? activeSession : null}
         isOpen={Boolean(selectedCv)}
         statusStage="screening"
+        readOnly={isCvListReadOnly}
         onClose={() => setSelectedCv(null)}
         onUpdateCv={(updated) => {
           setSelectedCv(updated)
@@ -667,7 +674,7 @@ export default function RecruitmentSessionsPage({
       />
 
       <ChangeCvStatusModal
-        isOpen={Boolean(statusModalCvs)}
+        isOpen={!isCvListReadOnly && Boolean(statusModalCvs)}
         cvs={statusModalCvs || []}
         stage="screening"
         onClose={() => setStatusModalCvs(null)}
@@ -683,7 +690,7 @@ export default function RecruitmentSessionsPage({
 
       <CvOcrReviewModal
         cv={reviewingOcrCv}
-        isOpen={Boolean(reviewingOcrCv)}
+        isOpen={!isCvListReadOnly && Boolean(reviewingOcrCv)}
         onClose={() => setReviewingOcrCv(null)}
         onSuccess={() => {
           setReviewingOcrCv(null)
@@ -719,7 +726,7 @@ export default function RecruitmentSessionsPage({
 
       {activeSessionId && (
         <UploadCvModal
-          isOpen={uploadCvModalOpen}
+          isOpen={!isCvListReadOnly && uploadCvModalOpen}
           sessionId={activeSessionId}
           onClose={() => setUploadCvModalOpen(false)}
           onSuccess={() => {

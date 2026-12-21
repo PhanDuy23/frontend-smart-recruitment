@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import CVDetailModal from '@/presentation/features/cv/components/CVDetailModal'
 import { type CVDetail } from '@/domain/models/CV'
 
@@ -18,7 +19,7 @@ const mockRepos = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('@/di/RepositoriesProvider', () => ({
+vi.mock('@/presentation/provider/RepositoriesProvider', () => ({
   useRepository: () => mockRepos,
 }))
 
@@ -66,14 +67,19 @@ it('renders CVDetailModal safely on a basic CV row before getCvDetail hydrates a
     files: [],
   })
 
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
   render(
-    <CVDetailModal
-      cv={basicCv}
-      isOpen={true}
-      onClose={() => {}}
-      statusStage="interview"
-      readOnly={true}
-    />,
+    <QueryClientProvider client={queryClient}>
+      <CVDetailModal
+        cv={basicCv}
+        isOpen={true}
+        onClose={() => {}}
+        statusStage="interview"
+        readOnly={true}
+      />
+    </QueryClientProvider>,
   )
 
   expect(screen.getAllByText('PHẠM THẢO VY').length).toBeGreaterThan(0)

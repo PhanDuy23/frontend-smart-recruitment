@@ -7,7 +7,7 @@ const { connectionMock, startOAuthMock } = vi.hoisted(() => ({
   startOAuthMock: vi.fn(),
 }))
 
-vi.mock('@/di/RepositoriesProvider', () => ({
+vi.mock('@/presentation/provider/RepositoriesProvider', () => ({
   useRepository: () => ({
     emailCvRepository: {
       connection: connectionMock,

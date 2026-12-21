@@ -20,10 +20,7 @@
     "fix:lint": "eslint src/**/*.{ts,tsx} --fix",
     "fix:format": "prettier --write .",
     "fix": "run-p fix:*",
-    "gen:api": "node scripts/generate-crud.mjs",
-    "machine-translate": "inlang machine translate --project project.inlang",
-    "postinstall": "yarn i18n:gen",
-    "i18n:gen": "paraglide-js compile"
+    "gen:api": "node scripts/generate-crud.mjs"
   },
   "dependencies": {
     "@t3-oss/env-core": "^0.12.0",

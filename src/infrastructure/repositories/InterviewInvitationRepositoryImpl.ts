@@ -1,4 +1,3 @@
-import { type InterviewInvitationRepository } from '@/application/repositories/InterviewInvitationRepository'
 import {
   type CandidateEmailHistoryItem,
   type InterviewInvitationPreview,
@@ -10,8 +9,7 @@ import { Endpoints } from '@/shared/endpoints'
 
 type Envelope<T> = { success: boolean; data: T }
 
-export const InterviewInvitationRepositoryImpl =
-  (): InterviewInvitationRepository => {
+export const InterviewInvitationRepositoryImpl = () => {
     const client = HttpClient.getAxiosInstance()
 
     return {

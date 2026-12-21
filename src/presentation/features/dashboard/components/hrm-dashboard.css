@@ -13,7 +13,7 @@
   --hrmc-surface-subtle: var(--surface-subtle, #F8FAFC);
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
   color: var(--hrmc-text);
   font-family: inherit;
   font-size: 13px;

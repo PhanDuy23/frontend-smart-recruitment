@@ -4,11 +4,11 @@ import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { hmJdApi, hmJdError } from '@/infrastructure/services/hmJdApi'
 import type {
   EmploymentType,
-  HmJd,
-  HmJdInput,
+  JD,
+  JdInput,
   SkillProficiency,
   WorkMode,
-} from '@/domain/models/HmJd'
+} from '@/domain/models/JD'
 import { getRolePermissions } from '@/shared/permissions'
 import { monthsToYearsInput, yearsToMonths } from '@/shared/experience'
 import ExportJdPdfButton from './ExportJdPdfButton'
@@ -39,7 +39,7 @@ export function HmJdDialog({
 }: {
   id?: string
   onClose: () => void
-  onSaved?: (jd: HmJd) => void
+  onSaved?: (jd: JD) => void
 }) {
   const { user } = useAuth()
   const [saveCount, setSaveCount] = useState(0)
@@ -105,9 +105,9 @@ function JdForm({
   onClose,
   onSaved,
 }: {
-  initial?: HmJd
+  initial?: JD
   onClose: () => void
-  onSaved?: (jd: HmJd) => void
+  onSaved?: (jd: JD) => void
 }) {
   const cache = useQueryClient()
   const baseline = buildBaseline(initial)
@@ -139,13 +139,13 @@ function JdForm({
     initial.status === 'REQUESTED_CHANGES'
   const dirty = JSON.stringify(form) !== JSON.stringify(baseline)
 
-  const invalidate = (jd: HmJd) => {
+  const invalidate = (jd: JD) => {
     cache.setQueryData(['hm-jd', jd.id], jd)
     void cache.invalidateQueries({ queryKey: ['hm-jds'] })
     onSaved?.(jd)
   }
 
-  const buildInput = (): HmJdInput | null => {
+  const buildInput = (): JdInput | null => {
     const minMonths = yearsToMonths(form.minYears)
     const maxMonths = yearsToMonths(form.maxYears)
     if (!form.role.trim()) {
@@ -256,7 +256,7 @@ function JdForm({
   }
 
   const save = useMutation({
-    mutationFn: (body: HmJdInput) =>
+    mutationFn: (body: JdInput) =>
       initial ? hmJdApi.update(initial.id, body) : hmJdApi.create(body),
     retry: false,
     onSuccess: (jd) => {
@@ -273,7 +273,7 @@ function JdForm({
   })
 
   const send = useMutation({
-    mutationFn: async (payload: HmJdInput) => {
+    mutationFn: async (payload: JdInput) => {
       let targetId = initial?.id
       if (!initial) {
         const created = await hmJdApi.create(payload)
@@ -648,11 +648,6 @@ function JdForm({
                 onClick={() => setView('expertise')}
               >
                 2. Thông tin chuyên môn
-                {form.must_have_skills.length > 0 && (
-                  <span className="ml-1.5 rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                    {form.must_have_skills.length}
-                  </span>
-                )}
               </button>
               <button
                 type="button"
@@ -804,8 +799,14 @@ function JdForm({
       {/* Confirmation Modals */}
       <ConfirmModal
         isOpen={confirmSend}
-        title="Xác nhận gửi JD cho HR Manager"
-        description="Nội dung chuyên môn sẽ không thể chỉnh sửa sau khi gửi trừ khi HR Manager yêu cầu chỉnh sửa lại. Bạn có chắc chắn muốn gửi bản JD này?"
+        description={
+          <>
+            Nội dung chuyên môn sẽ không thể chỉnh sửa sau khi gửi trừ khi HR
+            Manager yêu cầu chỉnh sửa lại.
+            <br />
+            Bạn có chắc chắn muốn gửi bản JD này?
+          </>
+        }
         confirmText="Xác nhận gửi ↗"
         cancelText="Quay lại"
         variant="primary"

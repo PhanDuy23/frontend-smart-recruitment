@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, type FC } from 'react'
 import { type EmailTemplate } from '@/domain/models/EmailTemplate'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { EmailTemplateFilterBar } from './components/EmailTemplateFilterBar'
 import { EmailTemplateTable } from './components/EmailTemplateTable'
 import { EmailTemplateModal } from './components/EmailTemplateModal'

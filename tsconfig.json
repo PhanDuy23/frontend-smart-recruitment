@@ -31,9 +31,7 @@
     "paths": {
       "*": ["./*"],
       "@/*": ["./src/*"],
-      "@application/*": ["./src/application/*"],
       "@presentation/*": ["./src/presentation/*"],
-      "@styles/*": ["./src/styles/*"],
       "@shared/*": ["./src/shared/*"],
       "@infrastructure/*": ["./src/infrastructure/*"],
       "@domain/*": ["./src/domain/*"]
