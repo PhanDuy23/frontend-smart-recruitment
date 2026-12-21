@@ -53,7 +53,7 @@ vi.mock('@/presentation/provider/auth/auth-provider', () => ({
   }),
 }))
 
-vi.mock('@/di/RepositoriesProvider', () => ({
+vi.mock('@/presentation/provider/RepositoriesProvider', () => ({
   useRepository: () => {
     if (!mockRepositories.offerRepository) {
       mockRepositories.offerRepository = OfferRepositoryImpl()

@@ -7,7 +7,7 @@ export type JdStatus =
   | 'REQUESTED_CHANGES'
 
 /** Kept for backwards compatibility with legacy dashboard status maps */
-export type HmJdStatus = JdStatus | 'PENDING_HR' | 'PENDING'
+export type AnyJdStatus = JdStatus | 'PENDING_HR' | 'PENDING'
 
 export type HrTransitionStatus =
   | 'COMPLETED'
@@ -114,7 +114,7 @@ export interface ContactInfoDTO {
 }
 
 /** Hiring Manager Create / Update JD v2 input */
-export interface HmJdInput {
+export interface JdInput {
   role: string
   level: string
   workplace: WorkplaceDTO
@@ -153,7 +153,7 @@ export interface HrRecruitmentInfoPayload {
 }
 
 /** Normalized JD v2 entity with flat compatibility fields for existing consumers */
-export interface HmJd {
+export interface JD {
   id: string
   role: string
   level: string
@@ -170,7 +170,7 @@ export interface HmJd {
   certifications: CertificationsRequirementDTO
   scoring_weights: ScoringWeightsDTO
   contact_info: ContactInfoDTO
-  status: HmJdStatus
+  status: AnyJdStatus
   parse_status: ParseStatus
   reason: string | null
   created_by: string

@@ -54,8 +54,14 @@ const { mockRepos } = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('@/di/RepositoriesProvider', () => ({
+vi.mock('@/presentation/provider/RepositoriesProvider', () => ({
   useRepository: () => mockRepos,
+}))
+
+vi.mock('@/presentation/provider/auth/auth-provider', () => ({
+  useAuth: () => ({
+    user: { id: 'hr-1', role: 'hr', fullname: 'HR User' },
+  }),
 }))
 
 function makeCv(): CVDetail {

@@ -1,6 +1,78 @@
 @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Inter:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
-@import './tokens.css';
+/* ==================== Shared Design Tokens ==================== */
+
+:root {
+  --ws-primary: #0D9488;
+  --ws-primary-hover: #0F766E;
+  --ws-primary-light: #F0FDFA;
+  --ws-primary-text: #ffffff;
+  --ws-primary-shadow: none;
+
+  --ws-bg: #F8FAFC;
+  --ws-text: #0f172a;
+  --ws-text-muted: #64748b;
+  --ws-border: #E2E8F0;
+
+  --ws-sidebar-bg: #0E1716;
+  --ws-sidebar-border: rgba(204, 251, 241, 0.1);
+  --ws-sidebar-text: #94A3B8;
+  --ws-sidebar-text-hover: #CCFBF1;
+  --ws-sidebar-hover: rgba(20, 184, 166, 0.08);
+  --ws-sidebar-brand: #FFFFFF;
+
+  --ws-panel-bg: #FFFFFF;
+  --ws-panel-border: #E2E8F0;
+  --ws-panel-hover: #F8FAFC;
+  --ws-card-bg: #FFFFFF;
+  --ws-card-border: #E2E8F0;
+  --ws-input-bg: #ffffff;
+  --ws-input-border: #cbd5e1;
+
+  --brand-primary: #0D9488;
+  --brand-primary-hover: #0F766E;
+  --brand-accent: #14B8A6;
+  --brand-accent-light: #2DD4BF;
+  --brand-soft: #F0FDFA;
+  --brand-border: #CCFBF1;
+  --surface-subtle: #F8FAFC;
+  --grid-line: #EDF2F7;
+  --border-strong: #CBD5E1;
+  --text-ink: #0F171A;
+}
+
+.dark {
+  --ws-primary: #0D9488;
+  --ws-primary-hover: #0F766E;
+  --ws-primary-light: rgba(13, 148, 136, 0.16);
+  --ws-primary-text: #ffffff;
+  --ws-primary-shadow: none;
+
+  --ws-bg: #0b0f19;
+  --ws-text: #f1f5f9;
+  --ws-text-muted: #94a3b8;
+  --ws-border: #1e293b;
+
+  --ws-sidebar-bg: #0A1110;
+  --ws-sidebar-border: rgba(204, 251, 241, 0.1);
+  --ws-sidebar-text: #94A3B8;
+  --ws-sidebar-text-hover: #CCFBF1;
+  --ws-sidebar-hover: rgba(20, 184, 166, 0.08);
+  --ws-sidebar-brand: #FFFFFF;
+
+  --ws-panel-bg: #161f2e;
+  --ws-panel-border: #222e42;
+  --ws-panel-hover: #1b2537;
+  --ws-card-bg: #161f2e;
+  --ws-card-border: #222e42;
+  --ws-input-bg: #0f172a;
+  --ws-input-border: #334155;
+
+  --surface-dark-card: #131926;
+  --surface-dark-subtle: #0e1522;
+  --border-dark-subtle: #222e42;
+  --border-dark-strong: #334155;
+}
 
 @custom-variant dark (&:where(.dark, .dark *));
 

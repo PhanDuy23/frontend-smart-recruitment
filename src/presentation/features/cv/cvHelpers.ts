@@ -400,7 +400,7 @@ export const DEFAULT_FILTER_STATE: CVFilterFormState = {
   search: '',
   statuses: ['ACTIVE'],
   processingStatus: '',
-  sortField: 'created_at',
+  sortField: 'final_score',
   sortOrder: 'desc',
   jdCvMatchAggregate: 'mean',
   title: '',

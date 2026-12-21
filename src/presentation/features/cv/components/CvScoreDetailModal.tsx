@@ -1,5 +1,5 @@
 import { useEffect, useState, type FC } from 'react'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import {
   type CVDetail,
   type ComponentScores,
@@ -336,15 +336,6 @@ export const CvScoreDetailModal: FC<CvScoreDetailModalProps> = ({
 
               {score.component_scores && score.weights_used ? (
                 <div className="space-y-3.5">
-                  <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                    Tỷ lệ % là{' '}
-                    <strong className="font-semibold text-slate-700 dark:text-slate-200">
-                      trọng số thực tế khi chấm
-                    </strong>{' '}
-                    (có thể khác preset JD khi JD không yêu cầu học vấn hoặc
-                    ngoại ngữ/chứng chỉ). Thang điểm 0–100; điểm có thể cao và
-                    phân tán hơn sau khi cập nhật quy tắc chấm.
-                  </p>
                   {SCORE_CRITERIA.map(({ key, reasonKey, label }) => {
                     const raw = Number(score.component_scores[key] ?? 0)
                     const weight = Number(score.weights_used[key] ?? 0)

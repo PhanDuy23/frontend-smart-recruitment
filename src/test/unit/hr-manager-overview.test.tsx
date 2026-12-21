@@ -23,7 +23,7 @@ const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock('@/infrastructure/http/HttpClient', () => ({
   default: { getAxiosInstance: () => ({ get, post }) },
 }))
-vi.mock('@/di/RepositoriesProvider', () => ({
+vi.mock('@/presentation/provider/RepositoriesProvider', () => ({
   useRepository: () => ({
     recruitmentSessionRepository: { list: async () => ({ items: [] }) },
   }),

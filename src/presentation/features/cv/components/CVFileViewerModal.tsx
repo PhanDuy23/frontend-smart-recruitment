@@ -1,11 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { useRepository } from '@/di/RepositoriesProvider'
-
-const PdfHighlightViewer = lazy(() =>
-  import('./PdfHighlightViewer').then((m) => ({
-    default: m.PdfHighlightViewer,
-  })),
-)
+import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
+import { getCvFileQueryOptions } from '../cvFileCache'
 
 interface CVFileViewerModalProps {
   isOpen: boolean
@@ -14,7 +10,6 @@ interface CVFileViewerModalProps {
   fileUrl: string
   fileSize?: number | string
   cvId?: string
-  highlightTerms?: string[]
   zIndexClass?: string
 }
 
@@ -25,79 +20,77 @@ export default function CVFileViewerModal({
   fileUrl,
   fileSize,
   cvId,
-  highlightTerms = [],
   zIndexClass = 'z-50',
 }: CVFileViewerModalProps) {
   const { cvRepository } = useRepository()
-  const [isLoading, setIsLoading] = useState(true)
-  const [fileBlob, setFileBlob] = useState<Blob | null>(null)
+  const [frameLoaded, setFrameLoaded] = useState(false)
   const [blobUrl, setBlobUrl] = useState<string | null>(null)
-  const [blobType, setBlobType] = useState<string | null>(null)
   const [fetchError, setFetchError] = useState<string | null>(null)
-  const [useIframeFallback, setUseIframeFallback] = useState(false)
 
+  const fileQuery = useQuery({
+    ...getCvFileQueryOptions(cvId || '', cvRepository),
+    enabled: isOpen && Boolean(cvId),
+  })
+
+  const fileBlob = cvId ? (fileQuery.data ?? null) : null
+  const blobType = fileBlob?.type || null
+
+  // Convert cached Blob to Object URL while modal is open (Blob itself stays in Query cache)
   useEffect(() => {
-    let active = true
-    let createdUrl: string | null = null
-
-    if (!isOpen) {
-      setIsLoading(false)
-      setFetchError(null)
-      setFileBlob(null)
-      setUseIframeFallback(false)
-      if (blobUrl) {
-        URL.revokeObjectURL(blobUrl)
-        setBlobUrl(null)
-      }
+    if (!isOpen || !fileBlob) {
+      setBlobUrl(null)
       return
     }
+    const createdUrl = URL.createObjectURL(fileBlob)
+    setBlobUrl(createdUrl)
+    setFrameLoaded(false)
+    return () => {
+      URL.revokeObjectURL(createdUrl)
+    }
+  }, [isOpen, fileBlob])
 
-    // If cvId is provided, fetch via backend download endpoint to bypass private S3 restrictions
-    if (cvId) {
-      setIsLoading(true)
+  // Parse readable error message (supports FastAPI Blob JSON error payloads)
+  useEffect(() => {
+    let active = true
+    if (!isOpen || !fileQuery.isError) {
       setFetchError(null)
-      setFileBlob(null)
-      setUseIframeFallback(false)
-      cvRepository
-        .downloadCvFile(cvId)
-        .then((blob) => {
+      return
+    }
+    const err = fileQuery.error as any
+    let msg =
+      err?.response?.data?.detail ||
+      err?.message ||
+      'Không thể tải tệp CV từ máy chủ.'
+    if (err?.response?.data instanceof Blob) {
+      err.response.data
+        .text()
+        .then((text: string) => {
           if (!active) return
-          createdUrl = URL.createObjectURL(blob)
-          setFileBlob(blob)
-          setBlobUrl(createdUrl)
-          setBlobType(blob.type)
-          setIsLoading(false)
-        })
-        .catch(async (err) => {
-          if (!active) return
-          let msg =
-            err?.response?.data?.detail ||
-            err?.message ||
-            'Không thể tải tệp CV từ máy chủ.'
-          if (err?.response?.data instanceof Blob) {
-            try {
-              const text = await err.response.data.text()
-              const json = JSON.parse(text)
-              if (json?.detail) msg = json.detail
-            } catch {
-              // ignore parse error
-            }
+          try {
+            const json = JSON.parse(text)
+            if (json?.detail) msg = json.detail
+          } catch {
+            // ignore parse error
           }
           setFetchError(msg)
-          setIsLoading(false)
         })
-    } else if (fileUrl) {
-      setIsLoading(false)
-      setFetchError(null)
-    }
-
-    return () => {
-      active = false
-      if (createdUrl) {
-        URL.revokeObjectURL(createdUrl)
+        .catch(() => {
+          if (active) setFetchError(msg)
+        })
+      return () => {
+        active = false
       }
     }
-  }, [isOpen, cvId, fileUrl])
+    setFetchError(msg)
+    return () => {
+      active = false
+    }
+  }, [isOpen, fileQuery.isError, fileQuery.error])
+
+  const isLoading = cvId
+    ? fileQuery.isLoading || (Boolean(fileBlob) && !blobUrl)
+    : false
+  const isViewerLoading = isLoading || (!frameLoaded && !fetchError)
 
   if (!isOpen) return null
 
@@ -353,7 +346,7 @@ export default function CVFileViewerModal({
             </div>
           ) : isImage ? (
             <div className="relative flex h-full w-full items-center justify-center overflow-auto p-4 bg-slate-900/60 backdrop-blur-xs">
-              {isLoading && (
+              {isViewerLoading && (
                 <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-slate-950/70">
                   <svg
                     className="h-8 w-8 animate-spin text-emerald-400"
@@ -383,32 +376,14 @@ export default function CVFileViewerModal({
                 <img
                   src={effectiveUrl}
                   alt={fileName || 'Ảnh CV'}
-                  onLoad={() => setIsLoading(false)}
+                  onLoad={() => setFrameLoaded(true)}
                   className="max-h-full max-w-full object-contain rounded-lg shadow-2xl transition duration-200"
                 />
               )}
             </div>
-          ) : !useIframeFallback && (fileBlob || effectiveUrl) ? (
-            <Suspense
-              fallback={
-                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-slate-50 dark:bg-[#0E1522]">
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Đang tải trình xem PDF…
-                  </p>
-                </div>
-              }
-            >
-              <PdfHighlightViewer
-                fileUrl={effectiveUrl || ''}
-                fileBlob={fileBlob}
-                fileName={fileName || 'cv-document.pdf'}
-                highlightTerms={highlightTerms}
-                onFallbackToIframe={() => setUseIframeFallback(true)}
-              />
-            </Suspense>
           ) : (
             <>
-              {isLoading && (
+              {isViewerLoading && (
                 <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-slate-50 dark:bg-[#0E1522]">
                   <svg
                     className="h-8 w-8 animate-spin text-emerald-600 dark:text-emerald-400"
@@ -442,7 +417,7 @@ export default function CVFileViewerModal({
                       : `${effectiveUrl}#toolbar=0&navpanes=0&scrollbar=1&view=FitH`
                   }
                   title={fileName}
-                  onLoad={() => setIsLoading(false)}
+                  onLoad={() => setFrameLoaded(true)}
                   className="h-full w-full border-0 bg-slate-100 dark:bg-[#0E1522]"
                 />
               )}

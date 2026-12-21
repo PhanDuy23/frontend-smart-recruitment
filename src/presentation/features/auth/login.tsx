@@ -28,11 +28,6 @@ export default function LoginPage() {
 
     await router.invalidate()
 
-    if (result.user?.must_change_password) {
-      await router.navigate({ to: '/auth/force-change-password' })
-      return
-    }
-
     if (
       search.redirectTo &&
       result.user?.role?.name?.toLowerCase() === 'admin'

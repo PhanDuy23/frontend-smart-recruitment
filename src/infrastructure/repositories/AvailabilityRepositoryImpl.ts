@@ -3,13 +3,12 @@ import {
   type CreateAvailabilitySchedulePayload,
   type RecruitmentSessionAvailabilityResponse,
 } from '@/domain/models/Availability'
-import { type AvailabilityRepository } from '@/application/repositories/AvailabilityRepository'
 import HttpClient from '@/infrastructure/http/HttpClient'
 import { Endpoints } from '@/shared/endpoints'
 
 type Envelope<T> = { success: boolean; data: T }
 
-export const AvailabilityRepositoryImpl = (): AvailabilityRepository => {
+export const AvailabilityRepositoryImpl = () => {
   const client = HttpClient.getAxiosInstance()
 
   return {

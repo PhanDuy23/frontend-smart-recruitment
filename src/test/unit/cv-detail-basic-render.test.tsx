@@ -18,7 +18,7 @@ const mockRepos = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('@/di/RepositoriesProvider', () => ({
+vi.mock('@/presentation/provider/RepositoriesProvider', () => ({
   useRepository: () => mockRepos,
 }))
 

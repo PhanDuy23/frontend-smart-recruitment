@@ -1,4 +1,3 @@
-import { type CVRepository } from '@/application/repositories/CVRepository'
 import {
   type Candidate,
   type CVDetail,
@@ -19,7 +18,7 @@ import { type QueryOptions } from '@/shared/types/react-query'
 
 type Envelope<T> = { success: boolean; data: T }
 
-export const CVRepositoryImpl = (): CVRepository => {
+export const CVRepositoryImpl = () => {
   const client = HttpClient.getAxiosInstance()
 
   return {

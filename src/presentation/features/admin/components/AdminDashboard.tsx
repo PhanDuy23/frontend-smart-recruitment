@@ -2,8 +2,12 @@ import { useState, useMemo } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useUsersList } from '@/presentation/hooks/users/useUsersManagement'
 import type { User } from '@/domain/models/Users'
-import { KpiCard } from '@/presentation/features/dashboard/components/shared/KpiCard'
+import {
+  GradientKpiGrid,
+  type GradientKpiItem,
+} from '@/presentation/features/dashboard/components/shared/GradientKpiGrid'
 import { SvgDonutChart } from '@/presentation/features/dashboard/components/shared/SvgDonutChart'
+import '@/presentation/features/process-intelligence/resource-allocation.css'
 import '../../dashboard/components/hrm-dashboard.css'
 
 const ROLE_CONFIG: Record<string, { label: string; color: string }> = {
@@ -85,38 +89,49 @@ export default function AdminDashboard() {
     return list.slice(0, 8)
   }, [allUsers, activeUsers, inactiveUsers, statusFilter])
 
-  const kpis = [
+  const goToAdmin = () => {
+    void navigate({ to: '/admin' })
+  }
+
+  const kpis: GradientKpiItem[] = [
     {
-      id: 'all' as const,
+      id: 'all',
       title: 'Tổng số tài khoản',
       value: isLoading ? '—' : totalCount,
       note: `${activeUsers.length} hoạt động · ${inactiveUsers.length} bị khóa`,
-      icon: 'users' as const,
-      semantic: 'brand',
+      icon: 'users',
+      color: 'blue',
+      active: statusFilter === 'all',
+      onClick: goToAdmin,
     },
     {
-      id: 'active' as const,
-      title: 'Đang hoạt động',
-      value: isLoading ? '—' : activeUsers.length,
-      note: `${activeRate}% tổng tài khoản`,
-      icon: 'check' as const,
-      semantic: 'deep-teal',
-    },
-    {
-      id: 'locked' as const,
-      title: 'Bị khóa / Vô hiệu hóa',
-      value: isLoading ? '—' : inactiveUsers.length,
-      note: inactiveUsers.length > 0 ? 'Cần chú ý' : 'Bình thường',
-      icon: 'lock' as const,
-      semantic: inactiveUsers.length > 0 ? 'danger' : 'neutral',
-    },
-    {
-      id: 'admin' as const,
+      id: 'admin',
       title: 'Quản trị viên',
       value: isLoading ? '—' : adminUsers.length,
       note: 'Tài khoản quản trị',
-      icon: 'shield' as const,
-      semantic: 'neutral',
+      icon: 'shield',
+      color: 'amber',
+      onClick: goToAdmin,
+    },
+    {
+      id: 'active',
+      title: 'Đang hoạt động',
+      value: isLoading ? '—' : activeUsers.length,
+      note: `${activeRate}% tổng tài khoản`,
+      icon: 'check',
+      color: 'green',
+      active: statusFilter === 'active',
+      onClick: goToAdmin,
+    },
+    {
+      id: 'locked',
+      title: 'Bị khóa / Vô hiệu hóa',
+      value: isLoading ? '—' : inactiveUsers.length,
+      note: inactiveUsers.length > 0 ? 'Cần chú ý' : 'Bình thường',
+      icon: 'lock',
+      color: 'rose',
+      active: statusFilter === 'locked',
+      onClick: goToAdmin,
     },
   ]
 
@@ -191,23 +206,12 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      {/* 4 Crisp White KPI Cards */}
-      <section className="hrmc-kpis" aria-label="Chỉ số hiện tại">
-        {kpis.map((k) => (
-          <KpiCard
-            key={k.id}
-            title={k.title}
-            value={k.value}
-            note={k.note}
-            icon={k.icon}
-            semantic={k.semantic}
-            active={statusFilter === k.id}
-            onClick={() => {
-              void navigate({ to: '/admin' })
-            }}
-          />
-        ))}
-      </section>
+      {/* 4 Gradient KPI Cards (matching HR Manager) */}
+      <GradientKpiGrid
+        wrapWithOverview
+        items={kpis}
+        ariaLabel="Chỉ số hiện tại"
+      />
 
       {/* Main 12-Col Grid: Role Donut + User List */}
       <div className="hrmc-grid">

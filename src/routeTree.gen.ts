@@ -13,7 +13,6 @@ import { Route as AuthRouteRouteImport } from './routes/auth/route'
 import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
-import { Route as AuthForceChangePasswordRouteImport } from './routes/auth/force-change-password'
 import { Route as AppScoringRankingEvalRouteImport } from './routes/_app/scoring-ranking-eval'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppOffersRouteImport } from './routes/_app/offers'
@@ -47,11 +46,6 @@ const IndexRoute = IndexRouteImport.update({
 const AuthLoginRoute = AuthLoginRouteImport.update({
   id: '/login',
   path: '/login',
-  getParentRoute: () => AuthRouteRoute,
-} as any)
-const AuthForceChangePasswordRoute = AuthForceChangePasswordRouteImport.update({
-  id: '/force-change-password',
-  path: '/force-change-password',
   getParentRoute: () => AuthRouteRoute,
 } as any)
 const AppScoringRankingEvalRoute = AppScoringRankingEvalRouteImport.update({
@@ -149,7 +143,6 @@ export interface FileRoutesByFullPath {
   '/offers': typeof AppOffersRoute
   '/profile': typeof AppProfileRoute
   '/scoring-ranking-eval': typeof AppScoringRankingEvalRoute
-  '/auth/force-change-password': typeof AuthForceChangePasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/recruitment-sessions/$sessionId': typeof AppRecruitmentSessionsSessionIdRoute
   '/recruitment-sessions/': typeof AppRecruitmentSessionsIndexRoute
@@ -169,7 +162,6 @@ export interface FileRoutesByTo {
   '/offers': typeof AppOffersRoute
   '/profile': typeof AppProfileRoute
   '/scoring-ranking-eval': typeof AppScoringRankingEvalRoute
-  '/auth/force-change-password': typeof AuthForceChangePasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/recruitment-sessions/$sessionId': typeof AppRecruitmentSessionsSessionIdRoute
   '/recruitment-sessions': typeof AppRecruitmentSessionsIndexRoute
@@ -192,7 +184,6 @@ export interface FileRoutesById {
   '/_app/offers': typeof AppOffersRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/scoring-ranking-eval': typeof AppScoringRankingEvalRoute
-  '/auth/force-change-password': typeof AuthForceChangePasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/_app/recruitment-sessions/$sessionId': typeof AppRecruitmentSessionsSessionIdRoute
   '/_app/recruitment-sessions/': typeof AppRecruitmentSessionsIndexRoute
@@ -215,7 +206,6 @@ export interface FileRouteTypes {
     | '/offers'
     | '/profile'
     | '/scoring-ranking-eval'
-    | '/auth/force-change-password'
     | '/auth/login'
     | '/recruitment-sessions/$sessionId'
     | '/recruitment-sessions/'
@@ -235,7 +225,6 @@ export interface FileRouteTypes {
     | '/offers'
     | '/profile'
     | '/scoring-ranking-eval'
-    | '/auth/force-change-password'
     | '/auth/login'
     | '/recruitment-sessions/$sessionId'
     | '/recruitment-sessions'
@@ -257,7 +246,6 @@ export interface FileRouteTypes {
     | '/_app/offers'
     | '/_app/profile'
     | '/_app/scoring-ranking-eval'
-    | '/auth/force-change-password'
     | '/auth/login'
     | '/_app/recruitment-sessions/$sessionId'
     | '/_app/recruitment-sessions/'
@@ -301,13 +289,6 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/auth/login'
       preLoaderRoute: typeof AuthLoginRouteImport
-      parentRoute: typeof AuthRouteRoute
-    }
-    '/auth/force-change-password': {
-      id: '/auth/force-change-password'
-      path: '/force-change-password'
-      fullPath: '/auth/force-change-password'
-      preLoaderRoute: typeof AuthForceChangePasswordRouteImport
       parentRoute: typeof AuthRouteRoute
     }
     '/_app/scoring-ranking-eval': {
@@ -464,12 +445,10 @@ const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
 )
 
 interface AuthRouteRouteChildren {
-  AuthForceChangePasswordRoute: typeof AuthForceChangePasswordRoute
   AuthLoginRoute: typeof AuthLoginRoute
 }
 
 const AuthRouteRouteChildren: AuthRouteRouteChildren = {
-  AuthForceChangePasswordRoute: AuthForceChangePasswordRoute,
   AuthLoginRoute: AuthLoginRoute,
 }
 

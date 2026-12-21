@@ -1,5 +1,4 @@
-import { getLocale } from '@/paraglide/runtime.js'
-import type { FormattedError } from '@/application/dto/response/ErrorResponse'
+import type { FormattedError } from '@/shared/errors'
 import type { RefreshTokenResponse } from '@/domain/models/Auth'
 // import { RefreshTokenResponse } from '@/domain/models/Auth';
 import LoggerService from '@/infrastructure/services/LoggerServiceImpl'
@@ -35,7 +34,7 @@ class HttpClient {
       baseURL: env.VITE_APP_API_URL,
       timeout: this.TIMEOUT,
       headers: {
-        'Accept-Language': getLocale(),
+        'Accept-Language': 'vi',
       },
     })
 
@@ -59,7 +58,7 @@ class HttpClient {
   ): InternalAxiosRequestConfig {
     const token = getStoredAccessToken()
     const refreshToken = getStoredRefreshToken()
-    config.headers['Accept-Language'] = getLocale()
+    config.headers['Accept-Language'] = 'vi'
     if (!(config.data instanceof FormData) && !config.headers['Content-Type']) {
       config.headers['Content-Type'] = 'application/json'
     }
@@ -75,7 +74,7 @@ class HttpClient {
 
   private handleResponse(response: AxiosResponse): AxiosResponse {
     this.loggerService.info(
-      `✅ [API] ${response.config.method?.toUpperCase()} ${response.config.url} | Success`,
+      ` [API] ${response.config.method?.toUpperCase()} ${response.config.url} | Success`,
     )
     return {
       data: response.data,
@@ -204,15 +203,15 @@ class HttpClient {
   }): FormattedError {
     const normalizedPayload = payload as
       | {
+        message?: string
+        detail?: string | Array<{ msg?: string; loc?: string[] }>
+        error?: {
           message?: string
-          detail?: string | Array<{ msg?: string; loc?: string[] }>
-          error?: {
-            message?: string
-          }
-          errors?: Record<string, string>
-          path?: string
-          status?: number
         }
+        errors?: Record<string, string>
+        path?: string
+        status?: number
+      }
       | undefined
 
     const detailMsg =
@@ -220,8 +219,8 @@ class HttpClient {
         ? normalizedPayload.detail
         : Array.isArray(normalizedPayload?.detail)
           ? normalizedPayload.detail
-              .map((d) => d.msg || JSON.stringify(d))
-              .join(', ')
+            .map((d) => d.msg || JSON.stringify(d))
+            .join(', ')
           : undefined
 
     const rawMessage =

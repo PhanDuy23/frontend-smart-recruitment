@@ -6,7 +6,7 @@ import {
   type PartialUpdateCvPayload,
   type SkillPatchItem,
 } from '@/domain/models/CV'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { toast } from 'sonner'
 
 interface EditCvModalProps {

@@ -1,10 +1,9 @@
 /* eslint-disable no-console */
-import type { LoggerService } from '@/application/services/LoggerService'
 import { env } from '@/env'
 import dayjs from 'dayjs'
 import { Constants } from '@/shared/constants'
 
-export default class LoggerServiceImpl implements LoggerService {
+export default class LoggerServiceImpl {
   private readonly enabledLogger: boolean =
     env.VITE_APP_ENABLE_LOGGER === 'true'
 

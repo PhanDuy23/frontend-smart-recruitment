@@ -24,7 +24,7 @@ const { filterFetchMock } = vi.hoisted(() => ({
   filterFetchMock: vi.fn(),
 }))
 
-vi.mock('@/di/RepositoriesProvider', () => ({
+vi.mock('@/presentation/provider/RepositoriesProvider', () => ({
   useRepository: () => ({
     cvRepository: {
       filter: (

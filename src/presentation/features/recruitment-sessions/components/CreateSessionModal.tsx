@@ -60,9 +60,13 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
     }
   }
 
+  const isDateRangeInvalid = Boolean(
+    createDeadline && createSla && createSla < createDeadline,
+  )
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!createJdId) return
+    if (!createJdId || isDateRangeInvalid) return
 
     setCreatingSession(true)
     try {
@@ -189,11 +193,21 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
                   id="rs-create-sla"
                   type="date"
                   className="rs-form-control"
+                  min={createDeadline || undefined}
                   value={createSla}
                   onChange={(e) => setCreateSla(e.target.value)}
+                  aria-invalid={isDateRangeInvalid}
                 />
               </div>
             </div>
+            {isDateRangeInvalid && (
+              <p
+                role="alert"
+                className="-mt-2 text-xs font-medium text-rose-600 dark:text-rose-400"
+              >
+                Hạn hoàn thành phải lớn hơn hoặc bằng hạn nhận hồ sơ.
+              </p>
+            )}
           </div>
           <div className="rs-modal-footer">
             <button
@@ -206,7 +220,7 @@ export const CreateSessionModal: FC<CreateSessionModalProps> = ({
             <button
               type="submit"
               className="rs-btn rs-btn-primary"
-              disabled={creatingSession}
+              disabled={creatingSession || isDateRangeInvalid}
             >
               {creatingSession ? 'Đang tạo...' : 'Xác nhận tạo phiên'}
             </button>

@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, it, expect, vi } from 'vitest'
 import { ExportJdPdfButton } from '@/presentation/features/job-descriptions'
-import type { HmJd } from '@/domain/models/HmJd'
+import type { JD } from '@/domain/models/JD'
 const mocks = vi.hoisted(() => ({
   role: 'hr_manager',
   download: vi.fn(),
@@ -24,7 +24,7 @@ const jd = {
   id: 'jd-1',
   role: 'Lập trình viên Python',
   status: 'COMPLETED',
-} as HmJd
+} as JD
 beforeEach(() => {
   vi.resetAllMocks()
   mocks.role = 'hr_manager'

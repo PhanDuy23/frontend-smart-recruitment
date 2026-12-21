@@ -22,7 +22,6 @@ export interface OfferTableProps {
   onPageSizeChange: (size: number) => void
   onViewCv: (cv: CVDetail) => void
   onOpenSetOffer: (row: OfferCandidateRow) => void
-  onOpenSendEmail?: (row: OfferCandidateRow) => void
   onOpenChangeStatus: (cv: CVDetail) => void
   onClearFilter: () => void
   readOnly?: boolean

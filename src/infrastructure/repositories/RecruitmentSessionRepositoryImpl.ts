@@ -1,9 +1,4 @@
 import {
-  type ListSessionsParams,
-  type ListSessionsResult,
-  type RecruitmentSessionRepository,
-} from '@/application/repositories/RecruitmentSessionRepository'
-import {
   type CreateSessionPayload,
   type RecruitmentSession,
   type SessionDetail,
@@ -12,9 +7,24 @@ import {
 import HttpClient from '@/infrastructure/http/HttpClient'
 import { Endpoints } from '@/shared/endpoints'
 
+export interface ListSessionsParams {
+  page?: number
+  page_size?: number
+  status?: string
+  assigned_hr_id?: string
+  search?: string
+}
+
+export interface ListSessionsResult {
+  items: RecruitmentSession[]
+  total: number
+  page: number
+  page_size: number
+}
+
 type Envelope<T> = { success: boolean; data: T }
 
-export const RecruitmentSessionRepositoryImpl = (): RecruitmentSessionRepository => {
+export const RecruitmentSessionRepositoryImpl = () => {
   const client = HttpClient.getAxiosInstance()
   const root = Endpoints.RecruitmentSessions.ROOT
 

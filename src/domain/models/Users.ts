@@ -20,7 +20,6 @@ export interface User {
   role: UserRole
   is_active: boolean
   is_verified?: boolean
-  must_change_password?: boolean
   avatar_url?: string | null
   phone_number?: string | null
   created_at?: string

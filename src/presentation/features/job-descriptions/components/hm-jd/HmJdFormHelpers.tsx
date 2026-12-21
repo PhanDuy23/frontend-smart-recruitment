@@ -1,14 +1,14 @@
 import { type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type {
   EmploymentType,
-  HmJd,
+  JD,
   LanguageRequirementDTO,
   MustHaveSkillDTO,
   NiceToHaveSkillDTO,
   RequiredDegree,
   SkillOrGroupDTO,
   WorkMode,
-} from '@/domain/models/HmJd'
+} from '@/domain/models/JD'
 import { monthsToYearsInput } from '@/shared/experience'
 import {
   scoringWeightsToPercent,
@@ -40,7 +40,7 @@ export type FormState = {
   scoring_weights: ScoringWeightsPercent
 }
 
-export function buildBaseline(initial?: HmJd): FormState {
+export function buildBaseline(initial?: JD): FormState {
   return {
     role: initial?.role || '',
     level: initial?.level || '',

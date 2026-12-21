@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { type NotificationWsMessage } from '@/domain/models/Notification'
 import { env } from '@/env'
 import { getStoredAccessToken } from '@/shared/auth-storage'

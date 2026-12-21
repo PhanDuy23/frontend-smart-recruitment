@@ -25,23 +25,8 @@ export const Route = createFileRoute('/_app')({
       })
     }
 
-    if (context.auth.user?.must_change_password) {
-      throw redirect({
-        to: '/auth/force-change-password',
-        replace: true,
-      })
-    }
-
     try {
-      const meData =
-        await context.queryClient.ensureQueryData(getMeQueryOptions())
-      const rawUser = (meData as any)?.data ?? (meData as any)?.result ?? null
-      if (rawUser?.must_change_password) {
-        throw redirect({
-          to: '/auth/force-change-password',
-          replace: true,
-        })
-      }
+      await context.queryClient.ensureQueryData(getMeQueryOptions())
     } catch (error: any) {
       if (isRedirect(error)) {
         throw error

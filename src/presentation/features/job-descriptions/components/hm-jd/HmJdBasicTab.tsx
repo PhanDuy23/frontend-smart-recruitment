@@ -1,4 +1,4 @@
-import type { EmploymentType, WorkMode } from '@/domain/models/HmJd'
+import type { EmploymentType, WorkMode } from '@/domain/models/JD'
 import { JD_LEVELS } from '../JdDocument'
 import { employmentTypeLabels, workModeLabels } from '../../constants'
 import type { FormState } from './HmJdFormHelpers'

@@ -86,11 +86,20 @@ export const SessionJdModal: FC<SessionJdModalProps> = ({
 
         <div
           className="rs-modal-body"
-          style={{ maxHeight: '78vh', overflowY: 'auto' }}
+          style={
+            jdModalView === 'file'
+              ? {
+                  height: '78vh',
+                  overflow: 'hidden',
+                  display: 'flex',
+                  flexDirection: 'column',
+                }
+              : { maxHeight: '78vh', overflowY: 'auto' }
+          }
         >
           {/* 2-option View Switcher: Xem thông tin vs Xem file JD */}
           <div
-            className="inline-flex items-center gap-1 rounded-[10px] border border-slate-200/80 dark:border-[#222E42] bg-slate-100 dark:bg-[#0E1522] p-1 mb-[18px]"
+            className="inline-flex shrink-0 self-start items-center gap-1 rounded-[10px] border border-slate-200/80 dark:border-[#222E42] bg-slate-100 dark:bg-[#0E1522] p-1 mb-3"
             role="group"
             aria-label="Chế độ xem JD"
           >
@@ -119,51 +128,21 @@ export const SessionJdModal: FC<SessionJdModalProps> = ({
           </div>
 
           {jdModalView === 'file' ? (
-            <>
-              <div className="mb-3 rounded-[10px] border border-slate-200/90 dark:border-[#222E42] bg-slate-50/80 dark:bg-[#0E1522] px-3.5 py-2.5">
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <span className="text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-                    Trọng số chấm điểm AI
-                  </span>
-                  {!hasExplicitWeights && !loadingJdModal && (
-                    <span className="text-[11px] text-slate-400 dark:text-slate-500">
-                      Mặc định theo cấp bậc
-                    </span>
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {SCORING_WEIGHT_FIELDS.map(({ key, label }) => (
-                    <span
-                      key={key}
-                      className="inline-flex items-center gap-1 rounded-md border border-slate-200/80 dark:border-[#222E42] bg-white dark:bg-[#131926] px-2 py-0.5 text-[11px] text-slate-600 dark:text-slate-300"
-                    >
-                      <span>{label}:</span>
-                      <strong className="text-slate-900 dark:text-white tabular-nums">
-                        {resolvedWeightsPercent[key]}%
-                      </strong>
-                    </span>
-                  ))}
-                </div>
+            loadingJdPdf ? (
+              <div className="flex-1 flex items-center justify-center text-slate-500 dark:text-slate-400 text-[13.5px]">
+                Đang tải bản xem trước PDF...
               </div>
-
-              {loadingJdPdf ? (
-                <div className="py-12 px-5 text-center text-slate-500 dark:text-slate-400 text-[13.5px]">
-                  Đang tải bản xem trước PDF...
-                </div>
-              ) : jdPdfUrl ? (
-                <div>
-                  <iframe
-                    title="Bản JD PDF hoàn thiện"
-                    src={`${jdPdfUrl}#toolbar=0&navpanes=0&view=FitH`}
-                    className="w-full h-[62vh] rounded-[10px] border border-slate-200 dark:border-[#222E42] bg-slate-50 dark:bg-[#0E1522]"
-                  />
-                </div>
-              ) : (
-                <div className="py-9 px-5 text-center text-slate-500 dark:text-slate-400 text-[13.5px]">
-                  Không thể hiển thị PDF — xem tại tab &ldquo;Xem thông tin JD&rdquo;.
-                </div>
-              )}
-            </>
+            ) : jdPdfUrl ? (
+              <iframe
+                title="Bản JD PDF hoàn thiện"
+                src={`${jdPdfUrl}#toolbar=0&navpanes=0&view=FitH`}
+                className="flex-1 min-h-0 w-full rounded-[10px] border border-slate-200 dark:border-[#222E42] bg-slate-50 dark:bg-[#0E1522]"
+              />
+            ) : (
+              <div className="flex-1 flex items-center justify-center text-slate-500 dark:text-slate-400 text-[13.5px]">
+                Không thể hiển thị PDF — xem tại tab &ldquo;Xem thông tin JD&rdquo;.
+              </div>
+            )
           ) : loadingJdModal ? (
             <div className="py-9 px-5 text-center text-slate-500 dark:text-slate-400 text-[13.5px]">
               Đang tải JD...

@@ -3,7 +3,7 @@ import type {
   LanguageRequirementType,
   RequiredDegree,
   SkillProficiency,
-} from '@/domain/models/HmJd'
+} from '@/domain/models/JD'
 import { roundToHalfYear } from '@/shared/experience'
 import {
   DomainMultiCombobox,

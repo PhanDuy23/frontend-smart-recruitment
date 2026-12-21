@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { cvApi } from '@/infrastructure/services/cvApi'
 import { queryKeys } from '@/shared/queryKeys'
 import { type CVDetail, type CvStatus } from '@/domain/models/CV'
@@ -20,10 +20,9 @@ import {
   type InterviewStatusValue,
 } from './components/InterviewFilterControlsBar'
 import { InterviewCandidatesTable } from './components/InterviewCandidatesTable'
-import { SendInterviewInvitationModal } from './components/SendInterviewInvitationModal'
 import { toast } from 'sonner'
 import { extractApiErrorMessage } from '@/shared/errors'
-import { Roles } from '@/shared/enums/Roles'
+import { getRolePermissions } from '@/shared/permissions'
 import '@/presentation/features/recruitment-sessions/sessions.css'
 
 // ── Types & Helpers ──────────────────────────────────────────────────────────
@@ -50,31 +49,14 @@ export default function InterviewSchedulePage() {
   const { recruitmentSessionRepository, cvRepository, availabilityRepository } = useRepository()
   const { user } = useAuth()
 
-  const roleName = (
-    typeof user?.role === 'string' ? user.role : user?.role?.name || ''
-  ).toLowerCase()
-  const isAdmin =
-    roleName === 'admin' ||
-    user?.role?.id === Roles.ADMIN ||
-    roleName.includes('admin') ||
-    roleName.includes('quản trị')
-  const isInterviewer =
-    roleName === 'technical_interviewer' ||
-    roleName === 'interviewer' ||
-    roleName.includes('interviewer') ||
-    roleName.includes('phỏng vấn')
-  const isHrManager =
-    roleName === 'hr_manager' ||
-    roleName.includes('hr_manager') ||
-    roleName.includes('trưởng phòng')
-  const isHiringManager =
-    roleName === 'hiring_manager' || roleName.includes('hiring_manager')
-  const isHr =
-    roleName === 'hr' ||
-    roleName.includes('hr') ||
-    roleName.includes('nhân sự')
-  const canManageSchedule =
-    (isHr || isHrManager || isAdmin) && !isHiringManager && !isInterviewer
+  const perms = getRolePermissions(user?.role)
+  const {
+    isAdmin,
+    isInterviewer,
+    isHiringManager,
+    isHr: isRegularHr,
+    canManageSchedules: canManageSchedule,
+  } = perms
   const isReadOnlyCv = isHiringManager
 
   const queryClient = useQueryClient()
@@ -99,7 +81,26 @@ export default function InterviewSchedulePage() {
     staleTime: CV_LIST_STALE_TIME,
     gcTime: CV_LIST_GC_TIME,
   })
-  const sessions = sessionsQuery.data ?? []
+  const sessions = useMemo(() => sessionsQuery.data ?? [], [sessionsQuery.data])
+
+  const visibleSessions = useMemo(() => {
+    return sessions.filter((s) => {
+      if (s.status !== 'OPEN') return false
+      if (!isRegularHr || !user?.id) return true
+      return !s.assigned_hr_id || s.assigned_hr_id === user.id
+    })
+  }, [isRegularHr, sessions, user?.id])
+
+  useEffect(() => {
+    if (
+      sessionsQuery.isSuccess &&
+      selectedSessionId &&
+      selectedSessionId !== 'ALL' &&
+      !visibleSessions.some((s) => s.id === selectedSessionId)
+    ) {
+      setSelectedSessionId('')
+    }
+  }, [sessionsQuery.isSuccess, selectedSessionId, visibleSessions])
 
   const availabilityQuery = useQuery({
     queryKey: queryKeys.availability.mine(),
@@ -125,16 +126,12 @@ export default function InterviewSchedulePage() {
     staleTime: CV_LIST_STALE_TIME,
     gcTime: CV_LIST_GC_TIME,
     queryFn: async ({ signal }) => {
-      const statuses = isInterviewer
-        ? ['CV_PASSED', 'INTERVIEW_PASSED', 'INTERVIEW_FAILED', 'HIRED']
-        : [
-            'DRAFT',
-            'ACTIVE',
-            'CV_PASSED',
-            'INTERVIEW_PASSED',
-            'INTERVIEW_FAILED',
-            'HIRED',
-          ]
+      const statuses = [
+        'CV_PASSED',
+        'INTERVIEW_PASSED',
+        'INTERVIEW_FAILED',
+        'HIRED',
+      ]
 
       const basePayload: Record<string, unknown> = {
         page: 1,
@@ -170,11 +167,14 @@ export default function InterviewSchedulePage() {
     },
   })
 
-  const cvs = isInterviewer || selectedSessionId ? (cvsQuery.data ?? []) : []
+  const cvs = useMemo(
+    () => (isInterviewer || selectedSessionId ? (cvsQuery.data ?? []) : []),
+    [isInterviewer, selectedSessionId, cvsQuery.data],
+  )
   const loading =
     !isAdmin &&
-    (isInterviewer || Boolean(selectedSessionId)) &&
-    cvsQuery.isLoading
+    ((isRegularHr && sessionsQuery.isLoading) ||
+      ((isInterviewer || Boolean(selectedSessionId)) && cvsQuery.isLoading))
 
   useEffect(() => {
     if (cvsQuery.isError) {
@@ -191,7 +191,6 @@ export default function InterviewSchedulePage() {
   const [selectedCv, setSelectedCv] = useState<CVDetail | null>(null)
   const [schedulingCv, setSchedulingCv] = useState<CVDetail | null>(null)
   const [updatingStatusCvId, setUpdatingStatusCvId] = useState<string | null>(null)
-  const [invitationModalCv, setInvitationModalCv] = useState<CVDetail | null>(null)
 
   // Pagination
   const [page, setPage] = useState(1)
@@ -200,11 +199,11 @@ export default function InterviewSchedulePage() {
   // Fast map of session id -> session
   const sessionMap = useMemo(() => {
     const map = new Map<string, RecruitmentSession>()
-    for (const s of sessions) {
+    for (const s of visibleSessions) {
       map.set(s.id, s)
     }
     return map
-  }, [sessions])
+  }, [visibleSessions])
 
   // Handlers
   const handleRefresh = () => {
@@ -344,10 +343,26 @@ export default function InterviewSchedulePage() {
     }
   }
 
-  // Filtered list
+  // Filtered list — strictly OPEN sessions and passed-CV candidates
   const filteredCvs = useMemo(() => {
+    if (!sessionsQuery.isSuccess) return []
     const q = searchTerm.trim().toLowerCase()
     return cvs.filter((cv) => {
+      if (
+        !cv.recruitment_session_id ||
+        !sessionMap.has(cv.recruitment_session_id)
+      ) {
+        return false
+      }
+      const cvStatus = (cv.status || '').toUpperCase()
+      if (
+        cvStatus !== 'CV_PASSED' &&
+        cvStatus !== 'INTERVIEW_PASSED' &&
+        cvStatus !== 'INTERVIEW_FAILED' &&
+        cvStatus !== 'HIRED'
+      ) {
+        return false
+      }
       // Search by candidate name, contact, position, and session
       if (q) {
         const name = (cv.candidate?.full_name || '').toLowerCase()
@@ -376,7 +391,14 @@ export default function InterviewSchedulePage() {
       const cat = getCandidateInterviewCategory(cv)
       return statusFilters.includes(cat)
     })
-  }, [cvs, searchTerm, statusFilters, sessionMap])
+  }, [
+    cvs,
+    searchTerm,
+    statusFilters,
+    sessionMap,
+    isRegularHr,
+    sessionsQuery.isSuccess,
+  ])
 
   // Reset page when filters change
   useEffect(() => {
@@ -437,7 +459,7 @@ export default function InterviewSchedulePage() {
     <div className="rs-page">
       {/* ── Filter Controls Bar ── */}
       <InterviewFilterControlsBar
-        sessions={sessions}
+        sessions={visibleSessions}
         selectedSessionId={selectedSessionId}
         statusFilters={statusFilters}
         searchTerm={searchTerm}
@@ -484,9 +506,6 @@ export default function InterviewSchedulePage() {
         isOpen={Boolean(schedulingCv)}
         onClose={() => setSchedulingCv(null)}
         onSuccess={handleScheduleSuccess}
-        onOpenInvitationEmail={(updatedCv) => {
-          setInvitationModalCv(updatedCv)
-        }}
       />
 
       {/* ── CV Full Detail Modal ── */}
@@ -588,16 +607,6 @@ export default function InterviewSchedulePage() {
           updateCachedCvs((prev) =>
             prev.map((item) => (item.id === updated.id ? updated : item)),
           )
-        }}
-      />
-
-      {/* ── Send Interview Invitation Email Modal ── */}
-      <SendInterviewInvitationModal
-        isOpen={Boolean(invitationModalCv)}
-        cv={invitationModalCv}
-        onClose={() => setInvitationModalCv(null)}
-        onSuccess={() => {
-          void cvsQuery.refetch()
         }}
       />
     </div>

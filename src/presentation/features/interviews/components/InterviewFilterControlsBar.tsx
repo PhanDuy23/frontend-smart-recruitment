@@ -101,10 +101,6 @@ export const InterviewFilterControlsBar: FC<
 
   const statusOptions: FilterOptionItem<InterviewStatusValue>[] = [
     {
-      value: 'PENDING_APPROVAL',
-      label: INTERVIEW_STATUS_LABELS.PENDING_APPROVAL,
-    },
-    {
       value: 'WAITING_SCHEDULE',
       label: INTERVIEW_STATUS_LABELS.WAITING_SCHEDULE,
     },

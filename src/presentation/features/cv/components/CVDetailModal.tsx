@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   getCvLevelLabel,
   isSoftSkillType,
@@ -9,6 +10,7 @@ import {
 } from '@/domain/models/CV'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import { STATUS_LABELS, resolveCvPositionLabel } from '../cvHelpers'
+import { getCvFileQueryOptions } from '../cvFileCache'
 import CVFileViewerModal from './CVFileViewerModal'
 import { EditCandidateModal } from './EditCandidateModal'
 import { EditCvModal } from './EditCvModal'
@@ -24,13 +26,14 @@ import {
   CvFilesTab,
   CvProjectsTab,
 } from './detail/CvProjectsCertsFilesTabs'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import {
   getAvailableCvStatuses,
   type CvStatusStage,
 } from '@/presentation/components/modal/ChangeCvStatusModal'
 import { normalizeNullableText } from '@/shared/helpers'
+import { getRolePermissions } from '@/shared/permissions'
 import { toast } from 'sonner'
 
 interface CVDetailModalProps {
@@ -85,20 +88,15 @@ export default function CVDetailModal({
   canChangeStatus,
 }: CVDetailModalProps) {
   const { cvRepository } = useRepository()
+  const queryClient = useQueryClient()
   const { user } = useAuth()
-  const userRoleName = (
-    typeof user?.role === 'string' ? user.role : user?.role?.name || ''
-  ).toLowerCase()
-  const isInterviewerRole =
-    userRoleName === 'interviewer' ||
-    userRoleName === 'technical_interviewer' ||
-    userRoleName.includes('interviewer') ||
-    userRoleName.includes('phỏng vấn')
-  const isReadOnly =
-    readOnly ||
-    userRoleName === 'hiring_manager' ||
-    userRoleName.includes('hiring_manager')
-  const allowChangeStatus = canChangeStatus ?? !isReadOnly
+  const perms = getRolePermissions(user?.role)
+  const isInterviewerRole = perms.isInterviewer
+  const isSessionClosed = session?.status === 'CLOSED'
+  const isReadOnly = readOnly || perms.isHiringManager || isSessionClosed
+  const allowChangeStatus =
+    !isSessionClosed && (canChangeStatus ?? !isReadOnly)
+  const canSendCandidateEmail = perms.canSendCandidateEmail
   const [currentCv, setCurrentCv] = useState<CVDetail | null>(initialCv)
   const allowEditEvaluation = Boolean(
     currentCv?.interview_schedule && (canEditEvaluation ?? isInterviewerRole),
@@ -291,6 +289,18 @@ export default function CVDetailModal({
     setNoteText(initialCv?.note || '')
     setIsEditingNote(false)
   }, [initialCv])
+
+  // Prefetch CV file Blob into TanStack Query cache when detail modal opens
+  const prefetchCvId = currentCv?.id
+  const hasPreviewableFile = Boolean(
+    currentCv?.primary_file || (currentCv?.files && currentCv.files.length > 0),
+  )
+  useEffect(() => {
+    if (!isOpen || !prefetchCvId || !hasPreviewableFile) return
+    void queryClient.prefetchQuery(
+      getCvFileQueryOptions(prefetchCvId, cvRepository),
+    )
+  }, [isOpen, prefetchCvId, hasPreviewableFile, queryClient, cvRepository])
 
   // Auto-fetch fresh full CV detail when modal is opened (skip if already hydrated by Phase 2)
   useEffect(() => {
@@ -562,7 +572,7 @@ export default function CVDetailModal({
                           <span className="inline-flex h-9 items-center gap-1 px-3 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
                             ✓ Đã duyệt vào phỏng vấn
                           </span>
-                          {!isReadOnly && onSendEmail && (
+                          {!isReadOnly && canSendCandidateEmail && onSendEmail && (
                             <button
                               type="button"
                               onClick={() => onSendEmail(cv)}

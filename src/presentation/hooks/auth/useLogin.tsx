@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { useRepository } from '@/di/RepositoriesProvider'
-import type { ResponseCommon } from '@/application/dto/response/ResponseCommon'
-import { getFormattedErrorMessage } from '@/application/dto/response/ErrorResponse'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
+import type { ResponseCommon } from '@/domain/models/Auth'
+import { getFormattedErrorMessage } from '@/shared/errors'
 import {
   type LoginRequest,
   type LoginResponse,
@@ -51,10 +51,6 @@ export const normalizeUser = (rawUser: any): User => {
     fullname,
     firstName,
     lastName,
-    must_change_password:
-      rawUser.must_change_password !== undefined
-        ? Boolean(rawUser.must_change_password)
-        : false,
     role: {
       id: roleId,
       name: roleName,

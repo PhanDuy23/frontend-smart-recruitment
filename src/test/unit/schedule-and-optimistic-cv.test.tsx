@@ -79,7 +79,7 @@ const mockRepositories = vi.hoisted(() => ({
   cvRepository: null as unknown as Record<string, unknown>,
 }))
 
-vi.mock('@/di/RepositoriesProvider', () => ({
+vi.mock('@/presentation/provider/RepositoriesProvider', () => ({
   useRepository: () => {
     if (!mockRepositories.cvRepository) {
       mockRepositories.cvRepository = {

@@ -1,4 +1,4 @@
-import type { ScoringWeightsDTO } from './HmJd'
+import type { ScoringWeightsDTO } from './JD'
 
 /**
  * Recruitment Session domain models — mirror the backend DTOs for recruitment sessions.

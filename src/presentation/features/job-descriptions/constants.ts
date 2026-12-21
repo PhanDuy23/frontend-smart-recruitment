@@ -1,6 +1,6 @@
 import type {
   EmploymentType,
-  HmJdStatus,
+  AnyJdStatus,
   LanguageMinLevel,
   LanguageRequirementType,
   ParseStatus,
@@ -8,11 +8,11 @@ import type {
   ScoringWeightsDTO,
   SkillProficiency,
   WorkMode,
-} from '@/domain/models/HmJd'
+} from '@/domain/models/JD'
 import { formatExperienceYears } from '@/shared/experience'
 import { normalizeNullableText } from '@/shared/helpers'
 
-export const jdLabels: Record<HmJdStatus, string> = {
+export const jdLabels: Record<AnyJdStatus, string> = {
   DRAFT: 'Bản nháp',
   PENDING_COMPLETION: 'Chờ hoàn thiện',
   COMPLETED: 'Đã hoàn thiện',
