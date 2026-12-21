@@ -1,3 +1,4 @@
+// Cấu hình danh sách mục điều hướng (sidebar sections) theo từng vai trò.
 import { getRolePermissions, type RoleInput } from '@/shared/permissions'
 
 export const workspaceSections = [

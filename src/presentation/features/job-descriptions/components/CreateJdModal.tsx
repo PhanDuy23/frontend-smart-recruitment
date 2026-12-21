@@ -1,3 +1,4 @@
+// Wrapper mỏng mở HmJdDialog để tạo mới yêu cầu tuyển dụng (JD).
 import { useState } from 'react'
 import { HmJdDialog } from './HmJdEditorModal'
 import type { JD, JdInput } from '@/domain/models/JD'

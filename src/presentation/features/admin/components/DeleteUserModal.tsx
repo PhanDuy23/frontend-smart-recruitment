@@ -1,3 +1,4 @@
+// Modal xác nhận xóa tài khoản người dùng (Admin).
 import { useDeleteUser } from '@/presentation/hooks/users/useUsersManagement'
 import type { User } from '@/domain/models/Users'
 import { toast } from 'sonner'

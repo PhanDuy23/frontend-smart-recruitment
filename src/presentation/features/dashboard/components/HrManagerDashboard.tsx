@@ -1,3 +1,4 @@
+// Dashboard tổng quan và theo dõi KPI dành cho HR Manager.
 import { useState, useMemo, useRef } from 'react'
 import { GradientKpiGrid } from './shared/GradientKpiGrid'
 import { Link } from '@tanstack/react-router'

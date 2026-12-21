@@ -1,3 +1,4 @@
+// Dashboard tổng quan dành cho người phỏng vấn (Technical Interviewer).
 import { useState, useMemo } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'

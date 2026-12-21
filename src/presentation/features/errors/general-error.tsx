@@ -1,3 +1,4 @@
+// Trang lỗi 500 — lỗi hệ thống chung.
 import { useNavigate, useRouter } from '@tanstack/react-router'
 import { clearAuthStorage } from '@/shared/auth-storage'
 

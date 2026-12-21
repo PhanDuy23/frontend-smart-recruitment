@@ -39,12 +39,6 @@ vi.mock('@/infrastructure/http/HttpClient', () => ({
   },
 }))
 
-vi.mock('@/infrastructure/services/recruitmentSessionsApi', () => ({
-  recruitmentSessionsApi: {
-    options: sessionOptionsMock,
-  },
-}))
-
 vi.mock('@/presentation/provider/auth/auth-provider', () => ({
   useAuth: () => ({
     user: { id: 'hr-1', role: 'hr', fullname: 'HR User' },

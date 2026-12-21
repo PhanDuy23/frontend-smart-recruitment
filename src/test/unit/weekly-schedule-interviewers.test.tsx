@@ -20,12 +20,6 @@ const { optionsMock, usersGetMock, listBySessionMock } = vi.hoisted(() => ({
   listBySessionMock: vi.fn(),
 }))
 
-vi.mock('@/infrastructure/services/recruitmentSessionsApi', () => ({
-  recruitmentSessionsApi: {
-    options: optionsMock,
-  },
-}))
-
 vi.mock('@/infrastructure/http/HttpClient', () => ({
   default: {
     getAxiosInstance: () => ({
@@ -39,6 +33,9 @@ const { mockRepos } = vi.hoisted(() => ({
   mockRepos: {
     availabilityRepository: {
       listBySession: listBySessionMock,
+    },
+    recruitmentSessionRepository: {
+      options: optionsMock,
     },
     cvRepository: {
       updateInterviewSchedule: vi.fn(),

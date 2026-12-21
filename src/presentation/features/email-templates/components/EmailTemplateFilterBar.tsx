@@ -1,3 +1,4 @@
+// Thanh tìm kiếm và lọc danh sách mẫu email.
 import { type FC } from 'react'
 
 export interface EmailTemplateFilterBarProps {

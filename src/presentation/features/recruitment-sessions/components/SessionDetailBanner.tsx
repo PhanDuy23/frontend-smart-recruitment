@@ -1,3 +1,4 @@
+// Banner tóm tắt thông tin phiên đang mở (tên vị trí, trạng thái, hạn, nút thao tác).
 import { useMemo, type FC } from 'react'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import { getJdLevelBadgeClass } from '@/presentation/features/job-descriptions/constants'

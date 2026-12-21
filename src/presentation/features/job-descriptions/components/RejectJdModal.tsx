@@ -1,3 +1,4 @@
+// Modal nhập lý do dùng chung cho hành động Từ chối JD và Yêu cầu chỉnh sửa.
 import type { FC } from 'react'
 
 export interface RejectJdModalProps {

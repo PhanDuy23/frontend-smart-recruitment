@@ -1,3 +1,4 @@
+// Trang đánh giá độ chính xác trích xuất AI của các CV trong phiên.
 import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'

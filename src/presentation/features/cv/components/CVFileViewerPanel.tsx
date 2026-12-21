@@ -1,3 +1,4 @@
+// Panel nhúng xem trực tiếp file CV bên trong giao diện chi tiết.
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useRepository } from '@/presentation/provider/RepositoriesProvider'

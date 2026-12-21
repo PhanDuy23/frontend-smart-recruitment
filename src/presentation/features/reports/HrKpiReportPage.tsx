@@ -1,3 +1,4 @@
+// Trang báo cáo KPI tuyển dụng theo tháng và theo từng HR (HR Manager).
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { queryKeys } from '@/shared/queryKeys'

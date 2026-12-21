@@ -1,3 +1,4 @@
+// Header dùng chung cho các màn đánh giá chất lượng AI.
 import type { ReactNode } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 

@@ -1,3 +1,4 @@
+// Modal tạo/chỉnh sửa và gửi duyệt JD dành cho Hiring Manager (kèm AI auto-fill).
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'

@@ -1,3 +1,4 @@
+// Component render bản mô tả công việc (JD) theo bố cục tài liệu chuẩn.
 import type {
   CertificationsRequirementDTO,
   EducationRequirementDTO,

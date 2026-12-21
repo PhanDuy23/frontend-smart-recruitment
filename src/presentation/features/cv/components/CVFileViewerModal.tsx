@@ -1,3 +1,4 @@
+// Modal xem file PDF/DOCX của CV bằng iframe kèm cache Blob.
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useRepository } from '@/presentation/provider/RepositoriesProvider'

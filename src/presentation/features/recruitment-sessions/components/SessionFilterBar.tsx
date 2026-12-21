@@ -1,3 +1,4 @@
+// Thanh tìm kiếm, lọc trạng thái và HR phụ trách trên danh sách phiên.
 import { type FC } from 'react'
 
 interface SessionFilterBarProps {

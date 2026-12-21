@@ -1,3 +1,4 @@
+// Các control UI dùng chung cho bộ lọc CV (Select, MenuSelect, StatusMultiSelect, TagInput).
 import {
   useEffect,
   useLayoutEffect,

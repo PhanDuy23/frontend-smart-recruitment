@@ -1,3 +1,4 @@
+// Type FormState, hàm buildBaseline, tách tag và component nhập tag cho form JD HM.
 import { type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type {
   EmploymentType,

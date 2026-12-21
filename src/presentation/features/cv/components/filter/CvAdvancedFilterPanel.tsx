@@ -1,3 +1,4 @@
+// Panel bộ lọc nâng cao cho danh sách CV (kinh nghiệm, học vấn, kỹ năng, ngày tạo...).
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { GENDERS, type Gender } from '@/domain/models/CV'

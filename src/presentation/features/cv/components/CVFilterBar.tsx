@@ -1,3 +1,4 @@
+// Thanh tìm kiếm, sắp xếp, lọc nhanh và mở bộ lọc nâng cao cho danh sách CV.
 import { useEffect, useMemo, useState } from 'react'
 import {
   CV_SORT_FIELDS,

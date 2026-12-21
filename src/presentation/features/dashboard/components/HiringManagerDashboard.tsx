@@ -1,3 +1,4 @@
+// Dashboard tổng quan dành cho Hiring Manager.
 import { useState, useMemo } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'

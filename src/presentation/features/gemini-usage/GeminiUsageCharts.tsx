@@ -1,3 +1,4 @@
+// Các biểu đồ thống kê lượt gọi, token và thời gian xử lý Gemini AI.
 import { palette } from '../process-intelligence/OperationsCharts'
 import {
   formatComparisonMetricValue,

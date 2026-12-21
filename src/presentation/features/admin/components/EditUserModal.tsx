@@ -1,3 +1,4 @@
+// Modal chỉnh sửa thông tin và vai trò người dùng (Admin).
 import { useState, useEffect, type FormEvent } from 'react'
 import { useUpdateUser } from '@/presentation/hooks/users/useUsersManagement'
 import type { User, UserGender, UserRole } from '@/domain/models/Users'

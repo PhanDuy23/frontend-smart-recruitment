@@ -1,3 +1,4 @@
+// Hàm chuẩn hóa dữ liệu báo cáo đánh giá chất lượng xếp hạng (ranking eval).
 import type { RankingEvalOverview } from '@/domain/models/ScoringRankingEval'
 
 const OVERVIEW_META_KEYS = new Set([

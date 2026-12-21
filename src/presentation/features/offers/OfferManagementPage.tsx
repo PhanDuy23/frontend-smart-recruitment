@@ -1,3 +1,4 @@
+// Trang quản lý vòng offer và theo dõi phản hồi ứng viên.
 import { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRepository } from '@/presentation/provider/RepositoriesProvider'

@@ -1,3 +1,4 @@
+// Modal so sánh chi tiết dữ liệu trích xuất AI và ground truth của từng CV.
 import { useQuery } from '@tanstack/react-query'
 import { queryKeys } from '@/shared/queryKeys'
 import { getCvExtractionAccuracy } from '@/infrastructure/services/extractionAccuracyApi'

@@ -1,3 +1,4 @@
+// Lưới thẻ KPI nền gradient dùng chung trên 5 dashboard theo vai trò.
 import type { ReactNode } from 'react'
 import { KpiGlyph, type KpiGlyphKind } from './KpiGlyph'
 

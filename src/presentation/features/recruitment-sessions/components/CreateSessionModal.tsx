@@ -1,3 +1,4 @@
+// Modal tạo mới phiên tuyển dụng (chọn JD, gán HR, hạn nhận và hạn hoàn thành).
 import { useState, type FC, type FormEvent } from 'react'
 import {
   type CreateSessionPayload,

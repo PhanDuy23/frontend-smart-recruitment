@@ -1,3 +1,4 @@
+// Bộ chọn nhiều mục (multi-combobox) cho lĩnh vực và trọng tâm kỹ thuật JD.
 import {
   useEffect,
   useMemo,

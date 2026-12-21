@@ -1,3 +1,4 @@
+// Dashboard tổng quan dành cho chuyên viên tuyển dụng (HR).
 import { useState, useMemo, useRef } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'

@@ -1,3 +1,4 @@
+// Drawer bộ lọc nâng cao cho danh sách JD (cấp bậc, loại hình, hình thức, trạng thái).
 import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { EmploymentType, AnyJdStatus, WorkMode } from '@/domain/models/JD'

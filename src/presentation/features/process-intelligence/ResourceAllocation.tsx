@@ -1,3 +1,4 @@
+// Trang điều phối nguồn lực tuyển dụng (cảnh báo hạn, đề xuất và xác nhận bàn giao phiên).
 import { invalidateRecruitment } from '@/shared/recruitmentCache'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
@@ -409,17 +410,6 @@ export default function ResourceAllocation({
         aria-live="polite"
       >
         <div className="riskhead">
-          <span className="riskicon">
-            <KpiGlyph
-              kind={
-                risks.length
-                  ? 'clock'
-                  : data && !incomplete && !snapshot.isError
-                    ? 'check'
-                    : 'briefcase'
-              }
-            />
-          </span>
           <div>
             <h2>Phiên tuyển dụng cần chú ý</h2>
             <p className="muted">
@@ -562,27 +552,29 @@ export default function ResourceAllocation({
   const risk = activeRisk ?? trigger
   return (
     <main className="ws-page hr-allocation">
-      <button
-        className="back"
-        disabled={mutation.isPending}
-        onClick={() => {
-          setTrigger(undefined)
-          select('', '')
-        }}
-      >
-        ← Trở về Tổng quan
-      </button>
       <header className="allocation-heading">
         <h1>Điều phối nguồn lực tuyển dụng</h1>
-        <button
-          type="button"
-          disabled={
-            snapshot.isFetching || plan.isFetching || mutation.isPending
-          }
-          onClick={() => void reloadPlan()}
-        >
-          Làm mới
-        </button>
+        <div className="allocation-actions">
+          <button
+            type="button"
+            disabled={mutation.isPending}
+            onClick={() => {
+              setTrigger(undefined)
+              select('', '')
+            }}
+          >
+            ← Quay lại
+          </button>
+          <button
+            type="button"
+            disabled={
+              snapshot.isFetching || plan.isFetching || mutation.isPending
+            }
+            onClick={() => void reloadPlan()}
+          >
+            Làm mới
+          </button>
+        </div>
       </header>
       {errorBox}
       <div className="allocation-context">

@@ -1,3 +1,4 @@
+// Panel cấu hình các nhóm kỹ năng thay thế (điều kiện OR) trong JD.
 import { useState } from 'react'
 import type { SkillOrGroupDTO } from '@/domain/models/JD'
 import { formatOrBranchSkills } from '../../skillOrGroupHelpers'

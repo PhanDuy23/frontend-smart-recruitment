@@ -1,3 +1,4 @@
+// Bảng danh sách ứng viên ở vòng offer và các thao tác cập nhật.
 import { type FC } from 'react'
 import { Link } from '@tanstack/react-router'
 import { getCvLevelLabel, type CVDetail } from '@/domain/models/CV'

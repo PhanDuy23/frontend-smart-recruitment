@@ -1,3 +1,4 @@
+// Hook quản lý state lọc, phân trang, chọn hàng loạt và gọi API danh sách CV trong phiên.
 import { useCallback, useMemo, useState } from 'react'
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
 import { useRepository } from '@/presentation/provider/RepositoriesProvider'

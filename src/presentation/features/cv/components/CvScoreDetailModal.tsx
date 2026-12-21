@@ -1,3 +1,4 @@
+// Modal xem chi tiết điểm chấm AI của một CV.
 import { useEffect, useState, type FC } from 'react'
 import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { type CVDetail } from '@/domain/models/CV'

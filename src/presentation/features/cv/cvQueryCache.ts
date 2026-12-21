@@ -1,3 +1,4 @@
+// Cấu hình staleTime/gcTime và hàm invalidate cache cho danh sách CV.
 import { type QueryClient } from '@tanstack/react-query'
 import { Endpoints } from '@/shared/endpoints'
 import { queryKeys } from '@/shared/queryKeys'

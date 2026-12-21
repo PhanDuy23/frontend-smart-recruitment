@@ -1,3 +1,4 @@
+// Trang lỗi 503 — hệ thống đang bảo trì.
 export function MaintenanceError() {
   return (
     <div className="h-svh">

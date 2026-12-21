@@ -1,3 +1,4 @@
+// Component hiển thị kết quả xác minh sau khi bàn giao phiên cho HR khác.
 import {
   criteria,
   number,

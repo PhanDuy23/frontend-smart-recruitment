@@ -1,3 +1,4 @@
+// Trang quản lý mẫu email tuyển dụng (thư mời PV, offer...).
 import { useState, useEffect, useCallback, useMemo, type FC } from 'react'
 import { type EmailTemplate } from '@/domain/models/EmailTemplate'
 import { useRepository } from '@/presentation/provider/RepositoriesProvider'

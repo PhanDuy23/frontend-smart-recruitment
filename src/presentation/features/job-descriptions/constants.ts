@@ -1,3 +1,4 @@
+// Nhãn hiển thị, preset trọng số chấm điểm, chuẩn hóa canonical skill và helper validate JD.
 import type {
   EmploymentType,
   AnyJdStatus,

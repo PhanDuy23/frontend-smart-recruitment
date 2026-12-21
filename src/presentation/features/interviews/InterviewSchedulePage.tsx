@@ -1,3 +1,4 @@
+// Trang quản lý và xếp lịch phỏng vấn theo phiên và vai trò.
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'

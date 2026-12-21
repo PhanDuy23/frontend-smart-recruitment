@@ -1,3 +1,4 @@
+// Modal hoàn thiện thông tin, yêu cầu sửa, từ chối, duyệt và đăng phiên từ JD (HR Manager).
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -6,7 +7,7 @@ import {
   type RecruitmentInfo,
 } from '@/infrastructure/services/hrManagerJdApi'
 import { hmJdError } from '@/infrastructure/services/hmJdApi'
-import { recruitmentSessionsApi } from '@/infrastructure/services/recruitmentSessionsApi'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import type { JD } from '@/domain/models/JD'
 import JdDocument from './JdDocument'
 import ExportJdPdfButton from './ExportJdPdfButton'
@@ -86,6 +87,7 @@ export function HrManagerJdDialog({
 function ManagerEditor({ jd, onClose }: { jd: JD; onClose: () => void }) {
   const navigate = useNavigate()
   const cache = useQueryClient()
+  const { recruitmentSessionRepository } = useRepository()
   const panel = useRef<HTMLElement>(null)
   const isRejected = jd.status === 'REJECTED'
   const isRequestedChanges = jd.status === 'REQUESTED_CHANGES'
@@ -124,7 +126,7 @@ function ManagerEditor({ jd, onClose }: { jd: JD; onClose: () => void }) {
   // Fetch HR list for "Phân công HR" dropdown
   const sessionOptions = useQuery({
     queryKey: ['rs-options'],
-    queryFn: ({ signal }) => recruitmentSessionsApi.options(signal),
+    queryFn: ({ signal }) => recruitmentSessionRepository.options(signal),
     retry: false,
   })
 
@@ -258,7 +260,7 @@ function ManagerEditor({ jd, onClose }: { jd: JD; onClose: () => void }) {
       const deadline = new Date(now + 30 * 24 * 60 * 60 * 1000).toISOString()
       const sla = new Date(now + 45 * 24 * 60 * 60 * 1000).toISOString()
 
-      const session = await recruitmentSessionsApi.create({
+      const session = await recruitmentSessionRepository.create({
         jd_id: jd.id,
         assigned_hr_id: assignedHrId || null,
         intake_code: intakeCode,

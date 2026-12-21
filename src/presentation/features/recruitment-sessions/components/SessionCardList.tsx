@@ -1,3 +1,4 @@
+// Lưới thẻ danh sách các phiên tuyển dụng (tiến độ, hạn, chi tiết, kết thúc phiên).
 import { type FC } from 'react'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import { getJdLevelBadgeClass } from '@/presentation/features/job-descriptions/constants'

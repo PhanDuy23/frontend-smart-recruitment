@@ -1,3 +1,4 @@
+// Modal chỉnh sửa thông tin cá nhân của ứng viên.
 import { useEffect, useState, type FC, type FormEvent } from 'react'
 import {
   type Candidate,

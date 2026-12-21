@@ -1,3 +1,4 @@
+// Form bổ sung quyền lợi, liên hệ và hướng dẫn ứng tuyển của HR Manager.
 import { jdValueLabels as valueLabels } from '../../constants'
 
 export interface HrManagerJdFormState {

@@ -1,3 +1,4 @@
+// Tab soạn và gửi thư mời nhận việc (Offer) trong SetOfferModal.
 import type { FC, RefObject } from 'react'
 import { type EmailTemplate } from '@/domain/models/EmailTemplate'
 import {

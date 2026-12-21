@@ -1,3 +1,4 @@
+// Modal thiết lập/cập nhật offer và gửi email offer cho ứng viên.
 import { useState, useEffect, useMemo, type FC } from 'react'
 import { type CVDetail } from '@/domain/models/CV'
 import { useRepository } from '@/presentation/provider/RepositoriesProvider'

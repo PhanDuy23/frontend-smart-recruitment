@@ -1,3 +1,4 @@
+// Modal xem thông tin chi tiết và mã tiếp nhận của một phiên tuyển dụng.
 import { useMemo, type FC } from 'react'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import {

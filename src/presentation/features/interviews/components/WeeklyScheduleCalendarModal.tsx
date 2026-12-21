@@ -1,3 +1,4 @@
+// Modal đặt lịch phỏng vấn theo tuần gồm 2 tab: chọn lịch và soạn thư mời.
 import { useEffect, useMemo, useRef, useState, type FC } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useRepository } from '@/presentation/provider/RepositoriesProvider'
@@ -6,7 +7,6 @@ import { getRolePermissions } from '@/shared/permissions'
 import { type CVDetail } from '@/domain/models/CV'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import { type AvailabilitySlot } from '@/domain/models/Availability'
-import { recruitmentSessionsApi } from '@/infrastructure/services/recruitmentSessionsApi'
 import { usersApi } from '@/infrastructure/services/usersApi'
 import { queryKeys } from '@/shared/queryKeys'
 import { toast } from 'sonner'
@@ -20,7 +20,7 @@ import {
   WeeklyScheduleGridTab,
   type BookedSlotInfo,
 } from './weekly/WeeklyScheduleGridTab'
-import { WeeklyEmailInviteTab } from './weekly/WeeklyEmailInviteTab'
+import { InterviewInviteEmailTab } from './weekly/InterviewInviteEmailTab'
 
 // ── Types & Constants ────────────────────────────────────────────────────────
 
@@ -74,7 +74,11 @@ export const WeeklyScheduleCalendarModal: FC<
   onClose,
   onSuccess,
 }) => {
-  const { availabilityRepository, cvRepository } = useRepository()
+  const {
+    availabilityRepository,
+    cvRepository,
+    recruitmentSessionRepository,
+  } = useRepository()
 
   const { user } = useAuth()
   const canSendInvitationEmail = getRolePermissions(
@@ -105,7 +109,7 @@ export const WeeklyScheduleCalendarModal: FC<
     enabled: isOpen,
     retry: false,
     queryFn: async ({ signal }) => {
-      const opts = await recruitmentSessionsApi.options(signal)
+      const opts = await recruitmentSessionRepository.options(signal)
       if (Array.isArray(opts?.interviewers)) {
         return opts.interviewers
       }
@@ -749,7 +753,7 @@ export const WeeklyScheduleCalendarModal: FC<
 
         {/* ── Tab 2: Soạn thư mời phỏng vấn ── */}
         {canSendInvitationEmail && activeTab === 'email' && (
-          <WeeklyEmailInviteTab
+          <InterviewInviteEmailTab
             cv={cv}
             selectedDate={selectedDate}
             selectedHour={selectedHour}

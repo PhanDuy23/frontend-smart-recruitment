@@ -1,3 +1,4 @@
+// Tab lưới lịch tuần chọn khung giờ và người phỏng vấn khi đặt lịch.
 import type { FC } from 'react'
 import { type CVDetail } from '@/domain/models/CV'
 import {

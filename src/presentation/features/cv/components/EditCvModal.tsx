@@ -1,3 +1,4 @@
+// Modal chỉnh sửa thông tin hồ sơ CV.
 import { useEffect, useState, type FC, type FormEvent } from 'react'
 import {
   isSoftSkillType,

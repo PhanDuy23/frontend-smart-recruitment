@@ -1,3 +1,4 @@
+// Thanh lọc phiên, trạng thái phỏng vấn và tìm kiếm ứng viên.
 import { useMemo, useState, type FC } from 'react'
 import type { RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import {

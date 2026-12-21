@@ -1,3 +1,4 @@
+// Hàm parse/render badge biến mẫu {{...}}, nội suy giá trị và kiểm tra biến thiếu.
 import { type ReactNode } from 'react'
 import { extractApiErrorMessage } from '@/shared/errors'
 

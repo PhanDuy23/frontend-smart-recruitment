@@ -1,3 +1,4 @@
+// Tiện ích cache và prefetch file Blob CV bằng TanStack Query.
 import { type CVRepositoryImpl } from '@/infrastructure/repositories/CVRepositoryImpl'
 
 /** Cache window for downloaded CV file Blobs (10 min fresh, 15 min in RAM). */

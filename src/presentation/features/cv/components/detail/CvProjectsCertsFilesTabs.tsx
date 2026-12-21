@@ -1,3 +1,4 @@
+// Tab dự án, chứng chỉ và tệp đính kèm trong chi tiết CV.
 import { useEffect, useMemo, useState } from 'react'
 import { CVFileViewerPanel } from '../CVFileViewerPanel'
 import type { CVDetail } from '@/domain/models/CV'

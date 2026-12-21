@@ -1,3 +1,4 @@
+// Trang quản lý danh sách JD dùng chung cho Hiring Manager và HR Manager.
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'

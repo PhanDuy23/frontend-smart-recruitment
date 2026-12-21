@@ -1,3 +1,4 @@
+// Bảng hiển thị danh sách mẫu email và các thao tác quản lý.
 import { type FC } from 'react'
 import { type EmailTemplate } from '@/domain/models/EmailTemplate'
 import { DataTablePagination } from '@/presentation/components/table'

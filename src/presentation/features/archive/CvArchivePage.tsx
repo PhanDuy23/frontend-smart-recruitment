@@ -1,3 +1,4 @@
+// Trang kho lưu trữ hồ sơ CV (tìm kiếm, lọc và khôi phục CV).
 import { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'

@@ -1,3 +1,4 @@
+// Type, nhãn tiêu chí và hàm tính toán/kiểm chứng bàn giao phiên tuyển dụng.
 ﻿import type {
   Session,
   Workload,

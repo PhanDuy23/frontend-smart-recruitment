@@ -1,3 +1,4 @@
+// Hàm tổng hợp số liệu usage, chi phí và độ trễ của Gemini AI.
 import type {
   GeminiUsageItem,
   GeminiUsageOperationTotals,

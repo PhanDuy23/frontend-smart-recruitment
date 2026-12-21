@@ -1,3 +1,4 @@
+// Hàm tính mức độ khẩn cấp SLA/hạn chót hiển thị trên banner phiên.
 export type SlaUrgency = 'none' | 'ok' | 'soon' | 'overdue'
 
 export function getSlaUrgency(dStr?: string | null): SlaUrgency {

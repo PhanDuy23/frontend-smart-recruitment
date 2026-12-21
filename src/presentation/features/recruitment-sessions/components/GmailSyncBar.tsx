@@ -1,8 +1,28 @@
+// Thanh trạng thái kết nối Gmail, đồng bộ CV tự động và kết nối lại OAuth.
 import { useCallback, useEffect, useState, type FC } from 'react'
+import axios from 'axios'
 import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { type GmailConnection } from '@/domain/models/EmailCvIntake'
-import { gmailError } from '@/infrastructure/services/gmailApi'
 import { toast } from 'sonner'
+
+function gmailError(error: unknown): string {
+  if (!axios.isAxiosError(error))
+    return 'Không thể thực hiện thao tác. Vui lòng thử lại.'
+  if (error.code === 'ECONNABORTED')
+    return 'Hết thời gian chờ. Vui lòng kiểm tra lại danh sách CV tiếp nhận.'
+  if (!error.response)
+    return 'Không kết nối được backend. Kiểm tra backend và cấu hình proxy.'
+  if (error.response.status === 401)
+    return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+  if (error.response.status === 403)
+    return 'Tài khoản không có quyền thực hiện thao tác này.'
+  const data = error.response.data
+  return typeof data?.detail === 'string'
+    ? data.detail
+    : typeof data?.message === 'string'
+      ? data.message
+      : 'Không thể xử lý yêu cầu. Vui lòng thử lại.'
+}
 
 interface GmailSyncBarProps {
   canReconnect?: boolean

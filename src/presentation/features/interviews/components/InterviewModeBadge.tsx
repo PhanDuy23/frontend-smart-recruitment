@@ -1,3 +1,4 @@
+// Badge hiển thị hình thức phỏng vấn (Online / Offline).
 import { type FC } from 'react'
 
 export interface InterviewModeBadgeProps {

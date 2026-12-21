@@ -1,3 +1,4 @@
+// Tab kinh nghiệm làm việc và học vấn trong chi tiết CV.
 import type { CVDetail } from '@/domain/models/CV'
 import {
   EMPLOYMENT_TYPE_LABELS,

@@ -1,3 +1,4 @@
+// Component so sánh chi tiết điểm tải trước/sau và điều kiện bàn giao của một phương án.
 import { KpiGlyph } from '../dashboard/components/shared/KpiGlyph'
 import { GroupedScores } from './AllocationCharts'
 import {

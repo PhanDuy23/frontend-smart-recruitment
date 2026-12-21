@@ -1,3 +1,4 @@
+// Thanh lọc phiên, trạng thái offer và tìm kiếm ứng viên.
 import { useMemo, useState, type FC } from 'react'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import { type OfferStatus } from '@/domain/models/Offer'

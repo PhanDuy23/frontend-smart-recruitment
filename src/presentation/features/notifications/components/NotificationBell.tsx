@@ -1,3 +1,4 @@
+// Chuông thông báo realtime (WebSocket) và dropdown danh sách thông báo.
 import { useEffect, useRef, useState, type FC } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'

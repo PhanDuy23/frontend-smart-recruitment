@@ -1,3 +1,4 @@
+// Tab xem trước bản JD hoàn chỉnh trong modal của Hiring Manager.
 import type { EmploymentType, JD, WorkMode } from '@/domain/models/JD'
 import JdDocument from '../JdDocument'
 import { jdLabels, scoringWeightsFromPercent } from '../../constants'

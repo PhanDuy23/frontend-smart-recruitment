@@ -1,3 +1,4 @@
+// Modal tạo/chỉnh sửa mẫu email có hỗ trợ chèn biến động {{...}}.
 import { useState, useEffect, useRef, type FC } from 'react'
 import {
   type EmailTemplate,

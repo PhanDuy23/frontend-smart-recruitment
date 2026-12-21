@@ -1,3 +1,4 @@
+// Bộ điều phối hiển thị lazy-load từng màn chức năng theo query param section.
 import { Link } from '@tanstack/react-router'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'

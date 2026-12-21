@@ -1,3 +1,4 @@
+// Dashboard tổng quan dành cho Quản trị viên (Admin).
 import { useState, useMemo } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useUsersList } from '@/presentation/hooks/users/useUsersManagement'

@@ -1,3 +1,4 @@
+// Modal xem chi tiết hồ sơ CV, chấm điểm AI, đổi trạng thái và gửi email.
 import {
   useCallback,
   useEffect,

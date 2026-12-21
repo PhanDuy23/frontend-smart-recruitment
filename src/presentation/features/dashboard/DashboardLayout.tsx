@@ -1,3 +1,4 @@
+// Layout khung chính gồm sidebar, thanh điều hướng và vùng nội dung.
 import { useState, useRef, useEffect, type ReactNode } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'

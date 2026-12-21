@@ -1,3 +1,4 @@
+// Trang quản lý phiên tuyển dụng và danh sách hồ sơ CV trong từng phiên.
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'

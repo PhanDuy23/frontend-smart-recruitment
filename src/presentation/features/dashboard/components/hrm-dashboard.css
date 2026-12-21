@@ -1,3 +1,4 @@
+/* CSS bố cục và giao diện cho dashboard của HR Manager. */
 .hrmc {
   --hrmc-card: var(--ws-card-bg, #ffffff);
   --hrmc-border: var(--ws-border, #E2E8F0);

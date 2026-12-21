@@ -1,3 +1,4 @@
+// Thẻ tóm tắt thông tin chuyên môn từ Hiring Manager trong modal của HR Manager.
 import type { JD, MustHaveSkillDTO, NiceToHaveSkillDTO } from '@/domain/models/JD'
 import { SkillOrGroupsPanel } from '../hm-jd/SkillOrGroupsPanel'
 import {

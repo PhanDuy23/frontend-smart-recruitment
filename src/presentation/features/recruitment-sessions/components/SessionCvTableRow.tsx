@@ -1,3 +1,4 @@
+// Component từng dòng ứng viên trong bảng CV của phiên (tối ưu với memo).
 import { memo, useCallback, type FC } from 'react'
 import {
   type CVDetail,
@@ -125,8 +126,6 @@ const SessionCvTableRowInner: FC<SessionCvTableRowProps> = ({
   const isAiMatchSort = sortField === 'jd_cv_similarity'
 
   const procStatus = cv.processing_status || 'pending'
-  const procStatusNorm = procStatus.toLowerCase()
-  const showProcessingColumnBadge = procStatusNorm !== 'completed'
   const isReviewRequired =
     procStatus?.toLowerCase() === 'review_required' ||
     cv.primary_file?.processing_status?.toLowerCase() === 'review_required' ||
@@ -336,17 +335,11 @@ const SessionCvTableRowInner: FC<SessionCvTableRowProps> = ({
         )}
       </td>
       <td className="rs-session-cv-cell rs-session-cv-cell--processing">
-        {showProcessingColumnBadge ? (
-          <span onClick={(e) => e.stopPropagation()}>
-            {renderCvProcessingStatusBadge(procStatus, {
-              title: processingErrorReason,
-            })}
-          </span>
-        ) : (
-          <span className="rs-session-cv-processing-done" aria-hidden>
-            —
-          </span>
-        )}
+        <span onClick={(e) => e.stopPropagation()}>
+          {renderCvProcessingStatusBadge(procStatus, {
+            title: processingErrorReason,
+          })}
+        </span>
       </td>
       <td
         className="rs-session-cv-cell rs-session-cv-cell--pipeline"

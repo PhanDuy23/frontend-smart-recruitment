@@ -1,3 +1,4 @@
+// Hàm xử lý và chuẩn hóa dữ liệu đánh giá độ chính xác trích xuất CV.
 import type { ExtractionListKey } from '@/domain/models/ExtractionAccuracy'
 import type { RecruitmentSession } from '@/domain/models/RecruitmentSession'
 

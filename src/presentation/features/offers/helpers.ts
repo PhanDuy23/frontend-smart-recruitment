@@ -1,3 +1,4 @@
+// Re-export nhãn, cấu hình và helper dùng cho module quản lý offer.
 export {
   type OfferStatus,
   type OfferRecordStatus,

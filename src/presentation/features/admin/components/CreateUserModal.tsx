@@ -1,3 +1,4 @@
+// Modal tạo tài khoản người dùng mới (Admin).
 import { useState, type FormEvent } from 'react'
 import { useCreateUser } from '@/presentation/hooks/users/useUsersManagement'
 import type { UserGender, UserRole } from '@/domain/models/Users'

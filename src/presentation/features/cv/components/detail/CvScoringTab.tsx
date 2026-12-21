@@ -1,3 +1,4 @@
+// Tab chấm điểm AI và giải thích kết quả đánh giá trong chi tiết CV.
 import { useEffect, useState } from 'react'
 import { type CVDetail } from '@/domain/models/CV'
 import { useRepository } from '@/presentation/provider/RepositoriesProvider'

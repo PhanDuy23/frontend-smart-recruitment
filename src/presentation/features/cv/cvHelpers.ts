@@ -1,3 +1,4 @@
+// Hàm tiện ích, nhãn hiển thị và cấu hình mặc định cho module CV.
 import {
   type CVFilterRequest,
   type CvProcessingStatus,

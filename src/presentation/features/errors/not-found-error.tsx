@@ -1,3 +1,4 @@
+// Trang lỗi 404 — không tìm thấy trang.
 import { useNavigate, useRouter } from '@tanstack/react-router'
 
 export function NotFoundError() {

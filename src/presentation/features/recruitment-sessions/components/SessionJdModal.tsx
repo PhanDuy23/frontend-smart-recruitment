@@ -1,3 +1,4 @@
+// Modal xem nhanh nội dung JD và PDF JD đính kèm của phiên tuyển dụng.
 import { type FC } from 'react'
 import {
   type RecruitmentSession,
