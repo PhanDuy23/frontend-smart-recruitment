@@ -453,6 +453,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                   ? { section: item.id }
                   : undefined
 
+              const itemLabel =
+                item.id === 'interviews' && perms.isHiringManager
+                  ? 'Phỏng vấn'
+                  : item.label
+
               return (
                 <div key={item.id} className="ws-nav-block">
                   {showGroup && <p className="ws-nav-group">{item.group}</p>}
@@ -461,11 +466,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     search={linkSearch}
                     onClick={() => setMobileOpen(false)}
                     className={`ws-nav-item ${isActive ? 'active' : ''}`}
-                    title={collapsed ? item.label : undefined}
+                    title={collapsed ? itemLabel : undefined}
                   >
                     <span className="ws-nav-icon">{renderSectionIcon(item.id)}</span>
                     {!collapsed && (
-                      <span className="ws-nav-label">{item.label}</span>
+                      <span className="ws-nav-label">{itemLabel}</span>
                     )}
                   </Link>
                 </div>

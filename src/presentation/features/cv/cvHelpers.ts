@@ -269,26 +269,38 @@ export const formatYears = (v: DecimalValue | null | undefined) => {
   return `${Number.isInteger(n) ? n : n.toFixed(1)} năm`
 }
 
-export const formatDate = (iso?: string | null) => {
+const CV_DISPLAY_TIME_ZONE = 'Asia/Ho_Chi_Minh'
+
+/** Parses API ISO strings; naive timestamps (no Z/offset) are treated as UTC. */
+const parseApiDate = (iso?: string | null): Date | null => {
   if (!iso) return null
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return null
-  return d.toLocaleDateString('vi-VN')
+  const trimmed = iso.trim()
+  if (!trimmed) return null
+  const hasTz = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed)
+  const isDateTimeWithoutTz =
+    /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(trimmed) && !hasTz
+  const normalized = isDateTimeWithoutTz
+    ? `${trimmed.replace(' ', 'T')}Z`
+    : trimmed
+  const d = new Date(normalized)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+export const formatDate = (iso?: string | null) => {
+  const d = parseApiDate(iso)
+  if (!d) return null
+  return d.toLocaleDateString('vi-VN', { timeZone: CV_DISPLAY_TIME_ZONE })
 }
 
 export const formatMonth = (iso?: string | null) => {
-  if (!iso) return null
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return null
+  const d = parseApiDate(iso)
+  if (!d) return null
   return `${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
 }
 
-const CV_DISPLAY_TIME_ZONE = 'Asia/Ho_Chi_Minh'
-
 export const formatDateTime = (iso?: string | null) => {
-  if (!iso) return null
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return null
+  const d = parseApiDate(iso)
+  if (!d) return null
   return d.toLocaleString('vi-VN', {
     timeZone: CV_DISPLAY_TIME_ZONE,
     year: 'numeric',

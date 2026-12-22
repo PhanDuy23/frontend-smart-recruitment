@@ -313,7 +313,7 @@ describe('Schedule confirmation tab switch & optimistic single-CV removal', () =
       />,
     )
 
-    expect(screen.getByText('Hình thức')).toBeTruthy()
+    expect(screen.getByText('Lịch phỏng vấn')).toBeTruthy()
     expect(screen.getByText('Trực tuyến')).toBeTruthy()
     expect(screen.getByText('https://meet.google.com/xyz-123')).toBeTruthy()
     expect(screen.getByText('Trực tiếp')).toBeTruthy()

@@ -36,7 +36,7 @@ export function getCandidateInterviewCategory(
     return 'INTERVIEWED'
   }
   if (cv.interview_schedule) {
-    return 'SCHEDULED'
+    return cv.note?.trim() ? 'INTERVIEWED' : 'SCHEDULED'
   }
   if (s === 'CV_PASSED') {
     return 'WAITING_SCHEDULE'
@@ -63,10 +63,10 @@ export default function InterviewSchedulePage() {
   const queryClient = useQueryClient()
 
   // State
-  const [selectedSessionId, setSelectedSessionId] = useState<string>('')
-  const [statusFilters, setStatusFilters] = useState<InterviewStatusValue[]>([
-    'WAITING_SCHEDULE',
-  ])
+  const [selectedSessionId, setSelectedSessionId] = useState<string>('ALL')
+  const [statusFilters, setStatusFilters] = useState<InterviewStatusValue[]>(
+    () => (isHiringManager ? ['INTERVIEWED'] : ['WAITING_SCHEDULE']),
+  )
   const [searchTerm, setSearchTerm] = useState('')
 
   const sessionsQuery = useQuery({
@@ -99,7 +99,7 @@ export default function InterviewSchedulePage() {
       selectedSessionId !== 'ALL' &&
       !visibleSessions.some((s) => s.id === selectedSessionId)
     ) {
-      setSelectedSessionId('')
+      setSelectedSessionId('ALL')
     }
   }, [sessionsQuery.isSuccess, selectedSessionId, visibleSessions])
 
@@ -554,8 +554,21 @@ export default function InterviewSchedulePage() {
               {isHiringManager && (() => {
                 const isScheduled = Boolean(selectedCv.interview_schedule)
                 const hasEvaluation = Boolean(selectedCv.note?.trim())
-                const canDecide = isScheduled && hasEvaluation
+                const statusLower = (selectedCv.status || '').toLowerCase()
+                const isDecided =
+                  statusLower === 'interview_passed' ||
+                  statusLower === 'interview_failed' ||
+                  statusLower === 'hired'
+                const canDecide = isScheduled && hasEvaluation && !isDecided
                 const isUpdatingRow = updatingStatusCvId === selectedCv.id
+                const decisionTitle = (nextLabel: string) =>
+                  isDecided
+                    ? 'Ứng viên đã có kết quả phỏng vấn'
+                    : !isScheduled
+                      ? 'Ứng viên chưa được đặt lịch phỏng vấn'
+                      : hasEvaluation
+                        ? `Chuyển trạng thái sang ${nextLabel}`
+                        : 'Cần có đánh giá phỏng vấn trước khi chuyển trạng thái'
                 return (
                   <>
                     <button
@@ -567,13 +580,7 @@ export default function InterviewSchedulePage() {
                           'INTERVIEW_PASSED',
                         )
                       }
-                      title={
-                        !isScheduled
-                          ? 'Ứng viên chưa được đặt lịch phỏng vấn'
-                          : hasEvaluation
-                            ? 'Chuyển trạng thái sang Đạt phỏng vấn'
-                            : 'Cần có đánh giá phỏng vấn trước khi chuyển trạng thái'
-                      }
+                      title={decisionTitle('Đạt phỏng vấn')}
                       className="inline-flex h-9 items-center rounded-xl border border-emerald-300 bg-emerald-50 px-3 text-xs font-bold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       Đạt
@@ -587,13 +594,7 @@ export default function InterviewSchedulePage() {
                           'INTERVIEW_FAILED',
                         )
                       }
-                      title={
-                        !isScheduled
-                          ? 'Ứng viên chưa được đặt lịch phỏng vấn'
-                          : hasEvaluation
-                            ? 'Chuyển trạng thái sang Không đạt phỏng vấn'
-                            : 'Cần có đánh giá phỏng vấn trước khi chuyển trạng thái'
-                      }
+                      title={decisionTitle('Không đạt phỏng vấn')}
                       className="inline-flex h-9 items-center rounded-xl border border-rose-300 bg-rose-50 px-3 text-xs font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-700 dark:bg-rose-950/40 dark:text-rose-300 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       Trượt
