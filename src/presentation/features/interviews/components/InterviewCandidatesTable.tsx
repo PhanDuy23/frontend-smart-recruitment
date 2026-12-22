@@ -115,13 +115,12 @@ export const InterviewCandidatesTable: FC<InterviewCandidatesTableProps> = ({
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="border-b border-stone-200 bg-stone-50/70 text-[11px] font-bold uppercase tracking-wider text-stone-900 dark:border-slate-800 dark:bg-slate-800/40 dark:text-white">
-              <th className="py-3 px-4">Ứng viên</th>
+              <th className="py-3 px-4 w-[210px]">Ứng viên</th>
               <th className="py-3 px-4">Vị trí & Phiên tuyển dụng</th>
-              <th className="py-3 px-4">Trạng thái</th>
-              <th className="py-3 px-4">Thời gian phỏng vấn</th>
-              <th className="py-3 px-4">Hình thức</th>
-              <th className="py-3 px-4">Đánh giá</th>
-              <th className="py-3 px-4 text-right">Hành động</th>
+              <th className="py-3 px-4 whitespace-nowrap">Trạng thái</th>
+              <th className="py-3 px-4 whitespace-nowrap">Lịch phỏng vấn</th>
+              <th className="py-3 px-4 min-w-[260px]">Đánh giá</th>
+              <th className="py-3 px-4 text-right whitespace-nowrap">Hành động</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
@@ -135,7 +134,9 @@ export const InterviewCandidatesTable: FC<InterviewCandidatesTableProps> = ({
                 : null
 
               const statusLower = (cv.status || '').toLowerCase()
-              const isPassed = statusLower === 'interview_passed'
+              const isPassed =
+                statusLower === 'interview_passed' || statusLower === 'hired'
+              const isFailed = statusLower === 'interview_failed'
 
               const category = getCandidateInterviewCategory(cv)
 
@@ -146,19 +147,29 @@ export const InterviewCandidatesTable: FC<InterviewCandidatesTableProps> = ({
                 >
                   {/* 1. Candidate Info (Click to view candidate info and CV) */}
                   <td
-                    className="py-3.5 px-4 cursor-pointer group/cand"
+                    className="py-3.5 px-4 w-[210px] max-w-[220px] cursor-pointer group/cand"
                     onClick={() => onSelectCv(cv)}
                   >
-                    <div className="min-w-0">
-                      <span className="font-bold text-stone-900 group-hover/cand:text-emerald-600 dark:text-white dark:group-hover/cand:text-emerald-400 text-left truncate block transition-colors">
+                    <div className="min-w-0 space-y-0.5">
+                      <span
+                        className="font-bold text-stone-900 group-hover/cand:text-emerald-600 dark:text-white dark:group-hover/cand:text-emerald-400 text-left truncate block transition-colors"
+                        title={candidate?.full_name || undefined}
+                      >
                         {candidate?.full_name || 'Ứng viên'}
                       </span>
-                      <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-stone-500 group-hover/cand:text-stone-700 dark:text-slate-400 dark:group-hover/cand:text-slate-300 transition-colors">
-                        {candidate?.email && <span>{candidate.email}</span>}
-                        {candidate?.phone_number && (
-                          <span>• {candidate.phone_number}</span>
-                        )}
-                      </div>
+                      {candidate?.email && (
+                        <p
+                          className="truncate text-[11px] text-stone-500 group-hover/cand:text-stone-700 dark:text-slate-400 dark:group-hover/cand:text-slate-300 transition-colors"
+                          title={candidate.email}
+                        >
+                          {candidate.email}
+                        </p>
+                      )}
+                      {candidate?.phone_number && (
+                        <p className="truncate text-[11px] text-stone-500 group-hover/cand:text-stone-700 dark:text-slate-400 dark:group-hover/cand:text-slate-300 transition-colors">
+                          {candidate.phone_number}
+                        </p>
+                      )}
                     </div>
                   </td>
 
@@ -201,10 +212,15 @@ export const InterviewCandidatesTable: FC<InterviewCandidatesTableProps> = ({
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                           Đạt phỏng vấn
                         </span>
-                      ) : (
+                      ) : isFailed ? (
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
                           <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
                           Không đạt
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-300">
+                          <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
+                          Đã phỏng vấn
                         </span>
                       )
                     ) : category === 'SCHEDULED' ? (
@@ -225,32 +241,34 @@ export const InterviewCandidatesTable: FC<InterviewCandidatesTableProps> = ({
                     )}
                   </td>
 
-                  {/* 4. Scheduled Time */}
+                  {/* 4. Lịch phỏng vấn (Thời gian + Hình thức) */}
                   <td className="py-3.5 px-4 whitespace-nowrap">
-                    {cv.interview_schedule ? (
-                      <span className="text-xs font-semibold text-stone-900 dark:text-white">
-                        {formatScheduleFull(cv.interview_schedule)}
-                      </span>
-                    ) : (
-                      <span className="text-[11px] italic text-stone-400 dark:text-slate-500">
-                        Chưa có lịch hẹn
-                      </span>
-                    )}
+                    <div className="space-y-1">
+                      {cv.interview_schedule ? (
+                        <span className="block text-xs font-semibold text-stone-900 dark:text-white">
+                          {formatScheduleFull(cv.interview_schedule)}
+                        </span>
+                      ) : (
+                        <span className="block text-[11px] italic text-stone-400 dark:text-slate-500">
+                          Chưa có lịch hẹn
+                        </span>
+                      )}
+                      {(cv.interview_schedule ||
+                        cv.interview_mode ||
+                        cv.interview_location) && (
+                        <InterviewModeBadge
+                          mode={cv.interview_mode}
+                          location={cv.interview_location}
+                        />
+                      )}
+                    </div>
                   </td>
 
-                  {/* 5. Hình thức phỏng vấn */}
-                  <td className="py-3.5 px-4">
-                    <InterviewModeBadge
-                      mode={cv.interview_mode}
-                      location={cv.interview_location}
-                    />
-                  </td>
-
-                  {/* 6. Đánh giá phỏng vấn */}
-                  <td className="py-3.5 px-4 max-w-[220px]">
+                  {/* 5. Đánh giá phỏng vấn */}
+                  <td className="py-3.5 px-4 min-w-[260px]">
                     {cv.note ? (
                       <p
-                        className="truncate text-[11px] text-stone-600 dark:text-slate-300"
+                        className="line-clamp-2 text-[11px] leading-relaxed text-stone-600 dark:text-slate-300"
                         title={cv.note}
                       >
                         {cv.note}
@@ -262,7 +280,7 @@ export const InterviewCandidatesTable: FC<InterviewCandidatesTableProps> = ({
                     )}
                   </td>
 
-                  {/* 7. Actions by actor */}
+                  {/* 6. Actions by actor */}
                   <td
                     className="py-3.5 px-4 text-right whitespace-nowrap"
                     onClick={(e) => e.stopPropagation()}
@@ -299,10 +317,23 @@ export const InterviewCandidatesTable: FC<InterviewCandidatesTableProps> = ({
                         (() => {
                           const isScheduled = Boolean(cv.interview_schedule)
                           const hasEvaluation = Boolean(cv.note?.trim())
-                          const canDecide = isScheduled && hasEvaluation
                           const isUpdatingRow = updatingStatusCvId === cv.id
                           const isRowPassed = statusLower === 'interview_passed'
                           const isRowFailed = statusLower === 'interview_failed'
+                          const isDecided =
+                            isRowPassed ||
+                            isRowFailed ||
+                            statusLower === 'hired'
+                          const canDecide =
+                            isScheduled && hasEvaluation && !isDecided
+                          const decisionTitle = (nextLabel: string) =>
+                            isDecided
+                              ? 'Ứng viên đã có kết quả phỏng vấn'
+                              : !isScheduled
+                                ? 'Ứng viên chưa được đặt lịch phỏng vấn'
+                                : hasEvaluation
+                                  ? `Chuyển trạng thái sang ${nextLabel}`
+                                  : 'Cần có đánh giá phỏng vấn trước khi chuyển trạng thái'
                           return (
                             <>
                               <button
@@ -314,13 +345,7 @@ export const InterviewCandidatesTable: FC<InterviewCandidatesTableProps> = ({
                                     'INTERVIEW_PASSED',
                                   )
                                 }
-                                title={
-                                  !isScheduled
-                                    ? 'Ứng viên chưa được đặt lịch phỏng vấn'
-                                    : hasEvaluation
-                                      ? 'Chuyển trạng thái sang Đạt phỏng vấn'
-                                      : 'Cần có đánh giá phỏng vấn trước khi chuyển trạng thái'
-                                }
+                                title={decisionTitle('Đạt phỏng vấn')}
                                 className={`inline-flex items-center rounded-xl border px-2.5 py-1.5 text-[11px] font-bold shadow-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                                   isRowPassed
                                     ? 'border-emerald-600 bg-emerald-600 text-white'
@@ -338,13 +363,7 @@ export const InterviewCandidatesTable: FC<InterviewCandidatesTableProps> = ({
                                     'INTERVIEW_FAILED',
                                   )
                                 }
-                                title={
-                                  !isScheduled
-                                    ? 'Ứng viên chưa được đặt lịch phỏng vấn'
-                                    : hasEvaluation
-                                      ? 'Chuyển trạng thái sang Không đạt phỏng vấn'
-                                      : 'Cần có đánh giá phỏng vấn trước khi chuyển trạng thái'
-                                }
+                                title={decisionTitle('Không đạt phỏng vấn')}
                                 className={`inline-flex items-center rounded-xl border px-2.5 py-1.5 text-[11px] font-bold shadow-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                                   isRowFailed
                                     ? 'border-rose-600 bg-rose-600 text-white'

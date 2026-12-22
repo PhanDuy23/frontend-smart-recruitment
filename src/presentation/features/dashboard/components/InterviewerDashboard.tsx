@@ -22,6 +22,17 @@ import './hrm-dashboard.css'
 
 type InterviewTab = 'upcoming' | 'today' | 'all'
 
+function isInterviewCompleted(cv: {
+  status?: string | null
+  note?: string | null
+}): boolean {
+  const s = (cv.status || '').toUpperCase()
+  if (s === 'INTERVIEW_PASSED' || s === 'INTERVIEW_FAILED' || s === 'HIRED') {
+    return true
+  }
+  return Boolean(cv.note?.trim())
+}
+
 export const InterviewerDashboard = () => {
   const navigate = useNavigate()
   const { availabilityRepository } = useRepository()
@@ -92,6 +103,7 @@ export const InterviewerDashboard = () => {
       if (schDate === todayStr) todayCount++
       if (
         c.interview_schedule &&
+        !isInterviewCompleted(c) &&
         new Date(c.interview_schedule).getTime() > nowMs
       ) {
         upcomingCount++
@@ -120,7 +132,10 @@ export const InterviewerDashboard = () => {
           return formatLocalDate(c.interview_schedule) === todayStr
         }
         if (activeTab === 'upcoming') {
-          return new Date(c.interview_schedule).getTime() >= nowMs
+          return (
+            !isInterviewCompleted(c) &&
+            new Date(c.interview_schedule).getTime() >= nowMs
+          )
         }
         return true
       })

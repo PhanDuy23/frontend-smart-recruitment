@@ -41,6 +41,7 @@ export interface InterviewerScheduleViewProps {
 type InterviewerStatusFilter =
   | 'WAITING_SCHEDULE'
   | 'SCHEDULED'
+  | 'INTERVIEWED'
   | 'INTERVIEW_PASSED'
   | 'INTERVIEW_FAILED'
 type InterviewerModeFilter = 'ONLINE' | 'OFFLINE' | 'UNSPECIFIED'
@@ -49,6 +50,7 @@ type ViewMode = 'LIST' | 'CALENDAR'
 const STATUS_FILTER_LABELS: Record<InterviewerStatusFilter, string> = {
   WAITING_SCHEDULE: 'Chưa đặt lịch',
   SCHEDULED: 'Đã đặt lịch',
+  INTERVIEWED: 'Đã phỏng vấn',
   INTERVIEW_PASSED: 'Đạt phỏng vấn',
   INTERVIEW_FAILED: 'Không đạt',
 }
@@ -63,7 +65,10 @@ function getInterviewerCvStatus(cv: CVDetail): InterviewerStatusFilter {
   const s = (cv.status || '').toLowerCase()
   if (s === 'interview_passed') return 'INTERVIEW_PASSED'
   if (s === 'interview_failed') return 'INTERVIEW_FAILED'
-  return cv.interview_schedule ? 'SCHEDULED' : 'WAITING_SCHEDULE'
+  if (cv.interview_schedule) {
+    return cv.note?.trim() ? 'INTERVIEWED' : 'SCHEDULED'
+  }
+  return 'WAITING_SCHEDULE'
 }
 
 function getInterviewerCvMode(cv: CVDetail): InterviewerModeFilter {
@@ -436,6 +441,10 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
               },
               { value: 'SCHEDULED', label: STATUS_FILTER_LABELS.SCHEDULED },
               {
+                value: 'INTERVIEWED',
+                label: STATUS_FILTER_LABELS.INTERVIEWED,
+              },
+              {
                 value: 'INTERVIEW_PASSED',
                 label: STATUS_FILTER_LABELS.INTERVIEW_PASSED,
               },
@@ -495,19 +504,18 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-stone-200 bg-stone-50/75 text-[11px] font-bold uppercase tracking-wider text-stone-900 dark:border-slate-800 dark:bg-slate-900/60 dark:text-white">
-                  <th className="py-3.5 px-4">Ứng viên</th>
+                  <th className="py-3.5 px-4 w-[210px]">Ứng viên</th>
                   <th className="py-3.5 px-4">Vị trí & Phiên tuyển dụng</th>
-                  <th className="py-3.5 px-4">Trạng thái</th>
-                  <th className="py-3.5 px-4">Thời gian phỏng vấn</th>
-                  <th className="py-3.5 px-4">Hình thức</th>
-                  <th className="py-3.5 px-4">Đánh giá</th>
-                  <th className="py-3.5 px-4 text-right">Hành động</th>
+                  <th className="py-3.5 px-4 whitespace-nowrap">Trạng thái</th>
+                  <th className="py-3.5 px-4 whitespace-nowrap">Lịch phỏng vấn</th>
+                  <th className="py-3.5 px-4 min-w-[260px]">Đánh giá</th>
+                  <th className="py-3.5 px-4 text-right whitespace-nowrap">Hành động</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100 dark:divide-slate-800">
                 {filteredCvs.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-stone-400 dark:text-slate-500 italic">
+                    <td colSpan={6} className="py-12 text-center text-stone-400 dark:text-slate-500 italic">
                       Không có buổi phỏng vấn phù hợp.
                     </td>
                   </tr>
@@ -536,17 +544,27 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
                         className="hover:bg-stone-50/80 dark:hover:bg-slate-800/40 transition group cursor-pointer"
                       >
                         {/* 1. Candidate Info */}
-                        <td className="py-3.5 px-4">
-                          <div className="space-y-0.5">
-                            <p className="font-bold text-stone-900 group-hover:text-emerald-600 dark:text-white dark:group-hover:text-emerald-400 transition-colors">
+                        <td className="py-3.5 px-4 w-[210px] max-w-[220px]">
+                          <div className="min-w-0 space-y-0.5">
+                            <p
+                              className="truncate font-bold text-stone-900 group-hover:text-emerald-600 dark:text-white dark:group-hover:text-emerald-400 transition-colors"
+                              title={candidate?.full_name || undefined}
+                            >
                               {candidate?.full_name || 'Ứng viên chưa đặt tên'}
                             </p>
-                            <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-stone-500 group-hover:text-stone-700 dark:text-slate-400 dark:group-hover:text-slate-300 transition-colors">
-                              {candidate?.email && <span>{candidate.email}</span>}
-                              {candidate?.phone_number && (
-                                <span>• {candidate.phone_number}</span>
-                              )}
-                            </div>
+                            {candidate?.email && (
+                              <p
+                                className="truncate text-[11px] text-stone-500 group-hover:text-stone-700 dark:text-slate-400 dark:group-hover:text-slate-300 transition-colors"
+                                title={candidate.email}
+                              >
+                                {candidate.email}
+                              </p>
+                            )}
+                            {candidate?.phone_number && (
+                              <p className="truncate text-[11px] text-stone-500 group-hover:text-stone-700 dark:text-slate-400 dark:group-hover:text-slate-300 transition-colors">
+                                {candidate.phone_number}
+                              </p>
+                            )}
                           </div>
                         </td>
 
@@ -588,6 +606,11 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
                               <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
                               Không đạt
                             </span>
+                          ) : cv.interview_schedule && noteText ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-300">
+                              <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
+                              Đã phỏng vấn
+                            </span>
                           ) : cv.interview_schedule ? (
                             <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-700 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-300">
                               <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
@@ -601,32 +624,34 @@ export const InterviewerScheduleView: FC<InterviewerScheduleViewProps> = ({
                           )}
                         </td>
 
-                        {/* 4. Scheduled Time (Only date/time, NO icon, NO "x ngày tới" relative badge) */}
+                        {/* 4. Lịch phỏng vấn (Thời gian + Hình thức) */}
                         <td className="py-3.5 px-4 whitespace-nowrap">
-                          {cv.interview_schedule ? (
-                            <span className="text-xs font-semibold text-stone-900 dark:text-white">
-                              {formatScheduleFull(cv.interview_schedule)}
-                            </span>
-                          ) : (
-                            <span className="text-[11px] italic text-stone-400 dark:text-slate-500">
-                              Chưa có lịch hẹn
-                            </span>
-                          )}
-                        </td>
-
-                        {/* 5. Hình thức phỏng vấn */}
-                        <td className="py-3.5 px-4">
-                          <InterviewModeBadge
-                            mode={cv.interview_mode}
-                            location={cv.interview_location}
-                          />
+                          <div className="space-y-1">
+                            {cv.interview_schedule ? (
+                              <span className="block text-xs font-semibold text-stone-900 dark:text-white">
+                                {formatScheduleFull(cv.interview_schedule)}
+                              </span>
+                            ) : (
+                              <span className="block text-[11px] italic text-stone-400 dark:text-slate-500">
+                                Chưa có lịch hẹn
+                              </span>
+                            )}
+                            {(cv.interview_schedule ||
+                              cv.interview_mode ||
+                              cv.interview_location) && (
+                              <InterviewModeBadge
+                                mode={cv.interview_mode}
+                                location={cv.interview_location}
+                              />
+                            )}
+                          </div>
                         </td>
 
                         {/* 5. Đánh giá */}
-                        <td className="py-3.5 px-4 max-w-[220px]">
+                        <td className="py-3.5 px-4 min-w-[260px]">
                           {noteText ? (
                             <p
-                              className="truncate text-[11px] text-stone-600 dark:text-slate-300"
+                              className="line-clamp-2 text-[11px] leading-relaxed text-stone-600 dark:text-slate-300"
                               title={noteText}
                             >
                               {noteText}

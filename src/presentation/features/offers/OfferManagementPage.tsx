@@ -39,7 +39,7 @@ export default function OfferManagementPage() {
   const queryClient = useQueryClient()
 
   // State
-  const [selectedSessionId, setSelectedSessionId] = useState<string>('')
+  const [selectedSessionId, setSelectedSessionId] = useState<string>('ALL')
   const [cvStatusFilters, setCvStatusFilters] = useState<OfferCvStatusValue[]>([
     'INTERVIEW_PASSED',
   ])
@@ -89,7 +89,7 @@ export default function OfferManagementPage() {
       selectedSessionId !== 'ALL' &&
       !sessions.some((s) => s.id === selectedSessionId)
     ) {
-      setSelectedSessionId('')
+      setSelectedSessionId('ALL')
     }
   }, [sessionsQuery.isSuccess, selectedSessionId, sessions])
 

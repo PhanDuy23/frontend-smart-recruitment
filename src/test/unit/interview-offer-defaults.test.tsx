@@ -142,7 +142,6 @@ describe('Interview & Offer default filters and optimized queries', () => {
     })
 
     expect(screen.getByTitle(/Bỏ lọc:.*Chờ đặt lịch/)).toBeTruthy()
-    selectSession(/Tất cả phiên tuyển dụng/)
 
     expect(await screen.findByText('Nguyen Van Cho')).toBeTruthy()
     expect(screen.queryByText('Tran Van Lich')).toBeNull()
@@ -206,7 +205,6 @@ describe('Interview & Offer default filters and optimized queries', () => {
     })
 
     expect(screen.getByTitle(/Bỏ lọc:.*Đã đạt phỏng vấn/)).toBeTruthy()
-    selectSession(/Tất cả phiên tuyển dụng/)
 
     expect(await screen.findByText('Le Dat PV')).toBeTruthy()
     expect(screen.queryByText('Pham Da Tuyen')).toBeNull()
