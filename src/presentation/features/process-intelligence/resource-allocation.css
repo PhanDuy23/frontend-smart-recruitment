@@ -507,7 +507,6 @@
 .allocation-actions,
 .ra-meta,
 .ra-legend,
-.ra-weight,
 .ra-person,
 .ra-pressure {
   display: flex;
@@ -989,27 +988,55 @@
 .ra-workload {
   min-width: 925px;
 }
+.hr-allocation .ra-workload {
+  table-layout: fixed;
+}
+.hr-allocation .ra-workload :is(th, td) {
+  padding: 14px 18px;
+}
 .ra-workload th:nth-child(1) {
   width: 17%;
 }
 .ra-workload th:nth-child(2) {
-  width: 22%;
+  width: 23%;
 }
-.ra-workload th:nth-child(5) {
-  width: 18%;
-}
-.ra-workload th:nth-child(n + 3) {
+.ra-workload :is(th, td):nth-child(n + 2) {
   border-left: 1px solid var(--ra-line);
 }
-.ra-workload .ra-weight {
-  font-weight: 600;
-  color: var(--ra-teal);
-  gap: 5px;
-  font-size: 12px;
+.hr-allocation .ra-workload :is(th, td):nth-child(n + 3) {
+  padding-inline: 10px;
+  text-align: center;
 }
-.ra-workload .ra-weight svg {
-  width: 14px;
-  height: 14px;
+.ra-workload td:nth-child(n + 3) b {
+  font-size: 15px;
+  font-weight: 650;
+}
+.ra-workload thead th:nth-child(n + 3) {
+  vertical-align: top;
+}
+.ra-workload .ra-criterion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-wrap: balance;
+}
+.ra-workload .ra-criterion svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ra-teal);
+}
+.ra-workload .ra-weight {
+  display: block;
+  margin-top: 3px;
+  color: var(--ra-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+.ra-workload .ra-pressure {
+  justify-content: center;
+  gap: 4px 8px;
 }
 .ra-person,
 .ra-pressure {
@@ -1052,8 +1079,7 @@
   z-index: 1;
 }
 .ra-score,
-.ra-bar,
-.ra-raw {
+.ra-bar {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1071,16 +1097,6 @@
 }
 .ra-taker .ra-score .ra-fill {
   background: var(--ra-accent);
-}
-.ra-raw {
-  font-weight: 600;
-}
-.ra-raw .ra-track {
-  height: 5px;
-  max-width: 94px;
-}
-.ra-raw .ra-fill {
-  background: var(--ra-bar);
 }
 .ra-options {
   margin: 20px 0 16px;

@@ -62,9 +62,6 @@ export function WorkloadOverview({
     sla_pressure: 'clock',
     missing: 'users',
   } as const
-  const maxima = criteria.map(({ key }) =>
-    Math.max(1, ...rows.map((r) => r.values[key])),
-  )
   return (
     <section
       className="ra-panel workload-group"
@@ -98,11 +95,13 @@ export function WorkloadOverview({
               <th scope="col">Điểm workload tương đối</th>
               {criteria.map((c) => (
                 <th key={c.key} scope="col">
-                  <span className="ra-weight">
+                  <span className="ra-criterion">
                     <KpiGlyph kind={glyphs[c.key]} />
-                    {number(allocation.weights[c.key])}%
+                    {c.label}
                   </span>
-                  {c.label}
+                  <span className="ra-weight">
+                    Trọng số {number(allocation.weights[c.key])}%
+                  </span>
                 </th>
               ))}
             </tr>
@@ -128,7 +127,7 @@ export function WorkloadOverview({
                     <b>{number(hr.score)}</b>
                   </div>
                 </td>
-                {criteria.map(({ key }, index) => {
+                {criteria.map(({ key }) => {
                   const value =
                     key === 'waiting_cvs' && (hr.unknown || hr.unmatched)
                       ? null
@@ -150,10 +149,7 @@ export function WorkloadOverview({
                           )}
                         </span>
                       ) : (
-                        <div className="ra-raw">
-                          {number(value)}
-                          {track(value, maxima[index])}
-                        </div>
+                        <b>{number(value)}</b>
                       )}
                     </td>
                   )
