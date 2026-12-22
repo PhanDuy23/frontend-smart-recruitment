@@ -1,5 +1,6 @@
+// Modal nhập nhận xét và đánh giá kết quả phỏng vấn ứng viên.
 import { useEffect, useState, type FC } from 'react'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { type CVDetail } from '@/domain/models/CV'
 import { toast } from 'sonner'
 

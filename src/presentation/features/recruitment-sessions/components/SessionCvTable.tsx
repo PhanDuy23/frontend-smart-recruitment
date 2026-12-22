@@ -1,3 +1,4 @@
+// Bảng danh sách CV thuộc một phiên tuyển dụng (chọn hàng loạt, phân trang, sắp xếp).
 import { useCallback, useMemo, useState, type FC } from 'react'
 import {
   type CVDetail,

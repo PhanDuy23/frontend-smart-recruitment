@@ -1,3 +1,4 @@
+// Bảng và biểu đồ so sánh khối lượng công việc (workload) giữa các HR.
 import { KpiGlyph } from '../dashboard/components/shared/KpiGlyph'
 import {
   criteria,
@@ -55,20 +56,6 @@ export function WorkloadOverview({
   const rows = staff
     .map((hr) => ({ ...hr, values: rawCriteria(hr) }))
     .sort((a, b) => (b.score ?? -Infinity) - (a.score ?? -Infinity))
-  const scored = rows.filter((hr) => hr.score != null)
-  const highest = scored[0]?.score,
-    lowest = scored.at(-1)?.score
-  const extremeLabel = (value: number) => {
-    const names = scored
-      .filter((hr) => hr.score === value)
-      .map((hr) => hr.fullname)
-    return (
-      <strong title={names.join(', ')}>
-        {names.length > 1 ? `${names.length} HR đồng điểm` : names[0]} ·{' '}
-        {number(value)}
-      </strong>
-    )
-  }
   const glyphs = {
     sessions: 'briefcase',
     waiting_cvs: 'file',
@@ -84,46 +71,19 @@ export function WorkloadOverview({
       aria-label="So sánh khối lượng công việc giữa các HR"
     >
       <header className="ra-overview-head">
-        <div>
-          <div className="ra-overview-title">
-            <h2>Chênh lệch workload toàn nhóm</h2>
-            <details className="ra-score-help">
-              <summary aria-label="Giải thích điểm workload tương đối">
-                ?
-              </summary>
-              <p>
-                Điểm số phản ánh tương quan khối lượng công việc giữa các HR,
-                không phải tỷ lệ sử dụng công suất lao động. Điểm 0 không đồng
-                nghĩa với không có công việc.
-              </p>
-            </details>
-          </div>
-          <div className="ra-spread">
-            {number(allocation.spread_before)} <small>điểm</small>
-          </div>
+        <div className="ra-overview-title">
+          <h2>Chênh lệch khối lượng công việc toàn nhóm</h2>
+          <details className="ra-score-help">
+            <summary aria-label="Giải thích điểm workload tương đối">
+              ?
+            </summary>
+            <p>
+              Điểm số phản ánh tương quan khối lượng công việc giữa các HR,
+              không phải tỷ lệ sử dụng công suất lao động. Điểm 0 không đồng
+              nghĩa với không có công việc.
+            </p>
+          </details>
         </div>
-        {highest != null &&
-          lowest != null &&
-          (highest === lowest ? (
-            <div>
-              <span>Toàn nhóm</span>
-              {extremeLabel(highest)}
-            </div>
-          ) : (
-            <>
-              {(
-                [
-                  [highest, 'Cao nhất'],
-                  [lowest, 'Thấp nhất'],
-                ] as const
-              ).map(([score, label]) => (
-                <div key={label}>
-                  <span>{label}</span>
-                  {extremeLabel(score)}
-                </div>
-              ))}
-            </>
-          ))}
       </header>
       <p className="ra-swipe">Cuộn ngang để so sánh bốn tiêu chí →</p>
       <div

@@ -1,3 +1,4 @@
+// Tab nhập thông tin lương, ngày nhận việc và phúc lợi trong SetOfferModal.
 import type { FC } from 'react'
 import type { OfferRecordStatus } from '../../helpers'
 

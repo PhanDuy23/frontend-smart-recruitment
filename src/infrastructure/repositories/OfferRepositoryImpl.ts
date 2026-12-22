@@ -1,7 +1,3 @@
-import {
-  type ListOffersParams,
-  type OfferRepository,
-} from '@/application/repositories/OfferRepository'
 import { type CVDetail } from '@/domain/models/CV'
 import {
   type CreateOfferPayload,
@@ -9,12 +5,21 @@ import {
   type OfferListResponse,
   type OfferMetricsData,
   type OfferRecord,
+  type OfferRecordStatus,
   type UpdateOfferPayload,
   type UpdateOfferStatusPayload,
   isCandidateInOfferPipeline,
 } from '@/domain/models/Offer'
 import HttpClient from '@/infrastructure/http/HttpClient'
 import { Endpoints } from '@/shared/endpoints'
+
+export interface ListOffersParams {
+  session_id: string
+  status?: OfferRecordStatus
+  search?: string
+  page?: number
+  page_size?: number
+}
 
 type Envelope<T> = {
   success: boolean
@@ -27,7 +32,7 @@ type Envelope<T> = {
   }
 }
 
-export const OfferRepositoryImpl = (): OfferRepository => {
+export const OfferRepositoryImpl = () => {
   const client = HttpClient.getAxiosInstance()
 
   const listOffers = async (

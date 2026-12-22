@@ -1,3 +1,4 @@
+// Các hàm render badge trạng thái và điểm số cho dòng CV trong phiên.
 import {
   type CvProcessingStatus,
   type CvStatus,

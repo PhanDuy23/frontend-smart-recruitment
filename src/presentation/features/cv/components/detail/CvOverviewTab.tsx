@@ -1,3 +1,4 @@
+// Tab tổng quan thông tin ứng viên và kỹ năng trong chi tiết CV.
 import type { Candidate, CVDetail, SkillDetail } from '@/domain/models/CV'
 import { normalizeNullableText } from '@/shared/helpers'
 import {

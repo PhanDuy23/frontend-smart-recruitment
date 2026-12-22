@@ -1,3 +1,4 @@
+// Trang điều phối nguồn lực tuyển dụng (cảnh báo hạn, đề xuất và xác nhận bàn giao phiên).
 import { invalidateRecruitment } from '@/shared/recruitmentCache'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
@@ -23,6 +24,47 @@ import {
   type Session,
 } from './allocationModel'
 import './resource-allocation.css'
+
+const ALLOCATION_PARAM = 'allocation'
+const PROPOSAL_PARAM = 'proposal'
+const RECEIVER_PARAM = 'to'
+
+function readAllocationParams() {
+  if (typeof window === 'undefined') {
+    return { allocationId: undefined, proposalId: undefined, receiverId: undefined }
+  }
+  const params = new URLSearchParams(window.location.search)
+  return {
+    allocationId: params.get(ALLOCATION_PARAM) || undefined,
+    proposalId: params.get(PROPOSAL_PARAM) || undefined,
+    receiverId: params.get(RECEIVER_PARAM) || undefined,
+  }
+}
+
+function writeAllocationParams(
+  allocationId?: string,
+  proposalId?: string,
+  receiverId?: string,
+  replace = true,
+) {
+  if (typeof window === 'undefined') return
+  const url = new URL(window.location.href)
+  if (allocationId) url.searchParams.set(ALLOCATION_PARAM, allocationId)
+  else url.searchParams.delete(ALLOCATION_PARAM)
+  if (allocationId && proposalId) {
+    url.searchParams.set(PROPOSAL_PARAM, proposalId)
+  } else {
+    url.searchParams.delete(PROPOSAL_PARAM)
+  }
+  if (allocationId && receiverId) url.searchParams.set(RECEIVER_PARAM, receiverId)
+  else url.searchParams.delete(RECEIVER_PARAM)
+  if (url.search === window.location.search) return
+  if (replace) {
+    window.history.replaceState(window.history.state, '', url.toString())
+  } else {
+    window.history.pushState(window.history.state, '', url.toString())
+  }
+}
 
 const handoffChanged =
   'Dữ liệu tuyển dụng đã thay đổi. Vui lòng cập nhật để xem phương án điều phối mới nhất.'
@@ -222,6 +264,9 @@ export default function ResourceAllocation({
     hrId: string
   }>()
   const [sourceId, setSourceId] = useState<string>()
+  const [urlAllocationId, setUrlAllocationId] = useState<string | undefined>(
+    () => readAllocationParams().allocationId,
+  )
   const dialog = useRef<HTMLDialogElement>(null)
   const reloadButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -283,6 +328,8 @@ export default function ResourceAllocation({
     onSuccess: (_, submitted) => {
       dialog.current?.close()
       setSourceId(undefined)
+      setUrlAllocationId(undefined)
+      writeAllocationParams(undefined, undefined, undefined, true)
       const notice = { message: submitted.receipt }
       setReceipt(notice)
       setSelection(undefined)
@@ -348,6 +395,37 @@ export default function ResourceAllocation({
       if (b.hr.score === null) return -1
       return b.hr.score - a.hr.score
     })
+  useEffect(() => {
+    const onPopState = () => {
+      const next = readAllocationParams()
+      setUrlAllocationId(next.allocationId)
+      if (!next.allocationId) {
+        setSourceId(undefined)
+        setSelection(undefined)
+      }
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+  useEffect(() => {
+    if (!urlAllocationId || sourceId || !data) return
+    const matchingOptions = recommendations.filter(
+      (r) => r.source_hr_id === urlAllocationId,
+    )
+    const hrExists = data.staff.some((hr) => hr.id === urlAllocationId)
+    if (!hrExists || !matchingOptions.length) {
+      setUrlAllocationId(undefined)
+      writeAllocationParams(undefined, undefined, undefined, true)
+      return
+    }
+    const { proposalId, receiverId } = readAllocationParams()
+    const matched =
+      matchingOptions.find(
+        (p) => p.session_id === proposalId && p.id === receiverId,
+      ) ?? matchingOptions[0]
+    setSourceId(urlAllocationId)
+    setSelection({ sessionId: matched.session_id, hrId: matched.id })
+  }, [urlAllocationId, sourceId, data, recommendations])
   const selected = proposals.find(
     (row) =>
       row.session_id === selection?.sessionId && row.id === selection?.hrId,
@@ -381,12 +459,23 @@ export default function ResourceAllocation({
     !mutation.isPending
   )
 
-  function select(sessionId: string, hrId: string) {
+  function select(sessionId: string, hrId: string, nextSourceId?: string) {
     setSelection(sessionId ? { sessionId, hrId } : undefined)
     setReviewed(undefined)
     setReceipt(undefined)
     setConflict(false)
     mutation.reset()
+    const activeAllocId = nextSourceId ?? sourceId
+    if (activeAllocId && sessionId) {
+      writeAllocationParams(
+        activeAllocId,
+        sessionId,
+        hrId,
+        nextSourceId ? false : true,
+      )
+    } else if (!activeAllocId) {
+      writeAllocationParams(undefined, undefined, undefined, false)
+    }
     if (sessionId) {
       // Reopening an option must obtain a fresh confirmation token.
       void client.invalidateQueries({
@@ -414,6 +503,10 @@ export default function ResourceAllocation({
       ) {
         dialog.current?.close()
         select(rows[0]?.session_id ?? '', rows[0]?.id ?? '')
+        if (!rows.length) {
+          setUrlAllocationId(undefined)
+          writeAllocationParams(undefined, undefined, undefined, true)
+        }
       } else if (result?.isSuccess) {
         setConflict(false)
         mutation.reset()
@@ -447,6 +540,13 @@ export default function ResourceAllocation({
       <button onClick={reload}>Thử lại</button>
     </p>
   )
+  if (urlAllocationId && !sourceId && !snapshot.isError && !data) {
+    return (
+      <main className="ws-page hr-allocation">
+        <p role="status">Đang tải dữ liệu điều phối…</p>
+      </main>
+    )
+  }
   if (!sourceId || !data)
     return overview(
       <>
@@ -462,17 +562,6 @@ export default function ResourceAllocation({
           aria-live="polite"
         >
           <div className="riskhead">
-            <span className="riskicon">
-              <KpiGlyph
-                kind={
-                  risks.length
-                    ? 'clock'
-                    : data && !incomplete && !snapshot.isError
-                      ? 'check'
-                      : 'briefcase'
-                }
-              />
-            </span>
             <div>
               <h2>Phiên tuyển dụng cần chú ý</h2>
               <p className="muted">
@@ -616,8 +705,9 @@ export default function ResourceAllocation({
                                 <button
                                   className="riskcta primary"
                                   onClick={() => {
+                                    setUrlAllocationId(hr.id)
                                     setSourceId(hr.id)
-                                    select(first.session_id, first.id)
+                                    select(first.session_id, first.id, hr.id)
                                   }}
                                 >
                                   Xem đề xuất ({options.length})
@@ -675,27 +765,35 @@ export default function ResourceAllocation({
     ) : null
   return (
     <main className="ws-page hr-allocation">
-      <button
-        className="back"
-        disabled={mutation.isPending}
-        onClick={() => {
-          setSourceId(undefined)
-          select('', '')
-        }}
-      >
-        ← Trở về Tổng quan
-      </button>
       <header className="allocation-heading">
         <h1>Điều phối nguồn lực tuyển dụng</h1>
-        <button
-          type="button"
-          disabled={
-            snapshot.isFetching || plan.isFetching || mutation.isPending
-          }
-          onClick={() => void reloadPlan()}
-        >
-          Làm mới
-        </button>
+        <div className="allocation-actions">
+          <button
+            type="button"
+            disabled={mutation.isPending}
+            onClick={() => {
+              setSourceId(undefined)
+              setUrlAllocationId(undefined)
+              setSelection(undefined)
+              setReviewed(undefined)
+              setReceipt(undefined)
+              setConflict(false)
+              mutation.reset()
+              writeAllocationParams(undefined, undefined, undefined, false)
+            }}
+          >
+            ← Quay lại
+          </button>
+          <button
+            type="button"
+            disabled={
+              snapshot.isFetching || plan.isFetching || mutation.isPending
+            }
+            onClick={() => void reloadPlan()}
+          >
+            Làm mới
+          </button>
+        </div>
       </header>
       {errorBox}
       <section className="ra-panel ra-source" aria-labelledby="ra-source-title">

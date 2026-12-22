@@ -1,3 +1,4 @@
+// Hàm tính toán chỉ số KPI và dữ liệu biểu đồ dùng chung cho các dashboard.
 import type { RecruitmentSession } from '@/domain/models/RecruitmentSession'
 
 export type TimePeriod = 'week' | 'month' | 'year' | 'all'

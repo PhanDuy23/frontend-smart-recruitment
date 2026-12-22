@@ -1,15 +1,16 @@
+// Component render bản mô tả công việc (JD) theo bố cục tài liệu chuẩn.
 import type {
   CertificationsRequirementDTO,
   EducationRequirementDTO,
   EmploymentType,
-  HmJd,
+  JD,
   LanguageRequirementDTO,
   MustHaveSkillDTO,
   NiceToHaveSkillDTO,
   ScoringWeightsDTO,
   SkillOrGroupDTO,
   WorkMode,
-} from '@/domain/models/HmJd'
+} from '@/domain/models/JD'
 import { formatOrBranchSkills } from '../skillOrGroupHelpers'
 import {
   degreeLabels,
@@ -94,7 +95,7 @@ export default function JdDocument({
   draft,
   status,
 }: {
-  jd?: HmJd
+  jd?: JD
   draft: JdDocumentDraft
   status: string
 }) {

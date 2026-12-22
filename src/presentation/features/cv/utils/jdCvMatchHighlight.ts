@@ -1,3 +1,4 @@
+// Hàm tách đoạn văn bản để highlight nội dung khớp giữa JD và CV.
 export interface TextSegment {
   text: string
   matched: boolean

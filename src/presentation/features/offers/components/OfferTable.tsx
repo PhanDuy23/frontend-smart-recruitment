@@ -1,3 +1,4 @@
+// Bảng danh sách ứng viên ở vòng offer và các thao tác cập nhật.
 import { type FC } from 'react'
 import { Link } from '@tanstack/react-router'
 import { getCvLevelLabel, type CVDetail } from '@/domain/models/CV'
@@ -22,7 +23,6 @@ export interface OfferTableProps {
   onPageSizeChange: (size: number) => void
   onViewCv: (cv: CVDetail) => void
   onOpenSetOffer: (row: OfferCandidateRow) => void
-  onOpenSendEmail?: (row: OfferCandidateRow) => void
   onOpenChangeStatus: (cv: CVDetail) => void
   onClearFilter: () => void
   readOnly?: boolean

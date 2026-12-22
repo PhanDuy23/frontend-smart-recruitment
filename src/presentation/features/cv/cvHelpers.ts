@@ -1,3 +1,4 @@
+// Hàm tiện ích, nhãn hiển thị và cấu hình mặc định cho module CV.
 import {
   type CVFilterRequest,
   type CvProcessingStatus,
@@ -477,7 +478,7 @@ export const DEFAULT_FILTER_STATE: CVFilterFormState = {
   search: '',
   statuses: ['ACTIVE'],
   processingStatus: '',
-  sortField: 'created_at',
+  sortField: 'final_score',
   sortOrder: 'desc',
   jdCvMatchAggregate: 'mean',
   title: '',

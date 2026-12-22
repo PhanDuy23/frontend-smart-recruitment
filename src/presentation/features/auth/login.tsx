@@ -1,3 +1,4 @@
+// Trang đăng nhập hệ thống.
 import { useState, type FormEvent } from 'react'
 import { useRouter, useSearch } from '@tanstack/react-router'
 import { useLogin } from '@/presentation/hooks/auth/useLogin'
@@ -27,11 +28,6 @@ export default function LoginPage() {
     }
 
     await router.invalidate()
-
-    if (result.user?.must_change_password) {
-      await router.navigate({ to: '/auth/force-change-password' })
-      return
-    }
 
     if (
       search.redirectTo &&

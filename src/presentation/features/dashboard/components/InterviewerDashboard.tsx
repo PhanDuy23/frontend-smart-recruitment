@@ -1,7 +1,8 @@
+// Dashboard tổng quan dành cho người phỏng vấn (Technical Interviewer).
 import { useState, useMemo } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { type CVDetail } from '@/domain/models/CV'
 import { cvApi } from '@/infrastructure/services/cvApi'
 import { queryKeys } from '@/shared/queryKeys'
@@ -12,7 +13,11 @@ import {
   invalidateCvListCaches,
 } from '@/presentation/features/cv/cvQueryCache'
 import { formatLocalDate } from '@/presentation/features/interviews/utils/calendarUtils'
-import { KpiCard } from './shared/KpiCard'
+import {
+  GradientKpiGrid,
+  type GradientKpiItem,
+} from './shared/GradientKpiGrid'
+import '../../process-intelligence/resource-allocation.css'
 import './hrm-dashboard.css'
 
 type InterviewTab = 'upcoming' | 'today' | 'all'
@@ -127,47 +132,50 @@ export const InterviewerDashboard = () => {
       .slice(0, 6)
   }, [cvs, activeTab])
 
-  const kpis = [
+  const kpis: GradientKpiItem[] = [
     {
-      id: 'today' as const,
+      id: 'today',
       title: 'Hôm nay',
       value: loading ? '—' : metrics.todayCount,
       note: 'Buổi phỏng vấn trong ngày',
-      icon: 'today' as const,
-      semantic: metrics.todayCount > 0 ? 'brand' : 'neutral',
+      icon: 'today',
+      color: 'blue',
+      active: activeTab === 'today',
       onClick: () => {
         void navigate({ to: '/dashboard', search: { section: 'interviews' } })
       },
     },
     {
-      id: 'upcoming' as const,
+      id: 'upcoming',
       title: 'Sắp tới',
       value: loading ? '—' : metrics.upcomingCount,
       note: 'Lịch hẹn sắp tới',
-      icon: 'upcoming' as const,
-      semantic: 'brand',
+      icon: 'upcoming',
+      color: 'amber',
+      active: activeTab === 'upcoming',
       onClick: () => {
         void navigate({ to: '/dashboard', search: { section: 'interviews' } })
       },
     },
     {
-      id: 'slots' as const,
+      id: 'slots',
       title: 'Giờ rảnh đã đăng ký',
       value: loading ? '—' : metrics.totalSlots,
       note: `${mySchedules.length} lịch rảnh hiệu lực`,
-      icon: 'slots' as const,
-      semantic: 'deep-teal',
+      icon: 'slots',
+      color: 'green',
       onClick: () => {
         void navigate({ to: '/dashboard', search: { section: 'availability' } })
       },
     },
     {
-      id: 'all' as const,
+      id: 'all',
       title: 'Tổng buổi hẹn',
       value: loading ? '—' : metrics.totalScheduled,
       note: 'Được phân công phỏng vấn',
-      icon: 'total' as const,
-      semantic: 'neutral',
+      icon: 'total',
+      color: 'rose',
+      active: activeTab === 'all',
       onClick: () => {
         void navigate({ to: '/dashboard', search: { section: 'interviews' } })
       },
@@ -249,21 +257,12 @@ export const InterviewerDashboard = () => {
         </div>
       </header>
 
-      {/* 4 Crisp White KPI Cards */}
-      <section className="hrmc-kpis" aria-label="Chỉ số hiện tại">
-        {kpis.map((k) => (
-          <KpiCard
-            key={k.title}
-            title={k.title}
-            value={k.value}
-            note={k.note}
-            icon={k.icon}
-            semantic={k.semantic}
-            active={activeTab === k.id}
-            onClick={k.onClick}
-          />
-        ))}
-      </section>
+      {/* 4 Gradient KPI Cards (matching HR Manager) */}
+      <GradientKpiGrid
+        wrapWithOverview
+        items={kpis}
+        ariaLabel="Chỉ số hiện tại"
+      />
 
       {/* Main 12-Col Master Grid */}
       <div className="hrmc-grid">

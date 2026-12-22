@@ -1,3 +1,4 @@
+// Bảng danh sách ứng viên chờ/đã đặt lịch phỏng vấn và thao tác nhanh.
 import type { FC } from 'react'
 import { Link } from '@tanstack/react-router'
 import { getCvLevelLabel, type CVDetail } from '@/domain/models/CV'

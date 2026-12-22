@@ -1,4 +1,3 @@
-import { paraglideVitePlugin } from '@inlang/paraglide-js'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
@@ -94,10 +93,6 @@ export default defineConfig(({ mode }) => ({
     },
   },
   plugins: [
-    paraglideVitePlugin({
-      project: './project.inlang',
-      outdir: './src/paraglide',
-    }),
     tanstackRouter({
       target: 'react',
       autoCodeSplitting: true,
@@ -110,9 +105,7 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
-      '@paraglide': path.resolve(__dirname, './src/paraglide'),
       '@shared': path.resolve(__dirname, './src/shared'),
-      '@application': path.resolve(__dirname, './src/application'),
       '@domain': path.resolve(__dirname, './src/domain'),
       '@infrastructure': path.resolve(__dirname, './src/infrastructure'),
       '@presentation': path.resolve(__dirname, './src/presentation'),

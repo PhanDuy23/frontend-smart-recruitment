@@ -1,4 +1,3 @@
-import { type EmailTemplateRepository } from '@/application/repositories/EmailTemplateRepository'
 import {
   type EmailTemplate,
   type EmailTemplateListResponse,
@@ -10,7 +9,7 @@ import { Endpoints } from '@/shared/endpoints'
 
 type Envelope<T> = { success: boolean; data: T }
 
-export const EmailTemplateRepositoryImpl = (): EmailTemplateRepository => {
+export const EmailTemplateRepositoryImpl = () => {
   const client = HttpClient.getAxiosInstance()
 
   return {

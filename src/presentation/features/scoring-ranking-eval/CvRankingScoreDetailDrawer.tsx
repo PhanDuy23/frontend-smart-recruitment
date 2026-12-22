@@ -1,3 +1,4 @@
+// Drawer xem chi tiết điểm thành phần khi đánh giá xếp hạng CV.
 import type { RankingPerCvDetailRow } from '@/domain/models/ScoringRankingEval'
 import {
   formatFinalScore,

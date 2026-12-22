@@ -1,3 +1,4 @@
+// Tập icon SVG gọn nhẹ dùng trong các thẻ KPI và bảng điều phối.
 export type KpiGlyphKind =
   | 'briefcase'
   | 'file'

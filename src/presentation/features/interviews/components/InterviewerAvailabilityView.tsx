@@ -1,3 +1,4 @@
+// Lưới đăng ký lịch rảnh hàng tuần và xem các lịch phỏng vấn đã đặt của Interviewer.
 import {
   useEffect,
   useMemo,
@@ -6,7 +7,7 @@ import {
   type FC,
 } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import { cvApi } from '@/infrastructure/services/cvApi'
 import {
@@ -98,8 +99,9 @@ function convertKeysToSlots(
 
 export const InterviewerAvailabilityView: FC<
   InterviewerAvailabilityViewProps
-> = ({ onScheduleChanged }) => {
-  const { availabilityRepository } = useRepository()
+> = ({ sessions: sessionsProp, onScheduleChanged }) => {
+  const { availabilityRepository, recruitmentSessionRepository } =
+    useRepository()
   const queryClient = useQueryClient()
 
   // Week navigation
@@ -130,21 +132,58 @@ export const InterviewerAvailabilityView: FC<
   const bookedCvsQuery = useQuery({
     queryKey: queryKeys.cvs.availabilityOverlay(),
     queryFn: async ({ signal }) => {
-      const res = await cvApi.filter(
-        { page: 1, page_size: 100, expand: 'summary' },
+      return cvApi.filterAllPages(
+        {
+          page: 1,
+          page_size: 100,
+          expand: 'basic',
+          cv: {
+            statuses: [
+              'CV_PASSED',
+              'INTERVIEW_PASSED',
+              'INTERVIEW_FAILED',
+              'HIRED',
+            ],
+          },
+        },
         signal,
       )
-      return res?.data || []
     },
     staleTime: CV_LIST_STALE_TIME,
     gcTime: CV_LIST_GC_TIME,
     retry: false,
   })
 
+  const sessionsQuery = useQuery({
+    queryKey: queryKeys.sessions.interviewList(),
+    enabled: !sessionsProp,
+    queryFn: async ({ signal }) => {
+      const res = await recruitmentSessionRepository.list(
+        { page: 1, page_size: 100 },
+        signal,
+      )
+      return res.items || []
+    },
+    staleTime: CV_LIST_STALE_TIME,
+    gcTime: CV_LIST_GC_TIME,
+    retry: false,
+  })
+
+  const sessionMap = useMemo(() => {
+    const map = new Map<string, RecruitmentSession>()
+    for (const s of sessionsProp ?? sessionsQuery.data ?? []) {
+      map.set(s.id, s)
+    }
+    return map
+  }, [sessionsProp, sessionsQuery.data])
+
   const loading = availabilityQuery.isLoading
 
   const bookedInterviewsMap = useMemo(() => {
-    const bMap = new Map<string, string>()
+    const bMap = new Map<
+      string,
+      { candidateName: string; sessionName: string }
+    >()
     const pad = (n: number) => String(n).padStart(2, '0')
     for (const cv of bookedCvsQuery.data ?? []) {
       if (cv.interview_schedule) {
@@ -152,13 +191,18 @@ export const InterviewerAvailabilityView: FC<
         if (!Number.isNaN(d.getTime())) {
           const dIso = formatDateToIso(d)
           const hStr = `${pad(d.getHours())}:00`
-          const candName = cv.candidate?.full_name || cv.title || 'Ứng viên'
-          bMap.set(`${dIso}_${hStr}`, candName)
+          const candidateName = cv.candidate?.full_name || cv.title || 'Ứng viên'
+          const session = cv.recruitment_session_id
+            ? sessionMap.get(cv.recruitment_session_id)
+            : undefined
+          const sessionName =
+            session?.jd_role?.trim() || session?.intake_code?.trim() || ''
+          bMap.set(`${dIso}_${hStr}`, { candidateName, sessionName })
         }
       }
     }
     return bMap
-  }, [bookedCvsQuery.data])
+  }, [bookedCvsQuery.data, sessionMap])
 
   useEffect(() => {
     const list = availabilityQuery.data
@@ -230,10 +274,12 @@ export const InterviewerAvailabilityView: FC<
   // ── Cell Toggle & Drag Handlers ──────────────────────────────────────────
 
   const handleCellMouseDown = (slotKey: string) => {
-    const isBooked = bookedInterviewsMap.has(slotKey)
-    if (isBooked) {
+    const booked = bookedInterviewsMap.get(slotKey)
+    if (booked) {
       toast.info(
-        `Giờ này bạn đã có lịch phỏng vấn ứng viên (${bookedInterviewsMap.get(slotKey)}).`,
+        booked.sessionName
+          ? `Giờ này bạn đã có lịch phỏng vấn ứng viên (${booked.candidateName} - ${booked.sessionName}).`
+          : `Giờ này bạn đã có lịch phỏng vấn ứng viên (${booked.candidateName}).`,
       )
       return
     }
@@ -520,9 +566,7 @@ export const InterviewerAvailabilityView: FC<
             </span>
 
             <span className="flex items-center gap-1.5 font-medium text-stone-600 dark:text-slate-300">
-              <span className="inline-block h-3.5 w-3.5 rounded border border-indigo-400 bg-indigo-100 text-indigo-800 text-[9px] font-bold text-center leading-3.5">
-                ★
-              </span>
+              <span className="inline-block h-3.5 w-3.5 rounded border border-indigo-400 bg-indigo-100" />
               <span>Đã có lịch hẹn ứng viên</span>
             </span>
 
@@ -600,31 +644,37 @@ export const InterviewerAvailabilityView: FC<
                           onMouseDown={() => handleCellMouseDown(slotKey)}
                           onMouseEnter={() => handleCellMouseEnter(slotKey)}
                           className={`relative h-12 border-r border-stone-200 p-1 transition cursor-pointer select-none dark:border-slate-800 ${
-                            isSelected
-                              ? 'bg-emerald-500/25 ring-2 ring-inset ring-emerald-600 font-bold dark:bg-emerald-900/50'
-                              : bookedCandidate
-                                ? 'bg-indigo-50/80 dark:bg-indigo-950/40'
+                            bookedCandidate
+                              ? 'bg-indigo-50/80 dark:bg-indigo-950/40'
+                              : isSelected
+                                ? 'bg-emerald-500/25 ring-2 ring-inset ring-emerald-600 font-bold dark:bg-emerald-900/50'
                                 : 'hover:bg-emerald-50/40 dark:hover:bg-slate-800/60'
                           }`}
                         >
-                          {/* Cell Content / Badges */}
-                          {isSelected ? (
+                          {/* Cell Content / Badges (booked takes priority over available) */}
+                          {bookedCandidate ? (
+                            <div
+                              className="flex h-full w-full flex-col justify-center rounded-md border border-indigo-200 bg-indigo-100/70 px-1.5 text-[10px] font-medium text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
+                              title={
+                                bookedCandidate.sessionName
+                                  ? `${bookedCandidate.candidateName} — ${bookedCandidate.sessionName}`
+                                  : bookedCandidate.candidateName
+                              }
+                            >
+                              <span className="truncate font-semibold">
+                                {bookedCandidate.candidateName}
+                              </span>
+                              {bookedCandidate.sessionName ? (
+                                <span className="truncate text-[9px] opacity-80">
+                                  {bookedCandidate.sessionName}
+                                </span>
+                              ) : null}
+                            </div>
+                          ) : isSelected ? (
                             <div className="flex h-full w-full flex-col items-center justify-center rounded-md bg-emerald-600 text-[10px] font-bold text-white shadow-xs">
                               <span>✓ Khả dụng</span>
                               <span className="text-[9px] opacity-90">
                                 {hour}
-                              </span>
-                            </div>
-                          ) : bookedCandidate ? (
-                            <div
-                              className="flex h-full w-full flex-col justify-center rounded-md border border-indigo-200 bg-indigo-100/70 px-1 text-[10px] font-medium text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
-                              title={`Đã có lịch phỏng vấn: ${bookedCandidate}`}
-                            >
-                              <span className="truncate font-semibold">
-                                ★ Lịch PV
-                              </span>
-                              <span className="truncate text-[9px] opacity-80">
-                                {bookedCandidate}
                               </span>
                             </div>
                           ) : (

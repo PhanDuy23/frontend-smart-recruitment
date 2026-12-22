@@ -1,10 +1,11 @@
+// Nút xuất và tải file PDF của mô tả công việc (JD).
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { downloadJdPdf } from '@/infrastructure/services/jdPdfApi'
 import { hmJdError } from '@/infrastructure/services/hmJdApi'
-import type { HmJd } from '@/domain/models/HmJd'
-export default function ExportJdPdfButton({ jd }: { jd?: HmJd }) {
+import type { JD } from '@/domain/models/JD'
+export default function ExportJdPdfButton({ jd }: { jd?: JD }) {
   const { user } = useAuth()
   const cache = useQueryClient()
   const role = user?.role?.name?.toLowerCase()

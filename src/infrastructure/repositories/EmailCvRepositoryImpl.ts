@@ -1,5 +1,4 @@
 import axios from 'axios'
-import { type EmailCvRepository } from '@/application/repositories/EmailCvRepository'
 import {
   type GmailConnection,
   type GmailSyncResult,
@@ -9,7 +8,7 @@ import { Endpoints } from '@/shared/endpoints'
 
 type Envelope<T> = { success: boolean; data: T }
 
-export const EmailCvRepositoryImpl = (): EmailCvRepository => {
+export const EmailCvRepositoryImpl = () => {
   const client = axios.create({ baseURL: `/${Endpoints.EmailCv.ROOT}`, timeout: 30000 })
   client.interceptors.request.use((config) => {
     const token = getStoredAccessToken()

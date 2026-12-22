@@ -1,6 +1,7 @@
+// Drawer bộ lọc nâng cao cho danh sách JD (cấp bậc, loại hình, hình thức, trạng thái).
 import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import type { EmploymentType, HmJdStatus, WorkMode } from '@/domain/models/HmJd'
+import type { EmploymentType, AnyJdStatus, WorkMode } from '@/domain/models/JD'
 import { employmentTypeLabels, jdLabels, jdValueLabels } from '../constants'
 import { JD_LEVELS } from './JdDocument'
 
@@ -8,7 +9,7 @@ export interface JdFilterState {
   levels: string[]
   employmentTypes: EmploymentType[]
   workModes: WorkMode[]
-  statuses: HmJdStatus[]
+  statuses: AnyJdStatus[]
 }
 
 export const EMPTY_JD_FILTER: JdFilterState = {
@@ -120,7 +121,7 @@ function CheckboxGrid<T extends string>({
 
 export interface JdFilterDrawerProps {
   draft: JdFilterState
-  statusOptions: readonly HmJdStatus[]
+  statusOptions: readonly AnyJdStatus[]
   onPatchDraft: (patch: Partial<JdFilterState>) => void
   onClose: () => void
   onApply: () => void

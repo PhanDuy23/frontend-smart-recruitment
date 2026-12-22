@@ -1,12 +1,13 @@
+// Dashboard tổng quan dành cho Hiring Manager.
 import { useState, useMemo } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { hmJdApi } from '@/infrastructure/services/hmJdApi'
 import { queryKeys } from '@/shared/queryKeys'
 import type { RecruitmentSession } from '@/domain/models/RecruitmentSession'
-import type { HmJd } from '@/domain/models/HmJd'
+import type { JD } from '@/domain/models/JD'
 import { formatDate } from '@/presentation/features/recruitment-sessions/helpers'
 import { formatExperienceYears } from '@/shared/experience'
 import {
@@ -19,8 +20,12 @@ import {
   isInTimePeriod,
   type TimePeriod,
 } from './shared/dashboardMetrics'
-import { KpiCard } from './shared/KpiCard'
+import {
+  GradientKpiGrid,
+  type GradientKpiItem,
+} from './shared/GradientKpiGrid'
 import { SvgDonutChart } from './shared/SvgDonutChart'
+import '../../process-intelligence/resource-allocation.css'
 import './hrm-dashboard.css'
 
 export type { TimePeriod }
@@ -193,36 +198,26 @@ export default function HiringManagerDashboard() {
 
   const totalJdsCount = filteredJds.length
 
-  const kpis = [
+  const kpis: GradientKpiItem[] = [
     {
-      id: 'active' as const,
+      id: 'active',
       title: 'Vị trí đang mở tuyển',
       value: isLoading ? '—' : activeSessions.length,
       note: `${totalOpenHeadcount} chỉ tiêu`,
-      icon: 'briefcase' as const,
-      semantic: 'brand',
+      icon: 'briefcase',
+      color: 'blue',
+      active: activeTableTab === 'active',
       onClick: () => {
         void navigate({ to: '/recruitment-sessions' })
       },
     },
     {
-      id: 'completed' as const,
-      title: 'Đã tuyển thành công',
-      value: isLoading ? '—' : `${totalHired} / ${totalHeadcount}`,
-      note: `Đạt ${fillRate}% chỉ tiêu`,
-      icon: 'check' as const,
-      semantic: 'deep-teal',
-      onClick: () => {
-        void navigate({ to: '/offers' })
-      },
-    },
-    {
-      id: 'cv' as const,
+      id: 'cv',
       title: 'Hồ sơ tiếp nhận',
       value: isLoading ? '—' : totalCv,
       note: `${totalPendingCv} hồ sơ chờ kiểm tra`,
-      icon: 'clock' as const,
-      semantic: totalPendingCv > 0 ? 'warning' : 'neutral',
+      icon: 'clock',
+      color: 'amber',
       onClick: () => {
         const targetId = (
           activeSessions.find((s) => (s.pending_cv_count || 0) > 0) ||
@@ -239,12 +234,25 @@ export default function HiringManagerDashboard() {
       },
     },
     {
-      id: 'jds' as const,
+      id: 'completed',
+      title: 'Đã tuyển thành công',
+      value: isLoading ? '—' : `${totalHired} / ${totalHeadcount}`,
+      note: `Đạt ${fillRate}% chỉ tiêu`,
+      icon: 'check',
+      color: 'green',
+      active: activeTableTab === 'completed',
+      onClick: () => {
+        void navigate({ to: '/offers' })
+      },
+    },
+    {
+      id: 'jds',
       title: 'Yêu cầu JD của tôi',
       value: isLoading ? '—' : totalJdsCount,
       note: 'Yêu cầu tuyển dụng',
-      icon: 'file' as const,
-      semantic: 'neutral',
+      icon: 'file',
+      color: 'rose',
+      active: activeTableTab === 'jds',
       onClick: () => {
         void navigate({ to: '/job-descriptions' })
       },
@@ -319,21 +327,12 @@ export default function HiringManagerDashboard() {
         </div>
       </header>
 
-      {/* 4 Crisp White KPI Cards */}
-      <section className="hrmc-kpis" aria-label="Chỉ số hiện tại">
-        {kpis.map((k) => (
-          <KpiCard
-            key={k.id}
-            title={k.title}
-            value={k.value}
-            note={k.note}
-            icon={k.icon}
-            semantic={k.semantic}
-            active={activeTableTab === k.id}
-            onClick={k.onClick}
-          />
-        ))}
-      </section>
+      {/* 4 Gradient KPI Cards (matching HR Manager) */}
+      <GradientKpiGrid
+        wrapWithOverview
+        items={kpis}
+        ariaLabel="Chỉ số hiện tại"
+      />
 
       {/* Middle Section: Donut Chart & Hiring Progress */}
       <div className="hrmc-grid">
@@ -617,7 +616,7 @@ function HmJdsTable({
   emptyMessage,
   onSelectJd,
 }: {
-  jds: HmJd[]
+  jds: JD[]
   emptyMessage: string
   onSelectJd: (id: string) => void
 }) {

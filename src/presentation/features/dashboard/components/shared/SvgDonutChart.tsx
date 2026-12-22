@@ -1,3 +1,4 @@
+// Biểu đồ tròn SVG (donut chart) dùng chung trên dashboard.
 import { useMemo, useState } from 'react'
 
 export interface DonutSliceInput {

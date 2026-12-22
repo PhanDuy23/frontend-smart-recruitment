@@ -1,8 +1,9 @@
-import { useState, type ChangeEvent, type DragEvent } from 'react'
+// Modal chọn phiên và kéo thả tải lên nhiều file CV vào hàng đợi xử lý.
+import { useState, useEffect, type ChangeEvent, type DragEvent } from 'react'
 import { toast } from 'sonner'
 import { useCvUploadQueue } from '@/presentation/provider/cv-upload/CvUploadQueueContext'
-import { recruitmentSessionsApi, type RecruitmentSession } from '@/infrastructure/services/recruitmentSessionsApi'
-import { useEffect } from 'react'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
+import { type RecruitmentSession } from '@/domain/models/RecruitmentSession'
 
 interface UploadCvModalProps {
   isOpen: boolean
@@ -18,6 +19,7 @@ export default function UploadCvModal({
   sessionId: propSessionId,
 }: UploadCvModalProps) {
   const { enqueueFiles } = useCvUploadQueue()
+  const { recruitmentSessionRepository } = useRepository()
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
   const [isDragging, setIsDragging] = useState(false)
   const [sessions, setSessions] = useState<RecruitmentSession[]>([])
@@ -34,7 +36,7 @@ export default function UploadCvModal({
     if (!isOpen || propSessionId) return
     let active = true
     setLoadingSessions(true)
-    recruitmentSessionsApi
+    recruitmentSessionRepository
       .list({ status: 'OPEN', page_size: 100 })
       .then((res) => {
         if (!active) return

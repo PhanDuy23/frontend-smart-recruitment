@@ -1,15 +1,20 @@
-import { useState, useMemo } from 'react'
-import { KpiGlyph } from './shared/KpiGlyph'
+// Dashboard tổng quan và theo dõi KPI dành cho HR Manager.
+import { useState, useMemo, useRef } from 'react'
+import { GradientKpiGrid } from './shared/GradientKpiGrid'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import ResourceAllocation from '../../process-intelligence/ResourceAllocation'
 import { Distribution } from '../../process-intelligence/AllocationCharts'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { hrManagerJdApi } from '@/infrastructure/services/hrManagerJdApi'
 import type { RecruitmentSession } from '@/domain/models/RecruitmentSession'
-import type { HmJd } from '@/domain/models/HmJd'
+import type { JD } from '@/domain/models/JD'
 import { GmailSyncBar } from '../../recruitment-sessions/components/GmailSyncBar'
 import { formatDate } from '@/presentation/features/recruitment-sessions/helpers'
+import {
+  DataTablePagination,
+  useClientPagination,
+} from '@/presentation/components/table'
 
 export type TimePeriod = 'week' | 'month' | 'year' | 'all'
 
@@ -117,6 +122,7 @@ export default function HrManagerDashboard() {
   const [activeTableTab, setActiveTableTab] = useState<
     'all' | 'expiring' | 'pending_jds' | 'missed' | 'completed'
   >('all')
+  const listSectionRef = useRef<HTMLElement>(null)
 
   // Query Recruitment Sessions (fetch up to 100 recent sessions)
   const sessionsQuery = useQuery({
@@ -266,35 +272,53 @@ export default function HrManagerDashboard() {
               ? !session.assigned_hr_id
               : session.assigned_hr_id === hrFilter),
         )
+  const activeTotal =
+    activeTableTab === 'pending_jds'
+      ? pendingJds.length
+      : tableSessions.length
+  const pagination = useClientPagination(activeTotal, 8)
+  const pagedPendingJds = pagination.slice(pendingJds)
+  const pagedSessions = pagination.slice(tableSessions)
+  const selectTableTab = (
+    tabId: 'all' | 'expiring' | 'pending_jds' | 'missed' | 'completed',
+    shouldScroll = false,
+  ) => {
+    setActiveTableTab(tabId)
+    pagination.resetPage()
+    if (shouldScroll) {
+      listSectionRef.current?.scrollIntoView?.({
+        behavior: 'smooth',
+        block: 'start',
+      })
+    }
+  }
   const group = groups.find((g) => g.id === activeTableTab)
   return (
     <ResourceAllocation
       overview={(risk) => (
-        <main className="ws-page hr-overview">
-          <header className="hero">
-            <div className="row">
-              <div>
-                <h1>Tổng quan tuyển dụng</h1>
-                <p>
-                  Theo dõi yêu cầu tuyển dụng, tiến độ hoàn thành và thời hạn.
-                </p>
-              </div>
-              <div className="row">
-                <Link to="/recruitment-sessions">Quản lý phiên</Link>
-                <select
-                  aria-label="Khoảng thời gian"
-                  value={period}
-                  onChange={(e) => setPeriod(e.target.value as TimePeriod)}
-                >
-                  <option value="week">Tuần này</option>
-                  <option value="month">Tháng này</option>
-                  <option value="year">Năm nay</option>
-                  <option value="all">Tất cả</option>
-                </select>
-              </div>
-            </div>
-          </header>
-          <GmailSyncBar canReconnect />
+        <main className="ws-page hr-overview flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Link
+              to="/recruitment-sessions"
+              className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-[#222E42] dark:bg-[#131926] dark:text-slate-200 dark:hover:bg-[#1C2638]"
+            >
+              Quản lý phiên
+            </Link>
+            <select
+              aria-label="Khoảng thời gian"
+              value={period}
+              onChange={(e) => {
+                setPeriod(e.target.value as TimePeriod)
+                pagination.resetPage()
+              }}
+              className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 outline-none transition focus:border-teal-500 dark:border-[#222E42] dark:bg-[#131926] dark:text-slate-200"
+            >
+              <option value="week">Tuần này</option>
+              <option value="month">Tháng này</option>
+              <option value="year">Năm nay</option>
+              <option value="all">Tất cả</option>
+            </select>
+          </div>
           {(sessionsQuery.isError || jdsQuery.isError) && (
             <p role="alert">
               Không tải được danh sách tuyển dụng.{' '}
@@ -308,42 +332,30 @@ export default function HrManagerDashboard() {
               </button>
             </p>
           )}
-          <div className="grid metrics">
-            {groups.map((g) => (
-              <button
-                key={g.id}
-                aria-pressed={activeTableTab === g.id}
-                className={
-                  'metric ' +
-                  g.color +
-                  (activeTableTab === g.id ? ' active' : '')
-                }
-                onClick={() => setActiveTableTab(g.id)}
-              >
-                <div className="row">
-                  <span className="label">{g.title}</span>
-                  <KpiGlyph
-                    kind={
-                      g.id === 'pending_jds'
-                        ? 'file'
-                        : g.id === 'completed'
-                          ? 'check'
-                          : 'clock'
-                    }
-                  />
-                </div>
-                <div className="num">
-                  {isLoading ||
-                  (g.id === 'pending_jds'
-                    ? jdsQuery.isError
-                    : sessionsQuery.isError)
-                    ? '—'
-                    : g.count}
-                </div>
-                <small>{g.hint} · Xem danh sách</small>
-              </button>
-            ))}
-          </div>
+          <GradientKpiGrid
+            items={groups.map((g) => ({
+              id: g.id,
+              title: g.title,
+              value:
+                isLoading ||
+                (g.id === 'pending_jds'
+                  ? jdsQuery.isError
+                  : sessionsQuery.isError)
+                  ? '—'
+                  : g.count,
+              note: `${g.hint} · Xem danh sách`,
+              icon:
+                g.id === 'pending_jds'
+                  ? 'file'
+                  : g.id === 'completed'
+                    ? 'check'
+                    : 'clock',
+              color: g.color,
+              active: activeTableTab === g.id,
+              onClick: () => selectTableTab(g.id, true),
+            }))}
+          />
+          <GmailSyncBar canReconnect />
           {risk}
           <div className="grid charts">
             <section className="card">
@@ -386,12 +398,12 @@ export default function HrManagerDashboard() {
               </div>
             </section>
           </div>
-          <section className="card">
+          <section ref={listSectionRef} className="card scroll-mt-4">
             <h2>{group?.title ?? 'Danh sách phiên tuyển dụng'}</h2>
             <div className="filters">
               <button
                 className={activeTableTab === 'all' ? 'active' : ''}
-                onClick={() => setActiveTableTab('all')}
+                onClick={() => selectTableTab('all')}
               >
                 Tất cả phiên
               </button>
@@ -399,7 +411,7 @@ export default function HrManagerDashboard() {
                 <button
                   key={g.id}
                   className={activeTableTab === g.id ? 'active' : ''}
-                  onClick={() => setActiveTableTab(g.id)}
+                  onClick={() => selectTableTab(g.id)}
                 >
                   {g.title}
                 </button>
@@ -411,7 +423,10 @@ export default function HrManagerDashboard() {
                   HR phụ trách
                   <select
                     value={hrFilter}
-                    onChange={(event) => setAssignedHr(event.target.value)}
+                    onChange={(event) => {
+                    setAssignedHr(event.target.value)
+                    pagination.resetPage()
+                  }}
                   >
                     <option value="all">Tất cả HR</option>
                     {[...hrOptions.entries()]
@@ -430,17 +445,28 @@ export default function HrManagerDashboard() {
             <div className="tablewrap">
               {activeTableTab === 'pending_jds' ? (
                 <PendingJdsTable
-                  jds={pendingJds}
+                  jds={pagedPendingJds}
                   emptyMessage="Không có yêu cầu phù hợp."
                 />
               ) : (
                 <SessionsTable
-                  sessions={tableSessions}
+                  sessions={pagedSessions}
                   now={now}
                   emptyMessage="Không có phiên phù hợp."
                 />
               )}
             </div>
+            {activeTotal > 0 && (
+              <DataTablePagination
+                page={pagination.safePage}
+                pageSize={pagination.pageSize}
+                total={activeTotal}
+                onPageChange={pagination.setPage}
+                onPageSizeChange={pagination.setPageSize}
+                label={activeTableTab === 'pending_jds' ? 'yêu cầu' : 'phiên'}
+                className="rounded-b-xl mt-2"
+              />
+            )}
           </section>
         </main>
       )}
@@ -589,7 +615,7 @@ function PendingJdsTable({
   jds,
   emptyMessage,
 }: {
-  jds: HmJd[]
+  jds: JD[]
   emptyMessage: string
 }) {
   if (jds.length === 0) {

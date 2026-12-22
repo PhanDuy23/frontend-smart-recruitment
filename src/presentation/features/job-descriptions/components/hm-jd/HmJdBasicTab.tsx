@@ -1,4 +1,5 @@
-import type { EmploymentType, WorkMode } from '@/domain/models/HmJd'
+// Bước 1 form tạo/sửa JD (vị trí, cấp bậc, mô tả, tự động điền AI, điều kiện làm việc).
+import type { EmploymentType, WorkMode } from '@/domain/models/JD'
 import { JD_LEVELS } from '../JdDocument'
 import { employmentTypeLabels, workModeLabels } from '../../constants'
 import type { FormState } from './HmJdFormHelpers'

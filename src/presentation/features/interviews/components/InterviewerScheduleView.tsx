@@ -1,3 +1,4 @@
+// Giao diện danh sách lịch phỏng vấn được phân công cho Interviewer.
 import { useCallback, useEffect, useMemo, useState, type FC } from 'react'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { getCvLevelLabel, type CVDetail, type CvStatus } from '@/domain/models/CV'

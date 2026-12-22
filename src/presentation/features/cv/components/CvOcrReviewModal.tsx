@@ -1,6 +1,7 @@
+// Modal rà soát và hiệu chỉnh dữ liệu OCR/trích xuất của CV.
 import { useEffect, useState, type FC } from 'react'
 import { type CVDetail, type CvFile } from '@/domain/models/CV'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { toast } from 'sonner'
 
 interface CvOcrReviewModalProps {

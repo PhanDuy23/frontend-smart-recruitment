@@ -1,9 +1,10 @@
+// Trang gán nhãn relevance 0–3 và đánh giá chất lượng xếp hạng CV theo phiên.
 ﻿import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import {
   CV_LIST_GC_TIME,
   CV_LIST_STALE_TIME,

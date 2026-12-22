@@ -1,3 +1,4 @@
+/* CSS bố cục và giao diện cho dashboard của HR Manager. */
 .hrmc {
   --hrmc-card: var(--ws-card-bg, #ffffff);
   --hrmc-border: var(--ws-border, #E2E8F0);
@@ -13,7 +14,7 @@
   --hrmc-surface-subtle: var(--surface-subtle, #F8FAFC);
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
   color: var(--hrmc-text);
   font-family: inherit;
   font-size: 13px;

@@ -1,10 +1,11 @@
-import type { EmploymentType, HmJd, WorkMode } from '@/domain/models/HmJd'
+// Tab xem trước bản JD hoàn chỉnh trong modal của Hiring Manager.
+import type { EmploymentType, JD, WorkMode } from '@/domain/models/JD'
 import JdDocument from '../JdDocument'
 import { jdLabels, scoringWeightsFromPercent } from '../../constants'
 import type { FormState } from './HmJdFormHelpers'
 
 export interface HmJdDocumentTabProps {
-  initial?: HmJd
+  initial?: JD
   form: FormState
   previewMinMonths: number | null
   previewMaxMonths: number | null

@@ -1,3 +1,4 @@
+/* CSS giao diện màn điều phối nguồn lực và các khối dùng chung trên dashboard. */
 .hr-overview * {
   box-sizing: border-box;
 }
@@ -503,6 +504,7 @@
 .ra-line,
 .ra-action,
 .allocation-heading,
+.allocation-actions,
 .ra-meta,
 .ra-legend,
 .ra-weight,
@@ -587,8 +589,9 @@
   color: var(--ra-teal);
   background: var(--ra-surface);
   border: 1px solid var(--ra-line);
-  border-radius: 9px;
-  padding: 9px 15px;
+  border-radius: 8px;
+  padding: 7px 13px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -794,23 +797,34 @@
   }
 }
 
-/* Allocation workspace */
+/* Allocation workspace — aligned with RecruitmentSessions / app design system */
 .hr-allocation {
+  font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  max-width: 1440px;
+  margin: 0 auto;
+  width: 100%;
+  padding: 20px 24px;
   overflow-wrap: anywhere;
 }
 .hr-allocation :is(h1, h2, h3, h4, p) {
   margin: 0;
 }
 .hr-allocation h1 {
-  font-size: clamp(22px, 2vw, 30px);
-  letter-spacing: -0.025em;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ws-text);
 }
 .hr-allocation h2 {
-  font-size: 19px;
-  letter-spacing: -0.015em;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 .hr-allocation h3 {
-  font-size: 15px;
+  font-size: 13.5px;
+  font-weight: 650;
 }
 .hr-allocation button:disabled {
   cursor: not-allowed;
@@ -823,8 +837,8 @@
   margin-bottom: 5px;
 }
 .hr-allocation :is(button, summary, .ra-scroll):focus-visible {
-  outline: 3px solid var(--ra-accent);
-  outline-offset: 3px;
+  outline: 2px solid var(--ra-accent);
+  outline-offset: 2px;
 }
 .ra-line,
 .allocation-heading,
@@ -833,47 +847,50 @@
   flex-wrap: wrap;
 }
 .ra-kicker {
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--ra-secondary);
   border-right: 1px solid var(--ra-line);
-  padding-right: 14px;
+  padding-right: 12px;
 }
 .hr-allocation > p[role] {
-  margin: 12px 0;
+  margin: 10px 0;
   color: var(--ra-secondary);
+  font-size: 13px;
 }
 .ra-panel,
 .hr-allocation button.option {
   border: 1px solid var(--ra-line);
   background: var(--ra-surface);
-  border-radius: 14px;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 .hr-allocation .workload-group {
   overflow: hidden;
 }
 .ra-overview-head {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr 1fr;
-  gap: 22px;
+  display: flex;
   align-items: center;
-  background: #103f3d;
-  color: #fff;
-  padding: 17px 23px;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--ra-surface);
+  color: var(--ws-text);
+  border-bottom: 1px solid var(--ra-line);
+  padding: 13px 18px;
 }
 .hr-allocation .ra-overview-head h2,
 .ra-overview-head span {
-  font-size: 14px;
-  color: #c5eae4;
-  font-weight: 500;
+  font-size: 15px;
+  color: var(--ws-text);
+  font-weight: 700;
 }
 .ra-overview-head strong {
   display: block;
-  font-size: 17px;
-  margin-top: 4px;
+  font-size: 14px;
+  margin-top: 2px;
 }
 .ra-overview-head > div + div {
-  padding-left: 22px;
-  border-left: 1px solid #42726d;
+  padding-left: 16px;
+  border-left: 1px solid var(--ra-line);
 }
 .ra-overview-title {
   position: relative;
@@ -887,11 +904,14 @@
 .ra-score-help summary {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 1px solid #82aaa4;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--ra-line);
   border-radius: 50%;
-  color: #fff;
+  background: var(--ra-soft);
+  color: var(--ra-secondary);
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
   list-style: none;
 }
@@ -899,15 +919,15 @@
   display: none;
 }
 .ra-score-help summary:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--ra-accent);
   outline-offset: 2px;
 }
 .ra-score-help p {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  z-index: 2;
-  width: 220px;
+  z-index: 10;
+  width: 260px;
   max-width: calc(100vw - 48px);
   margin: 0;
   padding: 10px 12px;
@@ -915,18 +935,19 @@
   border-radius: 8px;
   background: var(--ra-surface);
   color: var(--ra-secondary);
-  font-size: 13px;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+  font-size: 12.5px;
+  font-weight: 400;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
 }
 .ra-spread {
-  font-size: 34px;
+  font-size: 24px;
   font-weight: 700;
-  line-height: 1.22;
-  margin-top: 3px;
+  line-height: 1.25;
+  margin-top: 2px;
 }
 .ra-spread small,
 .ra-summary small {
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 500;
 }
 .ra-swipe {
@@ -948,12 +969,16 @@
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 14px;
+  font-size: 13px;
 }
 .hr-allocation :is(th, td) {
-  padding: 9px 16px;
+  padding: 10px 14px;
   vertical-align: middle;
   border-bottom: 1px solid var(--ra-line);
+}
+.hr-allocation thead th {
+  font-size: 12px !important;
+  font-weight: 600 !important;
 }
 .hr-allocation tbody tr:last-child :is(th, td) {
   border-bottom: 0;
@@ -977,14 +1002,14 @@
   border-left: 1px solid var(--ra-line);
 }
 .ra-workload .ra-weight {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ra-teal);
   gap: 5px;
-  font-size: 14px;
+  font-size: 12px;
 }
 .ra-workload .ra-weight svg {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
 }
 .ra-person,
 .ra-pressure {
@@ -997,7 +1022,7 @@
 .ra-person span,
 .ra-pressure .ra-tag {
   padding: 2px 7px;
-  font-size: 13px;
+  font-size: 11.5px;
 }
 .ra-giver,
 .ra-taker {
@@ -1075,11 +1100,11 @@
 .hr-allocation button.option {
   color: inherit;
   text-align: left;
-  padding: 16px 18px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  gap: 7px;
+  gap: 6px;
   font-weight: 400;
   align-items: stretch;
 }
@@ -1091,10 +1116,11 @@
 .ra-check {
   display: grid;
   place-items: center;
-  width: 21px;
-  height: 21px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   border: 1.5px solid var(--ra-bar);
+  font-size: 11px;
 }
 .option[aria-pressed='true'] .ra-check {
   background: #0f766e;
@@ -1102,67 +1128,68 @@
   color: white;
 }
 .ra-card-title {
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 700;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 .ra-card-title small {
   font-weight: 500;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--ra-secondary);
 }
 .ra-route {
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 550;
 }
 .ra-meta {
   flex-wrap: wrap;
-  margin-bottom: 5px;
+  margin-bottom: 4px;
   color: var(--ra-secondary);
-  font-size: 13px;
+  font-size: 12px;
 }
 .ra-delta {
   border-top: 1px solid var(--ra-line);
-  padding-top: 9px;
+  padding-top: 8px;
   margin-top: auto;
   color: var(--ra-teal);
-  font-size: 16px;
+  font-size: 13px;
 }
 .ra-delta strong {
-  font-size: 18px;
+  font-size: 15px;
 }
 .ra-comparison,
 .ra-explanation {
-  padding: 20px 24px;
+  padding: 16px 18px;
 }
 .ra-summary {
   display: grid;
   grid-template-columns: 1fr auto 1fr 1.1fr;
-  gap: 20px;
+  gap: 16px;
   align-items: center;
   border-radius: 10px;
   background: var(--ra-soft);
-  margin: 16px 0 18px;
-  padding-left: 22px;
+  margin: 12px 0 14px;
+  padding-left: 16px;
   color: var(--ra-secondary);
+  font-size: 12.5px;
 }
 .ra-summary strong {
   display: flex;
-  gap: 7px;
+  gap: 6px;
   align-items: baseline;
   flex-wrap: wrap;
-  font-size: 27px;
-  line-height: 1.35;
-  margin-top: 3px;
+  font-size: 20px;
+  line-height: 1.3;
+  margin-top: 2px;
   color: var(--ws-text);
 }
 .ra-summary > span {
-  font-size: 26px;
+  font-size: 18px;
 }
 .ra-summary .ra-gain {
   color: var(--ra-teal);
   background: var(--ra-mint);
-  padding: 15px 20px;
+  padding: 12px 16px;
   border-radius: 10px;
 }
 .ra-gain strong {
@@ -1170,7 +1197,7 @@
 }
 .ra-gain .ra-tag {
   background: var(--ra-surface);
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 650;
   margin-left: 4px;
 }
@@ -1242,26 +1269,26 @@
 }
 .ra-details summary {
   cursor: pointer;
-  padding: 15px 24px;
+  padding: 12px 18px;
   color: var(--ra-teal);
   font-weight: 650;
-  font-size: 15px;
+  font-size: 13px;
 }
 .ra-proof {
-  padding: 0 24px 22px;
+  padding: 0 18px 18px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px;
+  gap: 18px;
 }
 .ra-proof .ra-scroll {
-  margin: 12px 0;
+  margin: 10px 0;
 }
 .ra-proof table {
-  font-size: 13px;
+  font-size: 12.5px;
   min-width: 390px;
 }
 .ra-proof table :is(td, th) {
-  padding: 9px;
+  padding: 8px;
 }
 .ra-proof td {
   white-space: nowrap;
@@ -1271,7 +1298,7 @@
   font-weight: 650;
 }
 .ra-proof .ra-caption {
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 .ra-met {
   color: var(--ra-teal);
@@ -1282,11 +1309,11 @@
   font-weight: 650;
 }
 .ra-action {
-  padding: 16px 24px;
+  padding: 14px 18px;
 }
 .hr-allocation button.primary {
-  padding: 11px 18px;
-  font-size: 15px;
+  padding: 8px 14px;
+  font-size: 13px;
 }
 .hr-allocation .ra-alert,
 .hr-allocation p[role='alert'] {

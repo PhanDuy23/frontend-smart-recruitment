@@ -1,3 +1,4 @@
+// Modal so sánh chi tiết độ khớp giữa JD và CV theo từng cặp vector.
 import { Fragment, useEffect, useMemo, useState, type FC } from 'react'
 import { type CVDetail, type JdCvMatchPairKey } from '@/domain/models/CV'
 import {

@@ -1,3 +1,4 @@
+// Tab soạn và gửi thư mời phỏng vấn bên trong modal đặt lịch.
 import type { FC, RefObject } from 'react'
 import { type CVDetail } from '@/domain/models/CV'
 import { type EmailTemplate } from '@/domain/models/EmailTemplate'
@@ -18,7 +19,7 @@ const QUICK_VARIABLES = [
   { key: 'company_signature', label: 'Chữ ký công ty' },
 ]
 
-export interface WeeklyEmailInviteTabProps {
+export interface InterviewInviteEmailTabProps {
   cv: CVDetail
   selectedDate: string
   selectedHour: string
@@ -46,7 +47,7 @@ export interface WeeklyEmailInviteTabProps {
   onSendEmail: () => void
 }
 
-export const WeeklyEmailInviteTab: FC<WeeklyEmailInviteTabProps> = ({
+export const InterviewInviteEmailTab: FC<InterviewInviteEmailTabProps> = ({
   cv,
   selectedDate,
   selectedHour,

@@ -1,10 +1,11 @@
+// Modal tạo/chỉnh sửa mẫu email có hỗ trợ chèn biến động {{...}}.
 import { useState, useEffect, useRef, type FC } from 'react'
 import {
   type EmailTemplate,
   type SaveEmailTemplatePayload,
   type TemplateVariable,
 } from '@/domain/models/EmailTemplate'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { toast } from 'sonner'
 import { extractApiErrorMessage } from '@/shared/errors'
 import {

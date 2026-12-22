@@ -1,32 +1,42 @@
-import { useState, useMemo } from 'react'
-import { Link, useNavigate } from '@tanstack/react-router'
+// Dashboard tổng quan dành cho chuyên viên tuyển dụng (HR).
+import { useState, useMemo, useRef } from 'react'
+import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
+import { cvApi } from '@/infrastructure/services/cvApi'
 import { queryKeys } from '@/shared/queryKeys'
 import type { RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import { formatDate } from '@/presentation/features/recruitment-sessions/helpers'
+import {
+  DataTablePagination,
+  useClientPagination,
+} from '@/presentation/components/table'
 import {
   getCountdownBadge,
   getSlaRemainingDays,
   isInTimePeriod,
   type TimePeriod,
 } from './shared/dashboardMetrics'
-import { KpiCard } from './shared/KpiCard'
+import {
+  GradientKpiGrid,
+  type GradientKpiItem,
+} from './shared/GradientKpiGrid'
 import { SvgDonutChart } from './shared/SvgDonutChart'
 import { GmailSyncBar } from '../../recruitment-sessions/components/GmailSyncBar'
+import '../../process-intelligence/resource-allocation.css'
 import './hrm-dashboard.css'
 
 export type { TimePeriod }
 
 export default function HrDashboard() {
   const { user } = useAuth()
-  const navigate = useNavigate()
   const { recruitmentSessionRepository } = useRepository()
   const [period, setPeriod] = useState<TimePeriod>('month')
   const [activeTableTab, setActiveTableTab] = useState<
     'assigned' | 'pending_cvs' | 'expiring' | 'completed'
   >('assigned')
+  const listSectionRef = useRef<HTMLElement>(null)
 
   const sessionsQuery = useQuery({
     queryKey: queryKeys.sessions.hrDashboard(),
@@ -65,9 +75,49 @@ export default function HrDashboard() {
     return filteredSessions.filter((s) => s.status === 'OPEN')
   }, [filteredSessions])
 
+  const activeSessionIds = useMemo(
+    () => activeAssignedSessions.map((s) => s.id),
+    [activeAssignedSessions],
+  )
+
+  const screeningCountsQuery = useQuery({
+    queryKey: ['hr-dashboard-screening-counts', activeSessionIds],
+    enabled: activeSessionIds.length > 0,
+    staleTime: 60000,
+    queryFn: async ({ signal }) => {
+      const entries = await Promise.all(
+        activeSessionIds.map(async (sessionId) => {
+          try {
+            const res = await cvApi.filter(
+              {
+                page: 1,
+                page_size: 1,
+                expand: 'basic',
+                recruitment_session_id: sessionId,
+                cv: { statuses: ['ACTIVE', 'DRAFT'] },
+              },
+              signal,
+            )
+            return [
+              sessionId,
+              res?.pagination?.total ?? res?.data?.length ?? 0,
+            ] as const
+          } catch {
+            return [sessionId, 0] as const
+          }
+        }),
+      )
+      return Object.fromEntries(entries) as Record<string, number>
+    },
+  })
+
+  const screeningCountBySession = screeningCountsQuery.data
+
   const sessionsWithPendingCv = useMemo(() => {
-    return activeAssignedSessions.filter((s) => (s.pending_cv_count || 0) > 0)
-  }, [activeAssignedSessions])
+    return activeAssignedSessions.filter(
+      (s) => (screeningCountBySession?.[s.id] ?? s.pending_cv_count ?? 0) > 0,
+    )
+  }, [activeAssignedSessions, screeningCountBySession])
 
   const expiringSoonSessions = useMemo(() => {
     return activeAssignedSessions.filter((s) => {
@@ -106,10 +156,11 @@ export default function HrDashboard() {
 
   const totalPendingCvs = useMemo(() => {
     return activeAssignedSessions.reduce(
-      (acc, s) => acc + (s.pending_cv_count || 0),
+      (acc, s) =>
+        acc + (screeningCountBySession?.[s.id] ?? s.pending_cv_count ?? 0),
       0,
     )
-  }, [activeAssignedSessions])
+  }, [activeAssignedSessions, screeningCountBySession])
 
   const totalCvs = useMemo(() => {
     return activeAssignedSessions.reduce(
@@ -173,67 +224,74 @@ export default function HrDashboard() {
 
   const totalSessionsCount = filteredSessions.length
 
-  const kpis = [
+  const tabSessionsMap = {
+    assigned: activeAssignedSessions,
+    pending_cvs: sessionsWithPendingCv,
+    expiring: expiringSoonSessions,
+    completed: completedSessions,
+  }
+  const activeTabSessions = tabSessionsMap[activeTableTab]
+  const pagination = useClientPagination(activeTabSessions.length, 8)
+  const pagedTabSessions = pagination.slice(activeTabSessions)
+
+  const selectTableTab = (
+    tabId: 'assigned' | 'pending_cvs' | 'expiring' | 'completed',
+    shouldScroll = false,
+  ) => {
+    setActiveTableTab(tabId)
+    pagination.resetPage()
+    if (shouldScroll) {
+      listSectionRef.current?.scrollIntoView?.({
+        behavior: 'smooth',
+        block: 'start',
+      })
+    }
+  }
+
+  const kpis: GradientKpiItem[] = [
     {
-      id: 'assigned' as const,
+      id: 'assigned',
       title: 'Phiên phụ trách',
       value: isLoading ? '—' : activeAssignedSessions.length,
       note: `${totalOpenHeadcount} chỉ tiêu cần tuyển`,
-      icon: 'briefcase' as const,
-      semantic: 'brand',
-      onClick: () => {
-        void navigate({ to: '/recruitment-sessions' })
-      },
+      icon: 'briefcase',
+      color: 'blue',
+      active: activeTableTab === 'assigned',
+      onClick: () => selectTableTab('assigned', true),
     },
     {
-      id: 'pending_cvs' as const,
-      title: 'Hồ sơ chờ duyệt',
-      value: isLoading ? '—' : totalPendingCvs,
+      id: 'pending_cvs',
+      title: 'Hồ sơ chờ sàng lọc',
+      value:
+        isLoading ||
+        (activeSessionIds.length > 0 && screeningCountsQuery.isLoading)
+          ? '—'
+          : totalPendingCvs,
       note: `Tổng ${totalCvs} ứng viên đã tiếp nhận`,
-      icon: 'file' as const,
-      semantic: totalPendingCvs > 0 ? 'warning' : 'neutral',
-      onClick: () => {
-        const targetId =
-          sessionsWithPendingCv[0]?.id || activeAssignedSessions[0]?.id
-        void navigate(
-          targetId
-            ? {
-                to: '/recruitment-sessions/$sessionId',
-                params: { sessionId: targetId },
-              }
-            : { to: '/recruitment-sessions' },
-        )
-      },
+      icon: 'file',
+      color: 'amber',
+      active: activeTableTab === 'pending_cvs',
+      onClick: () => selectTableTab('pending_cvs', true),
     },
     {
-      id: 'completed' as const,
+      id: 'completed',
       title: 'Đã tuyển thành công',
       value: isLoading ? '—' : `${totalHired} / ${totalHeadcount}`,
       note: `Đạt ${fillRate}% chỉ tiêu`,
-      icon: 'check' as const,
-      semantic: 'deep-teal',
-      onClick: () => {
-        void navigate({ to: '/offers' })
-      },
+      icon: 'check',
+      color: 'green',
+      active: activeTableTab === 'completed',
+      onClick: () => selectTableTab('completed', true),
     },
     {
-      id: 'expiring' as const,
+      id: 'expiring',
       title: 'Phiên sắp hết hạn',
       value: isLoading ? '—' : expiringSoonSessions.length,
       note: 'Hạn < 5 ngày',
-      icon: 'clock' as const,
-      semantic: expiringSoonSessions.length > 0 ? 'danger' : 'neutral',
-      onClick: () => {
-        const targetId = expiringSoonSessions[0]?.id
-        void navigate(
-          targetId
-            ? {
-                to: '/recruitment-sessions/$sessionId',
-                params: { sessionId: targetId },
-              }
-            : { to: '/recruitment-sessions' },
-        )
-      },
+      icon: 'clock',
+      color: 'rose',
+      active: activeTableTab === 'expiring',
+      onClick: () => selectTableTab('expiring', true),
     },
   ]
 
@@ -261,7 +319,10 @@ export default function HrDashboard() {
                 role="tab"
                 aria-selected={period === opt.id}
                 data-active={period === opt.id}
-                onClick={() => setPeriod(opt.id)}
+                onClick={() => {
+                  setPeriod(opt.id)
+                  pagination.resetPage()
+                }}
                 className="hrmc-tab"
               >
                 {opt.label}
@@ -273,7 +334,10 @@ export default function HrDashboard() {
           <button
             type="button"
             className="hrmc-button"
-            onClick={() => void sessionsQuery.refetch()}
+            onClick={() => {
+              void sessionsQuery.refetch()
+              void screeningCountsQuery.refetch()
+            }}
             disabled={isRefreshing}
           >
             <svg
@@ -298,23 +362,10 @@ export default function HrDashboard() {
         </div>
       </header>
 
-      <GmailSyncBar canReconnect={false} />
+      {/* 4 KPI Cards (matching HR Manager style) */}
+      <GradientKpiGrid items={kpis} wrapWithOverview ariaLabel="Chỉ số hiện tại" />
 
-      {/* 4 Crisp White KPI Cards */}
-      <section className="hrmc-kpis" aria-label="Chỉ số hiện tại">
-        {kpis.map((k) => (
-          <KpiCard
-            key={k.id}
-            title={k.title}
-            value={k.value}
-            note={k.note}
-            icon={k.icon}
-            semantic={k.semantic}
-            active={activeTableTab === k.id}
-            onClick={k.onClick}
-          />
-        ))}
-      </section>
+      <GmailSyncBar canReconnect={false} />
 
       {/* Middle Section: Donut Chart & Priority Positions */}
       <div className="hrmc-grid">
@@ -370,7 +421,8 @@ export default function HrDashboard() {
                         </h3>
                         <p className="hrmc-item-sub">
                           HM: {s.hiring_manager_name || 'Hiring Manager'} ·{' '}
-                          {s.pending_cv_count || 0} hồ sơ chờ duyệt
+                          {screeningCountBySession?.[s.id] ?? s.pending_cv_count ?? 0}{' '}
+                          hồ sơ chờ sàng lọc
                         </p>
                       </div>
                       <span className={`hrmc-badge ${badge.variant}`}>
@@ -406,7 +458,7 @@ export default function HrDashboard() {
       </div>
 
       {/* Detail Table Panel */}
-      <section className="hrmc-panel hrmc-twelve">
+      <section ref={listSectionRef} className="hrmc-panel hrmc-twelve scroll-mt-4">
         <header className="hrmc-panel-head">
           <nav className="hrmc-tabs" role="tablist" aria-label="Nhóm phiên HR">
             <button
@@ -414,7 +466,7 @@ export default function HrDashboard() {
               role="tab"
               aria-selected={activeTableTab === 'assigned'}
               data-active={activeTableTab === 'assigned'}
-              onClick={() => setActiveTableTab('assigned')}
+              onClick={() => selectTableTab('assigned')}
               className="hrmc-tab"
             >
               Vị trí đang phụ trách ({activeAssignedSessions.length})
@@ -424,17 +476,17 @@ export default function HrDashboard() {
               role="tab"
               aria-selected={activeTableTab === 'pending_cvs'}
               data-active={activeTableTab === 'pending_cvs'}
-              onClick={() => setActiveTableTab('pending_cvs')}
+              onClick={() => selectTableTab('pending_cvs')}
               className="hrmc-tab"
             >
-              Cần duyệt CV ({sessionsWithPendingCv.length})
+              Cần sàng lọc CV ({sessionsWithPendingCv.length})
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={activeTableTab === 'expiring'}
               data-active={activeTableTab === 'expiring'}
-              onClick={() => setActiveTableTab('expiring')}
+              onClick={() => selectTableTab('expiring')}
               className="hrmc-tab"
             >
               Sắp hết hạn ({expiringSoonSessions.length})
@@ -444,7 +496,7 @@ export default function HrDashboard() {
               role="tab"
               aria-selected={activeTableTab === 'completed'}
               data-active={activeTableTab === 'completed'}
-              onClick={() => setActiveTableTab('completed')}
+              onClick={() => selectTableTab('completed')}
               className="hrmc-tab"
             >
               Đã hoàn thành ({completedSessions.length})
@@ -453,38 +505,31 @@ export default function HrDashboard() {
         </header>
 
         <div className="hrmc-table-scroll">
-          {activeTableTab === 'assigned' && (
-            <HrSessionsTable
-              sessions={activeAssignedSessions}
-              now={now}
-              emptyMessage="Không có phiên nào đang phụ trách."
-            />
-          )}
-
-          {activeTableTab === 'pending_cvs' && (
-            <HrSessionsTable
-              sessions={sessionsWithPendingCv}
-              now={now}
-              emptyMessage="Không có hồ sơ chờ kiểm tra."
-            />
-          )}
-
-          {activeTableTab === 'expiring' && (
-            <HrSessionsTable
-              sessions={expiringSoonSessions}
-              now={now}
-              emptyMessage="Không có phiên nào sắp hết hạn."
-            />
-          )}
-
-          {activeTableTab === 'completed' && (
-            <HrSessionsTable
-              sessions={completedSessions}
-              now={now}
-              emptyMessage="Chưa có phiên nào hoàn tất chỉ tiêu."
-            />
-          )}
+          <HrSessionsTable
+            sessions={pagedTabSessions}
+            now={now}
+            screeningCountBySession={screeningCountBySession}
+            emptyMessage={
+              activeTableTab === 'assigned'
+                ? 'Không có phiên nào đang phụ trách.'
+                : activeTableTab === 'pending_cvs'
+                  ? 'Không có hồ sơ chờ sàng lọc.'
+                  : activeTableTab === 'expiring'
+                    ? 'Không có phiên nào sắp hết hạn.'
+                    : 'Chưa có phiên nào hoàn tất chỉ tiêu.'
+            }
+          />
         </div>
+        {activeTabSessions.length > 0 && (
+          <DataTablePagination
+            page={pagination.safePage}
+            pageSize={pagination.pageSize}
+            total={activeTabSessions.length}
+            onPageChange={pagination.setPage}
+            onPageSizeChange={pagination.setPageSize}
+            label="phiên"
+          />
+        )}
       </section>
     </main>
   )
@@ -493,10 +538,12 @@ export default function HrDashboard() {
 function HrSessionsTable({
   sessions,
   now,
+  screeningCountBySession,
   emptyMessage,
 }: {
   sessions: RecruitmentSession[]
   now: Date
+  screeningCountBySession?: Record<string, number>
   emptyMessage: string
 }) {
   if (sessions.length === 0) {
@@ -576,8 +623,12 @@ function HrSessionsTable({
 
               <td>
                 <strong>{s.total_cv_count || 0} hồ sơ</strong>
-                {s.pending_cv_count > 0 && (
-                  <small>{s.pending_cv_count} chờ duyệt</small>
+                {(screeningCountBySession?.[s.id] ?? s.pending_cv_count ?? 0) >
+                  0 && (
+                  <small>
+                    {screeningCountBySession?.[s.id] ?? s.pending_cv_count} chờ
+                    sàng lọc
+                  </small>
                 )}
               </td>
 

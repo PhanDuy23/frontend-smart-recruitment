@@ -1,3 +1,4 @@
+// Trang quản lý phiên tuyển dụng và danh sách hồ sơ CV trong từng phiên.
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -11,7 +12,7 @@ import {
   CV_LIST_STALE_TIME,
 } from '@/presentation/features/cv/cvQueryCache'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { getRolePermissions } from '@/shared/permissions'
 import { hmJdApi } from '@/infrastructure/services/hmJdApi'
 import { hrManagerJdApi } from '@/infrastructure/services/hrManagerJdApi'
@@ -129,6 +130,8 @@ export default function RecruitmentSessionsPage({
     () => sessions.find((s) => s.id === activeSessionId) || null,
     [sessions, activeSessionId],
   )
+  const isActiveSessionClosed = activeSession?.status === 'CLOSED'
+  const isCvListReadOnly = isHiringManager || isActiveSessionClosed
 
   // CV Filter state & query
   const {
@@ -310,23 +313,23 @@ export default function RecruitmentSessionsPage({
 
       const mergedJd: SessionJdDetail | null = fullJd
         ? {
-            id: fullJd.id,
-            role: fullJd.role,
-            level: fullJd.level,
-            skills: fullJd.skills,
-            description: fullJd.description,
-            required_experience: fullJd.required_experience,
-            min_experience_months: fullJd.min_experience_months,
-            benefits: fullJd.benefits,
-            employment_type: fullJd.employment_type,
-            work_mode: fullJd.work_mode,
-            work_location: fullJd.work_location,
-            contact_email: fullJd.contact_email,
-            contact_phone: fullJd.contact_phone,
-            application_instructions: fullJd.application_instructions,
-            scoring_weights: fullJd.scoring_weights,
-            status: fullJd.status,
-          }
+          id: fullJd.id,
+          role: fullJd.role,
+          level: fullJd.level,
+          skills: fullJd.skills,
+          description: fullJd.description,
+          required_experience: fullJd.required_experience,
+          min_experience_months: fullJd.min_experience_months,
+          benefits: fullJd.benefits,
+          employment_type: fullJd.employment_type,
+          work_mode: fullJd.work_mode,
+          work_location: fullJd.work_location,
+          contact_email: fullJd.contact_email,
+          contact_phone: fullJd.contact_phone,
+          application_instructions: fullJd.application_instructions,
+          scoring_weights: fullJd.scoring_weights,
+          status: fullJd.status,
+        }
         : detail.job_description
           ? { ...detail.job_description }
           : null
@@ -561,7 +564,7 @@ export default function RecruitmentSessionsPage({
             onOpenSessionDetail={setDetailModalSession}
             onBackToSessions={handleBackToSessions}
             onUploadCv={() => setUploadCvModalOpen(true)}
-            disableUploadCv={isHiringManager}
+            disableUploadCv={isCvListReadOnly}
           />
 
           <CVFilterBar
@@ -570,9 +573,6 @@ export default function RecruitmentSessionsPage({
             onChange={handleCvFiltersChange}
             onRefresh={() => refetchSessionCvs()}
             isFetching={isFetchingCvs}
-            listTotal={totalCvs}
-            sessionTotalCvCount={activeSession.total_cv_count}
-            showSessionPendingPill={false}
           />
 
           {isCvFilterError && (
@@ -620,13 +620,17 @@ export default function RecruitmentSessionsPage({
             onOpenJdMatchModal={(cv) => setJdMatchCv(cv)}
             onOpenOcrReview={(cv) => setReviewingOcrCv(cv)}
             onOpenStatusModal={(cvs) => setStatusModalCvs(cvs)}
-            onCvStatusChange={async (cv, status: CvStatus) => {
-              await cvRepository.updateCvStatus(cv.id, status)
-              applyCvChangeLocally([cv.id], status)
-              void sessionsQuery.refetch()
-            }}
+            onCvStatusChange={
+              isCvListReadOnly
+                ? undefined
+                : async (cv, status: CvStatus) => {
+                  await cvRepository.updateCvStatus(cv.id, status)
+                  applyCvChangeLocally([cv.id], status)
+                  void sessionsQuery.refetch()
+                }
+            }
             statusStage="screening"
-            readOnly={isHiringManager}
+            readOnly={isCvListReadOnly}
           />
         </section>
       )}
@@ -659,6 +663,7 @@ export default function RecruitmentSessionsPage({
         session={activeSessionId ? activeSession : null}
         isOpen={Boolean(selectedCv)}
         statusStage="screening"
+        readOnly={isCvListReadOnly}
         onClose={() => setSelectedCv(null)}
         onUpdateCv={(updated) => {
           setSelectedCv(updated)
@@ -667,7 +672,7 @@ export default function RecruitmentSessionsPage({
       />
 
       <ChangeCvStatusModal
-        isOpen={Boolean(statusModalCvs)}
+        isOpen={!isCvListReadOnly && Boolean(statusModalCvs)}
         cvs={statusModalCvs || []}
         stage="screening"
         onClose={() => setStatusModalCvs(null)}
@@ -683,7 +688,7 @@ export default function RecruitmentSessionsPage({
 
       <CvOcrReviewModal
         cv={reviewingOcrCv}
-        isOpen={Boolean(reviewingOcrCv)}
+        isOpen={!isCvListReadOnly && Boolean(reviewingOcrCv)}
         onClose={() => setReviewingOcrCv(null)}
         onSuccess={() => {
           setReviewingOcrCv(null)
@@ -719,7 +724,7 @@ export default function RecruitmentSessionsPage({
 
       {activeSessionId && (
         <UploadCvModal
-          isOpen={uploadCvModalOpen}
+          isOpen={!isCvListReadOnly && uploadCvModalOpen}
           sessionId={activeSessionId}
           onClose={() => setUploadCvModalOpen(false)}
           onSuccess={() => {
@@ -740,7 +745,9 @@ export default function RecruitmentSessionsPage({
               <strong>
                 #{closingSession.intake_code || closingSession.jd_role}
               </strong>
-              ? Phiên sẽ chuyển sang trạng thái đã đóng.
+              ?
+              <br />
+              Phiên sẽ chuyển sang trạng thái đã đóng.
             </span>
           ) : (
             ''

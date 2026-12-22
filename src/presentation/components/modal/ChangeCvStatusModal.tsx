@@ -1,6 +1,7 @@
+// Modal chuyển trạng thái vòng tuyển dụng cho một hoặc nhiều CV cùng lúc.
 import { useState, useEffect, type FC } from 'react'
 import { type CVDetail, type CvStatus } from '@/domain/models/CV'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { toast } from 'sonner'
 import { extractApiErrorMessage } from '@/shared/errors'
 

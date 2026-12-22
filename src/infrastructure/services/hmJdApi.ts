@@ -3,15 +3,15 @@ import type {
   AutoFillJdResponse,
   CertificationsRequirementDTO,
   EducationRequirementDTO,
-  HmJd,
-  HmJdInput,
-  HmJdStatus,
+  JD,
+  JdInput,
+  AnyJdStatus,
   LanguageRequirementDTO,
   MustHaveSkillDTO,
   NiceToHaveSkillDTO,
   ScoringWeightsDTO,
   SkillOrGroupDTO,
-} from '@/domain/models/HmJd'
+} from '@/domain/models/JD'
 import {
   DEFAULT_SCORING_WEIGHTS,
   toCanonicalSkill,
@@ -207,9 +207,9 @@ function normalizeScoringWeights(raw: any): ScoringWeightsDTO {
 /**
  * Normalizes backend JD v2 responses (nested workplace, experience_range, skills_config,
  * education, languages, certifications, scoring_weights, contact_info) and legacy payloads
- * into the unified HmJd domain model with flat convenience aliases.
+ * into the unified JD domain model with flat convenience aliases.
  */
-export function normalizeJdResponse(raw: any): HmJd {
+export function normalizeJdResponse(raw: any): JD {
   if (!raw || typeof raw !== 'object') return raw
 
   const mustHaveSkills = normalizeMustHaveSkills(raw)
@@ -307,9 +307,9 @@ export function normalizeJdResponse(raw: any): HmJd {
 }
 
 /**
- * Converts HmJdInput into the exact JD v2 CreateJdRequest / UpdateJdRequest payload.
+ * Converts JdInput into the exact JD v2 CreateJdRequest / UpdateJdRequest payload.
  */
-export function toJdV2Payload(body: HmJdInput) {
+export function toJdV2Payload(body: JdInput) {
   const mustHaveSkills = (body.skills_config?.must_have_skills || [])
     .map((s) => {
       const name = s.name.trim().slice(0, 100)
@@ -490,14 +490,14 @@ export const hmJdApi = {
       page: number
       page_size: number
       search: string
-      status?: HmJdStatus
+      status?: AnyJdStatus
     },
     signal?: AbortSignal,
   ) {
     const data = (
       await client.get<
         Envelope<{
-          items: HmJd[]
+          items: JD[]
           total: number
           page: number
           page_size: number
@@ -511,22 +511,22 @@ export const hmJdApi = {
   },
   async detail(id: string, signal?: AbortSignal) {
     const data = (
-      await client.get<Envelope<HmJd>>(
+      await client.get<Envelope<JD>>(
         `${endpoint}/${encodeURIComponent(id)}`,
         { signal },
       )
     ).data.data
     return normalizeJdResponse(data)
   },
-  async create(body: HmJdInput) {
+  async create(body: JdInput) {
     const data = (
-      await client.post<Envelope<HmJd>>(endpoint, toJdV2Payload(body))
+      await client.post<Envelope<JD>>(endpoint, toJdV2Payload(body))
     ).data.data
     return normalizeJdResponse(data)
   },
-  async update(id: string, body: HmJdInput) {
+  async update(id: string, body: JdInput) {
     const data = (
-      await client.patch<Envelope<HmJd>>(
+      await client.patch<Envelope<JD>>(
         `${endpoint}/${encodeURIComponent(id)}`,
         toJdV2Payload(body),
       )
@@ -538,7 +538,7 @@ export const hmJdApi = {
   },
   async submit(id: string) {
     const data = (
-      await client.post<Envelope<HmJd>>(
+      await client.post<Envelope<JD>>(
         `${endpoint}/${encodeURIComponent(id)}/submit`,
       )
     ).data.data

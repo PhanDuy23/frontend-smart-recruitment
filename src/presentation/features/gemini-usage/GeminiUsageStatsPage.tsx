@@ -1,3 +1,4 @@
+// Trang thống kê mức sử dụng và chi phí Gemini AI.
 import { useMemo, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { GeminiUsageItem } from '@/infrastructure/services/geminiUsageApi'

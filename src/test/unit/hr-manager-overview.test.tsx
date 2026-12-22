@@ -28,7 +28,7 @@ const { get, post, listSessions } = vi.hoisted(() => ({
 vi.mock('@/infrastructure/http/HttpClient', () => ({
   default: { getAxiosInstance: () => ({ get, post }) },
 }))
-vi.mock('@/di/RepositoriesProvider', () => ({
+vi.mock('@/presentation/provider/RepositoriesProvider', () => ({
   useRepository: () => ({
     recruitmentSessionRepository: { list: listSessions },
   }),
@@ -59,6 +59,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 
 beforeEach(() => {
+  window.history.replaceState(null, '', '/')
   listSessions.mockReset().mockResolvedValue({ items: [] })
   vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
 })
@@ -535,7 +536,7 @@ it('filters Global Top 3 by source ID and preserves nonconsecutive ranks', async
   expect(screen.queryByRole('button', { name: /Hạng 2|Hạng 4/ })).toBeNull()
   expect(screen.getByText('Phiên đang chịu áp lực SLA')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Phiên rủi ro' })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: /Trở về Tổng quan/ }))
+  fireEvent.click(screen.getByRole('button', { name: /Quay lại/ }))
   fireEvent.click(
     await screen.findByRole('button', { name: /Xem đề xuất .* của An/ }),
   )

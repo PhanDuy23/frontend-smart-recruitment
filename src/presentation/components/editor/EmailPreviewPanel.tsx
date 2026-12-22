@@ -1,3 +1,4 @@
+// Panel xem trước email ứng viên sau khi nội suy các biến {{...}}.
 import { type FC } from 'react'
 import {
   interpolateVariables,

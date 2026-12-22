@@ -1,3 +1,4 @@
+// Panel bộ lọc nâng cao cho danh sách CV (kinh nghiệm, học vấn, kỹ năng, ngày tạo...).
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { GENDERS, type Gender } from '@/domain/models/CV'
@@ -383,11 +384,7 @@ export function CvAdvancedFilterPanel({
         </div>
 
         {/* Footer */}
-        <footer className="shrink-0 border-t border-slate-200/80 dark:border-[#1E2638] bg-slate-50/80 dark:bg-[#0E1522] px-5 py-3.5 space-y-3">
-          <p className="text-[11px] text-slate-400 dark:text-slate-500">
-            Nhấn Enter hoặc dấu phẩy (,) để thêm nhiều từ khóa trong cùng mục;
-            tìm gần đúng, không phân biệt hoa thường.
-          </p>
+        <footer className="shrink-0 border-t border-slate-200/80 dark:border-[#1E2638] bg-slate-50/80 dark:bg-[#0E1522] px-5 py-3.5">
           <div className="flex items-center justify-end gap-2">
             <button
               id="f-cancel"

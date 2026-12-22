@@ -1,4 +1,5 @@
-import type { HmJd, MustHaveSkillDTO, NiceToHaveSkillDTO } from '@/domain/models/HmJd'
+// Thẻ tóm tắt thông tin chuyên môn từ Hiring Manager trong modal của HR Manager.
+import type { JD, MustHaveSkillDTO, NiceToHaveSkillDTO } from '@/domain/models/JD'
 import { SkillOrGroupsPanel } from '../hm-jd/SkillOrGroupsPanel'
 import {
   SCORING_WEIGHT_FIELDS,
@@ -12,7 +13,7 @@ import {
 } from '../../constants'
 
 export interface HrManagerJdSummaryCardProps {
-  jd: HmJd
+  jd: JD
   minExp: number | null
   maxExp: number | null
   mustHaveSkills: MustHaveSkillDTO[]

@@ -1,6 +1,7 @@
+// Trang quản lý vòng offer và theo dõi phản hồi ứng viên.
 import { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { extractApiErrorMessage } from '@/shared/errors'
 import { queryKeys } from '@/shared/queryKeys'
@@ -76,7 +77,21 @@ export default function OfferManagementPage() {
     staleTime: CV_LIST_STALE_TIME,
     gcTime: CV_LIST_GC_TIME,
   })
-  const sessions = sessionsQuery.data ?? []
+  const sessions = useMemo(
+    () => (sessionsQuery.data ?? []).filter((s) => s.status === 'OPEN'),
+    [sessionsQuery.data],
+  )
+
+  useEffect(() => {
+    if (
+      sessionsQuery.isSuccess &&
+      selectedSessionId &&
+      selectedSessionId !== 'ALL' &&
+      !sessions.some((s) => s.id === selectedSessionId)
+    ) {
+      setSelectedSessionId('')
+    }
+  }, [sessionsQuery.isSuccess, selectedSessionId, sessions])
 
   const offerQueryKey = useMemo(
     () => queryKeys.cvs.offers(selectedSessionId),
@@ -147,10 +162,17 @@ export default function OfferManagementPage() {
     )
   }
 
-  // Filtered list
+  // Filtered list — only candidates belonging to OPEN sessions
   const filteredRows = useMemo(() => {
+    if (!sessionsQuery.isSuccess) return []
     const q = searchTerm.trim().toLowerCase()
     return rows.filter(({ cv, offer }) => {
+      if (
+        !cv.recruitment_session_id ||
+        !sessionMap.has(cv.recruitment_session_id)
+      ) {
+        return false
+      }
       const cvStatusUpper = (cv.status || '').toUpperCase()
       if (
         cvStatusFilters.length > 0 &&
@@ -186,7 +208,14 @@ export default function OfferManagementPage() {
       const rowStatus = (offer?.status ?? 'PENDING_OFFER') as OfferStatusValue
       return statusFilters.includes(rowStatus)
     })
-  }, [rows, cvStatusFilters, searchTerm, statusFilters, sessionMap])
+  }, [
+    rows,
+    sessionsQuery.isSuccess,
+    cvStatusFilters,
+    searchTerm,
+    statusFilters,
+    sessionMap,
+  ])
 
   useEffect(() => {
     setPage(1)
@@ -233,14 +262,6 @@ export default function OfferManagementPage() {
             cv: row.cv,
             offer: row.offer,
             initialTab: 'info',
-          })
-        }
-        onOpenSendEmail={(row) =>
-          setOfferModalConfig({
-            isOpen: true,
-            cv: row.cv,
-            offer: row.offer,
-            initialTab: 'email',
           })
         }
         onOpenChangeStatus={setStatusModalCv}

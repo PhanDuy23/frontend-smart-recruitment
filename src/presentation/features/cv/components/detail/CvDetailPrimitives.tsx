@@ -1,3 +1,4 @@
+// Các component UI nhỏ dùng chung trong modal chi tiết CV.
 import type { ReactNode } from 'react'
 import {
   SKILL_TYPES,

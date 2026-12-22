@@ -14,7 +14,6 @@ export interface User {
   gender?: string
   is_active?: boolean
   is_verified?: boolean
-  must_change_password?: boolean
   avatar_url?: string | null
   phone_number?: string | null
   provider?: string
@@ -83,6 +82,13 @@ export interface ConfirmEmailRequest {
 
 export interface ConfirmEmailResponse {
   message: string
+}
+
+export interface ResponseCommon<T> {
+  data: T
+  message?: string
+  success: boolean
+  statusCode?: number
 }
 
 export interface UpdateMeRequest {

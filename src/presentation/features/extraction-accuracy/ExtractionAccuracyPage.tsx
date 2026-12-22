@@ -1,8 +1,9 @@
+// Trang đánh giá độ chính xác trích xuất AI của các CV trong phiên.
 import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import {
   CV_LIST_GC_TIME,
   CV_LIST_STALE_TIME,

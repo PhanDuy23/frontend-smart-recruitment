@@ -1,3 +1,4 @@
+/* CSS giao diện danh sách và modal tạo/chỉnh sửa JD (Hiring Manager). */
 .hm-jd-page button:disabled,
 .jd-dialog button:disabled {
   opacity: 0.45;

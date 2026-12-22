@@ -20,12 +20,6 @@ const { optionsMock, usersGetMock, listBySessionMock } = vi.hoisted(() => ({
   listBySessionMock: vi.fn(),
 }))
 
-vi.mock('@/infrastructure/services/recruitmentSessionsApi', () => ({
-  recruitmentSessionsApi: {
-    options: optionsMock,
-  },
-}))
-
 vi.mock('@/infrastructure/http/HttpClient', () => ({
   default: {
     getAxiosInstance: () => ({
@@ -39,6 +33,9 @@ const { mockRepos } = vi.hoisted(() => ({
   mockRepos: {
     availabilityRepository: {
       listBySession: listBySessionMock,
+    },
+    recruitmentSessionRepository: {
+      options: optionsMock,
     },
     cvRepository: {
       updateInterviewSchedule: vi.fn(),
@@ -54,8 +51,14 @@ const { mockRepos } = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('@/di/RepositoriesProvider', () => ({
+vi.mock('@/presentation/provider/RepositoriesProvider', () => ({
   useRepository: () => mockRepos,
+}))
+
+vi.mock('@/presentation/provider/auth/auth-provider', () => ({
+  useAuth: () => ({
+    user: { id: 'hr-1', role: 'hr', fullname: 'HR User' },
+  }),
 }))
 
 function makeCv(): CVDetail {

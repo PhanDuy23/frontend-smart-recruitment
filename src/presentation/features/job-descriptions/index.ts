@@ -1,3 +1,4 @@
+// Re-export component trang chính JobDescriptionsPage.
 export { default } from './JobDescriptionsPage'
 export { default as JobDescriptionsPage } from './JobDescriptionsPage'
 export { default as CreateJdModal } from './components/CreateJdModal'

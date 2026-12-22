@@ -1,8 +1,9 @@
+// Modal xác nhận hành động dùng chung (primary, warning, danger).
 import type { FC, ReactNode } from 'react'
 
 export interface ConfirmModalProps {
   isOpen: boolean
-  title: string
+  title?: string
   description?: ReactNode
   confirmText?: string
   cancelText?: string
@@ -53,11 +54,13 @@ export const ConfirmModal: FC<ConfirmModalProps> = ({
   }
 
   const { icon, iconBg, confirmBtn } = getVariantStyles()
+  const hasHeader = Boolean(title)
 
   return (
     <div
       role="dialog"
       aria-modal="true"
+      aria-label={!hasHeader ? 'Xác nhận' : undefined}
       className="fixed inset-0 z-70 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs animate-fadeIn"
       onClick={() => {
         if (!isLoading) onClose()
@@ -68,29 +71,22 @@ export const ConfirmModal: FC<ConfirmModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 mb-4">
-          <div className="flex items-center gap-3">
-            <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border font-bold text-lg ${iconBg}`}
-            >
-              {icon}
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white leading-snug">
-                {title}
-              </h3>
+        {hasHeader && (
+          <div className="flex items-start justify-between gap-3 mb-4">
+            <div className="flex items-center gap-3">
+              <div
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border font-bold text-lg ${iconBg}`}
+              >
+                {icon}
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white leading-snug">
+                  {title}
+                </h3>
+              </div>
             </div>
           </div>
-          <button
-            type="button"
-            disabled={isLoading}
-            onClick={onClose}
-            aria-label="Đóng"
-            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-[#1E2638] transition cursor-pointer disabled:opacity-50"
-          >
-            ✕
-          </button>
-        </div>
+        )}
 
         {/* Content */}
         {description && (
@@ -100,7 +96,7 @@ export const ConfirmModal: FC<ConfirmModalProps> = ({
         )}
 
         {/* Footer actions */}
-        <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-[#1E2638]">
+        <div className="flex items-center justify-between gap-2.5">
           <button
             type="button"
             disabled={isLoading}

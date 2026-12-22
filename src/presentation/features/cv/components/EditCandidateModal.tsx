@@ -1,10 +1,11 @@
+// Modal chỉnh sửa thông tin cá nhân của ứng viên.
 import { useEffect, useState, type FC, type FormEvent } from 'react'
 import {
   type Candidate,
   type Gender,
   type PartialUpdateCandidatePayload,
 } from '@/domain/models/CV'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { toast } from 'sonner'
 
 interface EditCandidateModalProps {

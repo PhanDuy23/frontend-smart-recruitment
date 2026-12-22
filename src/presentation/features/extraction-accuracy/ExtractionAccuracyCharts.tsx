@@ -1,3 +1,4 @@
+// Các biểu đồ thống kê độ chính xác trích xuất thông tin CV.
 import { palette } from '@/presentation/features/process-intelligence/OperationsCharts'
 import { formatAccuracyPct } from './extractionAccuracyModel'
 

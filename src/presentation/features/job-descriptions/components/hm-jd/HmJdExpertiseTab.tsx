@@ -1,9 +1,10 @@
+// Bước 2 form tạo/sửa JD (kinh nghiệm, kỹ năng, lĩnh vực, học vấn, ngoại ngữ, trọng số AI).
 import type { Dispatch, SetStateAction } from 'react'
 import type {
   LanguageRequirementType,
   RequiredDegree,
   SkillProficiency,
-} from '@/domain/models/HmJd'
+} from '@/domain/models/JD'
 import { roundToHalfYear } from '@/shared/experience'
 import {
   DomainMultiCombobox,

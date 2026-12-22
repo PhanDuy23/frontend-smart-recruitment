@@ -1,3 +1,4 @@
+// Modal chỉnh sửa thông tin hồ sơ CV.
 import { useEffect, useState, type FC, type FormEvent } from 'react'
 import {
   isSoftSkillType,
@@ -6,7 +7,7 @@ import {
   type PartialUpdateCvPayload,
   type SkillPatchItem,
 } from '@/domain/models/CV'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { toast } from 'sonner'
 
 interface EditCvModalProps {

@@ -1,3 +1,4 @@
+// Panel hiển thị điểm tổng, điểm thành phần và phân tích khớp JD–CV.
 import {
   type CVDetail,
   type ComponentScores,

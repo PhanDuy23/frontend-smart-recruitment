@@ -1,3 +1,4 @@
+// Hàm tiện ích xử lý ngày/giờ, tuần và định dạng lịch phỏng vấn.
 export const INTERVIEW_HOURS: readonly string[] = [
   '07:00',
   '08:00',

@@ -1,11 +1,11 @@
 import HttpClient from '@/infrastructure/http/HttpClient'
 import type {
-  HmJd,
-  HmJdStatus,
+  JD,
+  AnyJdStatus,
   HrRecruitmentInfoPayload,
   HrTransitionStatus,
   JdSessionSummary,
-} from '@/domain/models/HmJd'
+} from '@/domain/models/JD'
 import { normalizeJdResponse } from './hmJdApi'
 
 export type RecruitmentInfo = HrRecruitmentInfoPayload
@@ -48,14 +48,14 @@ export const hrManagerJdApi = {
       page: number
       page_size: number
       search: string
-      status?: HmJdStatus
+      status?: AnyJdStatus
     },
     signal?: AbortSignal,
   ) {
     const data = (
       await client.get<
         Envelope<{
-          items: HmJd[]
+          items: JD[]
           total: number
           page: number
           page_size: number
@@ -83,7 +83,7 @@ export const hrManagerJdApi = {
   },
   async detail(id: string, signal?: AbortSignal) {
     const data = (
-      await client.get<Envelope<HmJd>>(`${root}/${encodeURIComponent(id)}`, {
+      await client.get<Envelope<JD>>(`${root}/${encodeURIComponent(id)}`, {
         signal,
       })
     ).data.data
@@ -91,7 +91,7 @@ export const hrManagerJdApi = {
   },
   async update(id: string, body: RecruitmentInfo) {
     const data = (
-      await client.patch<Envelope<HmJd>>(
+      await client.patch<Envelope<JD>>(
         `${root}/${encodeURIComponent(id)}/recruitment-info`,
         toHrRecruitmentPayload(body),
       )
@@ -100,7 +100,7 @@ export const hrManagerJdApi = {
   },
   async updateStatus(id: string, status: HrTransitionStatus, reason?: string) {
     const data = (
-      await client.patch<Envelope<HmJd>>(
+      await client.patch<Envelope<JD>>(
         `${root}/${encodeURIComponent(id)}/status`,
         { status, ...(reason ? { reason } : {}) },
       )

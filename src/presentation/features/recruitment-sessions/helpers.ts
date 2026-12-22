@@ -1,3 +1,4 @@
+// Hàm tiện ích định dạng ngày tháng và mã tiếp nhận cho phiên tuyển dụng.
 /** User-facing intake code; avoids raw placeholders like `no-code`. */
 export function formatIntakeCodeDisplay(code?: string | null): string {
   const trimmed = code?.trim()

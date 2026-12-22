@@ -1,3 +1,4 @@
+// Thanh lọc phiên, trạng thái phỏng vấn và tìm kiếm ứng viên.
 import { useMemo, useState, type FC } from 'react'
 import type { RecruitmentSession } from '@/domain/models/RecruitmentSession'
 import {
@@ -100,10 +101,6 @@ export const InterviewFilterControlsBar: FC<
   ])
 
   const statusOptions: FilterOptionItem<InterviewStatusValue>[] = [
-    {
-      value: 'PENDING_APPROVAL',
-      label: INTERVIEW_STATUS_LABELS.PENDING_APPROVAL,
-    },
     {
       value: 'WAITING_SCHEDULE',
       label: INTERVIEW_STATUS_LABELS.WAITING_SCHEDULE,

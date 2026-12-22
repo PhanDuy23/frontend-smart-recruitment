@@ -1,4 +1,4 @@
-/* Recruitment Sessions Page & CV Table Styles */
+/* CSS giao diện danh sách phiên, banner chi tiết và bảng CV trong phiên. */
 .rs-page {
   padding: 28px 32px;
   max-width: 1440px;
@@ -465,19 +465,21 @@
 }
 
 .rs-action-btn-finish {
-  padding: 4px 8px;
+  padding: 4px 10px;
   border-radius: 6px;
   font-size: 11px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
-  color: #dc2626;
-  border: 1px solid #fecaca;
-  background: #fff5f5;
+  color: #ffffff;
+  border: 1px solid #dc2626;
+  background: #dc2626;
   transition: all 0.15s;
 }
 
 .rs-action-btn-finish:hover {
-  background: #fee2e2;
+  background: #b91c1c;
+  border-color: #b91c1c;
 }
 
 /* ======================================================== */
@@ -814,48 +816,14 @@
   background: white;
   border: 1px solid #e2e8f0;
   border-radius: 14px;
-  padding: 14px 16px 16px;
+  padding: 12px 16px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-}
-
-.rs-session-cv-filter-summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
-  padding-bottom: 12px;
-  margin-bottom: 4px;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.rs-session-cv-filter-summary-count {
-  font-size: 13px;
-  color: #64748b;
-}
-
-.rs-session-cv-filter-summary-count strong {
-  font-size: 18px;
-  font-weight: 800;
-  color: #0f172a;
-  margin-right: 4px;
-}
-
-.rs-session-cv-filter-pending-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #0f766e;
-  background: #ccfbf1;
-  border: 1px solid #5eead4;
 }
 
 .rs-session-cv-filter-presets {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
 }
 
@@ -864,9 +832,10 @@
   background: #f8fafc;
   color: #475569;
   border-radius: 999px;
-  padding: 5px 12px;
+  padding: 6px 12px;
   font-size: 11px;
   font-weight: 650;
+  white-space: nowrap;
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -2528,14 +2497,6 @@
   border-color: #222e42;
 }
 
-.dark .rs-session-cv-filter-summary {
-  border-bottom-color: #222e42;
-}
-
-.dark .rs-session-cv-filter-summary-count strong {
-  color: #f8fafc;
-}
-
 .dark .rs-session-cv-filter-preset {
   background: #0e1522;
   border-color: #222e42;
@@ -2953,9 +2914,14 @@
 }
 
 .dark .rs-action-btn-finish {
-  background: rgba(239, 68, 68, 0.15);
-  border-color: rgba(239, 68, 68, 0.3);
-  color: #fca5a5;
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.dark .rs-action-btn-finish:hover {
+  background: #b91c1c;
+  border-color: #b91c1c;
 }
 
 .dark .rs-banner-kpi--pending.has-alert {

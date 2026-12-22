@@ -1,8 +1,28 @@
+// Thanh trạng thái kết nối Gmail, đồng bộ CV tự động và kết nối lại OAuth.
 import { useCallback, useEffect, useState, type FC } from 'react'
-import { useRepository } from '@/di/RepositoriesProvider'
+import axios from 'axios'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { type GmailConnection } from '@/domain/models/EmailCvIntake'
-import { gmailError } from '@/infrastructure/services/gmailApi'
 import { toast } from 'sonner'
+
+function gmailError(error: unknown): string {
+  if (!axios.isAxiosError(error))
+    return 'Không thể thực hiện thao tác. Vui lòng thử lại.'
+  if (error.code === 'ECONNABORTED')
+    return 'Hết thời gian chờ. Vui lòng kiểm tra lại danh sách CV tiếp nhận.'
+  if (!error.response)
+    return 'Không kết nối được backend. Kiểm tra backend và cấu hình proxy.'
+  if (error.response.status === 401)
+    return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+  if (error.response.status === 403)
+    return 'Tài khoản không có quyền thực hiện thao tác này.'
+  const data = error.response.data
+  return typeof data?.detail === 'string'
+    ? data.detail
+    : typeof data?.message === 'string'
+      ? data.message
+      : 'Không thể xử lý yêu cầu. Vui lòng thử lại.'
+}
 
 interface GmailSyncBarProps {
   canReconnect?: boolean
@@ -187,6 +207,7 @@ export const GmailSyncBar: FC<GmailSyncBarProps> = ({
               type="button"
               disabled={connecting}
               onClick={handleConnect}
+              style={{ backgroundColor: '#059669', color: '#ffffff' }}
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-50"
             >
               {connecting
@@ -200,7 +221,8 @@ export const GmailSyncBar: FC<GmailSyncBarProps> = ({
               type="button"
               disabled={connecting}
               onClick={handleConnect}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-[#222E42] bg-white dark:bg-[#0E1522] hover:bg-slate-50 dark:hover:bg-[#1A2333] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-xs transition cursor-pointer disabled:opacity-50"
+              style={{ backgroundColor: '#059669', color: '#ffffff' }}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-50"
             >
               {connecting ? 'Đang chuyển hướng...' : 'Kết nối lại Gmail'}
             </button>

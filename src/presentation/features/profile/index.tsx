@@ -1,3 +1,4 @@
+// Trang thông tin tài khoản cá nhân của người dùng đang đăng nhập.
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 
 export default function ProfilePage() {

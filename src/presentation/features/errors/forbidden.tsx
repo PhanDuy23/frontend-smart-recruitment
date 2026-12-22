@@ -1,3 +1,4 @@
+// Trang lỗi 403 — không có quyền truy cập.
 import { useNavigate, useRouter } from '@tanstack/react-router'
 
 export function ForbiddenError() {

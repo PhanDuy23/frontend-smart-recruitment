@@ -1,6 +1,7 @@
+// Tab chấm điểm AI và giải thích kết quả đánh giá trong chi tiết CV.
 import { useEffect, useState } from 'react'
 import { type CVDetail } from '@/domain/models/CV'
-import { useRepository } from '@/di/RepositoriesProvider'
+import { useRepository } from '@/presentation/provider/RepositoriesProvider'
 import { CvScoringPanel } from './CvScoringPanel'
 
 export interface CvScoringTabProps {

@@ -1,9 +1,10 @@
+// Trang quản lý danh sách JD dùng chung cho Hiring Manager và HR Manager.
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/presentation/provider/auth/auth-provider'
 import { hmJdApi, hmJdError } from '@/infrastructure/services/hmJdApi'
 import { hrManagerJdApi } from '@/infrastructure/services/hrManagerJdApi'
-import type { HmJd, HmJdStatus, JdSessionSummary } from '@/domain/models/HmJd'
+import type { JD, AnyJdStatus, JdSessionSummary } from '@/domain/models/JD'
 import { DataTablePagination, SortableTh } from '@/presentation/components/table'
 import { getRolePermissions } from '@/shared/permissions'
 import { normalizeNullableText } from '@/shared/helpers'
@@ -83,7 +84,7 @@ function formatCompactDateTime(iso?: string | null): {
   }
 }
 
-const HM_STATUS_OPTIONS: HmJdStatus[] = [
+const HM_STATUS_OPTIONS: AnyJdStatus[] = [
   'DRAFT',
   'PENDING_COMPLETION',
   'COMPLETED',
@@ -92,7 +93,7 @@ const HM_STATUS_OPTIONS: HmJdStatus[] = [
   'REJECTED',
 ]
 
-const HRM_STATUS_OPTIONS: HmJdStatus[] = [
+const HRM_STATUS_OPTIONS: AnyJdStatus[] = [
   'PENDING_COMPLETION',
   'COMPLETED',
   'APPROVED',
@@ -233,11 +234,11 @@ export default function JobDescriptionsPage() {
       const valA =
         sortField === 'work_location'
           ? (a.workplace?.work_location ?? a.work_location ?? '')
-          : ((a[sortField as keyof HmJd] ?? '') as string | number)
+          : ((a[sortField as keyof JD] ?? '') as string | number)
       const valB =
         sortField === 'work_location'
           ? (b.workplace?.work_location ?? b.work_location ?? '')
-          : ((b[sortField as keyof HmJd] ?? '') as string | number)
+          : ((b[sortField as keyof JD] ?? '') as string | number)
 
       if (sortField === 'updated_at' || sortField === 'created_at') {
         const timeA = valA ? new Date(valA as string).getTime() : 0

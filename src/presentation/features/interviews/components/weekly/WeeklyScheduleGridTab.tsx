@@ -1,3 +1,4 @@
+// Tab lưới lịch tuần chọn khung giờ và người phỏng vấn khi đặt lịch.
 import type { FC } from 'react'
 import { type CVDetail } from '@/domain/models/CV'
 import {
@@ -13,6 +14,11 @@ export interface WeeklyInterviewerSummary {
   slotCount: number
 }
 
+export interface BookedSlotInfo {
+  candidateName: string
+  sessionName: string
+}
+
 export interface WeeklyScheduleGridTabProps {
   cv: CVDetail
   weekDays: Date[]
@@ -26,7 +32,7 @@ export interface WeeklyScheduleGridTabProps {
   interviewersError: string | null
   loadingSchedules: boolean
   availSlotsSet: Set<string>
-  bookedSlotsMap: Map<string, string>
+  bookedSlotsMap: Map<string, BookedSlotInfo>
   currentCandidateScheduleIso: string | null
   currentCandidateScheduleHour: string | null
   hasAvailInVisibleWeek: boolean
@@ -222,15 +228,21 @@ export const WeeklyScheduleGridTab: FC<WeeklyScheduleGridTabProps> = ({
                             </div>
                           ) : bookedCandidate ? (
                             <div
-                              className="flex h-full w-full flex-col justify-center rounded-md border border-indigo-200 bg-indigo-100/70 px-1 text-[10px] font-medium text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
-                              title={`Đã có lịch: ${bookedCandidate}`}
+                              className="flex h-full w-full flex-col justify-center rounded-md border border-indigo-200 bg-indigo-100/70 px-1.5 text-[10px] font-medium text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
+                              title={
+                                bookedCandidate.sessionName
+                                  ? `${bookedCandidate.candidateName} — ${bookedCandidate.sessionName}`
+                                  : bookedCandidate.candidateName
+                              }
                             >
                               <span className="truncate font-semibold">
-                                Đã có lịch
+                                {bookedCandidate.candidateName}
                               </span>
-                              <span className="truncate text-[9px] opacity-80">
-                                {bookedCandidate}
-                              </span>
+                              {bookedCandidate.sessionName ? (
+                                <span className="truncate text-[9px] opacity-80">
+                                  {bookedCandidate.sessionName}
+                                </span>
+                              ) : null}
                             </div>
                           ) : isAvailable ? (
                             <div className="flex h-full w-full items-center justify-center rounded-md border border-dashed border-emerald-400 bg-emerald-100/40 text-[10px] font-semibold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">

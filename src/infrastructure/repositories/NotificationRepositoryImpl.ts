@@ -1,4 +1,3 @@
-import { type NotificationRepository } from '@/application/repositories/NotificationRepository'
 import {
   type ListNotificationsParams,
   type NotificationItem,
@@ -9,7 +8,7 @@ import { Endpoints } from '@/shared/endpoints'
 
 type Envelope<T> = { success: boolean; data: T }
 
-export const NotificationRepositoryImpl = (): NotificationRepository => {
+export const NotificationRepositoryImpl = () => {
   const client = HttpClient.getAxiosInstance()
 
   return {

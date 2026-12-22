@@ -1,12 +1,13 @@
+// Wrapper mỏng mở HmJdDialog để tạo mới yêu cầu tuyển dụng (JD).
 import { useState } from 'react'
 import { HmJdDialog } from './HmJdEditorModal'
-import type { HmJd, HmJdInput } from '@/domain/models/HmJd'
+import type { JD, JdInput } from '@/domain/models/JD'
 
 export interface CreateJdModalProps {
   isOpen: boolean
   onClose: () => void
-  onSubmit?: (input: HmJdInput) => void
-  onSuccess?: (newJd: HmJd) => void
+  onSubmit?: (input: JdInput) => void
+  onSuccess?: (newJd: JD) => void
 }
 
 export default function CreateJdModal(props: CreateJdModalProps) {
