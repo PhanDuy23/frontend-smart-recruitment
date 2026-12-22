@@ -505,7 +505,6 @@
 .ra-action,
 .allocation-heading,
 .allocation-actions,
-.allocation-context,
 .ra-meta,
 .ra-legend,
 .ra-weight,
@@ -673,7 +672,10 @@
   white-space: normal;
   border-bottom: 1px solid var(--ra-line);
 }
-.hr-overview .ra-result th:first-child { text-align: left; width: 66%; }
+.hr-overview .ra-result th:first-child {
+  text-align: left;
+  width: 66%;
+}
 .hr-overview .ra-result thead th {
   background: var(--ra-soft);
   color: var(--ra-secondary);
@@ -683,7 +685,10 @@
   color: inherit;
   font-weight: 500;
 }
-.ra-result p { color: var(--ra-secondary); margin: 0 0 12px; }
+.ra-result p {
+  color: var(--ra-secondary);
+  margin: 0 0 12px;
+}
 .ra-receipt svg,
 .ra-alert svg,
 .ra-mail svg,
@@ -841,12 +846,6 @@
   justify-content: space-between;
   flex-wrap: wrap;
 }
-.allocation-context {
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin: 6px 0 14px;
-  font-size: 12.5px;
-}
 .ra-kicker {
   font-size: 12.5px;
   color: var(--ra-secondary);
@@ -893,9 +892,52 @@
   padding-left: 16px;
   border-left: 1px solid var(--ra-line);
 }
-.ra-overview-head p {
+.ra-overview-title {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ra-score-help {
+  flex: none;
+}
+.ra-score-help summary {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--ra-line);
+  border-radius: 50%;
+  background: var(--ra-soft);
+  color: var(--ra-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.ra-score-help summary::-webkit-details-marker {
+  display: none;
+}
+.ra-score-help summary:focus-visible {
+  outline: 2px solid var(--ra-accent);
+  outline-offset: 2px;
+}
+.ra-score-help p {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 10;
+  width: 260px;
+  max-width: calc(100vw - 48px);
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--ra-line);
+  border-radius: 8px;
+  background: var(--ra-surface);
   color: var(--ra-secondary);
   font-size: 12.5px;
+  font-weight: 400;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
 }
 .ra-spread {
   font-size: 24px;
@@ -1424,9 +1466,6 @@
   .ra-overview-head {
     grid-template-columns: repeat(3, 1fr);
   }
-  .ra-overview-head p {
-    grid-column: 1/-1;
-  }
   .ra-summary {
     font-size: 13px;
     gap: 10px;
@@ -1540,4 +1579,124 @@
   .ra-review-stat div:last-child {
     grid-column: 1/-1;
   }
+}
+
+.hr-overview .riskrow.ra-sla-row {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+.ra-staff-card .riskicon {
+  background: var(--ra-mint);
+  color: var(--ra-teal);
+}
+.ra-staff-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--ra-line);
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+.ra-staff-scroll:focus-visible {
+  outline: 2px solid var(--ra-teal);
+  outline-offset: 2px;
+}
+.ra-staff-table {
+  width: 100%;
+  min-width: 710px;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ra-staff-table :is(th, td) {
+  padding: 9px 10px;
+  text-align: center;
+  vertical-align: middle;
+}
+.ra-staff-table thead th {
+  background: var(--ra-mint);
+  color: var(--ra-teal);
+  font-weight: 650;
+}
+.ra-staff-table tbody tr {
+  border-top: 1px solid var(--ra-line);
+}
+.ra-staff-table :is(th, td):first-child,
+.ra-staff-table :is(th, td):last-child {
+  text-align: left;
+}
+.ra-staff-table td:last-child {
+  white-space: nowrap;
+}
+.ra-staff-table .riskcta {
+  padding: 6px 10px;
+}
+.ra-staff-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 138px), 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.ra-staff-metrics > div {
+  padding: 8px 12px;
+  border: 1px solid var(--ra-line);
+  border-radius: 9px;
+}
+.ra-staff-metrics dt,
+.ra-source p {
+  color: var(--ra-secondary);
+  font-size: 13px;
+}
+.ra-staff-metrics dd {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 4px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.ra-source {
+  padding: 15px 20px;
+  margin: 10px 0 14px;
+}
+.ra-source .ra-kicker {
+  border: 0;
+  padding: 0;
+}
+.ra-pressure-list {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+}
+.ra-pressure-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  border-top: 1px solid var(--ra-line);
+  padding: 8px 0;
+}
+.ra-pressure-list .session-link {
+  color: var(--ra-teal);
+  font-weight: 650;
+}
+@media (max-width: 650px) {
+  .hr-overview .riskrow.ra-sla-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.overview-hr-filter,
+.overview-hr-filter label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.overview-hr-filter {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.overview-hr-filter select {
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--ra-line);
+  border-radius: 8px;
+  background: var(--ra-surface);
+  color: var(--ra-secondary);
 }
