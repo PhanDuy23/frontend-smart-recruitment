@@ -113,6 +113,7 @@ function getCountdownBadge(days: number | null) {
 export default function HrManagerDashboard() {
   const { recruitmentSessionRepository } = useRepository()
   const [period, setPeriod] = useState<TimePeriod>('month')
+  const [assignedHr, setAssignedHr] = useState('all')
   const [activeTableTab, setActiveTableTab] = useState<
     'all' | 'expiring' | 'pending_jds' | 'missed' | 'completed'
   >('all')
@@ -242,6 +243,29 @@ export default function HrManagerDashboard() {
     missed: missedSessions,
     completed: completedSessions,
   }
+  const hrOptions = new Map<string, string>()
+  for (const session of filteredSessions) {
+    if (session.assigned_hr_id) {
+      hrOptions.set(
+        session.assigned_hr_id,
+        session.assigned_hr_name || 'Chưa rõ tên HR',
+      )
+    }
+  }
+  const hrFilter =
+    assignedHr === 'unassigned' || hrOptions.has(assignedHr)
+      ? assignedHr
+      : 'all'
+  const tableSessions =
+    activeTableTab === 'pending_jds'
+      ? []
+      : lists[activeTableTab].filter(
+          (session) =>
+            hrFilter === 'all' ||
+            (hrFilter === 'unassigned'
+              ? !session.assigned_hr_id
+              : session.assigned_hr_id === hrFilter),
+        )
   const group = groups.find((g) => g.id === activeTableTab)
   return (
     <ResourceAllocation
@@ -381,6 +405,28 @@ export default function HrManagerDashboard() {
                 </button>
               ))}
             </div>
+            {activeTableTab !== 'pending_jds' && (
+              <div className="overview-hr-filter">
+                <label>
+                  HR phụ trách
+                  <select
+                    value={hrFilter}
+                    onChange={(event) => setAssignedHr(event.target.value)}
+                  >
+                    <option value="all">Tất cả HR</option>
+                    {[...hrOptions.entries()]
+                      .sort(([, a], [, b]) => a.localeCompare(b, 'vi'))
+                      .map(([id, name]) => (
+                        <option key={id} value={id}>
+                          {name}
+                        </option>
+                      ))}
+                    <option value="unassigned">Chưa phân công</option>
+                  </select>
+                </label>
+                <span className="muted">{tableSessions.length} phiên</span>
+              </div>
+            )}
             <div className="tablewrap">
               {activeTableTab === 'pending_jds' ? (
                 <PendingJdsTable
@@ -389,7 +435,7 @@ export default function HrManagerDashboard() {
                 />
               ) : (
                 <SessionsTable
-                  sessions={lists[activeTableTab]}
+                  sessions={tableSessions}
                   now={now}
                   emptyMessage="Không có phiên phù hợp."
                 />
@@ -432,7 +478,10 @@ function SessionsTable({
   }
 
   return (
-    <table className="w-full text-left text-xs border-collapse">
+    <table
+      aria-label="Danh sách phiên tuyển dụng"
+      className="w-full text-left text-xs border-collapse"
+    >
       <thead>
         <tr className="border-b border-slate-200/80 bg-slate-50/70 text-xs font-bold uppercase tracking-wider text-slate-900">
           <th className="px-5 py-3.5">Vị trí tuyển dụng</th>

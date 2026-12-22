@@ -14,6 +14,8 @@ import {
   deadlineLabel,
   number,
   queueCount,
+  criteria,
+  rawCriteria,
   type Proposal,
   type Snapshot,
   statusOf,
@@ -171,6 +173,44 @@ function ProposalCard({
   )
 }
 
+function globalRecommendations(data: Snapshot) {
+  return data.allocation?.status === 'review_transfer'
+    ? data.allocation.recommendations.filter((row) => row.rank <= 3)
+    : []
+}
+
+function StaffMetrics({ staff }: { staff: Snapshot['staff'][number] }) {
+  const values = rawCriteria(staff)
+  return (
+    <dl className="ra-staff-metrics">
+      <div>
+        <dt>Điểm workload tương đối</dt>
+        <dd>{number(staff.score)}</dd>
+      </div>
+      {criteria.map(({ key, label }) => (
+        <div key={key}>
+          <dt>{label}</dt>
+          <dd>
+            {number(
+              key === 'waiting_cvs' && (staff.unknown || staff.unmatched)
+                ? null
+                : values[key],
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function reviewReason(count: number, options: number) {
+  if (count)
+    return `Có ${count} phiên gần hạn hoặc quá hạn SLA chưa đủ chỉ tiêu.`
+  if (options)
+    return 'Có đề xuất bàn giao giúp giảm chênh lệch workload toàn nhóm.'
+  return 'Chưa ghi nhận phiên chịu áp lực SLA.'
+}
+
 export default function ResourceAllocation({
   overview,
 }: {
@@ -181,12 +221,12 @@ export default function ResourceAllocation({
     sessionId: string
     hrId: string
   }>()
-  const [trigger, setTrigger] = useState<Session>()
+  const [sourceId, setSourceId] = useState<string>()
   const dialog = useRef<HTMLDialogElement>(null)
   const reloadButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [trigger?.id])
+  }, [sourceId])
   const [reviewed, setReviewed] = useState<string>()
   const [receipt, setReceipt] = useState<Receipt>()
   const [conflict, setConflict] = useState(false)
@@ -242,7 +282,7 @@ export default function ResourceAllocation({
       }),
     onSuccess: (_, submitted) => {
       dialog.current?.close()
-      setTrigger(undefined)
+      setSourceId(undefined)
       const notice = { message: submitted.receipt }
       setReceipt(notice)
       setSelection(undefined)
@@ -279,15 +319,35 @@ export default function ResourceAllocation({
 
   const data = snapshot.data
   const analysis = data?.allocation
-  const recommendations = [...(analysis?.recommendations ?? [])]
-    .sort((a, b) => a.rank - b.rank)
-    .slice(0, 3)
+  const recommendations = data ? globalRecommendations(data) : []
   const risks = data?.alerts.filter((row) => !!row.deadline) ?? []
-  const activeRisk = risks.find(
-    (r) => r.id === trigger?.id && r.assigned_hr_id === trigger?.assigned_hr_id,
+  const source = data?.staff.find((hr) => hr.id === sourceId)
+  const pressureSessions = risks.filter(
+    (row) => row.assigned_hr_id === sourceId,
   )
-  const proposals =
-    analysis?.status === 'review_transfer' ? recommendations : []
+  const proposals = recommendations.filter(
+    (row) => row.source_hr_id === sourceId,
+  )
+  const reviewStaff =
+    data?.staff.filter(
+      (hr) =>
+        risks.some((row) => row.assigned_hr_id === hr.id) ||
+        recommendations.some((row) => row.source_hr_id === hr.id),
+    ) ?? []
+  const reviewRows = reviewStaff
+    .map((hr) => ({
+      hr,
+      options: recommendations.filter((row) => row.source_hr_id === hr.id),
+    }))
+    .sort((a, b) => {
+      const priority =
+        Number(Boolean(b.options.length)) - Number(Boolean(a.options.length))
+      if (priority) return priority
+      if (a.hr.score === b.hr.score) return 0
+      if (a.hr.score === null) return 1
+      if (b.hr.score === null) return -1
+      return b.hr.score - a.hr.score
+    })
   const selected = proposals.find(
     (row) =>
       row.session_id === selection?.sessionId && row.id === selection?.hrId,
@@ -304,10 +364,6 @@ export default function ResourceAllocation({
     ) &&
     data.staff.some((hr) => hr.id === selected.source_hr_id) &&
     data.staff.some((hr) => hr.id === selected.id)
-  const outsideTop =
-    activeRisk &&
-    proposals.length > 0 &&
-    !proposals.some((row) => row.source_hr_id === activeRisk.assigned_hr_id)
   useEffect(() => {
     if (mismatch || !valid) setReviewed(undefined)
   }, [mismatch, valid])
@@ -342,25 +398,23 @@ export default function ResourceAllocation({
   async function reloadPlan() {
     setReviewed(undefined)
     const [result, portfolio] = await Promise.all([
-      plan.refetch(),
+      selection ? plan.refetch() : undefined,
       snapshot.refetch(),
     ])
     if (portfolio.isSuccess) {
-      const rows = portfolio.data.allocation.recommendations
+      const rows = globalRecommendations(portfolio.data).filter(
+        (row) => row.source_hr_id === sourceId,
+      )
       if (
         !rows.some(
-          (r) =>
-            r.id === selection?.hrId && r.session_id === selection?.sessionId,
+          (row) =>
+            row.id === selection?.hrId &&
+            row.session_id === selection?.sessionId,
         )
       ) {
         dialog.current?.close()
-        if (rows.length) select(rows[0].session_id, rows[0].id)
-        else {
-          setTrigger(undefined)
-          select('', '')
-        }
-      }
-      if (result.isSuccess) {
+        select(rows[0]?.session_id ?? '', rows[0]?.id ?? '')
+      } else if (result?.isSuccess) {
         setConflict(false)
         mutation.reset()
       }
@@ -381,11 +435,9 @@ export default function ResourceAllocation({
           ? 'Cần ít nhất hai HR hợp lệ để điều phối.'
           : incomplete
             ? 'Chưa đủ dữ liệu để xếp hạng phương án.'
-            : !risks.length
-              ? 'Không có phiên gặp rủi ro theo SLA.'
-              : !proposals.length
-                ? 'Chưa có phương án chuyển giao hợp lệ giúp giảm chênh lệch toàn nhóm.'
-                : ''
+            : !recommendations.length
+              ? 'Giữ nguyên phân công. Chưa có phương án điều phối được đề xuất.'
+              : ''
   const errorBox = snapshot.isError && (
     <p role="alert">
       {extractApiErrorMessage(
@@ -395,84 +447,71 @@ export default function ResourceAllocation({
       <button onClick={reload}>Thử lại</button>
     </p>
   )
-  if (!trigger || !data)
+  if (!sourceId || !data)
     return overview(
-      <section
-        className={
-          'card riskcard ' +
-          (snapshot.isError || !data || incomplete || !data.sessions.length
-            ? 'neutral'
-            : !risks.length
-              ? 'clean'
-              : '')
-        }
-        aria-live="polite"
-      >
-        <div className="riskhead">
-          <span className="riskicon">
-            <KpiGlyph
-              kind={
-                risks.length
-                  ? 'clock'
-                  : data && !incomplete && !snapshot.isError
-                    ? 'check'
-                    : 'briefcase'
-              }
-            />
-          </span>
-          <div>
-            <h2>Phiên tuyển dụng cần chú ý</h2>
-            <p className="muted">
-              Toàn bộ phiên đang mở
-              {data && !snapshot.isError && (
-                <>
-                  {' '}
-                  · Cập nhật{' '}
-                  {new Date(data.as_of).toLocaleString('vi-VN', {
-                    timeZone: 'Asia/Ho_Chi_Minh',
-                  })}
-                </>
+      <>
+        <section
+          className={
+            'card riskcard ' +
+            (snapshot.isError || !data || incomplete || !data.sessions.length
+              ? 'neutral'
+              : !risks.length
+                ? 'clean'
+                : '')
+          }
+          aria-live="polite"
+        >
+          <div className="riskhead">
+            <span className="riskicon">
+              <KpiGlyph
+                kind={
+                  risks.length
+                    ? 'clock'
+                    : data && !incomplete && !snapshot.isError
+                      ? 'check'
+                      : 'briefcase'
+                }
+              />
+            </span>
+            <div>
+              <h2>Phiên tuyển dụng cần chú ý</h2>
+              <p className="muted">
+                Toàn bộ phiên đang mở
+                {data && !snapshot.isError && (
+                  <>
+                    {' '}
+                    · Cập nhật{' '}
+                    {new Date(data.as_of).toLocaleString('vi-VN', {
+                      timeZone: 'Asia/Ho_Chi_Minh',
+                    })}
+                  </>
+                )}
+              </p>
+            </div>
+            <span className="count">
+              {data && !snapshot.isError ? risks.length + ' phiên' : '—'}
+            </span>
+          </div>
+          {receipt && (
+            <div className="ra-receipt" role="status">
+              <KpiGlyph kind="check" />
+              {receipt.message}
+            </div>
+          )}
+          {receipt?.result && <HandoffResult result={receipt.result} />}
+          {errorBox || (
+            <>
+              {data && !risks.length && (
+                <p role="status">
+                  Không có phiên gần hạn hoặc quá hạn SLA chưa đủ chỉ tiêu.
+                </p>
               )}
-            </p>
-          </div>
-          <span className="count">
-            {data && !snapshot.isError ? risks.length + ' phiên' : '—'}
-          </span>
-        </div>
-        {receipt && (
-          <div className="ra-receipt" role="status">
-            <KpiGlyph kind="check" />
-            {receipt.message}
-          </div>
-        )}
-        {receipt?.result && <HandoffResult result={receipt.result} />}
-        {errorBox || (
-          <>
-            {message && <p role="status">{message}</p>}
-            {incomplete &&
-              data?.staff
-                .filter((hr) => hr.unknown || hr.unmatched)
-                .map((hr) => (
-                  <p key={hr.id}>
-                    {hr.fullname} · {hr.unknown} hồ sơ chưa rõ bước ·{' '}
-                    {hr.unmatched} bản nhập chưa ghép được.
-                  </p>
-                ))}
-            {risks.map((r) => {
-              const rec =
-                analysis?.status === 'review_transfer'
-                  ? recommendations.find(
-                      (row) => row.source_hr_id === r.assigned_hr_id,
-                    )
-                  : undefined
-              return (
-                <div className="riskrow" key={r.id}>
+              {!data && <p role="status">Đang tải dữ liệu tuyển dụng…</p>}
+              {risks.map((r) => (
+                <div className="riskrow ra-sla-row" key={r.id}>
                   <div>
                     <b>{r.title}</b>
-                    <p className="muted">
-                      {r.hr_name ?? 'Chưa gán HR'}
-                      {r.needs_hr && ' · Chưa có HR hợp lệ'}
-                    </p>
+                    <p className="muted">{r.hr_name ?? 'Chưa gán HR'}</p>
                   </div>
                   <div className="ra-progress">
                     <div className="row">
@@ -492,43 +531,118 @@ export default function ResourceAllocation({
                     </div>
                   </div>
                   <Deadline item={r} asOf={data?.as_of ?? ''} />
-                  <span className={'ra-tag ' + (rec ? 'available' : '')}>
-                    {incomplete
-                      ? 'Chưa đánh giá được'
-                      : rec
-                        ? 'Có đề xuất'
-                        : proposals.length
-                          ? 'Ngoài Top 3'
-                          : data && data.staff.length < 2
-                            ? 'Chưa đủ HR'
-                            : 'Giữ nguyên phân công'}
-                  </span>
-                  {proposals.length ? (
-                    <button
-                      className={rec ? 'riskcta primary' : 'riskcta'}
-                      onClick={() => {
-                        const target = rec ?? proposals[0]
-                        select(target.session_id, target.id)
-                        setTrigger(r)
-                      }}
-                    >
-                      {rec ? 'Xem đề xuất →' : 'Xem Top 3 toàn nhóm →'}
-                    </button>
-                  ) : (
-                    <Link
-                      className="session-link"
-                      to="/recruitment-sessions/$sessionId"
-                      params={{ sessionId: r.id }}
-                    >
-                      Xem chi tiết
-                    </Link>
-                  )}
+                  <Link
+                    className="session-link"
+                    to="/recruitment-sessions/$sessionId"
+                    params={{ sessionId: r.id }}
+                  >
+                    Xem phiên tuyển dụng
+                  </Link>
                 </div>
-              )
-            })}
-          </>
-        )}
-      </section>,
+              ))}
+            </>
+          )}
+        </section>
+        <section
+          className="card riskcard ra-staff-card"
+          aria-labelledby="ra-staff-title"
+        >
+          <div className="riskhead">
+            <span className="riskicon">
+              <KpiGlyph kind="briefcase" />
+            </span>
+            <div>
+              <h2 id="ra-staff-title">Nhân viên tuyển dụng cần xem xét</h2>
+              <p className="muted">
+                HR có phiên chịu áp lực SLA hoặc có phương án bàn giao trong Top
+                3 toàn nhóm.
+              </p>
+            </div>
+            <span className="count">
+              {data && !snapshot.isError ? reviewStaff.length + ' HR' : '—'}
+            </span>
+          </div>
+          {!snapshot.isError && (
+            <>
+              {data && message && <p role="status">{message}</p>}
+              {incomplete &&
+                data?.staff
+                  .filter((hr) => hr.unknown || hr.unmatched)
+                  .map((hr) => (
+                    <p key={hr.id}>
+                      {hr.fullname} · {hr.unknown} hồ sơ chưa rõ bước ·{' '}
+                      {hr.unmatched} bản nhập chưa ghép được.
+                    </p>
+                  ))}
+              {reviewRows.length > 0 && (
+                <div
+                  className="ra-staff-scroll"
+                  role="region"
+                  aria-label="Bảng nhân viên tuyển dụng cần xem xét"
+                  tabIndex={0}
+                >
+                  <table className="ra-staff-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Tên HR</th>
+                        <th scope="col">Workload tương đối</th>
+                        <th scope="col">Số phiên</th>
+                        <th scope="col">CV chờ</th>
+                        <th scope="col">Phiên áp lực SLA</th>
+                        <th scope="col">Nhân sự còn thiếu</th>
+                        <th scope="col">Đề xuất</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {reviewRows.map(({ hr, options }) => {
+                        const metrics = rawCriteria(hr)
+                        const first = options[0]
+                        return (
+                          <tr key={hr.id}>
+                            <th scope="row">{hr.fullname}</th>
+                            <td>{number(hr.score)}</td>
+                            <td>{number(metrics.sessions)}</td>
+                            <td>
+                              {number(
+                                hr.unknown || hr.unmatched
+                                  ? null
+                                  : metrics.waiting_cvs,
+                              )}
+                            </td>
+                            <td>{number(metrics.sla_pressure)}</td>
+                            <td>{number(metrics.missing)}</td>
+                            <td>
+                              {first ? (
+                                <button
+                                  className="riskcta primary"
+                                  onClick={() => {
+                                    setSourceId(hr.id)
+                                    select(first.session_id, first.id)
+                                  }}
+                                >
+                                  Xem đề xuất ({options.length})
+                                  <span className="sr-only">
+                                    {' '}
+                                    của {hr.fullname}
+                                  </span>
+                                </button>
+                              ) : (
+                                <span className="muted">
+                                  Chưa có đề xuất ưu tiên
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      </>,
     )
   const sourceOk =
     valid &&
@@ -559,14 +673,13 @@ export default function ResourceAllocation({
         </div>
       </div>
     ) : null
-  const risk = activeRisk ?? trigger
   return (
     <main className="ws-page hr-allocation">
       <button
         className="back"
         disabled={mutation.isPending}
         onClick={() => {
-          setTrigger(undefined)
+          setSourceId(undefined)
           select('', '')
         }}
       >
@@ -585,37 +698,56 @@ export default function ResourceAllocation({
         </button>
       </header>
       {errorBox}
-      <div className="allocation-context">
-        <span className="ra-kicker">Phiên cảnh báo</span>
-        <strong>{risk.title}</strong>
-        <span>{risk.hr_name ?? 'Chưa gán HR'}</span>
-        <span>
-          Đã tuyển {risk.accepted}/{risk.headcount}
-        </span>
-        {activeRisk ? (
-          <Deadline item={activeRisk} asOf={data.as_of} />
-        ) : (
-          <span>Cảnh báo đã thay đổi</span>
+      <section className="ra-panel ra-source" aria-labelledby="ra-source-title">
+        <span className="ra-kicker">HR đang xem xét điều phối</span>
+        <h2 id="ra-source-title">
+          {source?.fullname ?? 'HR không còn trong danh mục'}
+        </h2>
+        {source && (
+          <>
+            <p>{reviewReason(pressureSessions.length, proposals.length)}</p>
+            <StaffMetrics staff={source} />
+          </>
         )}
-      </div>
-      {outsideTop && (
-        <p role="status">
-          {activeRisk.needs_hr
-            ? 'Phiên cảnh báo chưa có HR hợp lệ.'
-            : 'Chưa có phương án dành cho HR này trong 3 đề xuất ưu tiên toàn nhóm.'}{' '}
-          Bạn đang xem các lựa chọn của cả nhóm.
-        </p>
-      )}
+        <h3>Phiên đang chịu áp lực SLA</h3>
+        {pressureSessions.length ? (
+          <ul className="ra-pressure-list">
+            {pressureSessions.map((session) => (
+              <li key={session.id}>
+                <Link
+                  className="session-link"
+                  to="/recruitment-sessions/$sessionId"
+                  params={{ sessionId: session.id }}
+                >
+                  {session.title}
+                </Link>
+                <Deadline item={session} asOf={data.as_of} />
+                <span>Còn thiếu {session.missing} người</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>Chưa ghi nhận phiên gần hạn hoặc quá hạn SLA của HR này.</p>
+        )}
+      </section>
       <WorkloadOverview snapshot={data} selected={selected} />
       <section className="ra-options">
         <div className="ra-line">
-          <h2>Top 3 phương án toàn nhóm</h2>
+          <h2>Phương án bàn giao của {source?.fullname ?? 'HR này'}</h2>
           <span className="ra-caption">
-            {proposals.length}/{number(analysis?.eligible_count)} phương án hợp
-            lệ · Chọn để so sánh
+            {proposals.length} phương án trong Top 3 toàn nhóm
           </span>
         </div>
-        {!proposals.length && <p>{message}</p>}
+        {proposals.length > 0 ? (
+          <p className="ra-caption">
+            Thứ hạng giữ nguyên theo toàn nhóm. Phiên được đề xuất bàn giao có
+            thể khác phiên đang chịu áp lực SLA.
+          </p>
+        ) : (
+          <p role="status">
+            Chưa có phương án điều phối ưu tiên cho nhân viên này
+          </p>
+        )}
         <div className="ra-cards">
           {proposals.map((r) => (
             <ProposalCard
@@ -630,70 +762,71 @@ export default function ResourceAllocation({
           ))}
         </div>
       </section>
-      <section className="ra-panel ra-analysis">
-        {staleNotice}
-        {!staleNotice &&
-          !plan.isFetching &&
-          !plan.isError &&
-          (!valid || !option) && (
-            <p>Chọn một phương án trong danh sách hiện tại.</p>
+      {(proposals.length > 0 || !!selection) && (
+        <section className="ra-panel ra-analysis">
+          {staleNotice}
+          {!staleNotice &&
+            !plan.isFetching &&
+            !plan.isError &&
+            (!valid || !option) && (
+              <p>Chọn một phương án trong danh sách hiện tại.</p>
+            )}
+          {(plan.isFetching || snapshot.isFetching) && (
+            <p role="status">Đang tải phương án…</p>
           )}
-        {(plan.isFetching || snapshot.isFetching) && (
-          <p role="status">Đang tải phương án…</p>
-        )}
-        {plan.isError && !staleNotice ? (
-          <p role="alert">
-            {extractApiErrorMessage(plan.error, 'Không tải được phương án.')}{' '}
-            <button
-              disabled={plan.isFetching || snapshot.isFetching}
-              onClick={() => void reloadPlan()}
-            >
-              Tải lại phương án
-            </button>
-          </p>
-        ) : (
-          detail &&
-          selected &&
-          valid &&
-          !plan.isFetching &&
-          !snapshot.isFetching &&
-          option && (
-            <>
-              {sourceOk && option.confirmable && (
-                <TransferComparison
-                  key={selected.session_id + selected.id}
-                  snapshot={data}
-                  selected={selected}
-                  risk={activeRisk}
-                />
-              )}
-              {blockers}
-              {!sourceOk && <p>Phương án hiện không còn được đề xuất.</p>}
-              <div className="ra-action">
-                <span>
-                  <b>{detail.session.title}</b> · {detail.session.hr_name} →{' '}
-                  {option.name}
-                </span>
-                <button
-                  className="primary"
-                  disabled={
-                    !sourceOk ||
-                    !option.confirmable ||
-                    snapshot.isError ||
-                    plan.isFetching
-                  }
-                  onClick={() => {
-                    setReviewed(undefined)
-                    dialog.current?.showModal()
-                  }}
-                >
-                  Xem &amp; xác nhận bàn giao →
-                </button>
-              </div>
-            </>
-          )
-        )}
-      </section>
+          {plan.isError && !staleNotice ? (
+            <p role="alert">
+              {extractApiErrorMessage(plan.error, 'Không tải được phương án.')}{' '}
+              <button
+                disabled={plan.isFetching || snapshot.isFetching}
+                onClick={() => void reloadPlan()}
+              >
+                Tải lại phương án
+              </button>
+            </p>
+          ) : (
+            detail &&
+            selected &&
+            valid &&
+            !plan.isFetching &&
+            !snapshot.isFetching &&
+            option && (
+              <>
+                {sourceOk && option.confirmable && (
+                  <TransferComparison
+                    key={selected.session_id + selected.id}
+                    snapshot={data}
+                    selected={selected}
+                  />
+                )}
+                {blockers}
+                {!sourceOk && <p>Phương án hiện không còn được đề xuất.</p>}
+                <div className="ra-action">
+                  <span>
+                    <b>{detail.session.title}</b> · {detail.session.hr_name} →{' '}
+                    {option.name}
+                  </span>
+                  <button
+                    className="primary"
+                    disabled={
+                      !sourceOk ||
+                      !option.confirmable ||
+                      snapshot.isError ||
+                      plan.isFetching
+                    }
+                    onClick={() => {
+                      setReviewed(undefined)
+                      dialog.current?.showModal()
+                    }}
+                  >
+                    Xem &amp; xác nhận bàn giao →
+                  </button>
+                </div>
+              </>
+            )
+          )}
+        </section>
+      )}
       <dialog
         ref={dialog}
         aria-labelledby="ra-confirm-title"

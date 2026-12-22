@@ -64,11 +64,9 @@ export function QueueDetails({
 export function TransferComparison({
   snapshot,
   selected,
-  risk,
 }: {
   snapshot: Snapshot
   selected: Proposal
-  risk?: Session
 }) {
   // Use a single GET /operations for all bars, criteria and explanation.
   // The separate preview supplies only the review and confirmation token.
@@ -158,21 +156,6 @@ export function TransferComparison({
       </section>
       <section className="ra-explanation">
         <h2>Vì sao chọn phương án này?</h2>
-        {risk && session.id !== risk.id && (
-          <p className="ra-reason">
-            {risk.assigned_hr_id === selected.source_hr_id ? (
-              <>
-                Chuyển phiên này giúp giảm khối lượng cho {owner}, người vẫn phụ
-                trách phiên cảnh báo {risk.title}.
-              </>
-            ) : (
-              <>
-                Phương án của {owner} thuộc Top 3 toàn nhóm và không chuyển
-                phiên cảnh báo {risk.title}.
-              </>
-            )}
-          </p>
-        )}
         <div className="ra-reasons">
           <div>
             <h3>Khối lượng bên giao</h3>
@@ -287,7 +270,7 @@ export function TransferComparison({
                     </tr>
                   ))}
                   <tr>
-                    <th scope="row">Điểm workload</th>
+                    <th scope="row">Điểm workload tương đối</th>
                     <td>
                       {number(source.score)} →{' '}
                       {number(selected.source_after_score)}

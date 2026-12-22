@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import HrManagerDashboard from '@/presentation/features/dashboard/components/HrManagerDashboard'
@@ -19,13 +20,17 @@ vi.mock(
   () => ({ GmailSyncBar: () => null }),
 )
 
-const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
+const { get, post, listSessions } = vi.hoisted(() => ({
+  get: vi.fn(),
+  post: vi.fn(),
+  listSessions: vi.fn(),
+}))
 vi.mock('@/infrastructure/http/HttpClient', () => ({
   default: { getAxiosInstance: () => ({ get, post }) },
 }))
 vi.mock('@/di/RepositoriesProvider', () => ({
   useRepository: () => ({
-    recruitmentSessionRepository: { list: async () => ({ items: [] }) },
+    recruitmentSessionRepository: { list: listSessions },
   }),
 }))
 vi.mock('@/infrastructure/services/hrManagerJdApi', () => ({
@@ -38,12 +43,23 @@ HTMLDialogElement.prototype.close = function () {
   this.removeAttribute('open')
 }
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children }: { children: React.ReactNode }) => (
-    <a href="/recruitment-sessions">{children}</a>
+  Link: ({
+    children,
+    to,
+    params,
+  }: {
+    children: React.ReactNode
+    to: string
+    params?: { sessionId: string }
+  }) => (
+    <a href={params ? to.replace('$sessionId', params.sessionId) : to}>
+      {children}
+    </a>
   ),
 }))
 
 beforeEach(() => {
+  listSessions.mockReset().mockResolvedValue({ items: [] })
   vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
 })
 const route = 'api/v1/process-intelligence/operations'
@@ -172,10 +188,7 @@ const preview: HandoffPlan = {
   choices: [choice],
 }
 
-function serve(
-  data: Snapshot = portfolio,
-  detail: HandoffPlan = preview,
-) {
+function serve(data: Snapshot = portfolio, detail: HandoffPlan = preview) {
   get.mockImplementation((path: string) => {
     if (path === route) return Promise.resolve({ data: { data } })
     if (path === `${route}/${sessionId}/handoff`) {
@@ -340,7 +353,9 @@ it('drops a withdrawn option after a conflict without retrying confirmation', as
     },
   })
   fireEvent.click(reload)
-  await screen.findByText(/Chưa có phương án chuyển giao hợp lệ/)
+  await screen.findByText(
+    'Chưa có phương án điều phối ưu tiên cho nhân viên này',
+  )
   expect(screen.queryByRole('button', { name: 'Xác nhận bàn giao' })).toBeNull()
   expect(post).toHaveBeenCalledTimes(1)
 })
@@ -420,18 +435,19 @@ it('shows a new blocker inside the dialog when the preview refreshes', async () 
 it.each([
   ['insufficient_data', 'Chưa đủ dữ liệu để xếp hạng phương án'],
   ['keep_assignment', 'Giữ nguyên phân công'],
-] as const)(
-  'displays %s without a transfer action',
-  async (status, message) => {
-    serve({
-      ...portfolio,
-      allocation: { ...portfolio.allocation!, status, recommendations: [] },
-    })
-    mount()
-    expect(await screen.findByText(new RegExp(message))).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /Xem đề xuất/ })).toBeNull()
-  },
-)
+] as const)('displays %s without a ranked option', async (status, message) => {
+  serve({
+    ...portfolio,
+    allocation: { ...portfolio.allocation!, status, recommendations: [] },
+  })
+  mount()
+  expect(await screen.findByText(new RegExp(message))).toBeTruthy()
+  expect(screen.getByText('Chưa có đề xuất ưu tiên')).toBeTruthy()
+  expect(
+    screen.queryByRole('button', { name: /Xem đề xuất .* của Mai Anh/ }),
+  ).toBeNull()
+  expect(screen.queryByRole('button', { name: /Hạng/ })).toBeNull()
+})
 it('supports retrying an unavailable snapshot', async () => {
   serve()
   get.mockRejectedValue(new Error('Mất kết nối'))
@@ -457,7 +473,7 @@ it.each([1, 2, 3, 5])(
     }))
     serve({
       ...portfolio,
-      allocation: { ...allocation, recommendations: recommendations.reverse() },
+      allocation: { ...allocation, recommendations },
     })
     mount()
     fireEvent.click(await screen.findByRole('button', { name: /Xem đề xuất/ }))
@@ -471,7 +487,7 @@ it.each([1, 2, 3, 5])(
   },
 )
 
-it('keeps all global ranks and selects the matching source even when it ranks second', async () => {
+it('filters Global Top 3 by source ID and preserves nonconsecutive ranks', async () => {
   const first = portfolio.allocation.recommendations[0]
   const other = {
     ...session,
@@ -489,59 +505,114 @@ it('keeps all global ranks and selects the matching source even when it ranks se
     ],
     allocation: {
       ...portfolio.allocation,
-      eligible_count: 2,
+      eligible_count: 4,
       recommendations: [
-        { ...first, session_id: 'other', source_hr_id: 'other-source' },
-        { ...first, rank: 2 },
+        first,
+        {
+          ...first,
+          rank: 2,
+          session_id: other.id,
+          source_hr_id: other.assigned_hr_id,
+        },
+        { ...first, rank: 3, id: 'another-receiver' },
+        {
+          ...first,
+          rank: 4,
+          session_id: other.id,
+          source_hr_id: other.assigned_hr_id,
+        },
       ],
     },
   })
   mount()
-  fireEvent.click(await screen.findByRole('button', { name: /Xem đề xuất/ }))
-  expect(
-    (await screen.findByRole('button', { name: /Hạng 2/ })).getAttribute(
-      'aria-pressed',
-    ),
-  ).toBe('true')
-  expect(screen.getByRole('button', { name: /Hạng 1/ })).toBeTruthy()
-  expect(
-    await screen.findByText(/người vẫn phụ trách phiên cảnh báo/),
-  ).toBeTruthy()
-  expect(screen.getByText('Tăng')).toBeTruthy()
-  get.mockResolvedValueOnce({ data: { data: { ...preview, session: other } } })
-  fireEvent.click(screen.getByRole('button', { name: /Hạng 1/ }))
-  expect(await screen.findByText(/Phương án của An/)).toBeTruthy()
-  expect(get).toHaveBeenLastCalledWith(
-    route + '/other/handoff',
-    expect.anything(),
+  fireEvent.click(
+    await screen.findByRole('button', { name: /Xem đề xuất .* của Mai Anh/ }),
   )
-  fireEvent.click(await screen.findByRole('button', { name: /Xem & xác nhận/ }))
-  const dialog = screen.getByRole('dialog')
-  expect(dialog.textContent).toContain('QA')
-  expect(dialog.textContent).toContain('An → Thu Hà')
-  expect(post).not.toHaveBeenCalled()
+  expect(
+    screen.getByRole('button', { name: /Hạng 1/ }).getAttribute('aria-pressed'),
+  ).toBe('true')
+  expect(screen.getByRole('button', { name: /Hạng 3/ })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /Hạng 2|Hạng 4/ })).toBeNull()
+  expect(screen.getByText('Phiên đang chịu áp lực SLA')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Phiên rủi ro' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /Trở về Tổng quan/ }))
+  fireEvent.click(
+    await screen.findByRole('button', { name: /Xem đề xuất .* của An/ }),
+  )
+  expect(
+    screen.getByRole('button', { name: /Hạng 2/ }).getAttribute('aria-pressed'),
+  ).toBe('true')
+  expect(
+    screen.queryByRole('button', { name: /Hạng 1|Hạng 3|Hạng 4/ }),
+  ).toBeNull()
 })
-it('allows access from a different source outside the global list', async () => {
+
+it('shows no options from other sources for an HR with only an SLA alert', async () => {
   serve({
     ...portfolio,
+    staff: [
+      ...portfolio.staff,
+      { ...work, id: 'other-source', fullname: 'An' },
+    ],
     alerts: [
-      { ...portfolio.alerts[0], assigned_hr_id: 'other', hr_name: 'An' },
+      { ...portfolio.alerts[0], assigned_hr_id: 'other-source', hr_name: 'An' },
     ],
   })
   mount()
-  fireEvent.click(
-    await screen.findByRole('button', { name: /Xem Top 3 toàn nhóm/ }),
-  )
+  const sla = (
+    await screen.findByRole('heading', { name: 'Phiên tuyển dụng cần chú ý' })
+  ).closest('section')!
+  expect(sla.textContent).not.toMatch(/Ngoài Top 3|Xem đề xuất/)
   expect(
-    await screen.findByText(/Chưa có phương án dành cho HR này/),
+    screen.getByRole('heading', { name: 'Nhân viên tuyển dụng cần xem xét' }),
+  ).toBeTruthy()
+  expect(await screen.findByText('Chưa có đề xuất ưu tiên')).toBeTruthy()
+  expect(
+    screen.queryByRole('button', { name: /Xem đề xuất .* của An/ }),
+  ).toBeNull()
+  expect(
+    screen.getByRole('button', { name: /Xem đề xuất .* của Mai Anh/ }),
   ).toBeTruthy()
   expect(
-    (
-      await screen.findByRole('button', { name: /Xem & xác nhận/ })
-    ).hasAttribute('disabled'),
-  ).toBe(false)
-  expect(screen.getByText(/không chuyển phiên cảnh báo/)).toBeTruthy()
+    screen.queryByRole('button', { name: /Hạng|Xem & xác nhận/ }),
+  ).toBeNull()
+  expect(get.mock.calls.every(([path]) => path === route)).toBe(true)
 })
+it('lists staff with proposals first, then sorts each group by workload score', async () => {
+  const offer = portfolio.allocation.recommendations[0]
+  serve({
+    ...portfolio,
+    staff: [
+      { ...work, id: 'high-no-proposal', fullname: 'Linh', score: 100 },
+      { ...work, id: 'lower-proposal', fullname: 'An', score: 70 },
+      ...portfolio.staff,
+    ],
+    alerts: [
+      ...portfolio.alerts,
+      {
+        ...portfolio.alerts[0],
+        id: 'high-sla',
+        assigned_hr_id: 'high-no-proposal',
+      },
+    ],
+    allocation: {
+      ...portfolio.allocation,
+      recommendations: [
+        offer,
+        { ...offer, rank: 2, source_hr_id: 'lower-proposal' },
+      ],
+    },
+  })
+  mount()
+  await screen.findByRole('rowheader', { name: 'Mai Anh' })
+  expect(
+    screen.getAllByRole('rowheader').map((cell) => cell.textContent),
+  ).toEqual(['Mai Anh', 'An', 'Linh'])
+  expect(
+    screen.getByRole('button', { name: 'Xem đề xuất (1) của Mai Anh' }),
+  ).toBeTruthy()
+})
+
 it('requires a matching context before comparing or confirming', async () => {
   serve(portfolio, { ...preview, context_id: 'b'.repeat(64) })
   mount()
@@ -571,7 +642,11 @@ it('shows the one-HR constraint and keeps the detail link', async () => {
   })
   mount()
   expect(await screen.findByText(/Cần ít nhất hai HR/)).toBeTruthy()
-  expect(screen.getByText('Xem chi tiết')).toBeTruthy()
+  expect(
+    screen
+      .getByRole('link', { name: 'Xem phiên tuyển dụng' })
+      .getAttribute('href'),
+  ).toBe('/recruitment-sessions/' + portfolio.alerts[0].id)
 })
 it('shows an exact tie from the server and an undefined percentage separately', async () => {
   const row = portfolio.allocation.recommendations[0]
@@ -630,10 +705,52 @@ it('renders each person once per comparison and marks the parties', async () => 
   mount()
   fireEvent.click(await screen.findByRole('button', { name: /Xem đề xuất/ }))
   const chart = await screen.findByRole('group', {
-    name: 'Điểm workload trước và sau',
+    name: 'Điểm workload tương đối trước và sau',
   })
   expect(chart.textContent?.match(/Mai Anh/g)).toHaveLength(1)
   expect(chart.textContent?.match(/Thu Hà/g)).toHaveLength(1)
   expect(chart.textContent).toContain('Giao')
   expect(chart.textContent).toContain('Nhận')
+})
+
+it('filters the session table by the assigned HR and exposes unassigned sessions', async () => {
+  const assigned = {
+    status: 'OPEN',
+    hired_count: 0,
+    headcount: 1,
+    created_at: new Date().toISOString(),
+  }
+  listSessions.mockResolvedValue({
+    items: [
+      {
+        ...assigned,
+        id: 'cloud',
+        jd_role: 'Cloud Engineer',
+        assigned_hr_id: sourceId,
+        assigned_hr_name: 'Mai Anh',
+      },
+      {
+        ...assigned,
+        id: 'frontend',
+        jd_role: 'Frontend Developer',
+        assigned_hr_id: receiverId,
+        assigned_hr_name: 'Thu Hà',
+      },
+      { ...assigned, id: 'qa', jd_role: 'QA Engineer', assigned_hr_id: null },
+    ],
+  })
+  serve()
+  mount()
+  const filter = await screen.findByRole('combobox', { name: 'HR phụ trách' })
+  await within(filter).findByRole('option', { name: 'Thu Hà' })
+  const table = within(
+    screen.getByRole('table', { name: 'Danh sách phiên tuyển dụng' }),
+  )
+  fireEvent.change(filter, { target: { value: receiverId } })
+  expect(table.getByText('Frontend Developer')).toBeTruthy()
+  expect(table.queryByText('Cloud Engineer')).toBeNull()
+  expect(table.queryByText('QA Engineer')).toBeNull()
+  fireEvent.change(filter, { target: { value: 'unassigned' } })
+  expect(table.getByText('QA Engineer')).toBeTruthy()
+  expect(table.queryByText('Frontend Developer')).toBeNull()
 })

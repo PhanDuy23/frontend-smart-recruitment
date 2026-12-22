@@ -85,7 +85,19 @@ export function WorkloadOverview({
     >
       <header className="ra-overview-head">
         <div>
-          <h2>Chênh lệch workload toàn nhóm</h2>
+          <div className="ra-overview-title">
+            <h2>Chênh lệch workload toàn nhóm</h2>
+            <details className="ra-score-help">
+              <summary aria-label="Giải thích điểm workload tương đối">
+                ?
+              </summary>
+              <p>
+                Điểm số phản ánh tương quan khối lượng công việc giữa các HR,
+                không phải tỷ lệ sử dụng công suất lao động. Điểm 0 không đồng
+                nghĩa với không có công việc.
+              </p>
+            </details>
+          </div>
           <div className="ra-spread">
             {number(allocation.spread_before)} <small>điểm</small>
           </div>
@@ -112,10 +124,6 @@ export function WorkloadOverview({
               ))}
             </>
           ))}
-        <p>
-          Điểm tương đối trong nhóm tại thời điểm đánh giá. Sau bàn giao, hệ
-          thống tính lại mốc chuẩn hóa.
-        </p>
       </header>
       <p className="ra-swipe">Cuộn ngang để so sánh bốn tiêu chí →</p>
       <div
@@ -127,7 +135,7 @@ export function WorkloadOverview({
           <thead>
             <tr>
               <th scope="col">HR phụ trách</th>
-              <th scope="col">Điểm workload</th>
+              <th scope="col">Điểm workload tương đối</th>
               {criteria.map((c) => (
                 <th key={c.key} scope="col">
                   <span className="ra-weight">
@@ -227,10 +235,10 @@ export function GroupedScores({
     <div
       className="ra-chart"
       role="group"
-      aria-label="Điểm workload trước và sau"
+      aria-label="Điểm workload tương đối trước và sau"
     >
       <div className="ra-line">
-        <h3>Điểm workload theo HR</h3>
+        <h3>Điểm workload tương đối theo HR</h3>
         <div className="ra-legend">
           <span>Trước</span>
           <span>Sau</span>

@@ -137,7 +137,8 @@ export function HandoffResult({
       {scores && (
         <p>
           Kết quả trước và sau được so sánh trên cùng mốc chuẩn hóa tại thời
-          điểm đánh giá. Điểm workload hiện tại được tính lại theo dữ liệu mới.
+          điểm đánh giá. Điểm workload tương đối hiện tại được tính lại theo dữ
+          liệu mới.
         </p>
       )}
     </details>
