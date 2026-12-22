@@ -1,3 +1,4 @@
+// Component hiển thị logo thương hiệu Smart Recruitment.
 interface BrandLogoProps {
   className?: string
   size?: number | string

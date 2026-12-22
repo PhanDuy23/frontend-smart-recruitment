@@ -1,3 +1,4 @@
+// Ô tiêu đề cột bảng có hỗ trợ sắp xếp tăng/giảm dùng chung.
 import { type ReactNode } from 'react'
 
 export interface SortableThProps {

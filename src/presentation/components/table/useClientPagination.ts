@@ -1,3 +1,4 @@
+// Hook quản lý phân trang phía client (page, pageSize, cắt mảng dữ liệu).
 import { useCallback, useState } from 'react'
 
 export function useClientPagination(totalItems: number, initialPageSize = 8) {

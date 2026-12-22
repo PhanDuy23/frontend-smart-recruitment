@@ -1,3 +1,4 @@
+// Hook dùng chung quản lý mẫu email, biến preview, soạn thảo và validate thư gửi ứng viên.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { type EmailTemplate } from '@/domain/models/EmailTemplate'
 import { useRepository } from '@/presentation/provider/RepositoriesProvider'

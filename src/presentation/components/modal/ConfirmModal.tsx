@@ -1,3 +1,4 @@
+// Modal xác nhận hành động dùng chung (primary, warning, danger).
 import type { FC, ReactNode } from 'react'
 
 export interface ConfirmModalProps {

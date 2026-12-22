@@ -1,3 +1,4 @@
+// Modal chọn phiên và kéo thả tải lên nhiều file CV vào hàng đợi xử lý.
 import { useState, useEffect, type ChangeEvent, type DragEvent } from 'react'
 import { toast } from 'sonner'
 import { useCvUploadQueue } from '@/presentation/provider/cv-upload/CvUploadQueueContext'

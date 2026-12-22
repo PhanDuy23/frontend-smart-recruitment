@@ -130,7 +130,7 @@ export interface JdInput {
   scoring_weights?: ScoringWeightsDTO
 }
 
-/** Response of POST /api/v1/hiring-manager/jds/auto-fill (not yet persisted to DB) */
+/** Response of POST /api/v1/hiring-manager/jds/auto-fill*/
 export interface AutoFillJdResponse {
   role: string
   level: string | null

@@ -1,3 +1,4 @@
+// Thanh phân trang dùng chung cho các bảng dữ liệu.
 import { useMemo } from 'react'
 
 export interface DataTablePaginationProps {

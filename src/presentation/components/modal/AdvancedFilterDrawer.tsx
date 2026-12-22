@@ -1,3 +1,4 @@
+// Drawer bộ lọc nâng cao dạng khung dùng chung cho các màn danh sách.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { RecruitmentSession } from '@/domain/models/RecruitmentSession'

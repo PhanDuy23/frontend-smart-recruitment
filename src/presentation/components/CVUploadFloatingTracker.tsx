@@ -1,3 +1,4 @@
+// Widget nổi góc màn hình theo dõi tiến trình tải lên và xử lý hàng loạt CV.
 import { useState } from 'react'
 import {
   useCvUploadQueue,
