@@ -10,8 +10,6 @@ import {
 } from 'react'
 import type { AxiosProgressEvent } from 'axios'
 import { cvApi } from '@/infrastructure/services/cvApi'
-import { invalidateCvListCaches } from '@/presentation/features/cv/cvQueryCache'
-import { queryClient } from '@/presentation/provider/integrations/tanstack-query/root-provider'
 import { toast } from 'sonner'
 import { extractApiErrorMessage } from '@/shared/errors'
 
@@ -63,6 +61,19 @@ const CvUploadQueueContext = createContext<CvUploadQueueContextType | null>(
 )
 
 const MAX_CONCURRENT_UPLOADS = 2
+const EXTRACTION_POLL_INTERVAL_MS = 3000
+const EXTRACTION_POLL_MAX_ATTEMPTS = 60
+
+function notifyExtractionCompleted(fileName: string) {
+  toast.success(
+    <>
+      Hồ sơ {fileName} đã được trích xuất thông tin thành công.
+      <br />
+      Vui lòng tải lại danh sách.
+    </>,
+    { duration: 5000 },
+  )
+}
 
 export function CvUploadQueueProvider({ children }: { children: ReactNode }) {
   const [tasks, setTasks] = useState<UploadTaskItem[]>([])
@@ -71,6 +82,31 @@ export function CvUploadQueueProvider({ children }: { children: ReactNode }) {
 
   // Lưu active worker IDs để tránh trigger song song quá giới hạn
   const activeTaskIdsRef = useRef<Set<string>>(new Set())
+  // Lưu timer polling trạng thái extract theo taskId để cleanup khi xong/hủy/unmount
+  const pollTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
+    new Map(),
+  )
+  const mountedRef = useRef(true)
+
+  const clearPollTimer = useCallback((taskId: string) => {
+    const timer = pollTimersRef.current.get(taskId)
+    if (timer) {
+      clearTimeout(timer)
+      pollTimersRef.current.delete(taskId)
+    }
+  }, [])
+
+  useEffect(() => {
+    mountedRef.current = true
+    const timers = pollTimersRef.current
+    return () => {
+      mountedRef.current = false
+      for (const timer of timers.values()) {
+        clearTimeout(timer)
+      }
+      timers.clear()
+    }
+  }, [])
 
   // Cập nhật 1 task trong state
   const updateTask = useCallback(
@@ -80,6 +116,87 @@ export function CvUploadQueueProvider({ children }: { children: ReactNode }) {
       )
     },
     [],
+  )
+
+  // Theo dõi trạng thái trích xuất nền chỉ cho đúng file đang tải trực tiếp
+  const startExtractionPolling = useCallback(
+    (taskId: string, fileName: string, cvFileId: string) => {
+      clearPollTimer(taskId)
+      let attempts = 0
+
+      const poll = async () => {
+        if (!mountedRef.current) return
+        attempts += 1
+
+        try {
+          const statusRes = await cvApi.getExtractionStatus(cvFileId)
+          if (!mountedRef.current) return
+
+          const status = (statusRes?.processing_status || '').toUpperCase()
+          if (status === 'COMPLETED') {
+            clearPollTimer(taskId)
+            updateTask(taskId, {
+              status: 'completed',
+              uploadProgress: 100,
+              completedAt: Date.now(),
+            })
+            notifyExtractionCompleted(fileName)
+            return
+          }
+
+          if (status === 'REVIEW_REQUIRED') {
+            clearPollTimer(taskId)
+            updateTask(taskId, {
+              status: 'completed',
+              uploadProgress: 100,
+              completedAt: Date.now(),
+            })
+            toast.warning(`Hồ sơ ${fileName} cần kiểm tra nội dung OCR.`, {
+              duration: 5000,
+            })
+            return
+          }
+
+          if (status === 'FAILED') {
+            clearPollTimer(taskId)
+            const errMsg =
+              statusRes?.report?.error?.message ||
+              'Không thể trích xuất thông tin CV.'
+            updateTask(taskId, {
+              status: 'failed',
+              errorMessage: errMsg,
+            })
+            toast.error(`Trích xuất hồ sơ ${fileName} thất bại.`, {
+              duration: 5000,
+            })
+            return
+          }
+        } catch (err: unknown) {
+          const httpStatus = (err as { response?: { status?: number } })
+            ?.response?.status
+          if (httpStatus === 403 || httpStatus === 404) {
+            clearPollTimer(taskId)
+            return
+          }
+        }
+
+        if (attempts >= EXTRACTION_POLL_MAX_ATTEMPTS || !mountedRef.current) {
+          clearPollTimer(taskId)
+          return
+        }
+
+        const timer = setTimeout(() => {
+          void poll()
+        }, EXTRACTION_POLL_INTERVAL_MS)
+        pollTimersRef.current.set(taskId, timer)
+      }
+
+      const initialTimer = setTimeout(() => {
+        void poll()
+      }, EXTRACTION_POLL_INTERVAL_MS)
+      pollTimersRef.current.set(taskId, initialTimer)
+    },
+    [clearPollTimer, updateTask],
   )
 
   // Thực thi 1 task cụ thể
@@ -93,7 +210,7 @@ export function CvUploadQueueProvider({ children }: { children: ReactNode }) {
       })
 
       try {
-        await cvApi.upload(task.file, {
+        const uploadRes = await cvApi.upload(task.file, {
           recruitmentSessionId: task.recruitmentSessionId,
           onUploadProgress: (progressEvent: AxiosProgressEvent) => {
             const total = progressEvent.total || task.fileSize
@@ -116,17 +233,50 @@ export function CvUploadQueueProvider({ children }: { children: ReactNode }) {
           },
         })
 
-        // Thành công: chuyển trạng thái completed
-        updateTask(task.id, {
-          status: 'completed',
-          uploadProgress: 100,
-          completedAt: Date.now(),
-        })
+        const cvFileId = uploadRes?.data?.cv_file?.id
+        const initialStatus = (
+          uploadRes?.data?.cv_file?.processing_status || ''
+        ).toUpperCase()
 
-        // Tự động làm mới danh sách CV trên toàn ứng dụng qua React Query cache
-        invalidateCvListCaches(queryClient)
-
-        toast.success(`CV ${task.fileName} đã được tải thành công!`)
+        if (initialStatus === 'COMPLETED') {
+          updateTask(task.id, {
+            status: 'completed',
+            uploadProgress: 100,
+            completedAt: Date.now(),
+          })
+          notifyExtractionCompleted(task.fileName)
+        } else if (initialStatus === 'REVIEW_REQUIRED') {
+          updateTask(task.id, {
+            status: 'completed',
+            uploadProgress: 100,
+            completedAt: Date.now(),
+          })
+          toast.warning(`Hồ sơ ${task.fileName} cần kiểm tra nội dung OCR.`, {
+            duration: 5000,
+          })
+        } else if (initialStatus === 'FAILED') {
+          updateTask(task.id, {
+            status: 'failed',
+            errorMessage: 'Không thể trích xuất thông tin CV.',
+          })
+          toast.error(`Trích xuất hồ sơ ${task.fileName} thất bại.`, {
+            duration: 5000,
+          })
+        } else if (cvFileId) {
+          // Giữ trạng thái processing và chỉ poll cho đúng CV vừa tải trực tiếp
+          updateTask(task.id, {
+            status: 'processing',
+            uploadProgress: 100,
+          })
+          startExtractionPolling(task.id, task.fileName, cvFileId)
+        } else {
+          updateTask(task.id, {
+            status: 'completed',
+            uploadProgress: 100,
+            completedAt: Date.now(),
+          })
+          toast.success(`CV ${task.fileName} đã được tải thành công!`)
+        }
       } catch (err: unknown) {
         const readableMsg = extractApiErrorMessage(
           err,
@@ -143,7 +293,7 @@ export function CvUploadQueueProvider({ children }: { children: ReactNode }) {
         activeTaskIdsRef.current.delete(task.id)
       }
     },
-    [updateTask],
+    [startExtractionPolling, updateTask],
   )
 
   // Điều phối hàng đợi (Worker scheduler)
@@ -202,10 +352,14 @@ export function CvUploadQueueProvider({ children }: { children: ReactNode }) {
   }, [])
 
   // Xóa một tác vụ khỏi danh sách
-  const removeTask = useCallback((taskId: string) => {
-    activeTaskIdsRef.current.delete(taskId)
-    setTasks((prev) => prev.filter((t) => t.id !== taskId))
-  }, [])
+  const removeTask = useCallback(
+    (taskId: string) => {
+      clearPollTimer(taskId)
+      activeTaskIdsRef.current.delete(taskId)
+      setTasks((prev) => prev.filter((t) => t.id !== taskId))
+    },
+    [clearPollTimer],
+  )
 
   // Xóa toàn bộ tác vụ đã hoàn tất
   const clearCompleted = useCallback(() => {

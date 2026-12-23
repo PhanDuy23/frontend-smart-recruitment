@@ -89,15 +89,23 @@ export function useSessionCvList({
     }
   }, [activeSessionId, basicCvIdsKey])
 
-  const { data: hydratedResponse, refetch: refetchHydratedCvs } =
-    cvRepository.filter(phase2HydrateRequest, {
-      enabled: Boolean(activeSessionId && basicCvIdsKey.length > 0 && !isFetchingCvs),
-      retry: 0,
-      staleTime: CV_LIST_STALE_TIME,
-      gcTime: CV_LIST_GC_TIME,
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
-    })
+  const {
+    data: hydratedResponse,
+    isFetching: isFetchingHydrated,
+    isStale: isHydratedStale,
+    refetch: refetchHydratedCvs,
+  } = cvRepository.filter(phase2HydrateRequest, {
+    enabled: Boolean(
+      activeSessionId && basicCvIdsKey.length > 0 && !isFetchingCvs,
+    ),
+    retry: 0,
+    staleTime: CV_LIST_STALE_TIME,
+    gcTime: CV_LIST_GC_TIME,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  })
+
+  const isHydratedFresh = !isFetchingHydrated && !isHydratedStale
 
   const sessionCvs = useMemo(() => {
     const hydratedById = new Map<string, CVDetail>()
@@ -113,19 +121,29 @@ export function useSessionCvList({
         summary: basic.summary,
         jd_match: full.jd_match ?? basic.jd_match ?? null,
         final_score: full.final_score ?? basic.final_score ?? null,
-        _hydratedFull: true,
+        // Chỉ đánh dấu đã hydrate đầy đủ khi pha 2 đã tải xong và chưa bị đánh dấu stale/invalidated.
+        _hydratedFull: isHydratedFresh,
       }
     })
-  }, [basicCvs, hydratedResponse])
+  }, [basicCvs, hydratedResponse, isHydratedFresh])
 
   const refetchSessionCvs = useCallback(async () => {
-    invalidateCvListCaches(queryClient)
+    invalidateCvListCaches(queryClient, { refetchType: 'none' })
     const res = await refetchBasicCvs()
-    const ids = (res.data?.data ?? []).map((c) => c.id)
-    if (ids.length > 0) {
-      void refetchHydratedCvs()
+    const seen = new Set<string>()
+    const nextIds: string[] = []
+    for (const c of res.data?.data ?? []) {
+      if (!seen.has(c.id)) {
+        seen.add(c.id)
+        nextIds.push(c.id)
+      }
     }
-  }, [queryClient, refetchBasicCvs, refetchHydratedCvs])
+    const nextIdsKey = nextIds.join('\0')
+    // Chỉ await refetch khi danh sách ID trùng query key hiện tại; nếu ID đổi, phase2HydrateRequest mới sẽ tự chạy.
+    if (nextIds.length > 0 && nextIdsKey === basicCvIdsKey) {
+      await refetchHydratedCvs()
+    }
+  }, [queryClient, refetchBasicCvs, basicCvIdsKey, refetchHydratedCvs])
 
   const applyCvChangeLocally = useCallback(
     (

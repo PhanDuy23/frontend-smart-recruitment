@@ -40,6 +40,9 @@ export interface WeeklyScheduleGridTabProps {
   interviewMode: 'ONLINE' | 'OFFLINE'
   interviewLocation: string
   isSubmitting: boolean
+  isSendingEmail?: boolean
+  canSendInvitationEmail?: boolean
+  sendEmailImmediately?: boolean
   isSelectedSlotValid: boolean
   defaultOnlineLocation: string
   defaultOfflineLocation: string
@@ -48,6 +51,7 @@ export interface WeeklyScheduleGridTabProps {
   onJumpToDate: (date: Date) => void
   onChangeInterviewMode: (mode: 'ONLINE' | 'OFFLINE') => void
   onChangeInterviewLocation: (location: string) => void
+  onChangeSendEmailImmediately?: (checked: boolean) => void
   onConfirmBooking: () => void
   onCancelBooking: () => void
 }
@@ -73,6 +77,9 @@ export const WeeklyScheduleGridTab: FC<WeeklyScheduleGridTabProps> = ({
   interviewMode,
   interviewLocation,
   isSubmitting,
+  isSendingEmail = false,
+  canSendInvitationEmail = false,
+  sendEmailImmediately = false,
   isSelectedSlotValid,
   defaultOnlineLocation,
   defaultOfflineLocation,
@@ -81,6 +88,7 @@ export const WeeklyScheduleGridTab: FC<WeeklyScheduleGridTabProps> = ({
   onJumpToDate,
   onChangeInterviewMode,
   onChangeInterviewLocation,
+  onChangeSendEmailImmediately,
   onConfirmBooking,
   onCancelBooking,
 }) => {
@@ -449,14 +457,35 @@ export const WeeklyScheduleGridTab: FC<WeeklyScheduleGridTabProps> = ({
             </div>
 
             {/* Action buttons */}
-            <div className="pt-2 space-y-2">
+            <div className="pt-2 space-y-2.5">
+              {canSendInvitationEmail && (
+                <label className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-xs font-semibold text-stone-700 cursor-pointer hover:border-emerald-300 transition dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={sendEmailImmediately}
+                    onChange={(e) =>
+                      onChangeSendEmailImmediately?.(e.target.checked)
+                    }
+                    disabled={isSubmitting || isSendingEmail}
+                    className="h-3.5 w-3.5 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                  />
+                  <span>Gửi thư mời ngay sau khi đặt lịch</span>
+                </label>
+              )}
+
               <button
                 type="button"
-                disabled={isSubmitting || !isSelectedSlotValid}
+                disabled={isSubmitting || isSendingEmail || !isSelectedSlotValid}
                 onClick={onConfirmBooking}
                 className="w-full rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white shadow-md hover:bg-emerald-500 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed text-center"
               >
-                {isSubmitting ? 'Đang lưu...' : 'Xác nhận đặt lịch'}
+                {isSendingEmail
+                  ? 'Đang gửi thư mời...'
+                  : isSubmitting
+                    ? 'Đang lưu...'
+                    : sendEmailImmediately && canSendInvitationEmail
+                      ? 'Xác nhận & gửi thư mời'
+                      : 'Xác nhận đặt lịch'}
               </button>
 
               {cv.interview_schedule && (

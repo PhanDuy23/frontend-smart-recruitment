@@ -8,6 +8,31 @@ export interface CvUploadOptions {
   onUploadProgress?: (event: AxiosProgressEvent) => void
 }
 
+export interface CvUploadResponse {
+  data?: {
+    cv_id?: string
+    candidate_id?: string
+    recruitment_session_id?: string
+    cv_file?: {
+      id?: string
+      processing_status?: string
+    }
+  }
+}
+
+export interface CvExtractionStatusPayload {
+  cv_file_id: string
+  cv_id: string
+  processing_status: string
+  stage?: string | null
+  needs_review?: boolean
+  report?: {
+    error?: {
+      message?: string
+    }
+  }
+}
+
 export const cvApi = {
   /** Queries a single CV page via POST `/api/v1/cvs/filter`. */
   filter: async (
@@ -52,13 +77,13 @@ export const cvApi = {
   upload: async (
     file: File,
     options?: CvUploadOptions,
-  ): Promise<unknown> => {
+  ): Promise<CvUploadResponse> => {
     const formData = new FormData()
     formData.append('file', file)
     if (options?.recruitmentSessionId) {
       formData.append('recruitment_session_id', options.recruitmentSessionId)
     }
-    const res = await HttpClient.getAxiosInstance().post(
+    const res = await HttpClient.getAxiosInstance().post<CvUploadResponse>(
       Endpoints.CV.UPLOAD,
       formData,
       {
@@ -66,5 +91,16 @@ export const cvApi = {
       },
     )
     return res.data
+  },
+
+  /** Fetches background extraction status for a specific uploaded CV file. */
+  getExtractionStatus: async (
+    fileId: string,
+    signal?: AbortSignal,
+  ): Promise<CvExtractionStatusPayload> => {
+    const res = await HttpClient.getAxiosInstance().get<{
+      data: CvExtractionStatusPayload
+    }>(Endpoints.CV.EXTRACTION_STATUS(fileId), { signal })
+    return res.data.data
   },
 }

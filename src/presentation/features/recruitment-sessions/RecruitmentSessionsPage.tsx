@@ -109,7 +109,7 @@ export default function RecruitmentSessionsPage({
 
   // Session Filters
   const [sessionSearch, setSessionSearch] = useState('')
-  const [sessionStatusFilter, setSessionStatusFilter] = useState('ALL')
+  const [sessionStatusFilter, setSessionStatusFilter] = useState('OPEN')
   const [sessionHrFilter, setSessionHrFilter] = useState('ALL')
 
   // Form options (JDs & HRs)
@@ -190,32 +190,34 @@ export default function RecruitmentSessionsPage({
     }
   }, [jdPdfUrl])
 
-  // Filtered Sessions
+  // Filtered Sessions (luôn ưu tiên hiển thị phiên đang mở trước)
   const filteredSessions = useMemo(() => {
     const q = sessionSearch.trim().toLowerCase()
-    return sessions.filter((s) => {
-      if (q) {
-        const matchRole = (s.jd_role || '').toLowerCase().includes(q)
-        const matchCode = (s.intake_code || '').toLowerCase().includes(q)
-        if (!matchRole && !matchCode) return false
-      }
-      if (sessionStatusFilter !== 'ALL' && s.status !== sessionStatusFilter) {
-        return false
-      }
-      if (sessionHrFilter !== 'ALL') {
-        if (sessionHrFilter === 'UNASSIGNED') {
-          if (s.assigned_hr_id !== null) return false
-        } else {
-          if (
-            s.assigned_hr_id !== sessionHrFilter &&
-            s.assigned_hr_name !== sessionHrFilter
-          ) {
-            return false
+    return sessions
+      .filter((s) => {
+        if (q) {
+          const matchRole = (s.jd_role || '').toLowerCase().includes(q)
+          const matchCode = (s.intake_code || '').toLowerCase().includes(q)
+          if (!matchRole && !matchCode) return false
+        }
+        if (sessionStatusFilter !== 'ALL' && s.status !== sessionStatusFilter) {
+          return false
+        }
+        if (sessionHrFilter !== 'ALL') {
+          if (sessionHrFilter === 'UNASSIGNED') {
+            if (s.assigned_hr_id !== null) return false
+          } else {
+            if (
+              s.assigned_hr_id !== sessionHrFilter &&
+              s.assigned_hr_name !== sessionHrFilter
+            ) {
+              return false
+            }
           }
         }
-      }
-      return true
-    })
+        return true
+      })
+      .sort((a, b) => (a.status === 'OPEN' ? 0 : 1) - (b.status === 'OPEN' ? 0 : 1))
   }, [sessions, sessionSearch, sessionStatusFilter, sessionHrFilter])
 
   // Unique HRs for Filter Dropdown
@@ -561,7 +563,6 @@ export default function RecruitmentSessionsPage({
           <SessionDetailBanner
             activeSession={activeSession}
             onOpenJdModal={handleOpenJdModal}
-            onOpenSessionDetail={setDetailModalSession}
             onBackToSessions={handleBackToSessions}
             onUploadCv={() => setUploadCvModalOpen(true)}
             disableUploadCv={isCvListReadOnly}
@@ -727,10 +728,7 @@ export default function RecruitmentSessionsPage({
           isOpen={!isCvListReadOnly && uploadCvModalOpen}
           sessionId={activeSessionId}
           onClose={() => setUploadCvModalOpen(false)}
-          onSuccess={() => {
-            refetchSessionCvs()
-            void sessionsQuery.refetch()
-          }}
+          // CvUploadQueueContext tự invalidate cache CV sau khi server nhận xong file.
         />
       )}
 

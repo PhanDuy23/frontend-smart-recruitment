@@ -30,6 +30,7 @@ export interface UseCandidateEmailComposerOptions {
   cvId?: string | null
   initialRecipient?: string
   defaultTemplateOptionId?: string
+  templateKind?: string
   defaultSubject: string
   defaultBody: string
   extraVariables: Record<string, string>
@@ -46,6 +47,7 @@ export function useCandidateEmailComposer({
   cvId,
   initialRecipient = '',
   defaultTemplateOptionId,
+  templateKind,
   defaultSubject,
   defaultBody,
   extraVariables,
@@ -103,7 +105,14 @@ export function useCandidateEmailComposer({
     emailTemplateRepository
       .list({ page: 1, page_size: 50, include_inactive: false })
       .then((res) => {
-        const list = res.items || []
+        const rawList = res.items || []
+        const list = templateKind
+          ? rawList.filter(
+              (t) =>
+                String(t.kind || '').toUpperCase() ===
+                templateKind.toUpperCase(),
+            )
+          : rawList
         setTemplates(list)
         if (!defaultTemplateOptionId) {
           const def = list.find((t) => t.is_default) || list[0]
@@ -120,6 +129,7 @@ export function useCandidateEmailComposer({
     enabled,
     initialRecipient,
     defaultTemplateOptionId,
+    templateKind,
     emailTemplateRepository,
   ])
 
@@ -251,29 +261,35 @@ export function useCandidateEmailComposer({
     }
   }
 
-  const handleSendEmail = async () => {
-    if (!cvId) return
+  const sendEmailInternal = async (
+    options?: { skipOnSuccess?: boolean },
+  ): Promise<boolean> => {
+    if (!cvId) return false
     const trimmedRecipient = recipient.trim()
     const finalSubject = interpolateVariables(subject, resolvedVariables).trim()
     const finalBody = interpolateVariables(body, resolvedVariables).trim()
 
     if (!trimmedRecipient) {
-      toast.error('Vui lòng nhập địa chỉ email người nhận.')
-      return
+      toast.error('Thiếu địa chỉ email người nhận. Vui lòng bổ sung ở tab Soạn thư mời.')
+      return false
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedRecipient)) {
+      toast.error('Email người nhận không hợp lệ. Vui lòng kiểm tra ở tab Soạn thư mời.')
+      return false
     }
     if (!finalSubject) {
-      toast.error('Vui lòng nhập tiêu đề email.')
-      return
+      toast.error('Thiếu tiêu đề email. Vui lòng kiểm tra ở tab Soạn thư mời.')
+      return false
     }
     if (!finalBody) {
-      toast.error('Vui lòng nhập nội dung email.')
-      return
+      toast.error('Thiếu nội dung email. Vui lòng kiểm tra ở tab Soạn thư mời.')
+      return false
     }
 
     const missingVarError = formatMissingVariablesError(finalSubject, finalBody)
     if (missingVarError) {
       toast.error(missingVarError)
-      return
+      return false
     }
 
     setIsSendingEmail(true)
@@ -284,12 +300,24 @@ export function useCandidateEmailComposer({
         subject: finalSubject,
         body: finalBody,
       })
-      await onSendSuccess()
+      if (!options?.skipOnSuccess) {
+        await onSendSuccess()
+      }
+      return true
     } catch (err: unknown) {
       toast.error(extractApiErrorMessage(err, sendErrorFallback))
+      return false
     } finally {
       setIsSendingEmail(false)
     }
+  }
+
+  const handleSendEmail = async () => {
+    await sendEmailInternal()
+  }
+
+  const sendEmailDirect = async (): Promise<boolean> => {
+    return sendEmailInternal({ skipOnSuccess: true })
   }
 
   return {
@@ -312,5 +340,6 @@ export function useCandidateEmailComposer({
     handleFillAllData,
     handleInsertVariable,
     handleSendEmail,
+    sendEmailDirect,
   }
 }

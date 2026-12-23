@@ -11,7 +11,6 @@ import {
 interface SessionDetailBannerProps {
   activeSession: RecruitmentSession
   onOpenJdModal: (session: RecruitmentSession) => void
-  onOpenSessionDetail?: (session: RecruitmentSession) => void
   onBackToSessions: () => void
   onUploadCv?: () => void
   disableUploadCv?: boolean
@@ -26,8 +25,7 @@ function getUrgencyClass(urgency: string): string {
 export const SessionDetailBanner: FC<SessionDetailBannerProps> = ({
   activeSession,
   onOpenJdModal,
-  onOpenSessionDetail,
-  onBackToSessions: _onBackToSessions,
+  onBackToSessions,
   onUploadCv,
   disableUploadCv = false,
 }) => {
@@ -87,16 +85,14 @@ export const SessionDetailBanner: FC<SessionDetailBannerProps> = ({
             className="flex shrink-0 flex-wrap items-center gap-2"
             aria-label="Thao tác phiên"
           >
-            {onOpenSessionDetail ? (
-              <button
-                type="button"
-                className="rs-btn rs-btn-secondary"
-                style={{ fontSize: '12px', padding: '7px 12px', whiteSpace: 'nowrap' }}
-                onClick={() => onOpenSessionDetail(activeSession)}
-              >
-                Chi tiết phiên
-              </button>
-            ) : null}
+            <button
+              type="button"
+              className="rs-btn rs-btn-secondary"
+              style={{ fontSize: '12px', padding: '7px 12px', whiteSpace: 'nowrap' }}
+              onClick={onBackToSessions}
+            >
+              ← Quay lại
+            </button>
             <button
               type="button"
               className="rs-btn rs-btn-secondary"

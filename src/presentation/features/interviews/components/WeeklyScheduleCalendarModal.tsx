@@ -99,6 +99,7 @@ export const WeeklyScheduleCalendarModal: FC<
     DEFAULT_ONLINE_LOCATION,
   )
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [sendEmailImmediately, setSendEmailImmediately] = useState(false)
 
   // Interviewer Selection State
   const [selectedInterviewerId, setSelectedInterviewerId] = useState<string>('')
@@ -171,6 +172,7 @@ export const WeeklyScheduleCalendarModal: FC<
     setSelectedDate('')
     setSelectedHour('')
     setSelectedInterviewerId('')
+    setSendEmailImmediately(false)
 
     const initialMode =
       String(cv.interview_mode || '').toUpperCase() === 'OFFLINE'
@@ -243,6 +245,7 @@ export const WeeklyScheduleCalendarModal: FC<
     enabled: canSendInvitationEmail,
     cvId: cv?.id,
     initialRecipient: cv?.candidate?.email || '',
+    templateKind: 'INTERVIEW_INVITATION',
     defaultSubject: DEFAULT_INTERVIEW_SUBJECT,
     defaultBody: DEFAULT_INTERVIEW_BODY,
     extraVariables: extraInterviewVariables,
@@ -529,18 +532,32 @@ export const WeeklyScheduleCalendarModal: FC<
         }
       }
 
-      toast.success(
-        `Đã đặt lịch phỏng vấn cho "${cv.candidate?.full_name || 'Ứng viên'}" vào lúc ${selectedHour} ngày ${selectedDate}!`,
-      )
       onSuccess(cv.id, isoString, undefined, {
         interview_mode: interviewMode,
         interview_location: trimmedLocation,
       })
-      // Chuyển trực tiếp sang tab Soạn thư mời (nếu có quyền gửi mail)
-      if (canSendInvitationEmail) {
-        setActiveTab('email')
+
+      if (canSendInvitationEmail && sendEmailImmediately) {
+        const sent = await composer.sendEmailDirect()
+        if (sent) {
+          toast.success(
+            `Đã đặt lịch và gửi thư mời phỏng vấn tới ${composer.recipient.trim()}!`,
+            { duration: 5000 },
+          )
+          onClose()
+        } else {
+          setActiveTab('email')
+        }
       } else {
-        onClose()
+        toast.success(
+          `Đã đặt lịch phỏng vấn cho "${cv.candidate?.full_name || 'Ứng viên'}" vào lúc ${selectedHour} ngày ${selectedDate}!`,
+        )
+        // Chuyển trực tiếp sang tab Soạn thư mời (nếu có quyền gửi mail)
+        if (canSendInvitationEmail) {
+          setActiveTab('email')
+        } else {
+          onClose()
+        }
       }
     } catch (err: unknown) {
       toast.error(
@@ -735,6 +752,9 @@ export const WeeklyScheduleCalendarModal: FC<
             interviewMode={interviewMode}
             interviewLocation={interviewLocation}
             isSubmitting={isSubmitting}
+            isSendingEmail={composer.isSendingEmail}
+            canSendInvitationEmail={canSendInvitationEmail}
+            sendEmailImmediately={sendEmailImmediately}
             isSelectedSlotValid={isSelectedSlotValid}
             defaultOnlineLocation={DEFAULT_ONLINE_LOCATION}
             defaultOfflineLocation={DEFAULT_OFFLINE_LOCATION}
@@ -746,6 +766,7 @@ export const WeeklyScheduleCalendarModal: FC<
             onJumpToDate={setCurrentWeekRef}
             onChangeInterviewMode={setInterviewMode}
             onChangeInterviewLocation={setInterviewLocation}
+            onChangeSendEmailImmediately={setSendEmailImmediately}
             onConfirmBooking={handleConfirmBooking}
             onCancelBooking={handleCancelBooking}
           />
